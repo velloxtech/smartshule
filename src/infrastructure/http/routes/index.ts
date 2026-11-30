@@ -1,3 +1,8 @@
+import rateLimit from 'express-rate-limit';
+import { EnquiryController, EnquirySchema } from '../controllers/EnquiryController';
+import {ForbiddenError} from '../../../core/domain/shared/Errors';
+import {AuthenticatedRequest} from '../middlewares/authMiddleware';
+import {documentSerialization} from '../middlewares/documentSerialization';
 import {requirePaymentWebhook} from '../middlewares/paymentWebhookAuth';
 import {createAccessBoundary,createFinanceAccessBoundary} from '../middlewares/accessBoundary';
 import {StaffMessagingController, SendStaffMessageSchema, ReadStaffMessagesSchema, BroadcastStaffMessageSchema} from '../controllers/StaffMessagingController';
@@ -265,6 +270,28 @@ export function createApiRouter(container: AppContainer): Router {
   },createAccessBoundary(container));
   router.use(['/curriculum','/curriculum-tracker','/curriculum-trackers','/syllabus-coverage','/students','/academics','/CBC','/attendance','/timetables','/broadsheets','/ediary','/clinic','/discipline','/library','/media','/occurrences','/occurrence-book','/analytics'],optionalAuthMiddleware,teacherAssignmentGuard(container));
 
+  // Generated reports and payment receipts share the permanent issuance register.
+  router.use(documentSerialization(container.documentRegistry));
+  const canReadSerialType=(role:UserRole,type:string)=>['SCHEME_OF_WORK','LESSON_PLAN','RECORD_OF_WORK','WEEKLY_SCHEME','WEEKLY_MONITORING'].includes(type)||[UserRole.SUPER_ADMIN,UserRole.ADMIN,UserRole.SCHOOL_ADMIN,UserRole.HEAD_TEACHER,UserRole.DEPUTY_HEAD_TEACHER,UserRole.BURSAR,UserRole.ACCOUNTANT].includes(role);
+  router.get('/documents/registry',authMiddleware,requireRoles(UserRole.ADMIN,UserRole.SCHOOL_ADMIN,UserRole.HEAD_TEACHER,UserRole.DEPUTY_HEAD_TEACHER,UserRole.CURRICULUM_TEACHER,UserRole.BURSAR,UserRole.ACCOUNTANT),async(req:AuthenticatedRequest,res,next)=>{
+    try { if(!req.user?.schoolId)throw new ForbiddenError('A school-scoped account is required.');
+      res.setHeader('Cache-Control','private, no-store');
+      const rows=await container.documentRegistry.list(req.user.schoolId);
+      res.json({success:true,data:rows.filter(row=>canReadSerialType(req.user!.role,row.documentType)).map(({snapshot,...row})=>row)});
+    }catch(error){next(error);}
+  });
+  router.get('/documents/verify/:serial',authMiddleware,async(req:AuthenticatedRequest,res,next)=>{
+    try { if(!req.user?.schoolId)throw new ForbiddenError('A school-scoped account is required.');
+      const row=await container.documentRegistry.find(req.user.schoolId,String(req.params.serial).trim().toUpperCase());
+      if(row&&req.user.role===UserRole.TEACHER&&canReadSerialType(req.user.role,row.documentType)){
+        const scope=row.snapshot.scheme||row.snapshot;
+        await container.assignmentAccess.assert(req.user,scope,true);
+      }
+      res.setHeader('Cache-Control','private, no-store');
+      res.json({success:true,data:row&&canReadSerialType(req.user!.role,row.documentType)?{registered:true,...row}:{registered:false,message:'Serial not found in this school’s issuance registry. Treat this document as unverified.'}});
+    }catch(error){next(error);}
+  });
+
   const staffMessaging = new StaffMessagingController(container.staffMessagingUseCases);
   const staffMessagesRouter = Router();
   staffMessagesRouter.use((_req,res,next)=>{res.setHeader('Cache-Control','private, no-store');next();});
@@ -512,6 +539,7 @@ export function createApiRouter(container: AppContainer): Router {
   // 6. SCHEMES OF WORK & LESSON PLANS ROUTES
   // ==========================================
   const curriculumRouter = Router();
+  curriculumRouter.use(optionalAuthMiddleware,documentSerialization(container.documentRegistry));
   const planningController=new CalendarPlanningController(container);
   curriculumRouter.post('/lesson-plans/:id/reschedule',authMiddleware,planningController.rescheduleLesson);
   curriculumRouter.post('/planning/record-taught',authMiddleware,planningController.recordTaught);
@@ -553,7 +581,7 @@ export function createApiRouter(container: AppContainer): Router {
   curriculumRouter.post('/schemes', authMiddleware, requireRoles(UserRole.TEACHER, UserRole.HEAD_TEACHER, UserRole.DEPUTY_HEAD_TEACHER, UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN), validateBody(CreateSchemeSchema), curriculumController.createScheme);
   curriculumRouter.post('/schemes/:id/entries', authMiddleware, requireRoles(UserRole.TEACHER, UserRole.HEAD_TEACHER, UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN), validateBody(AddSchemeEntrySchema), curriculumController.addSchemeEntry);
   curriculumRouter.post('/schemes/:id/submit', authMiddleware, requireRoles(UserRole.TEACHER, UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN), curriculumController.submitScheme);
-  curriculumRouter.post('/schemes/:id/review', authMiddleware, requireRoles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.HEAD_TEACHER, UserRole.DEPUTY_HEAD_TEACHER), validateBody(ReviewSchemeSchema), curriculumController.reviewScheme);
+  curriculumRouter.post('/schemes/:id/review', authMiddleware, requireRoles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.HEAD_TEACHER, UserRole.DEPUTY_HEAD_TEACHER, UserRole.CURRICULUM_TEACHER), validateBody(ReviewSchemeSchema), curriculumController.reviewScheme);
   curriculumRouter.get('/schemes', authMiddleware, curriculumController.listSchemes);
   curriculumRouter.get('/schemes/:id/export',authMiddleware,curriculumController.getSchemeById);
   curriculumRouter.get('/schemes/:id/print',authMiddleware,curriculumController.getSchemeById);
@@ -619,6 +647,7 @@ export function createApiRouter(container: AppContainer): Router {
     authMiddleware,
     requireRoles(
       UserRole.HEAD_TEACHER,
+      UserRole.CURRICULUM_TEACHER,
       UserRole.DEPUTY_HEAD_TEACHER,
       UserRole.ADMIN,
       UserRole.SCHOOL_ADMIN,
@@ -632,6 +661,7 @@ export function createApiRouter(container: AppContainer): Router {
     authMiddleware,
     requireRoles(
       UserRole.HEAD_TEACHER,
+      UserRole.CURRICULUM_TEACHER,
       UserRole.DEPUTY_HEAD_TEACHER,
       UserRole.ADMIN,
       UserRole.SCHOOL_ADMIN,
@@ -1595,73 +1625,9 @@ export function createApiRouter(container: AppContainer): Router {
     }
   });
 
-  // ==========================================
-  // 19. ADMITTED LEARNER ONBOARDING EMAIL DISPATCH ROUTE
-  // ==========================================
-  const onboardingRouter = Router();
-
-  onboardingRouter.get('/email-config', (req, res) => {
-    const smtpHost = (process.env.SMTP_HOST || 'smtp.zoho.com').trim();
-    const smtpUser = (process.env.SMTP_USER || '').trim();
-    const configuredFrom = (process.env.EMAIL_FROM || '').trim();
-
-    let emailFrom = configuredFrom;
-    if (!emailFrom && smtpUser) {
-      emailFrom = `"Grace Seeds School Admissions" <${smtpUser}>`;
-    } else if (smtpUser && smtpHost.includes('zoho')) {
-      const displayNameMatch = emailFrom.match(/^"([^"]+)"/) || emailFrom.match(/^([^<]+)</);
-      const displayName = displayNameMatch ? displayNameMatch[1].trim() : 'Grace Seeds School Admissions';
-      emailFrom = `"${displayName}" <${smtpUser}>`;
-    } else if (!emailFrom) {
-      emailFrom = '"Grace Seeds School Admissions" <admissions@smartshule.ac.ke>';
-    }
-
-    const match = emailFrom.match(/<([^>]+)>/);
-    const bareEmail = match ? match[1].trim() : (emailFrom.includes('@') ? emailFrom.trim() : (smtpUser || 'admissions@smartshule.ac.ke'));
-    const senderName = emailFrom.includes('<') ? emailFrom.split('<')[0].trim().replace(/^"|"$/g, '') : 'Grace Seeds School Admissions';
-
-    return res.status(200).json({
-      success: true,
-      emailFrom,
-      bareEmail,
-      senderName,
-      smtpHost,
-      smtpUser,
-    });
-  });
-
-  onboardingRouter.post('/send-email', async (req, res) => {
-    try {
-      const { to, subject, body, htmlBody } = req.body;
-      if (!to || !subject || !body) {
-        return res.status(400).json({
-          success: false,
-          message: 'Missing required email fields (to, subject, body)',
-        });
-      }
-
-      const result = await container.notificationService.sendEmail(to, subject, body, htmlBody);
-      const smtpUser = process.env.SMTP_USER || '';
-      const emailFrom = process.env.EMAIL_FROM || (smtpUser ? `"Grace Seeds School" <${smtpUser}>` : 'notifications@smartshule.ac.ke');
-
-      return res.status(200).json({
-        success: true,
-        message: 'Onboarding email queued & dispatched via institutional SMTP gateway',
-        from: emailFrom,
-        to,
-        subject,
-        messageId: result.messageId || 'SENT',
-      });
-    } catch (err: any) {
-      console.error('[Onboarding Email Dispatch Error]:', err);
-      return res.status(500).json({
-        success: false,
-        message: err.message || 'Failed to dispatch email',
-      });
-    }
-  });
-
-  router.use('/onboarding', onboardingRouter);
+  // Public enquiries deliver only to the configured school inbox. Admission remains staff-only.
+  const enquiryController = new EnquiryController(container.emailService);
+  router.post('/enquiries', rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: true, legacyHeaders: false }), validateBody(EnquirySchema), enquiryController.submit);
 
   // ==========================================
   // Fully Sponsored Students (Admin/Director Only)

@@ -1,3 +1,8 @@
+import { ReportCardSignatory } from '../common/ReportCardSignatory';
+import { getReportCardSignatures, reportSignatureDate, reportSignatoryHTML } from '../../utils/reportCardSignatures';
+import { SchoolStamp } from '../common/SchoolStamp';
+import { drawSchoolStamp, schoolStampHTML } from '../../utils/schoolStamp';
+import {resolveReportDocumentSerial} from '../../utils/reportDocumentSerial';
 import React, { useState, useEffect, useMemo } from 'react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -115,6 +120,8 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
   const [learningAreas, setLearningAreas] = useState<any[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [outputBusy, setOutputBusy] = useState(false);
+  const [outputError, setOutputError] = useState('');
 
   const { user, activeViewMode } = useAuth();
   const isParent =
@@ -338,18 +345,13 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
     }
   }, [reportCardDocId]);
 
-  const headTeacherSig = useMemo(() => {
-    return documentSignatures.find(s => {
-      const r = (s.signerRole || '').toUpperCase();
-      return r === 'HEAD_TEACHER' || r === 'PRINCIPAL' || r === 'SUPER_ADMIN';
-    });
-  }, [documentSignatures]);
-
-  const canUserSign = useMemo(() => {
-    if (!user || isParent) return false;
-    const r = (user.role || '').toUpperCase();
-    return ['TEACHER', 'CLASS_TEACHER', 'HEAD_TEACHER', 'DEPUTY_HEAD_TEACHER', 'SUPER_ADMIN', 'ADMIN', 'SCHOOL_ADMIN'].includes(r);
-  }, [user, isParent]);
+  const { classTeacher: classTeacherSig, headTeacher: headTeacherSig, complete: signaturesComplete } = useMemo(
+    () => getReportCardSignatures(documentSignatures, reportCardDocId),
+    [documentSignatures, reportCardDocId]
+  );
+  const signingAsClassTeacher = ['TEACHER', 'CLASS_TEACHER'].includes((user?.role || '').toUpperCase());
+  const alreadySigned = signingAsClassTeacher ? Boolean(classTeacherSig) : Boolean(headTeacherSig);
+  const canUserSign = !isParent && ['TEACHER', 'CLASS_TEACHER', 'HEAD_TEACHER', 'PRINCIPAL', 'SUPER_ADMIN'].includes((user?.role || '').toUpperCase());
 
   const canonicalDocContent = useMemo(() => {
     if (!student) return '';
@@ -762,7 +764,21 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
 
   const reportTitleBarText = `SUMMATIVE ASSESMENT REPORT TERM ${activeTermNumber || 3} ${currentYear?.name || currentYear?.year || 2026}`;
 
-  const buildReportCardPrintHTML = (termName: string, yearName: string) => {
+  const withReportSerial = async (output:(serial:string)=>void|Promise<void>) => {
+    if (!student || loading || outputBusy) return;
+    setOutputBusy(true); setOutputError('');
+    try {
+      const termId=selectedTermId||currentTerm?.id;
+      const yearId=currentYear?.id;
+      if(!termId||!yearId)throw new Error('Select an academic year and term before printing.');
+      const report=await resolveReportDocumentSerial(reportCardData,{studentId:student.id,termId,academicYearId:yearId},()=>apiService.getReportCard(student.id,termId,yearId));
+      setReportCardData(report);
+      await output(report.documentSerial!);
+    } catch(error:any) { setOutputError(error.message||'The report could not be prepared. Please try again.'); }
+    finally { setOutputBusy(false); }
+  };
+
+  const buildReportCardPrintHTML = (termName: string, yearName: string, serial: string) => {
     if (!student) return '';
     return `<!DOCTYPE html>
 <html lang="en">
@@ -1035,6 +1051,8 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
         ${reportTitleBarText}
       </div>
 
+      <div class="document-serial" style="font-size:8pt;font-weight:700;margin:0 0 6px;overflow-wrap:anywhere;">Document serial: ${serial}</div>
+
       <div class="student-info-box">
         <div class="bio-row ${isBoardingSchool && studentHouse && studentHouse !== '-' ? 'has-house' : 'no-house'}">
           <div><span class="label">Student Name:</span> <span class="val">${student?.name || 'N/A'}</span></div>
@@ -1127,18 +1145,10 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
           <div class="underline-row"></div>
         </div>
 
-        <div class="signatory-block">
-          <div class="signatory-inner">
-            ${headTeacherSig?.signatureDataSnapshot ? `
-              <img src="${headTeacherSig.signatureDataSnapshot}" alt="Head Teacher Signature" style="max-height: 24px; margin: 0 auto 2px; display: block;" />
-              <div style="font-size: 7pt; color: #047857; font-weight: 600;">✓ Digitally Signed (${headTeacherSig.signerName})</div>
-            ` : `
-              <div class="sig-line-rule"></div>
-            `}
-            <div class="head-teacher-name">HEAD TEACHER / PRINCIPAL</div>
-            <div class="school-title-sm">GRACE SEEDS SCHOOL</div>
-            <div style="font-size: 7.5pt; color: #666; margin-top: 1px;">Date: ${new Date().toLocaleDateString('en-GB')}</div>
-          </div>
+        <div class="signatory-block" style="align-items:center;gap:24px;justify-content:space-between">
+          ${reportSignatoryHTML('CLASS TEACHER', classTeacherSig)}
+          ${schoolStampHTML(reportCardData?.generatedDate || new Date(), 80)}
+          ${reportSignatoryHTML('HEADTEACHER / PRINCIPAL', headTeacherSig)}
         </div>
       </div>
     </div>
@@ -1159,12 +1169,12 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
 </html>`;
   };
 
-  const handlePrint = () => {
+  const handlePrint = () => withReportSerial(serial => {
     if (!student) return;
     const activeTerm = availableTerms.find(t => t.id === selectedTermId) || currentTerm;
     const termName = activeTerm?.name || 'Term 3';
     const yearName = resolveAcademicYearName(currentYear?.name || currentYear?.year || currentYear?.id);
-    const htmlContent = buildReportCardPrintHTML(termName, yearName);
+    const htmlContent = buildReportCardPrintHTML(termName, yearName, serial);
 
     const oldFrame = document.getElementById('smartshule-print-frame');
     if (oldFrame && oldFrame.parentNode) {
@@ -1187,7 +1197,10 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
       doc.write(htmlContent);
       doc.close();
 
-      setTimeout(() => {
+      const imagesReady = Promise.all(Array.from(doc.images).map(image =>
+        image.decode ? image.decode().catch(() => {}) : Promise.resolve()
+      ));
+      void imagesReady.then(() => setTimeout(() => {
         iframe.contentWindow?.focus();
         iframe.contentWindow?.print();
         setTimeout(() => {
@@ -1196,11 +1209,11 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
             toRemove.parentNode.removeChild(toRemove);
           }
         }, 3000);
-      }, 400);
+      }, 100));
     } else {
       window.print();
     }
-  };
+  });
 
   const getSchoolLogoBase64 = async (customUrl?: string): Promise<string | null> => {
     const urlsToTry = [customUrl, '/logo.png', '/logo.jpg'].filter(Boolean) as string[];
@@ -1223,7 +1236,7 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
     return null;
   };
 
-  const handleExportPDF = async () => {
+  const handleExportPDF = () => withReportSerial(async serial => {
     if (!student) return;
     const activeTerm = availableTerms.find((t) => t.id === selectedTermId) || currentTerm;
     const termName = activeTerm?.name || 'Term 3';
@@ -1264,7 +1277,12 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
     doc.setTextColor(255, 255, 255);
     doc.text(reportTitleBarText, 105, curY + 4.5, { align: 'center' });
 
-    curY += 8.5;
+    curY += 10;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.5);
+    doc.setTextColor(30, 41, 59);
+    doc.text(`Document serial: ${serial}`, 14, curY);
+    curY += 4;
 
     doc.setDrawColor(180, 190, 200);
     doc.setLineWidth(0.4);
@@ -1461,29 +1479,29 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
 
     finalY += 10;
 
-    const sigBoxX = 135;
-    if (headTeacherSig?.signatureDataSnapshot) {
-      try {
-        doc.addImage(headTeacherSig.signatureDataSnapshot, 'PNG', sigBoxX + 10, finalY, 35, 9);
-      } catch {}
+    await drawSchoolStamp(doc, 100, finalY - 1, 24, reportCardData?.generatedDate || new Date());
+    for (const { x, title, signature } of [
+      { x: 14, title: 'CLASS TEACHER', signature: classTeacherSig },
+      { x: 135, title: 'HEADTEACHER / PRINCIPAL', signature: headTeacherSig }
+    ]) {
+      if (signature?.signatureDataSnapshot) {
+        try { doc.addImage(signature.signatureDataSnapshot, x + 10, finalY, 35, 9); } catch {}
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(6.5);
+        doc.setTextColor(22, 101, 52);
+        doc.text(doc.splitTextToSize(`Digitally signed: ${signature.signerName || ''}`, 60), x + 30, finalY + 11, { align: 'center' });
+      } else {
+        doc.setDrawColor(71, 85, 105);
+        doc.line(x, finalY + 9, x + 61, finalY + 9);
+      }
       doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.5);
+      doc.setTextColor(15, 23, 42);
+      doc.text(title, x + 30, finalY + 17, { align: 'center' });
       doc.setFontSize(6.5);
-      doc.setTextColor(22, 101, 52);
-      doc.text(`✓ Digitally Signed: ${headTeacherSig.signerName}`, sigBoxX + 30, finalY + 11, { align: 'center' });
-    } else {
-      doc.setDrawColor(71, 85, 105);
-      doc.line(sigBoxX, finalY + 9, sigBoxX + 61, finalY + 9);
+      doc.setTextColor(100, 116, 139);
+      doc.text(reportSignatureDate(signature), x + 30, finalY + 21, { align: 'center' });
     }
-
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.5);
-    doc.setTextColor(15, 23, 42);
-    doc.text('HEAD TEACHER / PRINCIPAL', sigBoxX + 30, finalY + 14, { align: 'center' });
-    doc.setFontSize(6.8);
-    doc.setTextColor(100, 116, 139);
-    doc.text('GRACE SEEDS SCHOOL', sigBoxX + 30, finalY + 17.5, { align: 'center' });
-    doc.setFontSize(6.5);
-    doc.text(`Date: ${new Date().toLocaleDateString('en-GB')}`, sigBoxX + 30, finalY + 20.5, { align: 'center' });
 
     const footerY = 278;
     doc.setDrawColor(203, 213, 225);
@@ -1512,7 +1530,7 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
     doc.text('Official Summative Assessment Report', 196, footerY + 6, { align: 'right' });
 
     doc.save(`Grace_Seeds_School_Report_Card_${student?.admNo || 'learner'}_${(student?.name || 'learner').replace(/[^a-zA-Z0-9]/g, '_')}_${termName.replace(/[^a-zA-Z0-9]/g, '_')}.pdf`);
-  };
+  });
 
   if (isParent && checkingClearance) {
     return (
@@ -1736,6 +1754,7 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
           <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={handlePrint}
+              disabled={loading||outputBusy}
               className="px-3.5 py-2 rounded-lg bg-primary text-white text-xs font-bold hover:bg-primary-container transition-colors shadow-xs flex items-center gap-1.5 cursor-pointer"
               title="Download or print report card with centered school logo"
             >
@@ -1745,6 +1764,7 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
 
             <button
               onClick={handleExportPDF}
+              disabled={loading||outputBusy}
               className="px-3 py-2 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface text-xs font-bold border border-outline-variant/30 transition-colors shadow-xs flex items-center gap-1.5 cursor-pointer"
               title="Download official CBC Report Card as PDF document"
             >
@@ -1755,15 +1775,24 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
             {canUserSign && (
               <button
                 onClick={() => setIsSigningModalOpen(true)}
+                disabled={loading || alreadySigned || !reportCardData}
                 className="px-3 py-2 rounded-lg bg-primary hover:bg-primary-container text-white text-xs font-bold transition-colors shadow-xs flex items-center gap-1.5 cursor-pointer"
                 title="Electronically sign this report card using your verified digital signature"
               >
                 <span className="material-symbols-outlined text-[16px]">draw</span>
-                <span>Sign Report Card</span>
+                <span>{alreadySigned ? 'Signature recorded' : signingAsClassTeacher ? 'Sign as Class Teacher' : 'Sign as Headteacher'}</span>
               </button>
             )}
           </div>
         </div>
+
+        <p role="status" className="text-xs text-on-surface-variant">
+          {signaturesComplete ? 'Both report card signatures recorded.' : 'Report card requires both signatures.'}
+          {' '}Class teacher: {classTeacherSig ? 'Signed' : 'Pending'} · Headteacher: {headTeacherSig ? 'Signed' : 'Pending'}
+        </p>
+
+        {outputError&&<p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{outputError}</p>}
+        {outputBusy&&<p role="status" className="text-sm text-on-surface-variant">Preparing the registered report for download or print…</p>}
 
         {/* Search & Selection Strip */}
         <div className="bg-surface-container-lowest border border-outline-variant/40 rounded-xl p-3 shadow-xs flex flex-wrap items-center gap-3">
@@ -1913,6 +1942,8 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
           <div className="w-full bg-[#1e293b] text-white py-1.5 px-3 text-center font-black tracking-wider text-xs sm:text-sm print:text-[9pt] uppercase my-2 rounded-xs shadow-xs">
             {reportTitleBarText}
           </div>
+
+          {reportCardData?.documentSerial&&<p className="mb-2 break-all text-xs font-semibold print:text-[8pt]">Document serial: {reportCardData.documentSerial}</p>}
 
           {/* Student Bio & Summary Box */}
           <div className="border border-gray-400 rounded-sm mb-3 text-xs print:text-[8pt] divide-y divide-gray-300">
@@ -2086,20 +2117,10 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
               <div className="border-b border-gray-300 h-3"></div>
             </div>
 
-            <div className="flex justify-end pt-1">
-              <div className="text-center w-56">
-                {headTeacherSig?.signatureDataSnapshot ? (
-                  <div className="mb-1">
-                    <img src={headTeacherSig.signatureDataSnapshot} alt="Head Teacher Signature" className="max-h-7 mx-auto object-contain" />
-                    <span className="text-[9px] print:text-[6pt] font-semibold text-emerald-700 block">✓ Digitally Signed ({headTeacherSig.signerName})</span>
-                  </div>
-                ) : (
-                  <div className="border-b border-gray-500 w-44 mx-auto mb-1 h-5"></div>
-                )}
-                <div className="font-bold text-gray-900 text-[11px] print:text-[7pt]">HEAD TEACHER / PRINCIPAL</div>
-                <div className="text-gray-500 text-[10px] print:text-[6.5pt]">GRACE SEEDS SCHOOL</div>
-                <div className="text-gray-400 text-[9px] print:text-[6pt]">Date: {new Date().toLocaleDateString('en-GB')}</div>
-              </div>
+            <div className="flex justify-between items-center gap-6 pt-1">
+              <ReportCardSignatory title="CLASS TEACHER" signature={classTeacherSig} />
+              <SchoolStamp date={reportCardData?.generatedDate || new Date()} width={80} />
+              <ReportCardSignatory title="HEADTEACHER / PRINCIPAL" signature={headTeacherSig} />
             </div>
           </div>
         </div>

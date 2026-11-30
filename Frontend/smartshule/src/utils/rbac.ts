@@ -5,7 +5,7 @@ export interface NavItemDef {
   label: string;
   icon: string;
   allowedRoles: UserRole[];
-  badgeKey?: 'slots' | 'onboard' | 'forwarded_payments';
+  badgeKey?: 'forwarded_payments';
 }
 
 export interface NavModuleDef {
@@ -22,7 +22,12 @@ export interface NavGroupDef {
   items: NavItemDef[];
 }
 
+export const CURRICULUM_TEACHER_TABS: TabType[] = ['syllabus-coverage-plan','schemes-lesson-plans','scheme-of-work-builder','lesson-plans','records-of-work','document-serialization'];
+
 export const ALL_NAV_MODULES: NavModuleDef[] = [
+  {id:'document-verification',title:'Document Verification',icon:'verified_user',isStandalone:true,
+    allowedRoles:[UserRole.SUPER_ADMIN,UserRole.ADMIN,UserRole.SCHOOL_ADMIN,UserRole.HEAD_TEACHER,UserRole.DEPUTY_HEAD_TEACHER,UserRole.CURRICULUM_TEACHER,UserRole.TEACHER,UserRole.BURSAR,UserRole.ACCOUNTANT],
+    items:[{id:'document-serialization',label:'Document Serial Center',icon:'verified_user',allowedRoles:[UserRole.SUPER_ADMIN,UserRole.ADMIN,UserRole.SCHOOL_ADMIN,UserRole.HEAD_TEACHER,UserRole.DEPUTY_HEAD_TEACHER,UserRole.CURRICULUM_TEACHER,UserRole.TEACHER,UserRole.BURSAR,UserRole.ACCOUNTANT]}]},
   // 1. Dashboard (Standalone Top Item)
   {
     id: 'dashboard-module',
@@ -81,76 +86,9 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
     ],
     items: [
       {
-        id: 'admissions-dashboard',
-        label: 'Admissions Dashboard',
-        icon: 'dashboard',
-        allowedRoles: [
-          UserRole.SUPER_ADMIN,
-          UserRole.ADMIN,
-          UserRole.SCHOOL_ADMIN,
-          UserRole.HEAD_TEACHER,
-          UserRole.DEPUTY_HEAD_TEACHER,
-          UserRole.ADMISSIONS,
-        ],
-      },
-      {
         id: 'admit-learner',
         label: 'Admit New Learner',
         icon: 'person_add',
-        allowedRoles: [
-          UserRole.SUPER_ADMIN,
-          UserRole.ADMIN,
-          UserRole.SCHOOL_ADMIN,
-          UserRole.HEAD_TEACHER,
-          UserRole.DEPUTY_HEAD_TEACHER,
-          UserRole.ADMISSIONS,
-        ],
-      },
-      {
-        id: 'slot-applications',
-        label: 'Slot Applications',
-        icon: 'event_available',
-        badgeKey: 'slots',
-        allowedRoles: [
-          UserRole.SUPER_ADMIN,
-          UserRole.ADMIN,
-          UserRole.SCHOOL_ADMIN,
-          UserRole.HEAD_TEACHER,
-          UserRole.DEPUTY_HEAD_TEACHER,
-          UserRole.ADMISSIONS,
-        ],
-      },
-      {
-        id: 'onboard-queue',
-        label: 'Onboard Queue',
-        icon: 'how_to_reg',
-        badgeKey: 'onboard',
-        allowedRoles: [
-          UserRole.SUPER_ADMIN,
-          UserRole.ADMIN,
-          UserRole.SCHOOL_ADMIN,
-          UserRole.HEAD_TEACHER,
-          UserRole.DEPUTY_HEAD_TEACHER,
-          UserRole.ADMISSIONS,
-        ],
-      },
-      {
-        id: 'application-review',
-        label: 'Application Review',
-        icon: 'rate_review',
-        allowedRoles: [
-          UserRole.SUPER_ADMIN,
-          UserRole.ADMIN,
-          UserRole.SCHOOL_ADMIN,
-          UserRole.HEAD_TEACHER,
-          UserRole.DEPUTY_HEAD_TEACHER,
-          UserRole.ADMISSIONS,
-        ],
-      },
-      {
-        id: 'admission-reports',
-        label: 'Admission Reports',
-        icon: 'analytics',
         allowedRoles: [
           UserRole.SUPER_ADMIN,
           UserRole.ADMIN,
@@ -1070,6 +1008,13 @@ export function normalizeRoleAliases(role?: UserRole): UserRole[] {
 }
 
 export function getFilteredNavModules(role?: UserRole): NavModuleDef[] {
+  if(role===UserRole.CURRICULUM_TEACHER)return [{id:'curriculum-review',title:'Curriculum Documents & Approvals',icon:'fact_check',allowedRoles:[role],items:[
+    {id:'schemes-lesson-plans',label:'Scheme Approvals',icon:'fact_check',allowedRoles:[role]},
+    {id:'records-of-work',label:'Record Approvals',icon:'task_alt',allowedRoles:[role]},
+    {id:'syllabus-coverage-plan',label:'Syllabus Planning',icon:'calendar_month',allowedRoles:[role]},
+    {id:'lesson-plans',label:'Lesson Plans',icon:'menu_book',allowedRoles:[role]},
+    {id:'document-serialization',label:'Document Serial Center',icon:'verified_user',allowedRoles:[role]},
+  ]}];
   const activeRoles = normalizeRoleAliases(role || UserRole.SUPER_ADMIN);
   return ALL_NAV_MODULES.map((module) => {
     const isModuleAllowed = module.allowedRoles.some((r) => activeRoles.includes(r));
@@ -1099,6 +1044,10 @@ export function getFilteredNavSections(role?: UserRole): NavGroupDef[] {
 
 export function isTabPermitted(tab: TabType, role?: UserRole): boolean {
   if (!role) return false;
+  if (['admissions-dashboard', 'slot-applications', 'onboard-queue', 'new-applications',
+    'application-review', 'admission-assessments', 'admission-decisions', 'admission-offers',
+    'admission-enrolment', 'admission-reports', 'admission-settings'].includes(tab)) return false;
+  if(role===UserRole.CURRICULUM_TEACHER)return CURRICULUM_TEACHER_TABS.includes(tab);
 
   // Administrators and Super Admins have full access across the entire school platform
   if (
@@ -1113,12 +1062,6 @@ export function isTabPermitted(tab: TabType, role?: UserRole): boolean {
 
   // Map sub-tabs and aliases to their parent or canonical navigation permission
   const tabAliases: Record<string, TabType> = {
-    'new-applications': 'admissions-dashboard',
-    'admission-assessments': 'admissions-dashboard',
-    'admission-decisions': 'admissions-dashboard',
-    'admission-offers': 'admissions-dashboard',
-    'admission-enrolment': 'admissions-dashboard',
-    'admission-settings': 'admissions-dashboard',
     'teaching-staff': 'teachers-staff',
     'teachers': 'teachers-staff',
     'staff-directory': 'teachers-staff',

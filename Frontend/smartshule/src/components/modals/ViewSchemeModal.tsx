@@ -193,7 +193,7 @@ export const ViewSchemeModal: React.FC<ViewSchemeModalProps> = ({
           ) : filteredEntries.length === 0 ? (
             <div className="p-12 text-center text-slate-400">
               <span className="material-symbols-outlined text-4xl mb-2 text-slate-300">event_busy</span>
-              <p className="font-bold">No scheme entries match your current search / week filter.</p>
+              <p className="font-bold text-on-surface-variant">No scheme entries match your current search / week filter.</p>
             </div>
           ) : (
             <div className="border border-slate-200 rounded-xl overflow-hidden shadow-xs">

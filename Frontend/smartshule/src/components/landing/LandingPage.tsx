@@ -28,8 +28,7 @@ import {
 import ProgrammesPage from './ProgrammesPage'
 import AdmissionsPage from './AdmissionsPage'
 import InteractiveLearningLab from './InteractiveLearningLab'
-import LearnerOnboardingPage from './LearnerOnboardingPage'
-import ApplyAdmissionSlotPage from './ApplyAdmissionSlotPage'
+import EnquiryPage from './EnquiryPage'
 import FindUsPage from './FindUsPage'
 
 const logo = '/logo.jpg'
@@ -44,7 +43,6 @@ const NAV_LINKS = [
   { name: 'School Life', view: 'home', section: 'school-life' },
   { name: 'Programmes', view: 'programmes', section: null },
   { name: 'Admissions', view: 'admissions', section: null },
-  { name: 'Apply for Slot', view: 'apply-slot', section: null },
   { name: 'Find Us', view: 'find-us', section: null },
   { name: 'Contact', view: 'home', section: 'contact' },
 ]
@@ -152,24 +150,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   onOpenLegalModal,
 }) => {
   const [menuOpen, setMenuOpen] = useState(false)
-  const [currentPage, setCurrentPage] = useState<'home' | 'programmes' | 'admissions' | 'apply-slot' | 'onboarding' | 'find-us'>('home')
-  const [preselectedGrade, setPreselectedGrade] = useState<string>('PP1')
-  const [showEnrolModal, setShowEnrolModal] = useState(false)
-  const [modalSubmitted, setModalSubmitted] = useState(false)
+  const [currentPage, setCurrentPage] = useState<'home' | 'programmes' | 'admissions' | 'enquiries' | 'find-us'>('home')
   const [previewImage, setPreviewImage] = useState<{ src: string; title: string; subtitle: string } | null>(null)
-  const [enrolForm, setEnrolForm] = useState({
-    parentName: '',
-    phone: '',
-    email: '',
-    childName: '',
-    programme: 'Playgroup',
-  })
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setPreviewImage(null)
-        setShowEnrolModal(false)
       }
     }
     window.addEventListener('keydown', handleKeyDown)
@@ -180,10 +167,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     const handleHash = () => {
       const hash = window.location.hash.toLowerCase()
       if (hash === '#onboard' || hash === '#onboarding' || hash === '#admitted-onboarding') {
-        setCurrentPage('onboarding')
+        setCurrentPage('enquiries')
         window.scrollTo({ top: 0, behavior: 'smooth' })
-      } else if (hash === '#apply' || hash === '#apply-slot' || hash === '#admission-slot' || hash === '#enrol') {
-        setCurrentPage('apply-slot')
+      } else if (hash === '#apply' || hash === '#apply-slot' || hash === '#admission-slot' || hash === '#enrol' || hash === '#enquiries' || hash === '#inquiries') {
+        setCurrentPage('enquiries')
         window.scrollTo({ top: 0, behavior: 'smooth' })
       } else if (hash === '#programmes') {
         setCurrentPage('programmes')
@@ -207,8 +194,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     } else if (link.view === 'admissions') {
       setCurrentPage('admissions')
       window.scrollTo({ top: 0, behavior: 'smooth' })
-    } else if (link.view === 'apply-slot') {
-      setCurrentPage('apply-slot')
+    } else if (link.view === 'enquiries') {
+      setCurrentPage('enquiries')
       window.scrollTo({ top: 0, behavior: 'smooth' })
     } else if (link.view === 'find-us') {
       setCurrentPage('find-us')
@@ -226,31 +213,21 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     }
   }
 
-  const handleModalSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    setModalSubmitted(true)
-    setTimeout(() => {
-      setModalSubmitted(false)
-      setShowEnrolModal(false)
-      setEnrolForm({ parentName: '', phone: '', email: '', childName: '', programme: 'Playgroup' })
-    }, 3000)
-  }
-
   return (
     <div className="min-h-screen bg-[#fdfaf6] text-[#1f0a10]">
-      <nav className="sticky top-0 z-50 bg-primary shadow-lg">
-        <div className="max-w-7xl mx-auto px-6 lg:px-12 flex items-center justify-between h-16 sm:h-20 transition-all">
+      <nav aria-label="Main navigation" className="sticky top-0 z-50 bg-primary shadow-lg">
+        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-6 px-4 sm:h-20 sm:px-6 xl:px-8 2xl:gap-10">
           <button
             onClick={() => {
               setCurrentPage('home')
               window.scrollTo({ top: 0, behavior: 'smooth' })
             }}
-            className="flex items-center gap-3.5 cursor-pointer text-left group"
+            className="group flex shrink-0 items-center gap-3 whitespace-nowrap text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
           >
             <img
               src={logo}
               alt="Grace Seeds School crest"
-              className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl object-contain bg-white p-1 shadow-md border border-white/30 group-hover:scale-105 transition-transform"
+              className="h-11 w-11 shrink-0 sm:h-14 sm:w-14 rounded-2xl object-contain bg-white p-1 shadow-md border border-white/30 group-hover:scale-105 transition-transform"
             />
             <div>
               <p style={{ fontFamily: 'Fraunces, serif' }} className="text-white font-bold text-base sm:text-lg leading-tight">Grace Seeds School</p>
@@ -258,15 +235,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
           </button>
 
-          <div className="hidden md:flex items-center gap-6">
+          <div className="hidden min-w-0 flex-1 items-center justify-center gap-4 xl:flex 2xl:gap-6">
             {NAV_LINKS.map(link => (
               <button
                 key={link.name}
                 onClick={() => handleNavClick(link)}
-                className={`text-sm font-semibold transition-colors duration-200 cursor-pointer ${
+                className={`shrink-0 whitespace-nowrap py-2 text-[13px] font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white 2xl:text-sm ${
                   (currentPage === 'programmes' && link.view === 'programmes') ||
                   (currentPage === 'admissions' && link.view === 'admissions') ||
-                  (currentPage === 'apply-slot' && link.view === 'apply-slot') ||
+                  (currentPage === 'enquiries' && link.view === 'enquiries') ||
                   (currentPage === 'find-us' && link.view === 'find-us') ||
                   (currentPage === 'home' && link.name === 'Home')
                     ? 'text-[#f5c84a] font-bold border-b-2 border-[#f5c84a] pb-0.5'
@@ -278,37 +255,37 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             ))}
           </div>
 
-          <div className="hidden md:flex items-center gap-3">
+          <div className="hidden shrink-0 items-center gap-3 xl:flex">
             {onNavigateLogin && (
               <button
                 onClick={isAuthenticated && onNavigatePortal ? onNavigatePortal : onNavigateLogin}
-                className="bg-white/10 hover:bg-white/20 border border-white/25 text-white font-semibold text-sm px-5 py-2 rounded-full transition-all duration-200 cursor-pointer flex items-center gap-1.5"
+                className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/25 bg-white/10 px-5 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
               >
                 <span>{isAuthenticated ? 'Portal Dashboard' : 'Sign In'}</span>
               </button>
             )}
             <button
               onClick={() => {
-                setCurrentPage('apply-slot')
+                setCurrentPage('enquiries')
                 window.scrollTo({ top: 0, behavior: 'smooth' })
               }}
-              className="bg-[#e8a92a] hover:bg-[#f5c84a] text-primary-container font-bold text-sm px-6 py-2 rounded-full transition-all duration-200 shadow hover:scale-105 cursor-pointer"
+              aria-current={currentPage === 'enquiries' ? 'page' : undefined}
+              className="shrink-0 whitespace-nowrap rounded-full bg-[#e8a92a] px-5 py-2.5 text-[13px] font-bold text-primary-container shadow-sm transition-colors hover:bg-[#f5c84a] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
             >
-              Apply for Slot
+              Make an Enquiry
             </button>
           </div>
 
-          <button onClick={() => setMenuOpen(!menuOpen)} className="md:hidden text-white p-2" aria-label="Toggle menu">
+          <button type="button" onClick={() => setMenuOpen(!menuOpen)} className="shrink-0 rounded-lg p-3 text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white xl:hidden" aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen} aria-controls="public-navigation-menu">
             <div className={`w-5 h-0.5 bg-current mb-1.5 transition-all ${menuOpen ? 'rotate-45 translate-y-2' : ''}`} />
             <div className={`w-5 h-0.5 bg-current mb-1.5 transition-all ${menuOpen ? 'opacity-0' : ''}`} />
             <div className={`w-5 h-0.5 bg-current transition-all ${menuOpen ? '-rotate-45 -translate-y-2' : ''}`} />
           </button>
         </div>
 
-        <div
-          className={`md:hidden bg-primary-container border-t border-white/10 px-6 transition-all duration-300 ease-in-out overflow-hidden flex flex-col ${
-            menuOpen ? 'max-h-96 py-4 opacity-100 gap-4' : 'max-h-0 py-0 opacity-0 pointer-events-none'
-          }`}
+        {menuOpen && <div
+          id="public-navigation-menu"
+          className="flex max-h-[calc(100dvh-5rem)] flex-col gap-3 overflow-y-auto border-t border-white/10 bg-primary-container px-6 py-5 xl:hidden"
         >
           {NAV_LINKS.map(link => (
             <button
@@ -335,15 +312,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <button
               onClick={() => {
                 setMenuOpen(false)
-                setCurrentPage('apply-slot')
+                setCurrentPage('enquiries')
                 window.scrollTo({ top: 0, behavior: 'smooth' })
               }}
               className="bg-[#e8a92a] text-primary-container font-bold text-sm px-6 py-2.5 rounded-full text-center cursor-pointer"
             >
-              Apply for Slot
+              Make an Enquiry
             </button>
           </div>
-        </div>
+        </div>}
       </nav>
 
       {currentPage === 'programmes' ? (
@@ -352,9 +329,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             setCurrentPage('home')
             window.scrollTo({ top: 0, behavior: 'smooth' })
           }}
-          onOpenApplyModal={(grade?: string) => {
-            if (grade) setPreselectedGrade(grade)
-            setCurrentPage('apply-slot')
+          onEnquire={() => {
+            setCurrentPage('enquiries')
             window.scrollTo({ top: 0, behavior: 'smooth' })
           }}
         />
@@ -368,12 +344,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             setCurrentPage('programmes')
             window.scrollTo({ top: 0, behavior: 'smooth' })
           }}
-          onNavigateOnboarding={() => {
-            setCurrentPage('onboarding')
-            window.scrollTo({ top: 0, behavior: 'smooth' })
-          }}
-          onNavigateApplySlot={() => {
-            setCurrentPage('apply-slot')
+          onNavigateEnquiries={() => {
+            setCurrentPage('enquiries')
             window.scrollTo({ top: 0, behavior: 'smooth' })
           }}
           onNavigateFindUs={() => {
@@ -381,26 +353,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             window.scrollTo({ top: 0, behavior: 'smooth' })
           }}
         />
-      ) : currentPage === 'apply-slot' ? (
-        <ApplyAdmissionSlotPage
-          onNavigateHome={() => {
-            setCurrentPage('home')
-            window.scrollTo({ top: 0, behavior: 'smooth' })
-          }}
-          onNavigateAdmissions={() => {
-            setCurrentPage('admissions')
-            window.scrollTo({ top: 0, behavior: 'smooth' })
-          }}
-          onNavigateProgrammes={() => {
-            setCurrentPage('programmes')
-            window.scrollTo({ top: 0, behavior: 'smooth' })
-          }}
-          onNavigateOnboarding={() => {
-            setCurrentPage('onboarding')
-            window.scrollTo({ top: 0, behavior: 'smooth' })
-          }}
-          initialGrade={preselectedGrade}
-        />
+      ) : currentPage === 'enquiries' ? (
+        <EnquiryPage onNavigateHome={() => setCurrentPage('home')} />
       ) : currentPage === 'find-us' ? (
         <FindUsPage
           onNavigateHome={() => {
@@ -413,37 +367,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             window.scrollTo({ top: 0, behavior: 'smooth' })
           }}
 
-          onNavigateApplySlot={() => {
-            setCurrentPage('apply-slot')
-            window.scrollTo({ top: 0, behavior: 'smooth' })
-          }}
-        />
-      ) : currentPage === 'onboarding' ? (
-        <LearnerOnboardingPage
-          onNavigateHome={() => {
-            setCurrentPage('home')
-            window.scrollTo({ top: 0, behavior: 'smooth' })
-          }}
-          onNavigateLogin={onNavigateLogin}
-          onNavigateApplySlot={() => {
-            setCurrentPage('apply-slot')
+          onNavigateEnquiries={() => {
+            setCurrentPage('enquiries')
             window.scrollTo({ top: 0, behavior: 'smooth' })
           }}
         />
       ) : (
         <>
           <section className="relative min-h-[92vh] flex items-center overflow-hidden bg-primary-container">
-            <div className="absolute inset-0">
-              <img
-                src={logo}
-                alt="Grace Seeds School crest"
-                className="w-full h-full object-cover opacity-40"
-              />
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-40">
+              <img src={logo} alt="" className="h-full w-full object-cover" />
             </div>
-
-            <div className="absolute top-10 right-10 w-64 h-64 rounded-full bg-[#e8a92a]/10 blur-3xl" />
-            <div className="absolute bottom-20 left-0 w-80 h-80 rounded-full bg-white/5 blur-3xl" />
-
             <div className="relative max-w-7xl mx-auto px-6 lg:px-12 py-20 grid lg:grid-cols-2 gap-12 items-center w-full">
               <div>
                 <p className="mb-4 text-sm font-semibold tracking-wide text-white/90">Grace Seeds School · Kisian, Kisumu, Kenya</p>
@@ -457,12 +391,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <div className="flex flex-wrap gap-4">
                   <button
                     onClick={() => {
-                      setCurrentPage('apply-slot')
+                      setCurrentPage('enquiries')
                       window.scrollTo({ top: 0, behavior: 'smooth' })
                     }}
                     className="bg-[#e8a92a] hover:bg-[#f5c84a] text-primary-container font-bold px-8 py-3.5 rounded-full transition-all duration-200 text-sm shadow-lg hover:scale-105 cursor-pointer"
                   >
-                    Apply for Admission Slot
+                    Make an Enquiry
                   </button>
                   <button
                     onClick={() => {
@@ -499,7 +433,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <p style={{ fontFamily: 'Fraunces, serif' }} className="text-white text-xl font-semibold mb-1">Grace Seeds School</p>
                   <p className="text-[#f5c84a] text-xs tracking-widest uppercase font-bold mb-4">G.S.S — School</p>
                   <div className="border-t border-white/20 pt-4">
-                    <p className="text-white/60 text-xs italic">"The Future Begins Here"</p>
+                    <p className="text-white/80 text-xs italic">"The Future Begins Here"</p>
                   </div>
                 </div>
               </div>
@@ -545,7 +479,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <p className="text-primary text-xs font-bold tracking-widest uppercase mb-3">About Grace Seeds</p>
                 <h2 style={{ fontFamily: 'Fraunces, serif' }} className="text-4xl lg:text-5xl font-bold text-primary-container leading-tight mb-5">
                   A school where every<br />
-                  <em className="text-[#e8a92a] not-italic">seed flourishes</em>
+                  <em className="text-[#98610a] not-italic">seed flourishes</em>
                 </h2>
                 <p className="text-[#8a6470] text-base leading-relaxed mb-4">
                   Our school is a smooth introduction to real school life for all learners that join us, we set a firm foundation for the rest of the child's education.
@@ -577,7 +511,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </div>
                   <h2 style={{ fontFamily: 'Fraunces, serif' }} className="text-4xl lg:text-5xl font-bold text-primary-container leading-tight">
                     Where Excellence Meets<br />
-                    <em className="text-[#e8a92a] not-italic">Character & Joy</em>
+                    <em className="text-[#98610a] not-italic">Character & Joy</em>
                   </h2>
                 </div>
                 <p className="text-[#8a6470] text-base max-w-md">
@@ -618,7 +552,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
                   <div className="p-8 flex-1 flex flex-col justify-between">
                     <div>
-                      <div className="flex items-center gap-2 text-xs font-bold text-[#e8a92a] uppercase tracking-wider mb-2">
+                      <div className="flex items-center gap-2 text-xs font-bold text-[#98610a] uppercase tracking-wider mb-2">
                         <span>Milestones & Graduations</span>
                         <span>•</span>
                         <span>Annual Event</span>
@@ -650,12 +584,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       <span className="text-xs text-[#8a6470] italic">Grace Seeds Compound, Kisian</span>
                       <button
                         onClick={() => {
-                          setCurrentPage('apply-slot')
+                          setCurrentPage('enquiries')
                           window.scrollTo({ top: 0, behavior: 'smooth' })
                         }}
                         className="text-xs font-bold text-primary hover:text-[#e8a92a] transition-colors flex items-center gap-1"
                       >
-                        Enrol Your Child →
+                        Ask About Admissions →
                       </button>
                     </div>
                   </div>
@@ -693,7 +627,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
                   <div className="p-8 flex-1 flex flex-col justify-between">
                     <div>
-                      <div className="flex items-center gap-2 text-xs font-bold text-[#e8a92a] uppercase tracking-wider mb-2">
+                      <div className="flex items-center gap-2 text-xs font-bold text-[#98610a] uppercase tracking-wider mb-2">
                         <span>Leadership & Discipline</span>
                         <span>•</span>
                         <span>12+ Extra-Curricular Clubs</span>
@@ -906,9 +840,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
 
               <InteractiveLearningLab
-                onNavigateApplySlot={(grade) => {
-                  if (grade) setPreselectedGrade(grade);
-                  setCurrentPage('apply-slot');
+                onNavigateEnquiries={() => {
+                  setCurrentPage('enquiries');
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
                 onNavigateProgrammes={() => {
@@ -928,7 +861,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <img src={logo} alt="Grace Seeds School crest" className="w-20 h-20 mx-auto object-contain mb-6" />
               <p className="text-[#f5c84a] text-xs font-bold tracking-widest uppercase mb-4">Admissions 2027</p>
               <h2 style={{ fontFamily: 'Fraunces, serif' }} className="text-4xl lg:text-5xl font-bold text-white leading-tight mb-5">
-                Enrol your child at<br />Grace Seeds today
+                Talk to our<br />admissions office
               </h2>
               <p className="text-white/75 text-base leading-relaxed max-w-xl mx-auto mb-8">
                 Spaces are filling fast for the new academic year. Join our family of learners and give your child the best possible start.
@@ -936,12 +869,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
                 <button
                   onClick={() => {
-                    setCurrentPage('apply-slot')
+                    setCurrentPage('enquiries')
                     window.scrollTo({ top: 0, behavior: 'smooth' })
                   }}
                   className="bg-[#e8a92a] hover:bg-[#f5c84a] text-primary-container font-bold px-8 py-4 rounded-full transition-colors duration-200 text-sm shadow-lg cursor-pointer"
                 >
-                  Apply for Admission Slot
+                  Make an Enquiry
                 </button>
                 <a href="tel:0745436312" className="bg-white/15 hover:bg-white/25 border border-white/30 text-white font-bold px-8 py-4 rounded-full transition-colors duration-200 text-sm inline-flex items-center justify-center">
                   Call Us Today →
@@ -975,7 +908,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </div>
                 <h4 style={{ fontFamily: 'Fraunces, serif' }} className="text-lg font-bold text-[#f5c84a] mb-1">Call Admissions</h4>
                 <p className="text-white/75 text-sm font-semibold">0745 436312</p>
-                <p className="text-white/50 text-xs mt-1">Mon – Fri: 7:30 am – 3:30 pm</p>
+                <p className="text-white/75 text-xs mt-1">Mon – Fri: 7:30 am – 3:30 pm</p>
               </div>
 
               <div className="bg-white/5 p-6 rounded-2xl border border-white/10">
@@ -1005,7 +938,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <p className="text-[#f5c84a] text-xs tracking-widest uppercase font-semibold mt-0.5">School</p>
                 </div>
               </div>
-              <p className="text-white/50 text-sm leading-relaxed">"The Future Begins Here"</p>
+              <p className="text-white/75 text-sm leading-relaxed">"The Future Begins Here"</p>
             </div>
             <div>
               <p className="text-white text-xs font-bold tracking-widest uppercase mb-4">Quick Links</p>
@@ -1014,7 +947,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <li key={l.name}>
                     <button
                       onClick={() => handleNavClick(l)}
-                      className="text-white/50 hover:text-[#f5c84a] text-sm transition-colors cursor-pointer"
+                      className="text-white/75 hover:text-[#f5c84a] text-sm transition-colors cursor-pointer"
                     >
                       {l.name}
                     </button>
@@ -1023,19 +956,19 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <li>
                   <button
                     onClick={() => {
-                      setCurrentPage('onboarding')
+                      setCurrentPage('enquiries')
                       window.scrollTo({ top: 0, behavior: 'smooth' })
                     }}
-                    className="text-white/40 hover:text-[#f5c84a] text-xs transition-colors cursor-pointer pt-1 block"
+                    className="text-white/75 hover:text-[#f5c84a] text-xs transition-colors cursor-pointer pt-1 block"
                   >
-                    Admitted Pupil Onboarding →
+                    Contact Admissions →
                   </button>
                 </li>
               </ul>
             </div>
             <div>
               <p className="text-white text-xs font-bold tracking-widest uppercase mb-4">Contact</p>
-              <ul className="space-y-2 text-white/50 text-sm">
+              <ul className="space-y-2 text-white/75 text-sm">
                 <li className="flex items-center gap-2">
                   <MapPin className="w-3.5 h-3.5 text-[#f5c84a] shrink-0" />
                   <button
@@ -1055,23 +988,23 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
           </div>
           <div className="border-t border-white/10 pt-6 flex flex-col sm:flex-row justify-between items-center gap-4">
-            <p className="text-white/30 text-xs">© 2026 Grace Seeds School. All rights reserved.</p>
+            <p className="text-white/75 text-xs">© 2026 Grace Seeds School. All rights reserved.</p>
             <div className="flex gap-6">
               <button
                 onClick={() => onOpenLegalModal ? onOpenLegalModal('privacy') : undefined}
-                className="text-white/30 hover:text-white/60 text-xs transition-colors cursor-pointer"
+                className="text-white/75 hover:text-white/80 text-xs transition-colors cursor-pointer"
               >
                 Privacy Policy
               </button>
               <button
                 onClick={() => onOpenLegalModal ? onOpenLegalModal('child_protection') : undefined}
-                className="text-white/30 hover:text-white/60 text-xs transition-colors cursor-pointer"
+                className="text-white/75 hover:text-white/80 text-xs transition-colors cursor-pointer"
               >
                 Safeguarding
               </button>
               <button
                 onClick={() => onOpenLegalModal ? onOpenLegalModal('terms') : undefined}
-                className="text-white/30 hover:text-white/60 text-xs transition-colors cursor-pointer"
+                className="text-white/75 hover:text-white/80 text-xs transition-colors cursor-pointer"
               >
                 Terms of Use
               </button>
@@ -1079,106 +1012,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
         </div>
       </footer>
-
-      {showEnrolModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white rounded-3xl p-8 max-w-lg w-full border border-[#f0d8df] shadow-2xl relative">
-            <button
-              onClick={() => setShowEnrolModal(false)}
-              className="absolute top-6 right-6 text-gray-400 hover:text-gray-700 font-bold p-1 rounded-lg cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            <div className="text-center mb-6">
-              <img src={logo} alt="Grace Seeds Logo" className="w-16 h-16 mx-auto mb-2" />
-              <h3 style={{ fontFamily: 'Fraunces, serif' }} className="text-2xl font-bold text-primary-container">
-                Enrol at Grace Seeds
-              </h3>
-              <p className="text-[#8a6470] text-xs mt-1">Fill out this quick form and our admissions office will reach out to schedule an interview.</p>
-            </div>
-
-            {modalSubmitted ? (
-              <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-6 rounded-2xl text-center">
-                <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto mb-2" />
-                <h4 className="font-bold text-base mb-1">Application Submitted!</h4>
-                <p className="text-xs text-emerald-700">We have received your application request. We will call you shortly on the provided phone number.</p>
-              </div>
-            ) : (
-              <form onSubmit={handleModalSubmit} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-bold text-primary-container mb-1 uppercase tracking-wider">Parent Full Name *</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Jane Doe"
-                    value={enrolForm.parentName}
-                    onChange={e => setEnrolForm({ ...enrolForm, parentName: e.target.value })}
-                    className="w-full bg-[#fdfaf6] border border-primary-fixed rounded-xl px-4 py-2.5 text-sm text-[#1f0a10] focus:outline-none focus:border-primary"
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-bold text-primary-container mb-1 uppercase tracking-wider">Phone Number *</label>
-                    <input
-                      type="tel"
-                      required
-                      placeholder="0712345678"
-                      value={enrolForm.phone}
-                      onChange={e => setEnrolForm({ ...enrolForm, phone: e.target.value })}
-                      className="w-full bg-[#fdfaf6] border border-primary-fixed rounded-xl px-4 py-2.5 text-sm text-[#1f0a10] focus:outline-none focus:border-primary"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-primary-container mb-1 uppercase tracking-wider">Email Address</label>
-                    <input
-                      type="email"
-                      placeholder="parent@example.com"
-                      value={enrolForm.email}
-                      onChange={e => setEnrolForm({ ...enrolForm, email: e.target.value })}
-                      className="w-full bg-[#fdfaf6] border border-primary-fixed rounded-xl px-4 py-2.5 text-sm text-[#1f0a10] focus:outline-none focus:border-primary"
-                    />
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-bold text-primary-container mb-1 uppercase tracking-wider">Child's Name *</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Child's full name"
-                      value={enrolForm.childName}
-                      onChange={e => setEnrolForm({ ...enrolForm, childName: e.target.value })}
-                      className="w-full bg-[#fdfaf6] border border-primary-fixed rounded-xl px-4 py-2.5 text-sm text-[#1f0a10] focus:outline-none focus:border-primary"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-primary-container mb-1 uppercase tracking-wider">Level / Grade *</label>
-                    <select
-                      value={enrolForm.programme}
-                      onChange={e => setEnrolForm({ ...enrolForm, programme: e.target.value })}
-                      className="w-full bg-[#fdfaf6] border border-primary-fixed rounded-xl px-4 py-2.5 text-sm text-[#1f0a10] focus:outline-none focus:border-primary"
-                    >
-                      <option value="Playgroup">Playgroup (Ages 2-3)</option>
-                      <option value="PP1">PP1 (Age 4)</option>
-                      <option value="PP2">PP2 (Age 5)</option>
-                      <option value="Lower Primary">Lower Primary (Grades 1-3)</option>
-                      <option value="Upper Primary">Upper Primary (Grades 4-6)</option>
-                    </select>
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  className="w-full bg-primary hover:bg-primary-container text-white font-bold py-3.5 rounded-xl shadow-lg transition-colors text-sm cursor-pointer mt-2"
-                >
-                  Submit Enrolment Request →
-                </button>
-              </form>
-            )}
-          </div>
-        </div>
-      )}
 
       {previewImage && (
         <div

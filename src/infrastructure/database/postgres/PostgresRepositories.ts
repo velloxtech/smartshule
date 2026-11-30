@@ -1,3 +1,4 @@
+import {ensureDocumentRegistrySchema} from './PostgresDocumentRegistrySchema';
 import { Pool } from 'pg';
 import { ensurePlanningSchema } from './PostgresPlanningSchema';
 import { PhoneUtils } from '../../utils/PhoneUtils';
@@ -1411,6 +1412,7 @@ export class PostgresDatabaseInitializer {
 
     await pool.query(ddl);
     await ensurePlanningSchema(pool);
+    await ensureDocumentRegistrySchema(pool);
 
     // Schema migrations for lesson_plans status & reviews, nullability, and foreign key constraint fixes
     await pool.query(`
@@ -1517,6 +1519,8 @@ export class PostgresDatabaseInitializer {
       ALTER TABLE CBC_report_cards ADD COLUMN IF NOT EXISTS total_marks NUMERIC;
       ALTER TABLE CBC_report_cards ADD COLUMN IF NOT EXISTS mean_points NUMERIC;
       ALTER TABLE CBC_report_cards ADD COLUMN IF NOT EXISTS mean_grade VARCHAR(10);
+
+      ALTER TABLE students ADD COLUMN IF NOT EXISTS parent_details JSONB;
 
       -- Student withdrawal metadata
       ALTER TABLE students ADD COLUMN IF NOT EXISTS withdrawal_date VARCHAR(30);
@@ -1873,6 +1877,7 @@ export class PostgresStudentRepository implements IStudentRepository {
       schoolId: r.school_id,
       academicYearId: r.academic_year_id,
       guardianIds: typeof r.guardian_ids === 'string' ? JSON.parse(r.guardian_ids) : (r.guardian_ids || []),
+      parentDetails: typeof r.parent_details === 'string' ? JSON.parse(r.parent_details) : (r.parent_details || undefined),
       medicalConditions: r.medical_conditions,
       specialNeeds: r.special_needs,
       status: r.status,
@@ -1972,9 +1977,9 @@ export class PostgresStudentRepository implements IStudentRepository {
                  date_of_birth, gender, grade_level, classroom_id, stream_id, school_id,
                  academic_year_id, guardian_ids, medical_conditions, special_needs, status,
                  profile_photo_url, withdrawal_date, withdrawal_reason, destination_school,
-                 withdrawn_by_user_id, withdrawal_notes, created_at, updated_at
+                 withdrawn_by_user_id, withdrawal_notes, created_at, updated_at, parent_details
                )
-               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26)
                ON CONFLICT (id) DO UPDATE SET 
                  admission_number = EXCLUDED.admission_number,
                  upi_number = EXCLUDED.upi_number,
@@ -1987,6 +1992,7 @@ export class PostgresStudentRepository implements IStudentRepository {
                  classroom_id = EXCLUDED.classroom_id, 
                  stream_id = EXCLUDED.stream_id, 
                  academic_year_id = EXCLUDED.academic_year_id,
+                 parent_details = EXCLUDED.parent_details,
                  guardian_ids = EXCLUDED.guardian_ids, 
                  medical_conditions = EXCLUDED.medical_conditions,
                  special_needs = EXCLUDED.special_needs,
@@ -2023,7 +2029,8 @@ export class PostgresStudentRepository implements IStudentRepository {
       s.withdrawnByUserId || null,
       s.withdrawalNotes || null,
       s.createdAt,
-      s.updatedAt
+      s.updatedAt,
+      s.parentDetails ? JSON.stringify(s.parentDetails) : null
     ]);
   }
   public async update(s: Student): Promise<void> { await this.save(s); }

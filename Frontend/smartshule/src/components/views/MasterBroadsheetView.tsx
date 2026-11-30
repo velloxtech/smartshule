@@ -930,7 +930,7 @@ export const MasterBroadsheetView: React.FC = () => {
                 <span className="material-symbols-outlined text-emerald-500 text-lg">verified</span>
               </div>
               <p className="text-2xl font-black text-emerald-600 mt-1">{overallStats.EE}</p>
-              <p className="text-xs text-slate-400 mt-1">
+              <p className="text-xs text-on-surface-variant mt-1">
                 {broadsheet.totalStudents
                   ? Math.round((overallStats.EE / broadsheet.totalStudents) * 100)
                   : 0}% of cohort
@@ -943,7 +943,7 @@ export const MasterBroadsheetView: React.FC = () => {
                 <span className="material-symbols-outlined text-primary text-lg">check_circle</span>
               </div>
               <p className="text-2xl font-black text-blue-600 mt-1">{overallStats.ME}</p>
-              <p className="text-xs text-slate-400 mt-1">
+              <p className="text-xs text-on-surface-variant mt-1">
                 {broadsheet.totalStudents
                   ? Math.round((overallStats.ME / broadsheet.totalStudents) * 100)
                   : 0}% of cohort
@@ -960,7 +960,7 @@ export const MasterBroadsheetView: React.FC = () => {
                   ? Math.round(((overallStats.EE + overallStats.ME) / broadsheet.totalStudents) * 100)
                   : 0}%
               </p>
-              <p className="text-xs text-slate-400 mt-1">
+              <p className="text-xs text-on-surface-variant mt-1">
                 AE: {overallStats.AE} | BE: {overallStats.BE}
               </p>
             </div>

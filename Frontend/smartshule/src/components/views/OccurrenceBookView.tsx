@@ -652,13 +652,13 @@ export const OccurrenceBookView: React.FC = () => {
         {loading ? (
           <div className="p-12 text-center text-gray-400">
             <span className="material-symbols-outlined text-4xl animate-spin">progress_activity</span>
-            <p className="mt-2 text-xs">Loading Occurrence Book entries...</p>
+            <p className="mt-2 text-xs text-on-surface-variant">Loading Occurrence Book entries...</p>
           </div>
         ) : filteredOccurrences.length === 0 ? (
           <div className="p-12 text-center text-gray-400">
             <span className="material-symbols-outlined text-5xl text-gray-300">verified</span>
             <p className="mt-2 text-sm font-medium text-on-surface-variant">No occurrences logged for this period</p>
-            <p className="text-xs text-gray-400 mt-1 max-w-sm mx-auto">
+            <p className="text-xs text-on-surface-variant mt-1 max-w-sm mx-auto">
               If an incident happens today, teachers can record it directly using the "Record Incident Today" button above.
             </p>
           </div>
@@ -912,7 +912,7 @@ export const OccurrenceBookView: React.FC = () => {
                           <span className="font-medium text-on-surface">
                             {s.name || `${s.firstName || ''} ${s.lastName || ''}`}
                           </span>
-                          <span className="text-gray-400 font-mono">Adm: {s.admNo || s.admissionNumber}</span>
+                          <span className="text-on-surface-variant font-mono">Adm: {s.admNo || s.admissionNumber}</span>
                         </button>
                       ))}
                     </div>

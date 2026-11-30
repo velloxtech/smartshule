@@ -964,7 +964,7 @@ export const AnnouncementsView: React.FC = () => {
 
               <button
                 onClick={openCreateModal}
-                className="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-container text-on-surface rounded-xl text-sm font-semibold transition shadow-md hover:shadow-lg cursor-pointer"
+                className="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-container text-white rounded-xl text-sm font-semibold transition shadow-md hover:shadow-lg cursor-pointer"
                 title="Create a new official notice"
               >
                 <span className="material-symbols-outlined text-base">add</span>
@@ -1467,7 +1467,7 @@ export const AnnouncementsView: React.FC = () => {
               {/* Metadata Table */}
               <div className="bg-surface-container-lowest border border-outline-variant/30 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs shadow-xs">
                 <div>
-                  <span className="text-slate-400 font-semibold uppercase text-[10px]">Reference No:</span>
+                  <span className="text-on-surface-variant font-semibold uppercase text-[10px]">Reference No:</span>
                   <p className="font-mono font-medium text-on-surface">
                     GSS/CIR/{new Date(selectedForMemo.publishDate).getFullYear()}/
                     {selectedForMemo.id.slice(-4).toUpperCase()}
@@ -1475,7 +1475,7 @@ export const AnnouncementsView: React.FC = () => {
                 </div>
 
                 <div>
-                  <span className="text-slate-400 font-semibold uppercase text-[10px]">Date of Issue:</span>
+                  <span className="text-on-surface-variant font-semibold uppercase text-[10px]">Date of Issue:</span>
                   <p className="font-medium text-on-surface">
                     {new Date(selectedForMemo.publishDate).toLocaleDateString('en-GB', {
                       weekday: 'long',
@@ -1487,7 +1487,7 @@ export const AnnouncementsView: React.FC = () => {
                 </div>
 
                 <div>
-                  <span className="text-slate-400 font-semibold uppercase text-[10px]">To (Target Audience):</span>
+                  <span className="text-on-surface-variant font-semibold uppercase text-[10px]">To (Target Audience):</span>
                   <p className="font-medium text-on-surface">
                     {getAudienceBadgeText(
                       selectedForMemo.targetAudience,
@@ -1497,19 +1497,19 @@ export const AnnouncementsView: React.FC = () => {
                 </div>
 
                 <div>
-                  <span className="text-slate-400 font-semibold uppercase text-[10px]">From (Author):</span>
+                  <span className="text-on-surface-variant font-semibold uppercase text-[10px]">From (Author):</span>
                   <p className="font-medium text-on-surface">
                     {selectedForMemo.authorName} ({selectedForMemo.authorRole})
                   </p>
                 </div>
 
                 <div>
-                  <span className="text-slate-400 font-semibold uppercase text-[10px]">Category:</span>
+                  <span className="text-on-surface-variant font-semibold uppercase text-[10px]">Category:</span>
                   <p className="font-medium text-on-surface">{selectedForMemo.category}</p>
                 </div>
 
                 <div>
-                  <span className="text-slate-400 font-semibold uppercase text-[10px]">Priority:</span>
+                  <span className="text-on-surface-variant font-semibold uppercase text-[10px]">Priority:</span>
                   <span
                     className={`inline-block px-2 py-0.5 rounded text-[11px] font-semibold ${getPriorityBadgeClass(
                       selectedForMemo.priority
@@ -1861,7 +1861,7 @@ export const AnnouncementsView: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-semibold text-on-surface bg-primary hover:bg-primary-container rounded-xl transition shadow-md disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-semibold text-white bg-primary hover:bg-primary-container rounded-xl transition shadow-md disabled:opacity-50"
                 >
                   {isSubmitting ? (
                     <>

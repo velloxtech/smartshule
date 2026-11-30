@@ -12,6 +12,7 @@ const publicBankPaths = new Set(['/kcb-buni/callback','/kcb-buni/validate','/kcb
 export function createAccessBoundary(c:AppContainer) {
   return async(req:AuthenticatedRequest,res:Response,next:NextFunction)=>{
     try {
+      if (req.method === 'POST' && req.path.replace(/\/$/, '') === '/enquiries') return next();
       const actor=req.user;if(!actor)return next();
       const path=req.path.replace(/\/$/,'').toLowerCase()||'/';
       if(actor.schoolId){
@@ -54,6 +55,14 @@ export function createAccessBoundary(c:AppContainer) {
         if(req.method==='GET'&&/^\/(auth\/profile|academics\/(school|context|years|terms|learning-areas)|announcements(?:\/[^/]+)?|library\/books(?:\/[^/]+)?)$/.test(path))return next();
         if(req.method==='POST'&&path==='/auth/change-password')return next();
         throw new ForbiddenError('This function is restricted to authorized staff or guardians.');
+      }
+      if(actor.role===UserRole.CURRICULUM_TEACHER){
+        const read=req.method==='GET';
+        const allowed=(read&&/^\/(curriculum(?:\/|$)|documents(?:\/|$)|academics\/(school|context|years|terms|classes|streams|learning-areas)(?:\/|$)|cbc\/(strands|sub-strands)(?:\/|$)|auth\/profile$)/.test(path)) ||
+          (req.method==='POST'&&/^\/curriculum\/(schemes\/[^/]+\/(review|weekly\/review)|records-of-work\/[^/]+\/(approve|return))$/.test(path)) ||
+          (req.method==='POST'&&path==='/auth/change-password');
+        if(!allowed)throw new ForbiddenError('Curriculum teachers can only view curriculum documents and approve schemes and records of work.');
+        return next();
       }
       if(!parentRoles.includes(actor.role))return next();
       const read=req.method==='GET';

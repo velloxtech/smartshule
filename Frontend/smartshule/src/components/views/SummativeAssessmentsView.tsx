@@ -976,7 +976,7 @@ export const SummativeAssessmentsView: React.FC<SummativeAssessmentsViewProps> =
             <div className="text-2xl font-black text-primary font-data-mono mt-1">
               {summaryStats.meanScore}%
             </div>
-            <span className="text-[10px] text-gray-400">Mean composite score</span>
+            <span className="text-[10px] text-on-surface-variant">Mean composite score</span>
           </div>
           <div className="w-10 h-10 rounded-xl bg-rose-50 text-primary border border-rose-200 flex items-center justify-center font-bold">
             <span className="material-symbols-outlined text-xl">trending_up</span>
@@ -991,7 +991,7 @@ export const SummativeAssessmentsView: React.FC<SummativeAssessmentsViewProps> =
             <div className="text-2xl font-black text-emerald-700 font-data-mono mt-1">
               {summaryStats.passRate}%
             </div>
-            <span className="text-[10px] text-gray-400">EE ({summaryStats.eeCount}) + ME ({summaryStats.meCount})</span>
+            <span className="text-[10px] text-on-surface-variant">EE ({summaryStats.eeCount}) + ME ({summaryStats.meCount})</span>
           </div>
           <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center font-bold">
             <span className="material-symbols-outlined text-xl">verified</span>
@@ -1006,7 +1006,7 @@ export const SummativeAssessmentsView: React.FC<SummativeAssessmentsViewProps> =
             <div className="text-2xl font-black text-primary font-data-mono mt-1">
               {effectiveSubjects.length}
             </div>
-            <span className="text-[10px] text-gray-400">CBE Learning Areas</span>
+            <span className="text-[10px] text-on-surface-variant">CBE Learning Areas</span>
           </div>
           <div className="w-10 h-10 rounded-xl bg-rose-50 text-primary border border-rose-200 flex items-center justify-center font-bold">
             <span className="material-symbols-outlined text-xl">menu_book</span>

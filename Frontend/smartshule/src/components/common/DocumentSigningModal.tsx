@@ -361,7 +361,7 @@ export const DocumentSigningModal: React.FC<DocumentSigningModalProps> = ({
                 </div>
 
                 {resendCooldown > 0 ? (
-                  <span className="text-slate-400">
+                  <span className="text-on-surface-variant">
                     Resend code in {resendCooldown}s
                   </span>
                 ) : (

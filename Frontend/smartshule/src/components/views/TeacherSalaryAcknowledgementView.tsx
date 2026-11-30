@@ -456,7 +456,7 @@ export const TeacherSalaryAcknowledgementView: React.FC = () => {
                         <div className="text-[11px] font-mono text-rose-700 font-semibold">
                           KES {Number(r.totalDeductions || 0).toLocaleString()}
                         </div>
-                        <div className="text-[9px] text-slate-400">
+                        <div className="text-[9px] text-on-surface-variant">
                           PAYE + SHIF + NSSF + Levy
                         </div>
                       </td>
@@ -467,7 +467,7 @@ export const TeacherSalaryAcknowledgementView: React.FC = () => {
                         <div className="text-[11px] font-semibold text-on-surface">
                           {r.paymentMethod ? r.paymentMethod.replace(/_/g, ' ') : 'N/A'}
                         </div>
-                        <div className="text-[10px] text-slate-400 font-mono">
+                        <div className="text-[10px] text-on-surface-variant font-mono">
                           Ref: {r.paymentReference || 'No Ref'}
                         </div>
                       </td>
@@ -538,7 +538,7 @@ export const TeacherSalaryAcknowledgementView: React.FC = () => {
                         ) : isDisputed ? (
                           <span className="text-[11px] text-rose-700 font-semibold italic">Discrepancy Reported</span>
                         ) : (
-                          <span className="text-[11px] text-slate-400 italic">Payment Pending</span>
+                          <span className="text-[11px] text-on-surface-variant italic">Payment Pending</span>
                         )}
                       </td>
                     </tr>
@@ -562,7 +562,7 @@ export const TeacherSalaryAcknowledgementView: React.FC = () => {
               <button
                 type="button"
                 onClick={handleCloseAckModal}
-                className="text-slate-400 hover:text-on-surface-variant p-1 cursor-pointer"
+                className="text-on-surface-variant hover:text-on-surface-variant p-1 cursor-pointer"
               >
                 ✕
               </button>
@@ -701,7 +701,7 @@ export const TeacherSalaryAcknowledgementView: React.FC = () => {
                       className="w-full h-24 border border-dashed border-outline-variant/30 rounded-xl cursor-crosshair touch-none bg-surface/50"
                     />
                     <div className="flex items-center justify-between text-[11px] text-slate-400 px-1">
-                      <span>Draw signature in the box</span>
+                      <span className="text-on-surface-variant">Draw signature in the box</span>
                       <button
                         type="button"
                         onClick={clearCanvas}
@@ -723,7 +723,7 @@ export const TeacherSalaryAcknowledgementView: React.FC = () => {
                   </div>
                 )}
 
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-on-surface-variant">
                   By clicking confirm, an authenticated digital acknowledgement with timestamp and IP address will be permanently sealed in your personnel ledger.
                 </p>
               </div>
@@ -773,7 +773,7 @@ export const TeacherSalaryAcknowledgementView: React.FC = () => {
               <button
                 type="button"
                 onClick={handleCloseDisputeModal}
-                className="text-slate-400 hover:text-on-surface-variant p-1 cursor-pointer"
+                className="text-on-surface-variant hover:text-on-surface-variant p-1 cursor-pointer"
               >
                 ✕
               </button>
@@ -816,7 +816,7 @@ export const TeacherSalaryAcknowledgementView: React.FC = () => {
                   required
                   className="w-full text-xs p-3 rounded-xl border border-outline-variant/30 focus:ring-2 focus:ring-rose-700/20 focus:border-rose-700 outline-hidden"
                 />
-                <p className="text-[11px] text-slate-400 mt-1">
+                <p className="text-[11px] text-on-surface-variant mt-1">
                   Submitting this report changes the status to <strong>UNDER REVIEW</strong> and notifies the school accounts office for immediate investigation.
                 </p>
               </div>
@@ -872,7 +872,7 @@ export const TeacherSalaryAcknowledgementView: React.FC = () => {
                 </button>
                 <button
                   onClick={() => setViewingCertificateRecord(null)}
-                  className="text-slate-400 hover:text-on-surface-variant p-1 cursor-pointer"
+                  className="text-on-surface-variant hover:text-on-surface-variant p-1 cursor-pointer"
                 >
                   ✕
                 </button>
@@ -891,12 +891,12 @@ export const TeacherSalaryAcknowledgementView: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3 py-2 border-b border-slate-200 text-[11px]">
                 <div>
-                  <span className="text-slate-400 block uppercase font-mono text-[9px]">Staff Faculty</span>
+                  <span className="text-on-surface-variant block uppercase font-mono text-[9px]">Staff Faculty</span>
                   <span className="font-bold text-slate-900">{viewingCertificateRecord.teacherName}</span>
                   <span className="block text-slate-500 font-mono">Staff ID: {viewingCertificateRecord.teacherId}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block uppercase font-mono text-[9px]">Payroll Period</span>
+                  <span className="text-on-surface-variant block uppercase font-mono text-[9px]">Payroll Period</span>
                   <span className="font-bold font-mono text-slate-900 text-sm">{viewingCertificateRecord.month}</span>
                   <span className="block text-slate-500">
                     Disbursed: {viewingCertificateRecord.paidAt ? new Date(viewingCertificateRecord.paidAt).toLocaleDateString() : 'N/A'}
@@ -932,7 +932,7 @@ export const TeacherSalaryAcknowledgementView: React.FC = () => {
               </div>
 
               <div className="space-y-1">
-                <span className="text-slate-400 block uppercase font-mono text-[9px]">Affirmed Statement</span>
+                <span className="text-on-surface-variant block uppercase font-mono text-[9px]">Affirmed Statement</span>
                 <p className="text-[11px] text-slate-700 italic bg-emerald-50/40 p-2.5 rounded-lg border border-emerald-200">
                   "{viewingCertificateRecord.acknowledgementStatement || 'I hereby confirm receipt of salary payment.'}"
                 </p>
@@ -940,7 +940,7 @@ export const TeacherSalaryAcknowledgementView: React.FC = () => {
 
               <div className="pt-3 border-t border-slate-200 flex items-end justify-between">
                 <div>
-                  <span className="text-[9px] uppercase font-mono text-slate-400 block mb-1">
+                  <span className="text-[9px] uppercase font-mono text-on-surface-variant block mb-1">
                     Signatory Stamp
                   </span>
                   {viewingCertificateRecord.acknowledgementSignature?.startsWith('data:image') ? (
@@ -960,7 +960,7 @@ export const TeacherSalaryAcknowledgementView: React.FC = () => {
                 </div>
 
                 <div className="text-right space-y-0.5">
-                  <span className="text-[9px] uppercase font-mono text-slate-400 block">Status</span>
+                  <span className="text-[9px] uppercase font-mono text-on-surface-variant block">Status</span>
                   <span className="inline-flex items-center gap-1 text-[10px] text-on-primary-fixed font-bold bg-primary-fixed px-2 py-0.5 rounded-full border border-primary">
                     <ShieldCheck className="w-3 h-3 text-primary" />
                     <span>VERIFIED RECORD</span>

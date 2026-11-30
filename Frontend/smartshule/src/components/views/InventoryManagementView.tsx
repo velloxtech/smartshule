@@ -768,7 +768,7 @@ export const InventoryManagementView: React.FC = () => {
               <tbody className="divide-y divide-slate-100 text-on-surface">
                 {filteredItems.length === 0 ? (
                   <tr>
-                    <td colSpan={9} className="text-center py-8 text-slate-400">
+                    <td colSpan={9} className="text-center py-8 text-on-surface-variant">
                       No stock items found matching your filters.
                     </td>
                   </tr>
@@ -875,7 +875,7 @@ export const InventoryManagementView: React.FC = () => {
               <tbody className="divide-y divide-slate-100 text-on-surface">
                 {purchaseRequests.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="text-center py-8 text-slate-400">
+                    <td colSpan={8} className="text-center py-8 text-on-surface-variant">
                       No purchase requests recorded yet.
                     </td>
                   </tr>
@@ -1027,7 +1027,7 @@ export const InventoryManagementView: React.FC = () => {
               <tbody className="divide-y divide-slate-100 text-on-surface">
                 {grns.length === 0 ? (
                   <tr>
-                    <td colSpan={9} className="text-center py-8 text-slate-400">
+                    <td colSpan={9} className="text-center py-8 text-on-surface-variant">
                       No Goods Received Notes issued yet.
                     </td>
                   </tr>
@@ -1103,7 +1103,7 @@ export const InventoryManagementView: React.FC = () => {
               <tbody className="divide-y divide-slate-100 text-on-surface">
                 {invoices.length === 0 ? (
                   <tr>
-                    <td colSpan={9} className="text-center py-8 text-slate-400">
+                    <td colSpan={9} className="text-center py-8 text-on-surface-variant">
                       No supplier invoices recorded yet.
                     </td>
                   </tr>
@@ -1216,7 +1216,7 @@ export const InventoryManagementView: React.FC = () => {
               <tbody className="divide-y divide-slate-100 text-on-surface">
                 {movements.length === 0 ? (
                   <tr>
-                    <td colSpan={9} className="text-center py-8 text-slate-400">
+                    <td colSpan={9} className="text-center py-8 text-on-surface-variant">
                       No stock movement ledger records found.
                     </td>
                   </tr>
@@ -1295,7 +1295,7 @@ export const InventoryManagementView: React.FC = () => {
               <tbody className="divide-y divide-slate-100 text-on-surface">
                 {assets.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="text-center py-8 text-slate-400">
+                    <td colSpan={8} className="text-center py-8 text-on-surface-variant">
                       No fixed assets recorded in the register yet.
                     </td>
                   </tr>

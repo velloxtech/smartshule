@@ -1,3 +1,4 @@
+import { TEST_STUDENT_PARENT_DETAILS } from '../helpers/testFixtures';
 import request from 'supertest';
 import { Express } from 'express';
 import { AppContainer } from '../../src/infrastructure/container';
@@ -33,6 +34,7 @@ describe('KCB Buni API Platform Integration Tests', () => {
       .post('/api/v1/students')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
+        parentDetails: TEST_STUDENT_PARENT_DETAILS,
         admissionNumber: 'ADM-KCB-999',
         firstName: 'Baraka',
         lastName: 'Otieno',

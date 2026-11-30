@@ -35,7 +35,13 @@ export enum CBCGradeLevel {
   SENIOR_3 = 'SENIOR_3'
 }
 
+export interface ParentDetails {
+  father: { fullName: string; nationalId: string };
+  mother: { fullName: string; nationalId: string };
+}
+
 export interface StudentProps {
+  parentDetails?: ParentDetails;
   admissionNumber: string;
   upiNumber?: string; // NEMIS / CBA identifier
   firstName: string;
@@ -63,6 +69,10 @@ export interface StudentProps {
 export class Student extends Entity<StudentProps> {
   public static create(props: StudentProps, id: string, createdAt?: Date, updatedAt?: Date): Student {
     return new Student(props, id, createdAt, updatedAt);
+  }
+
+  public get parentDetails(): ParentDetails | undefined {
+    return this._props.parentDetails;
   }
 
   public get admissionNumber(): string {
@@ -293,6 +303,7 @@ export class Student extends Entity<StudentProps> {
       schoolId: this.schoolId,
       academicYearId: this.academicYearId,
       guardianIds: this.guardianIds,
+      parentDetails: this.parentDetails,
       medicalConditions: this.medicalConditions,
       specialNeeds: this.specialNeeds,
       status: this.status,

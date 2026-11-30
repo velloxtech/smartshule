@@ -1165,9 +1165,9 @@ export const StudentFeeCheckerView: React.FC<StudentFeeCheckerViewProps> = ({
             Learners
           </span>
           <div className="text-lg font-bold font-mono text-on-surface mt-0.5">
-            {filteredStudents.length} <span className="text-[10px] font-normal text-slate-400">/ {students.length}</span>
+            {filteredStudents.length} <span className="text-[10px] font-normal text-on-surface-variant">/ {students.length}</span>
           </div>
-          <span className="text-[10px] text-slate-400 mt-0.5 block truncate">Active Roster</span>
+          <span className="text-[10px] text-on-surface-variant mt-0.5 block truncate">Active Roster</span>
         </div>
 
         <div className="p-3 rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-2xs">
@@ -1177,7 +1177,7 @@ export const StudentFeeCheckerView: React.FC<StudentFeeCheckerViewProps> = ({
           <div className="text-lg font-bold font-mono text-on-surface mt-0.5">
             KES {stats.totalBilled.toLocaleString()}
           </div>
-          <span className="text-[10px] text-slate-400 mt-0.5 block truncate">Term Fee Schedules</span>
+          <span className="text-[10px] text-on-surface-variant mt-0.5 block truncate">Term Fee Schedules</span>
         </div>
 
         <div className="p-3 rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-2xs">
@@ -1375,7 +1375,7 @@ export const StudentFeeCheckerView: React.FC<StudentFeeCheckerViewProps> = ({
         {/* Quick Filter Buttons & Results strip */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-outline-variant/30">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-bold text-slate-400 mr-1">Quick Filter:</span>
+            <span className="text-[11px] font-bold text-on-surface-variant mr-1">Quick Filter:</span>
             <button
               type="button"
               onClick={() => setSelectedStatus('All')}
@@ -1455,7 +1455,7 @@ export const StudentFeeCheckerView: React.FC<StudentFeeCheckerViewProps> = ({
             <div className="p-16 text-center">
               <span className="material-symbols-outlined text-4xl text-slate-400 mb-2">table_rows</span>
               <p className="text-on-surface-variant font-semibold text-sm">No student finance records found.</p>
-              <p className="text-xs text-slate-400 mt-1 max-w-md mx-auto">
+              <p className="text-xs text-on-surface-variant mt-1 max-w-md mx-auto">
                 No learners match your search query or filter criteria. Click &quot;Reset Filters&quot; to restore the full school ledger roster.
               </p>
             </div>
@@ -1558,7 +1558,7 @@ export const StudentFeeCheckerView: React.FC<StudentFeeCheckerViewProps> = ({
                       {/* 6. Billed Fees */}
                       <td className="px-2 py-1 border border-outline-variant/30 text-right text-on-surface text-[11px] font-medium whitespace-nowrap">
                         {fin.isSponsored ? (
-                          <span className="text-slate-400 font-normal">0 <span className="text-[9px] text-emerald-700 font-bold">(Waived)</span></span>
+                          <span className="text-on-surface-variant font-normal">0 <span className="text-[9px] text-emerald-700 font-bold">(Waived)</span></span>
                         ) : (
                           fin.billed.toLocaleString()
                         )}
@@ -1609,7 +1609,7 @@ export const StudentFeeCheckerView: React.FC<StudentFeeCheckerViewProps> = ({
                             +{fin.overpayment.toLocaleString()}
                           </span>
                         ) : (
-                          <span className="text-slate-400 font-normal">--</span>
+                          <span className="text-on-surface-variant font-normal">--</span>
                         )}
                       </td>
 
@@ -1885,7 +1885,7 @@ export const StudentFeeCheckerView: React.FC<StudentFeeCheckerViewProps> = ({
                       <div className="text-base font-bold font-mono text-on-surface mt-0.5">
                         KES {fin.billed.toLocaleString()}
                       </div>
-                      <span className="text-[10px] text-slate-400 mt-0.5 block">Approved Fees</span>
+                      <span className="text-[10px] text-on-surface-variant mt-0.5 block">Approved Fees</span>
                     </div>
 
                     <div className="p-3 bg-surface rounded-xl border border-outline-variant/30">
@@ -2272,7 +2272,7 @@ export const StudentFeeCheckerView: React.FC<StudentFeeCheckerViewProps> = ({
                                     <td className="p-2 font-sans">Invoice #{inv.invoiceNumber}</td>
                                     <td className="p-2 text-on-surface-variant">{inv.dueDate || 'Term Fee'}</td>
                                     <td className="p-2 text-right text-rose-700 font-bold">KES {(inv.amountPayable || inv.amountBilled || 0).toLocaleString()}</td>
-                                    <td className="p-2 text-right text-slate-400">--</td>
+                                    <td className="p-2 text-right text-on-surface-variant">--</td>
                                     <td className="p-2 text-right font-bold text-on-surface">KES {(inv.balance || 0).toLocaleString()}</td>
                                   </tr>
                                 ))}
@@ -2398,7 +2398,7 @@ export const StudentFeeCheckerView: React.FC<StudentFeeCheckerViewProps> = ({
                             <div className="p-8 text-center text-xs text-on-surface-variant bg-surface rounded-xl border border-dashed border-outline-variant/30">
                               <span className="material-symbols-outlined text-3xl text-slate-400 mb-1">savings</span>
                               <p className="font-semibold text-on-surface-variant">No advance credits or overpayments recorded.</p>
-                              <p className="text-[11px] text-slate-400 mt-0.5">
+                              <p className="text-[11px] text-on-surface-variant mt-0.5">
                                 Overpayments recorded against invoices or advance deposits are automatically tracked here.
                               </p>
                             </div>
@@ -2459,7 +2459,7 @@ export const StudentFeeCheckerView: React.FC<StudentFeeCheckerViewProps> = ({
                                                 Apply
                                               </button>
                                             ) : (
-                                              <span className="text-slate-400 text-[10px]">--</span>
+                                              <span className="text-on-surface-variant text-[10px]">--</span>
                                             )}
                                           </td>
                                         )}
@@ -2537,7 +2537,7 @@ export const StudentFeeCheckerView: React.FC<StudentFeeCheckerViewProps> = ({
                                             <span>{app.receiptNumber}</span>
                                           </button>
                                         ) : (
-                                          <span className="text-slate-400 text-[10px]">--</span>
+                                          <span className="text-on-surface-variant text-[10px]">--</span>
                                         )}
                                       </td>
                                       {isBillingAuthorized && (

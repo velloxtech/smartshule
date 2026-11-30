@@ -1,3 +1,4 @@
+import { TEST_STUDENT_PARENT_DETAILS } from '../helpers/testFixtures';
 import request from 'supertest';
 import { Express } from 'express';
 import { AppContainer } from '../../src/infrastructure/container';
@@ -117,6 +118,7 @@ describe('Sequential ID Generation (Admission Numbers & Employee IDs from 01)', 
         .post('/api/v1/students')
         .set('Authorization', `Bearer ${adminToken}`)
         .send({
+          parentDetails: TEST_STUDENT_PARENT_DETAILS,
           firstName: 'Faith',
           lastName: 'Wanjiku',
           dateOfBirth: '2014-03-10',
@@ -135,6 +137,7 @@ describe('Sequential ID Generation (Admission Numbers & Employee IDs from 01)', 
         .post('/api/v1/students')
         .set('Authorization', `Bearer ${adminToken}`)
         .send({
+          parentDetails: TEST_STUDENT_PARENT_DETAILS,
           firstName: 'Brian',
           lastName: 'Otieno',
           dateOfBirth: '2014-06-15',
@@ -154,6 +157,7 @@ describe('Sequential ID Generation (Admission Numbers & Employee IDs from 01)', 
         .post('/api/v1/students')
         .set('Authorization', `Bearer ${adminToken}`)
         .send({
+          parentDetails: TEST_STUDENT_PARENT_DETAILS,
           admissionNumber: '0005',
           firstName: 'Samuel',
           lastName: 'Kiprop',
@@ -171,6 +175,7 @@ describe('Sequential ID Generation (Admission Numbers & Employee IDs from 01)', 
         .post('/api/v1/students')
         .set('Authorization', `Bearer ${adminToken}`)
         .send({
+          parentDetails: TEST_STUDENT_PARENT_DETAILS,
           firstName: 'Esther',
           lastName: 'Chebet',
           dateOfBirth: '2013-11-12',

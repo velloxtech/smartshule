@@ -1,3 +1,4 @@
+import { SchoolStamp } from '../common/SchoolStamp';
 import React, { useState, useEffect } from 'react';
 import { apiService } from '../../services/api';
 import { detectReceiptPrinter, triggerReceiptPrint, PrinterDetectionResult } from '../../utils/printerDetector';
@@ -32,7 +33,7 @@ export const ReceiptViewModal: React.FC<ReceiptViewModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       detectReceiptPrinter().then(setPrinterStatus);
-      if (initialReceipt) {
+      if (initialReceipt && !paymentId) {
         setReceipt(initialReceipt);
       } else if (paymentId) {
         setIsLoading(true);
@@ -187,6 +188,7 @@ export const ReceiptViewModal: React.FC<ReceiptViewModalProps> = ({
                     <span className="text-on-surface-variant font-semibold">Receipt Number:</span>
                     <span className="font-data-mono font-bold text-primary text-sm">
                       {receipt.receiptNumber || 'REC-OFFICIAL'}
+                      {receipt.documentSerial&&<small className="mt-1 block break-all text-[9px]">Document serial: {receipt.documentSerial}</small>}
                     </span>
                   </div>
                   <div className="flex justify-between">
@@ -259,9 +261,7 @@ export const ReceiptViewModal: React.FC<ReceiptViewModalProps> = ({
                     <p>Served By: <span className="font-semibold text-on-surface">{receipt.servedBy || 'Finance Office'}</span></p>
                     <p className="text-[10px] text-outline">Grace Seeds School Ledger Verification</p>
                   </div>
-                  <div className="border border-dashed border-outline-variant/60 rounded p-1.5 text-center text-[9px] text-outline uppercase font-mono">
-                    Official Stamp
-                  </div>
+                  <SchoolStamp date={receipt.paymentDate || receipt.date || new Date()} width={96} />
                 </div>
               </div>
 

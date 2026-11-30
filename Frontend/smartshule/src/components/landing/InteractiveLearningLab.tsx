@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 
 interface InteractiveLearningLabProps {
-  onNavigateApplySlot?: (grade?: string) => void;
+  onNavigateEnquiries?: (grade?: string) => void;
   onNavigateProgrammes?: () => void;
 }
 
@@ -175,7 +175,7 @@ const COMPETENCIES = [
 ];
 
 export const InteractiveLearningLab: React.FC<InteractiveLearningLabProps> = ({
-  onNavigateApplySlot,
+  onNavigateEnquiries,
   onNavigateProgrammes,
 }) => {
   const [activeTab, setActiveTab] = useState<'quest' | 'milestones' | 'competencies'>('quest');
@@ -481,12 +481,12 @@ export const InteractiveLearningLab: React.FC<InteractiveLearningLabProps> = ({
                   <p style={{ fontFamily: 'Fraunces, serif' }} className="text-2xl font-bold text-[#5a1226]">1 : 15</p>
                   <p className="text-[11px] text-emerald-700 font-semibold">Small class attention</p>
                 </div>
-                {onNavigateApplySlot && (
+                {onNavigateEnquiries && (
                   <button
-                    onClick={() => onNavigateApplySlot(currentMilestone.level)}
+                    onClick={() => onNavigateEnquiries(currentMilestone.level)}
                     className="w-full bg-[#e8a92a] hover:bg-[#f5c84a] text-[#5a1226] font-bold py-2.5 px-4 rounded-xl text-xs transition-colors cursor-pointer shadow"
                   >
-                    Apply for {currentMilestone.level} →
+                    Enquire about {currentMilestone.level} →
                   </button>
                 )}
               </div>
@@ -531,7 +531,7 @@ export const InteractiveLearningLab: React.FC<InteractiveLearningLabProps> = ({
                   <activeComp.icon className="w-6 h-6" />
                 </div>
                 <div>
-                  <span className="text-[10px] font-bold text-[#e8a92a] uppercase tracking-wider">CBC Essential Pillar</span>
+                  <span className="text-[10px] font-bold text-[#98610a] uppercase tracking-wider">CBC Essential Pillar</span>
                   <h4 style={{ fontFamily: 'Fraunces, serif' }} className="text-2xl font-bold text-[#5a1226]">
                     {activeComp.title}
                   </h4>

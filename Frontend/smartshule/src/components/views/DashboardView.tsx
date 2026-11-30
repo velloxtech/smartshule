@@ -901,7 +901,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <div>
                 <div className="text-xl font-black font-data-mono text-slate-900 leading-tight">
                   {c.total}
-                  <span className="text-[10px] text-slate-400 font-normal ml-1">Pupils</span>
+                  <span className="text-[10px] text-on-surface-variant font-normal ml-1">Pupils</span>
                 </div>
                 <div className="flex items-center gap-1.5 text-[10px] text-slate-500 font-medium mt-0.5">
                   <span className="text-primary font-bold">{c.boys}B</span>

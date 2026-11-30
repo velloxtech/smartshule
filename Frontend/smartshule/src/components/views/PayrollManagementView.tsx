@@ -1,3 +1,5 @@
+import { drawSchoolStamp } from '../../utils/schoolStamp';
+import { SchoolStamp } from '../common/SchoolStamp';
 import React, { useState, useEffect, useMemo } from 'react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -1035,12 +1037,7 @@ export const PayrollManagementView: React.FC = () => {
     doc.setTextColor(100, 116, 139);
     doc.text('Authorized Signatory (Finance / Bursar)', 18, signY + 16);
 
-    // Stamp box
-    doc.roundedRect(125, signY - 2, 70, 22, 1, 1, 'S');
-    doc.setFont('helvetica', 'italic');
-    doc.setFontSize(7.5);
-    doc.setTextColor(148, 163, 184);
-    doc.text('Official School Stamp / Seal', 135, signY + 10);
+    await drawSchoolStamp(doc, 145, signY - 3, 25, p.paidAt || p.approvedAt || new Date());
 
     // Footer note
     doc.setFont('helvetica', 'normal');
@@ -1337,7 +1334,7 @@ export const PayrollManagementView: React.FC = () => {
                     </div>
                   </div>
                 ) : (
-                  <p className="text-xs text-slate-400 mt-1 max-w-md mx-auto">
+                  <p className="text-xs text-on-surface-variant mt-1 max-w-md mx-auto">
                     Click "Run Monthly Run" to automatically calculate all faculty salaries, or "Add Staff Payslip" to create an individual entry.
                   </p>
                 )}
@@ -1508,7 +1505,7 @@ export const PayrollManagementView: React.FC = () => {
                               ) : (
                                 <span className="inline-flex items-center gap-1 text-[9.5px] text-slate-400 font-medium">
                                   <span className="material-symbols-outlined text-[11px]">pending</span>
-                                  <span>Unacknowledged</span>
+                                  <span className="text-on-surface-variant">Unacknowledged</span>
                                 </span>
                               )}
                             </div>
@@ -1731,7 +1728,7 @@ export const PayrollManagementView: React.FC = () => {
               <p className="text-xl font-black text-on-surface font-mono mt-1">
                 KES {(reconciliationData?.totalNetSalaries ?? stats.totalNet).toLocaleString()}
               </p>
-              <p className="text-[11px] text-slate-400 mt-1">All {payrolls.length} scheduled staff records</p>
+              <p className="text-[11px] text-on-surface-variant mt-1">All {payrolls.length} scheduled staff records</p>
             </div>
 
             <div className="bg-emerald-50/60 border border-emerald-200 p-4 rounded-xl">
@@ -1819,14 +1816,14 @@ export const PayrollManagementView: React.FC = () => {
                               {p.fundingAccount}
                             </span>
                           ) : (
-                            <span className="text-slate-400 text-[10px]">—</span>
+                            <span className="text-on-surface-variant text-[10px]">—</span>
                           )}
                         </td>
                         <td className="px-3 py-2 text-on-surface-variant text-[11px]">
                           {p.voucherNumber ? (
                             <span className="text-primary font-bold">{p.voucherNumber}</span>
                           ) : (
-                            <span className="text-slate-400">—</span>
+                            <span className="text-on-surface-variant">—</span>
                           )}
                         </td>
                         <td className="px-3 py-2 font-sans">
@@ -1843,7 +1840,7 @@ export const PayrollManagementView: React.FC = () => {
                           ) : p.status === 'REVERSED' ? (
                             <span className="text-primary font-medium text-[11px]">Reversed & Refunded</span>
                           ) : (
-                            <span className="text-slate-400 text-[11px]">Draft Preparation</span>
+                            <span className="text-on-surface-variant text-[11px]">Draft Preparation</span>
                           )}
                         </td>
                       </tr>
@@ -1908,7 +1905,7 @@ export const PayrollManagementView: React.FC = () => {
                       <td className="px-4 py-3 text-xs">
                         <div>{l.reason}</div>
                         {l.substituteTeacherName && (
-                          <div className="text-[10px] text-slate-400">Cover: {l.substituteTeacherName}</div>
+                          <div className="text-[10px] text-on-surface-variant">Cover: {l.substituteTeacherName}</div>
                         )}
                       </td>
                       <td className="px-4 py-3">
@@ -2723,7 +2720,7 @@ export const PayrollManagementView: React.FC = () => {
                       Status: {selectedPayslip.status}
                     </span>
                     <p className="text-[11px] font-semibold text-on-surface-variant mt-1">Period: {selectedPayslip.month}</p>
-                    <p className="text-[10px] text-slate-400 font-mono">Ref: {selectedPayslip.id.slice(0, 8).toUpperCase()}</p>
+                    <p className="text-[10px] text-on-surface-variant font-mono">Ref: {selectedPayslip.id.slice(0, 8).toUpperCase()}</p>
                   </div>
                 </div>
 
@@ -2848,14 +2845,12 @@ export const PayrollManagementView: React.FC = () => {
                   <div>
                     <div className="h-8 border-b border-dashed border-slate-400 mb-1"></div>
                     <p className="text-[11px] font-semibold text-on-surface-variant">Authorized Signatory (Finance / Bursar)</p>
-                    <p className="text-[10px] text-slate-400">Date: {new Date().toLocaleDateString('en-KE')}</p>
+                    <p className="text-[10px] text-on-surface-variant">Date: {new Date().toLocaleDateString('en-KE')}</p>
                   </div>
-                  <div className="border border-dashed border-outline-variant/30 rounded-lg p-2.5 text-center text-slate-400 text-[10px] flex items-center justify-center">
-                    Official School Stamp / Seal
-                  </div>
+                  <SchoolStamp date={selectedPayslip.paidAt || selectedPayslip.approvedAt || new Date()} width={96} />
                 </div>
 
-                <p className="text-[9.5px] text-slate-400 text-center italic pt-1">
+                <p className="text-[9.5px] text-on-surface-variant text-center italic pt-1">
                   This is an official computer-generated payslip advice issued under the Employment Act of Kenya.
                 </p>
               </div>
@@ -3026,7 +3021,7 @@ export const PayrollManagementView: React.FC = () => {
                       </option>
                     ))}
                 </select>
-                <p className="text-[11px] text-slate-400 mt-1">
+                <p className="text-[11px] text-on-surface-variant mt-1">
                   Designate another faculty teacher to handle classes and CBC lessons during absence.
                 </p>
               </div>
@@ -3149,7 +3144,7 @@ export const PayrollManagementView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSelectedAckDossier(null)}
-                className="text-slate-400 hover:text-on-surface-variant p-1 cursor-pointer"
+                className="text-on-surface-variant hover:text-on-surface-variant p-1 cursor-pointer"
               >
                 ✕
               </button>

@@ -312,7 +312,7 @@ const specStr = Array.isArray(teach.specialization)
 
                   {((borrowerType === 'STUDENT' && filteredStudents.length === 0) ||
                     (borrowerType !== 'STUDENT' && filteredTeachers.length === 0)) && (
-                    <p className="p-2 text-xs text-gray-400 text-center">No matching records found. You can enter details manually below.</p>
+                    <p className="p-2 text-xs text-on-surface-variant text-center">No matching records found. You can enter details manually below.</p>
                   )}
                 </div>
               )}

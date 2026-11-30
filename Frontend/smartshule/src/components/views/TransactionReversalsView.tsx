@@ -277,7 +277,7 @@ export const TransactionReversalsView: React.FC = () => {
           <div className="py-16 text-center text-on-surface-variant text-sm">
             <ShieldAlert className="w-10 h-10 text-slate-300 mx-auto mb-2" />
             <p className="font-semibold text-on-surface-variant">No reversal requests found</p>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs text-on-surface-variant mt-1">
               Eligible transactions can be submitted for reversal from the Learner Fee Position desk.
             </p>
           </div>
@@ -323,7 +323,7 @@ export const TransactionReversalsView: React.FC = () => {
                     </td>
                     <td className="px-4 py-3.5 max-w-xs">
                       <p className="line-clamp-2 text-on-surface-variant italic">"{req.reason}"</p>
-                      <span className="text-[10px] text-slate-400 block mt-0.5">
+                      <span className="text-[10px] text-on-surface-variant block mt-0.5">
                         By: {req.requestedByName}
                       </span>
                     </td>

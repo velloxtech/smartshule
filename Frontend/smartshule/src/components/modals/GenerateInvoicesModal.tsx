@@ -461,7 +461,7 @@ export const GenerateInvoicesModal: React.FC<GenerateInvoicesModalProps> = ({
                       </div>
                     </div>
                     <div className="text-right">
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Current Outstanding</span>
+                      <span className="text-[10px] uppercase font-bold text-on-surface-variant block tracking-wider">Current Outstanding</span>
                       <span className={`text-xs font-bold font-mono ${currentPupil.feeBalance > 0 ? 'text-rose-700' : 'text-emerald-700'}`}>
                         {currentPupil.feeBalance > 0 ? `KES ${currentPupil.feeBalance.toLocaleString()}` : 'KES 0 (Cleared / Unbilled)'}
                       </span>

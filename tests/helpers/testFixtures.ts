@@ -1075,3 +1075,9 @@ export async function setupTestRoleAccounts(container: AppContainer) {
     }
   }
 }
+
+/** Required identity details for newly admitted students in API fixtures. */
+export const TEST_STUDENT_PARENT_DETAILS = {
+  father: { fullName: 'Father Test', nationalId: '12345678' },
+  mother: { fullName: 'Mother Test', nationalId: '87654321' }
+};

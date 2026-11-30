@@ -1,3 +1,4 @@
+import {DocumentSerializationView} from './components/views/DocumentSerializationView';
 import {AppErrorBoundary} from './components/common/AppErrorBoundary';
 import React, { useState, useEffect, useCallback, useRef, Suspense, lazy } from 'react';
 import { App as CapApp } from '@capacitor/app';
@@ -24,13 +25,10 @@ const SuperAdminDashboardView = lazy(() => import('./components/views/SuperAdmin
 const HeadTeacherDashboardView = lazy(() => import('./components/views/HeadTeacherDashboardView').then(m => ({ default: m.HeadTeacherDashboardView })));
 const DeputyDashboardView = lazy(() => import('./components/views/DeputyDashboardView').then(m => ({ default: m.DeputyDashboardView })));
 const AdmissionsDashboardView = lazy(() => import('./components/views/AdmissionsDashboardView').then(m => ({ default: m.AdmissionsDashboardView })));
-const AdmissionsEnrolmentHubView = lazy(() => import('./components/views/AdmissionsEnrolmentHubView').then(m => ({ default: m.AdmissionsEnrolmentHubView })));
 const BursarDashboardView = lazy(() => import('./components/views/BursarDashboardView').then(m => ({ default: m.BursarDashboardView })));
 const TeacherDashboardView = lazy(() => import('./components/views/TeacherDashboardView').then(m => ({ default: m.TeacherDashboardView })));
 const ParentDashboardView = lazy(() => import('./components/views/ParentDashboardView').then(m => ({ default: m.ParentDashboardView })));
 const StudentsView = lazy(() => import('./components/views/StudentsView').then(m => ({ default: m.StudentsView })));
-const OnboardQueueView = lazy(() => import('./components/views/OnboardQueueView').then(m => ({ default: m.OnboardQueueView })));
-const SlotApplicationsView = lazy(() => import('./components/views/SlotApplicationsView').then(m => ({ default: m.SlotApplicationsView })));
 const TeachersView = lazy(() => import('./components/views/TeachersView').then(m => ({ default: m.TeachersView })));
 const GeofenceView = lazy(() => import('./components/views/GeofenceView').then(m => ({ default: m.GeofenceView })));
 const ClassesView = lazy(() => import('./components/views/ClassesView').then(m => ({ default: m.ClassesView })));
@@ -162,7 +160,6 @@ export default function App() {
   const [CBCModalOpen, setCBCModalOpen] = useState(false);
   const [selectedStudentForCBC, setSelectedStudentForCBC] = useState<Student | undefined>(undefined);
 
-  const [admitModalOpen, setAdmitModalOpen] = useState(false);
   const [smsModalOpen, setSmsModalOpen] = useState(false);
   const [smsTarget, setSmsTarget] = useState<'absentee' | 'fee' | 'all'>('all');
 
@@ -231,7 +228,6 @@ export default function App() {
           if (recordPaymentModalOpen) { setRecordPaymentModalOpen(false); return; }
           if (forwardPaymentModalOpen) { setForwardPaymentModalOpen(false); return; }
           if (CBCModalOpen) { setCBCModalOpen(false); return; }
-          if (admitModalOpen) { setAdmitModalOpen(false); return; }
           if (smsModalOpen) { setSmsModalOpen(false); return; }
           if (exportReportModalOpen) { setExportReportModalOpen(false); return; }
           if (uploadMarksModalOpen) { setUploadMarksModalOpen(false); return; }
@@ -246,7 +242,7 @@ export default function App() {
 
           // 3. Return to Dashboard if inside portal on a sub-tab
           if (appView === 'portal' && currentTab !== 'dashboard') {
-            setCurrentTab('dashboard');
+            setCurrentTab(effectiveRole===UserRole.CURRICULUM_TEACHER?'schemes-lesson-plans':'dashboard');
             return;
           }
 
@@ -277,7 +273,6 @@ export default function App() {
     recordPaymentModalOpen,
     forwardPaymentModalOpen,
     CBCModalOpen,
-    admitModalOpen,
     smsModalOpen,
     exportReportModalOpen,
     uploadMarksModalOpen,
@@ -497,6 +492,7 @@ export default function App() {
             }
           }
           if (schRes?.data) safeSetSchool(schRes.data);
+          if (effectiveRole === UserRole.CURRICULUM_TEACHER) return;
 
           if (isParentOnly) {
             try {
@@ -768,26 +764,8 @@ export default function App() {
 
   // Learner Admission Handler
   const handleAdmitStudent = async (newStudent: any, rawBackendData?: any) => {
-    let studentWithId: Student = {
-      ...newStudent,
-      id: newStudent.id || `std-${Date.now()}`,
-    };
-
-    // If for any reason it wasn't registered yet, register it
-    if (rawBackendData && (!newStudent.id || newStudent.id.startsWith('std-onb-') || newStudent.id.startsWith('std-temp-'))) {
-      try {
-        const res = await apiService.registerStudent(rawBackendData);
-        if (res?.success && res.data) {
-          studentWithId = {
-            ...studentWithId,
-            id: res.data.id,
-            admNo: res.data.admissionNumber || studentWithId.admNo,
-          };
-        }
-      } catch (err) {
-        console.error('Failed to register student on backend:', err);
-      }
-    }
+    if (!newStudent.id) throw new Error('The learner must be saved through Admit New Learner before updating the directory.');
+    const studentWithId: Student = { ...newStudent };
 
     setStudents((prev) => [
       studentWithId,
@@ -1009,18 +987,44 @@ export default function App() {
     );
   }
 
-  // Render Standalone Archived Records Page
+  // Keep the archive in the same navigation shell as the school portal.
   if (appView === 'archive') {
+    const clearArchiveRoute = () => {
+      const url = new URL(window.location.href);
+      if (url.searchParams.get('view') === 'archive') url.searchParams.delete('view');
+      url.hash = '';
+      window.history.pushState(null, '', url.pathname + url.search);
+    };
+    const navigateFromArchive = (tab:TabType) => {
+      setMobileSidebarOpen(false);
+      if (tab === 'archived-records') return;
+      clearArchiveRoute();
+      if (tab === 'arrears') window.location.hash = '/arrears';
+      setCurrentTab(tab);
+      setAppView('portal');
+      window.scrollTo({top:0,behavior:'smooth'});
+    };
     return (
-      <StandaloneArchivedRecordsPage
-        onBackToPortal={() => {
-          setAppView('portal');
-          if (window.location.hash === '#/archive' || window.location.hash === '#/archived-records') {
-            window.history.pushState(null, '', window.location.pathname + window.location.search);
-          }
-        }}
-        onRefreshStudents={refreshStudentsAndFees}
-      />
+      <div className="min-h-screen bg-surface text-on-surface">
+        <div className="relative z-50 print:hidden"><Sidebar
+          currentTab="archived-records"
+          onSelectTab={navigateFromArchive}
+          mobileOpen={mobileSidebarOpen}
+          onCloseMobile={() => setMobileSidebarOpen(false)}
+          onNavigateLanding={() => {clearArchiveRoute();setAppView('landing');}}
+          onOpenLegalModal={handleOpenLegalModal}
+          isCompact={isSidebarCompact}
+          onToggleCompact={handleToggleSidebarCompact}
+        /></div>
+        <div className={`min-w-0 transition-all duration-200 print:pl-0 ${isSidebarCompact ? 'lg:pl-20' : 'lg:pl-64'}`}>
+          <StandaloneArchivedRecordsPage
+            onBackToPortal={() => navigateFromArchive('dashboard')}
+            onRefreshStudents={refreshStudentsAndFees}
+            onToggleNavigation={() => setMobileSidebarOpen(true)}
+          />
+        </div>
+        <LegalModal isOpen={legalModalOpen} onClose={() => setLegalModalOpen(false)} initialTab={legalModalTab}/>
+      </div>
     );
   }
 
@@ -1097,7 +1101,7 @@ export default function App() {
           onOpenQuickAction={(action) => {
             if (action === 'mpesa') handleOpenMpesa();
             if (action === 'CBC') handleOpenCBC();
-            if (action === 'admit') setAdmitModalOpen(true);
+            if (action === 'admit') setCurrentTab('admit-learner');
             if (action === 'sms') handleOpenSms('all');
           }}
         />
@@ -1153,7 +1157,7 @@ export default function App() {
                     <AdmissionsDashboardView
                       students={loadedDataScope===dataScopeKey?students:[]}
                       teachers={loadedDataScope===dataScopeKey?teachers:[]}
-                      onOpenAdmitModal={() => setAdmitModalOpen(true)}
+                      onOpenAdmitModal={() => setCurrentTab('admit-learner')}
                       onOpenOnboardTeacher={() => setOnboardTeacherModalOpen(true)}
                       onNavigateTab={(tab) => setCurrentTab(tab)}
                     />
@@ -1204,7 +1208,7 @@ export default function App() {
                       totalCollectedFee={totalCollectedFee}
                       onOpenMpesa={() => handleOpenMpesa()}
                       onOpenCBCModal={() => handleOpenCBC()}
-                      onOpenAdmitModal={() => setAdmitModalOpen(true)}
+                      onOpenAdmitModal={() => setCurrentTab('admit-learner')}
                       onOpenSmsModal={handleOpenSms}
                       onOpenExportReport={() => setExportReportModalOpen(true)}
                       onOpenUploadMarks={() => {
@@ -1247,7 +1251,7 @@ export default function App() {
                 students={loadedDataScope===dataScopeKey?students:[]}
                 onOpenMpesaWithStudent={handleOpenMpesa}
                 onOpenCBCWithStudent={handleOpenCBC}
-                onOpenAdmitModal={() => setAdmitModalOpen(true)}
+                onOpenAdmitModal={() => setCurrentTab('admit-learner')}
                 onViewReportCard={handleViewReportCard}
                 onRefreshStudents={refreshStudentsAndFees}
                 onNavigateStandaloneArchive={() => {
@@ -1271,7 +1275,7 @@ export default function App() {
             <AdmitLearnerModal
               isPage={true}
               isOpen={true}
-              onClose={() => setCurrentTab('admissions-dashboard')}
+              onClose={() => setCurrentTab('students-guardians')}
               onAdmit={handleAdmitStudent}
               existingStudents={students}
               onNavigateTab={(tab) => setCurrentTab(tab as any)}
@@ -1289,30 +1293,6 @@ export default function App() {
             />
           )}
 
-          {[
-            'admissions-dashboard',
-            'new-applications',
-            'slot-applications',
-            'onboard-queue',
-            'application-review',
-            'admission-assessments',
-            'admission-decisions',
-            'admission-offers',
-            'admission-enrolment',
-            'admission-reports',
-            'admission-settings',
-          ].includes(currentTab) && (
-            <AdmissionsEnrolmentHubView
-              currentSubTab={currentTab}
-              onNavigateTab={(tab) => setCurrentTab(tab)}
-              students={loadedDataScope===dataScopeKey?students:[]}
-              teachers={loadedDataScope===dataScopeKey?teachers:[]}
-              onAdmitLearner={handleAdmitStudent}
-              onRefreshStudents={refreshStudentsAndFees}
-              onOpenAdmitModal={() => setCurrentTab('admit-learner')}
-              onOpenOnboardTeacher={() => setCurrentTab('onboard-staff')}
-            />
-          )}
 
           {[
             'staff-directory',
@@ -1547,6 +1527,7 @@ export default function App() {
           {currentTab === 'system-logs' && <SystemLogsView />}
           {currentTab === 'fee-deadline-banner' && <FeeDeadlineBannerManagementView />}
           {currentTab === 'sponsored-students' && <SponsoredStudentsView />}
+          {currentTab === 'document-serialization' && <DocumentSerializationView key={`${user?.id}:${user?.schoolId}:${effectiveRole}`} />}
           {currentTab === 'document-signing' && <DocumentSigningCenterView />}
           {currentTab === 'digital-signature' && <MyDigitalSignatureView />}
           {currentTab === 'teacher-profile' && <TeacherProfileView />}
@@ -1636,12 +1617,6 @@ export default function App() {
         onSave={handleSaveAssessment}
       />}
 
-      {(admitModalOpen) && <AdmitLearnerModal
-        isOpen={admitModalOpen}
-        onClose={() => setAdmitModalOpen(false)}
-        onAdmit={handleAdmitStudent}
-        existingStudents={students}
-      />}
 
       {(smsModalOpen) && <SendSmsModal
         isOpen={smsModalOpen}

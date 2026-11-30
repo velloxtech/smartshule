@@ -165,6 +165,10 @@ describe('PP1 Grade Assignment and Classroom Resolution Regression Tests', () =>
   describe('2. Student Registration Auto-Stream Assignment', () => {
     it('automatically assigns the primary stream of the classroom if streamId is omitted on registration', async () => {
       const registered = await container.studentUseCases.registerStudent({
+        parentDetails: {
+          father: { fullName: 'Father Test', nationalId: '12345678' },
+          mother: { fullName: 'Mother Test', nationalId: '87654321' }
+        },
         schoolId,
         academicYearId,
         admissionNumber: 'PP1-040',

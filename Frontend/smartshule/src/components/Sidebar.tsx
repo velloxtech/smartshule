@@ -7,7 +7,6 @@ import {
   NavModuleDef,
   NavItemDef,
 } from '../utils/rbac';
-import { onboardingService } from '../services/onboardingService';
 import { apiService, captureApiRequestScope } from '../services/api';
 
 interface SidebarProps {
@@ -35,8 +34,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const effectiveRole = (isStaffWithChildren && activeViewMode === 'PARENT') ? UserRole.PARENT : user?.role;
   const navModules = useMemo(() => getFilteredNavModules(effectiveRole), [effectiveRole]);
 
-  const [pendingOnboardingsCount, setPendingOnboardingsCount] = useState(0);
-  const [pendingSlotsCount, setPendingSlotsCount] = useState(0);
   const [pendingForwardedCount, setPendingForwardedCount] = useState(0);
 
   // Hover state for compact flyout menu
@@ -83,8 +80,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
       if (!live || document.hidden || inFlight || !isCurrentScope()) return;
       inFlight = true;
       try {
-        setPendingOnboardingsCount(onboardingService.getPendingCount());
-        setPendingSlotsCount(onboardingService.getPendingSlotsCount());
 
         const canCheckFinance = effectiveRole && [
           UserRole.SUPER_ADMIN,
@@ -108,14 +103,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
     updateCounts();
     if (typeof window !== 'undefined') {
-      window.addEventListener('smartshule_onboarding_updated', updateCounts);
       document.addEventListener('visibilitychange', updateCounts);
     }
     const interval = setInterval(updateCounts, 30000);
     return () => {
       live = false;
       if (typeof window !== 'undefined') {
-        window.removeEventListener('smartshule_onboarding_updated', updateCounts);
         document.removeEventListener('visibilitychange', updateCounts);
       }
       clearInterval(interval);
@@ -137,32 +130,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const getItemBadge = (item: NavItemDef, isActive: boolean) => {
-    if (item.badgeKey === 'slots' || item.id === 'slot-applications') {
-      if (pendingSlotsCount > 0) {
-        return (
-          <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full font-mono shrink-0 ${
-            isActive ? 'bg-white text-primary' : 'bg-emerald-600 text-white animate-pulse'
-          }`}>
-            {pendingSlotsCount} New
-          </span>
-        );
-      }
-      return null;
-    }
-
-    if (item.badgeKey === 'onboard' || item.id === 'onboard-queue') {
-      if (pendingOnboardingsCount > 0) {
-        return (
-          <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded-full font-mono shrink-0 ${
-            isActive ? 'bg-white text-primary' : 'bg-amber-600 text-white animate-pulse'
-          }`}>
-            {pendingOnboardingsCount} New
-          </span>
-        );
-      }
-      return null;
-    }
-
     if (item.badgeKey === 'forwarded_payments' || item.id === 'forwarded-payments') {
       if (pendingForwardedCount > 0) {
         return (
@@ -180,16 +147,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const getModuleBadge = (mod: NavModuleDef) => {
-    if (mod.id === 'admissions-enrolment') {
-      const totalAdmissionsPending = pendingSlotsCount + pendingOnboardingsCount;
-      if (totalAdmissionsPending > 0) {
-        return (
-          <span className="text-[10px] font-bold font-mono px-1.5 py-0.2 rounded-full bg-emerald-600 text-white shadow-2xs">
-            {totalAdmissionsPending}
-          </span>
-        );
-      }
-    }
     if (mod.id === 'finance-billing') {
       if (pendingForwardedCount > 0) {
         return (
@@ -301,19 +258,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     isCompact && !mobileOpen ? 'justify-center p-2.5' : 'justify-between px-3 py-2'
                   } rounded-xl transition-all cursor-pointer ${
                     currentTab === 'dashboard'
-                      ? 'bg-primary text-white font-bold shadow-xs'
+                      ? 'bg-primary/20 text-black font-bold shadow-xs'
                       : 'text-[#40000e] hover:bg-primary/15 font-semibold'
                   }`}
                   title="Dashboard Overview"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className={`material-symbols-outlined text-[19px] shrink-0 ${
-                      currentTab === 'dashboard' ? 'text-white' : 'text-primary'
-                    }`}>
+                    <span className="material-symbols-outlined text-[19px] shrink-0 text-primary">
                       dashboard
                     </span>
                     {(!isCompact || mobileOpen) && (
-                      <span className="text-xs truncate">Dashboard</span>
+                      <span className="text-xs text-black truncate">Dashboard</span>
                     )}
                   </div>
                 </button>
@@ -374,7 +329,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         {module.icon}
                       </span>
                       {(!isCompact || mobileOpen) && (
-                        <span className="text-xs tracking-tight truncate font-semibold">
+                        <span className="text-xs text-black tracking-tight truncate font-semibold">
                           {module.title}
                         </span>
                       )}
@@ -396,9 +351,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
                   {/* Desktop Compact Tooltip / Flyout Menu */}
                   {isCompact && !mobileOpen && hoveredModuleId === module.id && (
-                    <div className="absolute left-full top-0 ml-2 z-50 bg-[#e69b95] dark:bg-[#4a101d] border border-primary/25 shadow-2xl rounded-2xl p-2.5 min-w-[220px] max-w-[280px] animate-in fade-in slide-in-from-left-2 duration-150">
+                    <div className="absolute left-full top-0 ml-2 z-50 bg-[#e69b95] border border-primary/25 shadow-2xl rounded-2xl p-2.5 min-w-[220px] max-w-[280px] animate-in fade-in slide-in-from-left-2 duration-150">
                       <div className="px-2.5 py-1.5 mb-1.5 border-b border-primary/20 flex items-center justify-between">
-                        <span className="text-xs font-bold text-[#40000e] dark:text-rose-100 truncate">{module.title}</span>
+                        <span className="text-xs font-bold text-black truncate">{module.title}</span>
                         {moduleBadge}
                       </div>
                       <div className="space-y-0.5 max-h-[360px] overflow-y-auto">
@@ -415,17 +370,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
                               }}
                               className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-xs transition-all duration-150 cursor-pointer ${
                                 isActive
-                                  ? 'bg-primary text-white font-bold shadow-xs'
-                                  : 'text-[#40000e] hover:bg-black/10 hover:text-[#2d000a] dark:text-rose-100 dark:hover:bg-black/20 font-medium'
+                                  ? 'bg-primary/20 text-black font-bold shadow-xs'
+                                  : 'text-black hover:bg-black/10 dark:hover:bg-black/20 font-medium'
                               }`}
                             >
                               <div className="flex items-center gap-2 min-w-0">
-                                <span className={`material-symbols-outlined text-[15px] shrink-0 ${
-                                  isActive ? 'text-white' : 'text-primary'
-                                }`}>
+                                <span className="material-symbols-outlined text-[15px] shrink-0 text-primary">
                                   {item.icon}
                                 </span>
-                                <span className="truncate">{item.label}</span>
+                                <span className="text-black truncate">{item.label}</span>
                               </div>
                               {itemBadge}
                             </button>
@@ -452,18 +405,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             }}
                             className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-xs transition-all duration-150 cursor-pointer ${
                               isActive
-                                ? 'bg-primary text-white font-bold shadow-xs'
-                                : 'text-[#40000e] hover:bg-black/10 hover:text-[#2d000a] dark:text-rose-100 dark:hover:bg-black/20 font-medium'
+                                ? 'bg-primary/20 text-black font-bold shadow-xs'
+                                : 'text-black hover:bg-black/10 dark:hover:bg-black/20 font-medium'
                             }`}
                             data-path={item.id}
                           >
                             <div className="flex items-center gap-2 min-w-0">
                               <span className={`material-symbols-outlined text-[15px] shrink-0 ${
-                                isActive ? 'text-white' : 'text-primary/75'
+                                isActive ? 'text-primary' : 'text-primary/75'
                               }`}>
                                 {item.icon}
                               </span>
-                              <span className="truncate font-medium">{item.label}</span>
+                              <span className="text-black truncate font-medium">{item.label}</span>
                             </div>
                             {itemBadge}
                           </button>

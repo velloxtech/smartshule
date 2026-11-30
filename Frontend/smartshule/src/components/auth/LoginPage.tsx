@@ -331,7 +331,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           <div className="text-left">
             <div className="font-black text-xl tracking-tight text-white flex items-center gap-2">
               <span>Grace Seeds School</span>
-              <span className="text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full bg-primary text-on-primary-fixed shadow-xs">
+              <span className="text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full bg-primary text-white shadow-xs">
                 CBC Portal
               </span>
             </div>
@@ -444,7 +444,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   <span className="px-2.5 py-1 rounded-md bg-primary/10 text-primary text-[10px] font-extrabold uppercase tracking-wider">
                     Authorized Access
                   </span>
-                  <span className="text-xs text-slate-400">•</span>
+                  <span className="text-xs text-on-surface-variant">•</span>
                   <span className="text-xs text-slate-500 font-medium">Single Sign-On</span>
                 </div>
                 <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
@@ -590,7 +590,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
                     <div className="relative flex py-1 items-center">
                       <div className="flex-grow border-t border-gray-200"></div>
-                      <span className="flex-shrink mx-3 text-[10px] uppercase font-bold text-gray-400 tracking-wider">
+                      <span className="flex-shrink mx-3 text-[10px] uppercase font-bold text-on-surface-variant tracking-wider">
                         or sign in with password
                       </span>
                       <div className="flex-grow border-t border-gray-200"></div>
@@ -1027,8 +1027,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   <span className="material-symbols-outlined text-[14px]">lock</span>
                   <span>256-Bit SSL Encrypted</span>
                 </div>
-                <span>ODPC Kenya Registered</span>
-                <span>MOE CBC Framework</span>
+                <span className="text-on-surface-variant">ODPC Kenya Registered</span>
+                <span className="text-on-surface-variant">MOE CBC Framework</span>
               </div>
             </div>
           </div>

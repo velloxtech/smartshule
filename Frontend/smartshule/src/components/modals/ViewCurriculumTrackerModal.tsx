@@ -68,19 +68,19 @@ export const ViewCurriculumTrackerModal: React.FC<ViewCurriculumTrackerModalProp
         <div className="bg-surface border-b border-slate-200 p-4 shrink-0 space-y-3">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
             <div>
-              <span className="text-[10px] text-slate-400 font-bold uppercase block">Educator</span>
+              <span className="text-[10px] text-on-surface-variant font-bold uppercase block">Educator</span>
               <span className="font-black text-slate-900">{tracker.teacherName || 'Assigned Teacher'}</span>
             </div>
             <div>
-              <span className="text-[10px] text-slate-400 font-bold uppercase block">Academic Year / Term</span>
+              <span className="text-[10px] text-on-surface-variant font-bold uppercase block">Academic Year / Term</span>
               <span className="font-black text-slate-900">{tracker.academicYear || '2026'} · {tracker.term || 'Term 1'}</span>
             </div>
             <div>
-              <span className="text-[10px] text-slate-400 font-bold uppercase block">Syllabus Weeks</span>
+              <span className="text-[10px] text-on-surface-variant font-bold uppercase block">Syllabus Weeks</span>
               <span className="font-black text-slate-900">{weeks.length} Weeks Scheduled</span>
             </div>
             <div>
-              <span className="text-[10px] text-slate-400 font-bold uppercase block">Daily Lesson Logs</span>
+              <span className="text-[10px] text-on-surface-variant font-bold uppercase block">Daily Lesson Logs</span>
               <span className="font-black text-slate-900">{tracker.dailyLogs?.length || 0} Logs Stamped</span>
             </div>
           </div>
@@ -129,7 +129,7 @@ export const ViewCurriculumTrackerModal: React.FC<ViewCurriculumTrackerModalProp
 
           {activeTab === 'weeks' && (
             <div className="flex items-center gap-2">
-              <span className="text-[10px] text-slate-400 font-bold uppercase">Filter:</span>
+              <span className="text-[10px] text-on-surface-variant font-bold uppercase">Filter:</span>
               <select
                 value={weekFilter}
                 onChange={(e) => setWeekFilter(e.target.value as any)}

@@ -1768,7 +1768,7 @@ export const LearnerFeeCollectionDesk: React.FC<LearnerFeeCollectionDeskProps> =
                                   <span>Reverse</span>
                                 </button>
                               ) : (
-                                <span className="text-outline-variant text-[10px]">--</span>
+                                <span className="text-on-surface-variant text-[10px]">--</span>
                               )}
                             </td>
                           </tr>

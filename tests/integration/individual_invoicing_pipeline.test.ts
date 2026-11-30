@@ -1,3 +1,4 @@
+import { TEST_STUDENT_PARENT_DETAILS } from '../helpers/testFixtures';
 import request from 'supertest';
 import { Express } from 'express';
 import { AppContainer } from '../../src/infrastructure/container';
@@ -55,6 +56,7 @@ describe('Individual Invoicing Pipeline & Fee Management Integration Tests', () 
       .post('/api/v1/students')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
+        parentDetails: TEST_STUDENT_PARENT_DETAILS,
         admissionNumber: 'ADM-IND-001',
         firstName: 'Kelvin',
         lastName: 'Otieno',
@@ -81,6 +83,7 @@ describe('Individual Invoicing Pipeline & Fee Management Integration Tests', () 
       .post('/api/v1/students')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
+        parentDetails: TEST_STUDENT_PARENT_DETAILS,
         admissionNumber: 'ADM-IND-002',
         firstName: 'Brenda',
         lastName: 'Achieng',

@@ -572,7 +572,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                           <span>+ Link Parent</span>
                         </button>
                       ) : (
-                        <span className="text-xs text-slate-400 italic">Not Linked</span>
+                        <span className="text-xs text-on-surface-variant italic">Not Linked</span>
                       )
                     )}
                   </td>

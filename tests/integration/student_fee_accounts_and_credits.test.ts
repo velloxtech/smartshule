@@ -1,3 +1,4 @@
+import { TEST_STUDENT_PARENT_DETAILS } from '../helpers/testFixtures';
 import request from 'supertest';
 import { Express } from 'express';
 import { AppContainer } from '../../src/infrastructure/container';
@@ -103,6 +104,7 @@ describe('Student Fee Accounts, Term Billing, Arrears & Traceable Credits Audit'
       .post('/api/v1/students')
       .set('Authorization', `Bearer ${superAdminToken}`)
       .send({
+        parentDetails: TEST_STUDENT_PARENT_DETAILS,
         admissionNumber: admNo,
         firstName: `Test${prefix}`,
         lastName: 'Learner',

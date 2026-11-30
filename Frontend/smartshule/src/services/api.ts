@@ -498,6 +498,8 @@ export interface TeacherAuthorizedContext {
 }
 
 const coreApiService = {
+  getDocumentRegistry: () => apiFetch<ApiResponse<any[]>>('/documents/registry'),
+  verifyDocumentSerial: (serial:string) => apiFetch<ApiResponse<any>>(`/documents/verify/${encodeURIComponent(serial.trim())}`),
   // Health & Status Check
   checkHealth: async (): Promise<boolean> => {
     try {
@@ -1327,20 +1329,11 @@ const coreApiService = {
   },
 
 
-  sendOnboardingEmail: async (data: {
-    to: string;
-    subject: string;
-    body: string;
-    htmlBody?: string;
-  }): Promise<ApiResponse<{ success: boolean; from?: string; messageId?: string }>> => {
-    return apiFetch<ApiResponse<{ success: boolean; from?: string; messageId?: string }>>('/onboarding/send-email', {
+  sendEnquiry: async (data: { name: string; email: string; phone?: string; message: string }): Promise<ApiResponse<null>> => {
+    return apiFetch<ApiResponse<null>>('/enquiries', {
       method: 'POST',
       body: JSON.stringify(data),
     });
-  },
-
-  getOnboardingEmailConfig: async (): Promise<ApiResponse<{ emailFrom: string; smtpUser?: string }>> => {
-    return apiFetch<ApiResponse<{ emailFrom: string; smtpUser?: string }>>('/onboarding/email-config');
   },
 
   updateTeacherProfile: async (

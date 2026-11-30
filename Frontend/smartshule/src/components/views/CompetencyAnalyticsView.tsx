@@ -1089,7 +1089,7 @@ export const CompetencyAnalyticsView: React.FC = () => {
                   <span>Learning Area Mastery Distribution</span>
                 </h3>
                 <p className="text-xs text-on-surface-variant mt-0.5">
-                  Detailed performance metrics and competency progress for each official CBC learning area
+                  Combined performance across classes for each school subject in the selected grade scope
                 </p>
               </div>
 

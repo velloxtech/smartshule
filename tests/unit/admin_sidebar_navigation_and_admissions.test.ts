@@ -16,21 +16,14 @@ describe('SmartShule Admin Portal Sidebar Navigation Redesign & Admissions Modul
       expect(dashModule?.items[0].id).toBe('dashboard');
     });
 
-    test('2. Admissions & Enrolment is an independent top-level module with dedicated Admit New Learner page', () => {
+    test('2. Admit New Learner is the sole student onboarding page', () => {
       const admissionsMod = ALL_NAV_MODULES.find(m => m.id === 'admissions-enrolment');
       expect(admissionsMod).toBeDefined();
       expect(admissionsMod?.title).toBe('Admissions & Enrolment');
       expect(admissionsMod?.icon).toBe('how_to_reg');
 
       const itemIds = admissionsMod?.items.map(it => it.id);
-      expect(itemIds).toEqual([
-        'admissions-dashboard',
-        'admit-learner',
-        'slot-applications',
-        'onboard-queue',
-        'application-review',
-        'admission-reports',
-      ]);
+      expect(itemIds).toEqual(['admit-learner']);
     });
 
     test('2b. Staff Management is an independent top-level module with dedicated Onboard Staff page', () => {
@@ -49,18 +42,18 @@ describe('SmartShule Admin Portal Sidebar Navigation Redesign & Admissions Modul
       ]);
     });
 
-    test('3. Slot Applications and Onboard Queue are placed under Admissions & Enrolment, NOT Academics & Learners', () => {
-      const academicsMod = ALL_NAV_MODULES.find(m => m.id === 'academics-learners');
-      const academicsItemIds = academicsMod?.items.map(it => it.id) || [];
-
-      expect(academicsItemIds).not.toContain('slot-applications');
-      expect(academicsItemIds).not.toContain('onboard-queue');
-
-      const admissionsMod = ALL_NAV_MODULES.find(m => m.id === 'admissions-enrolment');
-      const admissionsItemIds = admissionsMod?.items.map(it => it.id) || [];
-
-      expect(admissionsItemIds).toContain('slot-applications');
-      expect(admissionsItemIds).toContain('onboard-queue');
+    test('3. Retired student onboarding routes are unavailable to every role', () => {
+      const retired = ['admissions-dashboard', 'slot-applications', 'onboard-queue', 'new-applications',
+        'application-review', 'admission-assessments', 'admission-decisions', 'admission-offers',
+        'admission-enrolment', 'admission-reports', 'admission-settings'];
+      const items = ALL_NAV_MODULES.flatMap(module => module.items.map(item => item.id));
+      for (const tab of retired) {
+        expect(items).not.toContain(tab);
+        for (const role of Object.values(UserRole)) expect(isTabPermitted(tab as any, role as any)).toBe(false);
+      }
+      for (const role of [UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.ADMISSIONS]) {
+        expect(isTabPermitted('admit-learner', role as any)).toBe(true);
+      }
     });
 
     test('4. Registered learners remain under Academics & Learners', () => {

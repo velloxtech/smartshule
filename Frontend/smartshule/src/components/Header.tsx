@@ -480,7 +480,7 @@ export const Header: React.FC<HeaderProps> = ({
                     <strong className="text-rose-700">BE (Below):</strong> Learner requires individualized remediation.
                   </div>
                 </div>
-                <div className="mt-3 pt-2 border-t border-outline-variant/30 text-[10px] text-slate-400">
+                <div className="mt-3 pt-2 border-t border-outline-variant/30 text-[10px] text-on-surface-variant">
                   {user?.schoolName || 'Grace Seeds School'} · CBE Portal v2.0
                 </div>
               </div>

@@ -214,7 +214,7 @@ export const AdminInitiateCreditUtilizationModal: React.FC<AdminInitiateCreditUt
               </button>
             </div>
             <div className="relative">
-              <span className="absolute left-3 top-2.5 font-bold text-slate-400 font-mono text-xs">KES</span>
+              <span className="absolute left-3 top-2.5 font-bold text-on-surface-variant font-mono text-xs">KES</span>
               <input
                 type="number"
                 min="1"
@@ -281,7 +281,7 @@ export const AdminInitiateCreditUtilizationModal: React.FC<AdminInitiateCreditUt
               <span>
                 Mandatory Reason / Justification <span className="text-primary">*</span>
               </span>
-              <span className="text-[10px] text-slate-400 font-normal">Recorded for compliance audit</span>
+              <span className="text-[10px] text-on-surface-variant font-normal">Recorded for compliance audit</span>
             </label>
             <textarea
               required

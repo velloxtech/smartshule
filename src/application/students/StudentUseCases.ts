@@ -15,7 +15,7 @@ import { IComplaintRepository } from '../../core/ports/repositories/IComplaintRe
 import { IEDiaryRepository } from '../../core/ports/repositories/IEDiaryRepository';
 import { IMediaRepository } from '../../core/ports/repositories/IMediaRepository';
 import { IStudentSponsorshipRepository } from '../../core/ports/repositories/IStudentSponsorshipRepository';
-import { Student, StudentGender, CBCGradeLevel, StudentStatus } from '../../core/domain/user/Student';
+import { Student, StudentGender, CBCGradeLevel, StudentStatus, ParentDetails } from '../../core/domain/user/Student';
 import { DeletedStudent, DeletedStudentLinkedData, ClearedPendingWork } from '../../core/domain/user/DeletedStudent';
 import { Guardian, GuardianRelationship } from '../../core/domain/user/Guardian';
 import { User, UserRole, UserStatus, isBillingAuthorizedRole } from '../../core/domain/user/User';
@@ -76,6 +76,7 @@ export interface UserContext {
 }
 
 export interface RegisterStudentDTO {
+  parentDetails?: ParentDetails;
   admissionNumber?: string;
   upiNumber?: string;
   firstName: string;
@@ -182,6 +183,18 @@ export class StudentUseCases {
   }
 
   public async registerStudent(dto: RegisterStudentDTO, requestingUser?: UserContext) {
+    const parentDetails = {} as ParentDetails;
+    for (const role of ['father', 'mother'] as const) {
+      const parent = dto.parentDetails?.[role];
+      if (typeof parent?.fullName !== 'string' || !parent.fullName.trim()) {
+        throw new ValidationError(`${role === 'father' ? 'Father' : 'Mother'}'s full name is required.`);
+      }
+      if (typeof parent.nationalId !== 'string' || !/^[A-Z0-9]{6,10}$/i.test(parent.nationalId.trim())) {
+        throw new ValidationError(`${role === 'father' ? 'Father' : 'Mother'}'s valid national ID or passport number is required.`);
+      }
+      parentDetails[role] = { fullName: parent.fullName.trim(), nationalId: parent.nationalId.trim() };
+    }
+
     let admissionNumber: string;
     if (dto.admissionNumber && dto.admissionNumber.trim()) {
       admissionNumber = IdGenerator.formatAdmissionNumber(dto.admissionNumber);
@@ -363,6 +376,7 @@ export class StudentUseCases {
         schoolId: dto.schoolId,
         academicYearId: dto.academicYearId,
         guardianIds,
+        parentDetails,
         medicalConditions: dto.medicalConditions,
         specialNeeds: dto.specialNeeds,
         profilePhotoUrl: dto.profilePhotoUrl,
@@ -1145,6 +1159,7 @@ export class StudentUseCases {
 
     const isClassTeacher = isTeacher && teacherInfo ? teacherInfo.isClassTeacherFor(student.classroomId, student.streamId) : true;
     if (isTeacher && !isClassTeacher) {
+      studentWithAcademics.parentDetails = undefined;
       if (primaryG) {
         primaryG.nationalId = undefined;
       }
@@ -1444,6 +1459,7 @@ export class StudentUseCases {
 
         const isClassTeacher = isTeacher && teacherInfo ? teacherInfo.isClassTeacherFor(s.classroomId, s.streamId) : true;
         if (isTeacher && !isClassTeacher) {
+          studentJson.parentDetails = undefined;
           if (guardianSummary) {
             guardianSummary.nationalId = undefined;
           }
@@ -3194,6 +3210,7 @@ export class StudentUseCases {
         schoolId: archived.schoolId,
         academicYearId: archived.academicYearId || sData.academicYearId,
         guardianIds: sData.guardianIds || [],
+        parentDetails: sData.parentDetails,
         medicalConditions: sData.medicalConditions,
         specialNeeds: sData.specialNeeds,
         status: StudentStatus.ACTIVE,

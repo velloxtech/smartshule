@@ -383,7 +383,7 @@ export const ClinicManagementView: React.FC = () => {
  <div className="p-12 text-center">
  <span className="material-symbols-outlined text-4xl text-slate-400 mb-2">medical_services</span>
  <p className="text-on-surface-variant font-medium">No clinic visits recorded.</p>
- <p className="text-xs text-slate-400 mt-1">Click "Log Clinic Triage" to register a learner visit.</p>
+ <p className="text-xs text-on-surface-variant mt-1">Click "Log Clinic Triage" to register a learner visit.</p>
  </div>
  ) : (
  <table className="w-full text-left text-sm text-on-surface-variant ">
@@ -424,7 +424,7 @@ export const ClinicManagementView: React.FC = () => {
  {v.temperatureCelsius}°C
  </span>
  ) : (
- <span className="text-slate-400 text-xs">--</span>
+ <span className="text-on-surface-variant text-xs">--</span>
  )}
  </td>
  <td className="px-4 py-3">
@@ -468,7 +468,7 @@ export const ClinicManagementView: React.FC = () => {
  <span className="material-symbols-outlined text-sm">done_all</span> Sent
  </span>
  ) : (
- <span className="text-slate-400 text-xs">Not Sent</span>
+ <span className="text-on-surface-variant text-xs">Not Sent</span>
  )}
  </td>
  <td className="px-4 py-3 text-right">
@@ -556,7 +556,7 @@ export const ClinicManagementView: React.FC = () => {
 
  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
  <div className="bg-surface-container-lowest p-3 rounded-xl border">
- <span className="text-slate-400 font-medium">Allergies:</span>
+ <span className="text-on-surface-variant font-medium">Allergies:</span>
  <div className="flex flex-wrap gap-1 mt-1">
  {searchedProfile.allergies && searchedProfile.allergies.length > 0 ? (
  searchedProfile.allergies.map((a, i) => (
@@ -571,7 +571,7 @@ export const ClinicManagementView: React.FC = () => {
  </div>
 
  <div className="bg-surface-container-lowest p-3 rounded-xl border">
- <span className="text-slate-400 font-medium">Chronic Conditions:</span>
+ <span className="text-on-surface-variant font-medium">Chronic Conditions:</span>
  <div className="flex flex-wrap gap-1 mt-1">
  {searchedProfile.chronicConditions && searchedProfile.chronicConditions.length > 0 ? (
  searchedProfile.chronicConditions.map((c, i) => (
@@ -586,11 +586,11 @@ export const ClinicManagementView: React.FC = () => {
  </div>
 
  <div className="bg-surface-container-lowest p-3 rounded-xl border">
- <span className="text-slate-400 font-medium">Emergency Contact:</span>
+ <span className="text-on-surface-variant font-medium">Emergency Contact:</span>
  <p className="font-bold text-on-surface mt-1">
  {searchedProfile.emergencyContactName || 'N/A'} ({searchedProfile.emergencyContactPhone || 'No Phone'})
  </p>
- <p className="text-[11px] text-slate-400 mt-1">
+ <p className="text-[11px] text-on-surface-variant mt-1">
                   Immunizations: {searchedProfile.immunizationUpToDate ? 'Up to Date' : 'Pending'}
  </p>
  </div>

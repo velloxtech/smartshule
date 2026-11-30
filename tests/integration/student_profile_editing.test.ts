@@ -54,6 +54,10 @@ describe('Student Profile & Phone Number Editing (Admin & Parent sides)', () => 
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
         admissionNumber: 'ADM-EDIT-001',
+        parentDetails: {
+          father: { fullName: 'Joseph Wanyama', nationalId: '12345678' },
+          mother: { fullName: 'Jane Wanyama', nationalId: '87654321' }
+        },
         firstName: 'Kelvin',
         lastName: 'Wanyama',
         dateOfBirth: '2013-08-20',

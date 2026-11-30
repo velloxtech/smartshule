@@ -411,7 +411,7 @@ export const ParentConsentView: React.FC = () => {
                     <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${catBadge.color}`}>
                       {catBadge.label}
                     </span>
-                    <span className="text-[11px] font-mono text-slate-400 font-semibold">v{item.version}.0</span>
+                    <span className="text-[11px] font-mono text-on-surface-variant font-semibold">v{item.version}.0</span>
                   </div>
 
                   {/* Title & Description */}
@@ -535,7 +535,7 @@ export const ParentConsentView: React.FC = () => {
               <button
                 type="button"
                 onClick={handleCloseSigningModal}
-                className="text-slate-400 hover:text-on-surface-variant p-1 rounded-lg hover:bg-surface-container-low transition-colors cursor-pointer"
+                className="text-on-surface-variant hover:text-on-surface-variant p-1 rounded-lg hover:bg-surface-container-low transition-colors cursor-pointer"
               >
                 ✕
               </button>
@@ -729,7 +729,7 @@ export const ParentConsentView: React.FC = () => {
                       className="w-full h-28 border border-dashed border-outline-variant/30 rounded-xl cursor-crosshair touch-none bg-surface/50"
                     />
                     <div className="flex items-center justify-between text-[11px] text-slate-400 px-1">
-                      <span>Sign in the box above using mouse or finger touch</span>
+                      <span className="text-on-surface-variant">Sign in the box above using mouse or finger touch</span>
                       <button
                         type="button"
                         onClick={clearCanvas}
@@ -841,7 +841,7 @@ export const ParentConsentView: React.FC = () => {
                 </button>
                 <button
                   onClick={() => setViewingSlipConsent(null)}
-                  className="text-slate-400 hover:text-on-surface-variant p-1 rounded-lg cursor-pointer"
+                  className="text-on-surface-variant hover:text-on-surface-variant p-1 rounded-lg cursor-pointer"
                 >
                   ✕
                 </button>
@@ -861,7 +861,7 @@ export const ParentConsentView: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3 py-2 border-b border-slate-200 text-[11px]">
                 <div>
-                  <span className="text-slate-400 block uppercase font-mono text-[9px]">Learner Details</span>
+                  <span className="text-on-surface-variant block uppercase font-mono text-[9px]">Learner Details</span>
                   <span className="font-bold text-slate-900">
                     {viewingSlipConsent.student.firstName} {viewingSlipConsent.student.lastName}
                   </span>
@@ -870,7 +870,7 @@ export const ParentConsentView: React.FC = () => {
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block uppercase font-mono text-[9px]">Parent / Guardian</span>
+                  <span className="text-on-surface-variant block uppercase font-mono text-[9px]">Parent / Guardian</span>
                   <span className="font-bold text-slate-900">{viewingSlipConsent.latestResponse.parentName}</span>
                   <span className="block text-slate-500">
                     Relationship: {viewingSlipConsent.latestResponse.parentRelationship || 'Parent'}
@@ -879,7 +879,7 @@ export const ParentConsentView: React.FC = () => {
               </div>
 
               <div className="space-y-1 py-1">
-                <span className="text-slate-400 block uppercase font-mono text-[9px]">Subject / Event</span>
+                <span className="text-on-surface-variant block uppercase font-mono text-[9px]">Subject / Event</span>
                 <span className="font-bold text-slate-900 text-xs">{viewingSlipConsent.title}</span>
                 <span className="block text-slate-500 text-[10px]">Version: v{viewingSlipConsent.version}.0</span>
               </div>
@@ -911,7 +911,7 @@ export const ParentConsentView: React.FC = () => {
               {/* Signature Visual Stamp */}
               <div className="pt-3 border-t border-slate-200 flex items-end justify-between">
                 <div>
-                  <span className="text-[9px] uppercase font-mono text-slate-400 block mb-1">
+                  <span className="text-[9px] uppercase font-mono text-on-surface-variant block mb-1">
                     Electronic Signature Stamp
                   </span>
                   {viewingSlipConsent.latestResponse.signatureData?.startsWith('data:image') ? (
@@ -931,7 +931,7 @@ export const ParentConsentView: React.FC = () => {
                 </div>
 
                 <div className="text-right space-y-0.5">
-                  <span className="text-[9px] uppercase font-mono text-slate-400 block">Cryptographic Hash</span>
+                  <span className="text-[9px] uppercase font-mono text-on-surface-variant block">Cryptographic Hash</span>
                   <span className="font-mono text-[8px] text-slate-500 break-all max-w-[200px] block">
                     {viewingSlipConsent.latestResponse.signatureHash || 'SHA-256 Validated'}
                   </span>

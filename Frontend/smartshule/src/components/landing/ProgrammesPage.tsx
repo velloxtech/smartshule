@@ -278,50 +278,26 @@ export const FAQS_DATA = [
 
 interface ProgrammesPageProps {
   onNavigateHome: () => void
-  onOpenApplyModal?: (grade?: string) => void
+  onEnquire?: (grade?: string) => void
 }
 
-export default function ProgrammesPage({ onNavigateHome, onOpenApplyModal }: ProgrammesPageProps) {
+export default function ProgrammesPage({ onNavigateHome, onEnquire }: ProgrammesPageProps) {
   const [selectedProgramme, setSelectedProgramme] = useState<ProgrammeDetail>(PROGRAMMES_DATA[0])
   const [activeTab, setActiveTab] = useState<'overview' | 'schedule' | 'keyAreas' | 'competencies'>('overview')
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0)
   const [selectedClubCategory, setSelectedClubCategory] = useState<string>('All')
-  const [enquirySuccess, setEnquirySuccess] = useState(false)
-  const [enquiryForm, setEnquiryForm] = useState({
-    parentName: '',
-    phone: '',
-    childName: '',
-    programmeId: 'playgroup',
-    message: ''
-  })
-
   const categories = ['All', 'STEM & Tech', 'Languages', 'Creative Arts', 'Mind Sports', 'Sports & Fitness']
 
   const filteredClubs = selectedClubCategory === 'All' 
     ? CLUBS_DATA 
     : CLUBS_DATA.filter(c => c.category === selectedClubCategory)
 
-  const handleEnquirySubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    setEnquirySuccess(true)
-    setTimeout(() => setEnquirySuccess(false), 5000)
-    setEnquiryForm({
-      parentName: '',
-      phone: '',
-      childName: '',
-      programmeId: selectedProgramme.id,
-      message: ''
-    })
-  }
-
   return (
     <div className="min-h-screen bg-[#fdfaf6] text-[#1f0a10]">
       <section className="relative bg-primary-container text-white pt-12 pb-20 overflow-hidden">
-        <div className="absolute inset-0 opacity-20 pointer-events-none">
-          <img src={logo} alt="Background" className="w-full h-full object-cover" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-20">
+          <img src={logo} alt="" className="h-full w-full object-cover" />
         </div>
-        <div className="absolute top-0 right-1/4 w-96 h-96 bg-[#e8a92a]/10 rounded-full blur-3xl pointer-events-none" />
-        
         <div className="relative max-w-7xl mx-auto px-6 lg:px-12">
           <div className="flex items-center gap-3 mb-8">
             <button
@@ -330,7 +306,7 @@ export default function ProgrammesPage({ onNavigateHome, onOpenApplyModal }: Pro
             >
               ← Back to Home
             </button>
-            <span className="text-white/40 text-xs">/</span>
+            <span className="text-white/75 text-xs">/</span>
             <span className="text-white/70 text-xs font-semibold">Academic Programmes</span>
           </div>
 
@@ -349,19 +325,19 @@ export default function ProgrammesPage({ onNavigateHome, onOpenApplyModal }: Pro
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-white/15">
               <div>
                 <p style={{ fontFamily: 'Fraunces, serif' }} className="text-2xl font-bold text-[#f5c84a]">5</p>
-                <p className="text-white/60 text-xs font-semibold">Distinct Learning Levels</p>
+                <p className="text-white/80 text-xs font-semibold">Distinct Learning Levels</p>
               </div>
               <div>
                 <p style={{ fontFamily: 'Fraunces, serif' }} className="text-2xl font-bold text-[#f5c84a]">1:15</p>
-                <p className="text-white/60 text-xs font-semibold">Average Class Ratio</p>
+                <p className="text-white/80 text-xs font-semibold">Average Class Ratio</p>
               </div>
               <div>
                 <p style={{ fontFamily: 'Fraunces, serif' }} className="text-2xl font-bold text-[#f5c84a]">100%</p>
-                <p className="text-white/60 text-xs font-semibold">CBC Compliant</p>
+                <p className="text-white/80 text-xs font-semibold">CBC Compliant</p>
               </div>
               <div>
                 <p style={{ fontFamily: 'Fraunces, serif' }} className="text-2xl font-bold text-[#f5c84a]">8+</p>
-                <p className="text-white/60 text-xs font-semibold">Co-Curricular Clubs</p>
+                <p className="text-white/80 text-xs font-semibold">Co-Curricular Clubs</p>
               </div>
             </div>
           </div>
@@ -404,7 +380,7 @@ export default function ProgrammesPage({ onNavigateHome, onOpenApplyModal }: Pro
             <div>
               <div className="inline-flex items-center gap-2 bg-[#e8a92a]/20 border border-[#e8a92a]/40 rounded-full px-3 py-1 mb-3">
                 <span className="text-[#f5c84a] text-xs font-bold uppercase tracking-wider">{selectedProgramme.age}</span>
-                <span className="text-white/40">•</span>
+                <span className="text-white/75">•</span>
                 <span className="text-white/80 text-xs">Ratio: {selectedProgramme.classRatio}</span>
               </div>
               <h2 style={{ fontFamily: 'Fraunces, serif' }} className="text-3xl lg:text-4xl font-bold mb-2 flex items-center gap-3">
@@ -416,8 +392,8 @@ export default function ProgrammesPage({ onNavigateHome, onOpenApplyModal }: Pro
 
             <button
               onClick={() => {
-                if (onOpenApplyModal) {
-                  onOpenApplyModal(selectedProgramme.level)
+                if (onEnquire) {
+                  onEnquire(selectedProgramme.level)
                 } else {
                   const el = document.getElementById('programme-enquiry')
                   el?.scrollIntoView({ behavior: 'smooth' })
@@ -425,7 +401,7 @@ export default function ProgrammesPage({ onNavigateHome, onOpenApplyModal }: Pro
               }}
               className="bg-[#e8a92a] hover:bg-[#f5c84a] text-primary-container font-bold px-7 py-3 rounded-full text-sm shadow-md transition-transform hover:scale-105 shrink-0 cursor-pointer"
             >
-              Enquire for {selectedProgramme.level} →
+              Enquire about {selectedProgramme.level} →
             </button>
           </div>
 
@@ -728,115 +704,13 @@ export default function ProgrammesPage({ onNavigateHome, onOpenApplyModal }: Pro
         </div>
       </section>
 
-      <section id="programme-enquiry" className="py-20 bg-primary-container text-white relative">
-        <div className="max-w-4xl mx-auto px-6">
-          <div className="bg-white text-[#1f0a10] rounded-3xl p-8 lg:p-12 shadow-2xl border border-white/20">
-            <div className="text-center max-w-xl mx-auto mb-8">
-              <span className="text-xs font-bold uppercase tracking-widest text-primary bg-primary-fixed px-3 py-1 rounded-full border border-primary-fixed mb-3 inline-block">
-                Admissions Desk
-              </span>
-              <h2 style={{ fontFamily: 'Fraunces, serif' }} className="text-3xl font-bold text-primary-container mb-3">
-                Enquire about a Programme
-              </h2>
-              <p className="text-[#8a6470] text-sm">
-                Have questions about Playgroup, Pre-Primary, or Primary enrolment? Send us a quick note and our admissions team will contact you within 24 hours.
-              </p>
-            </div>
-
-            {enquirySuccess ? (
-              <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-6 rounded-2xl text-center animate-fadeIn">
-                <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto mb-2" />
-                <h3 className="font-bold text-lg mb-1">Enquiry Received!</h3>
-                <p className="text-sm text-emerald-700">
-                  Thank you for reaching out to Grace Seeds School. Our admissions officer will get in touch with you shortly.
-                </p>
-              </div>
-            ) : (
-              <form onSubmit={handleEnquirySubmit} className="space-y-4">
-                <div className="grid sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-primary-container mb-1 uppercase tracking-wider">
-                      Parent / Guardian Name *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. Mary Wanjiku"
-                      value={enquiryForm.parentName}
-                      onChange={e => setEnquiryForm({ ...enquiryForm, parentName: e.target.value })}
-                      className="w-full bg-[#fdfaf6] border border-primary-fixed rounded-xl px-4 py-3 text-sm text-[#1f0a10] focus:outline-none focus:border-primary"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-primary-container mb-1 uppercase tracking-wider">
-                      Phone Number *
-                    </label>
-                    <input
-                      type="tel"
-                      required
-                      placeholder="e.g. 0712 345 678"
-                      value={enquiryForm.phone}
-                      onChange={e => setEnquiryForm({ ...enquiryForm, phone: e.target.value })}
-                      className="w-full bg-[#fdfaf6] border border-primary-fixed rounded-xl px-4 py-3 text-sm text-[#1f0a10] focus:outline-none focus:border-primary"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-primary-container mb-1 uppercase tracking-wider">
-                      Child's Name
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. David Kiprop"
-                      value={enquiryForm.childName}
-                      onChange={e => setEnquiryForm({ ...enquiryForm, childName: e.target.value })}
-                      className="w-full bg-[#fdfaf6] border border-primary-fixed rounded-xl px-4 py-3 text-sm text-[#1f0a10] focus:outline-none focus:border-primary"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-primary-container mb-1 uppercase tracking-wider">
-                      Programme of Interest *
-                    </label>
-                    <select
-                      value={enquiryForm.programmeId}
-                      onChange={e => setEnquiryForm({ ...enquiryForm, programmeId: e.target.value })}
-                      className="w-full bg-[#fdfaf6] border border-primary-fixed rounded-xl px-4 py-3 text-sm text-[#1f0a10] focus:outline-none focus:border-primary"
-                    >
-                      {PROGRAMMES_DATA.map(p => (
-                        <option key={p.id} value={p.id}>{p.level} ({p.age})</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-primary-container mb-1 uppercase tracking-wider">
-                    Questions / Special Requirements
-                  </label>
-                  <textarea
-                    rows={3}
-                    placeholder="Tell us any questions you have or preferred start term..."
-                    value={enquiryForm.message}
-                    onChange={e => setEnquiryForm({ ...enquiryForm, message: e.target.value })}
-                    className="w-full bg-[#fdfaf6] border border-primary-fixed rounded-xl px-4 py-3 text-sm text-[#1f0a10] focus:outline-none focus:border-primary"
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  className="w-full bg-primary hover:bg-primary-container text-white font-bold py-4 rounded-xl shadow-lg transition-colors text-sm cursor-pointer"
-                >
-                  Submit Programme Enquiry →
-                </button>
-              </form>
-            )}
-          </div>
-        </div>
+      <section id="programme-enquiry" className="py-16 bg-primary-container text-white text-center px-6">
+        <h2 className="text-3xl font-bold mb-3">Questions about our programmes?</h2>
+        <p className="mb-6">Contact the admissions office about availability, fees, or a school visit.</p>
+        <button type="button" onClick={() => onEnquire?.()} className="rounded-full bg-white text-primary px-6 py-3 font-bold">Send an Enquiry →</button>
       </section>
 
-      <div className="bg-[#3d0c1a] py-8 text-center text-white/60 text-xs">
+      <div className="bg-[#3d0c1a] py-8 text-center text-white/80 text-xs">
         <p>Grace Seeds School • CBC Playgroup – Grade 6 • Kisumu, Kisian, KEMRI Road</p>
       </div>
     </div>

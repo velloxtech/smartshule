@@ -3004,7 +3004,7 @@ export const UploadMarksModal: React.FC<UploadMarksModalProps> = ({
                     <span className="text-[10px] font-bold uppercase text-slate-500 block">Total Marks</span>
                     <span className="font-bold text-xs text-slate-800 font-data-mono">
                       <strong className="text-sm text-slate-900">{marksSummary.totalRaw}</strong>
-                      <span className="text-slate-400"> / {marksSummary.totalMax}</span>
+                      <span className="text-on-surface-variant"> / {marksSummary.totalMax}</span>
                     </span>
                   </div>
                   <div className="h-7 w-[1px] bg-surface-container hidden sm:block" />

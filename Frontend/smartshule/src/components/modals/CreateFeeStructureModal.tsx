@@ -497,7 +497,7 @@ export const CreateFeeStructureModal: React.FC<CreateFeeStructureModalProps> = (
                   </select>
 
                   <div className="relative w-24">
-                    <span className="absolute left-1.5 top-1/2 -translate-y-1/2 text-[10px] text-gray-400 font-bold">
+                    <span className="absolute left-1.5 top-1/2 -translate-y-1/2 text-[10px] text-on-surface-variant font-bold">
                       KES
                     </span>
                     <input

@@ -304,7 +304,7 @@ export const DisciplineClubsView: React.FC = () => {
  <div className="p-12 text-center bg-surface-container-lowest rounded-2xl border">
  <span className="material-symbols-outlined text-4xl text-slate-400 mb-2">groups</span>
  <p className="text-on-surface-variant font-medium">No clubs registered yet.</p>
- <p className="text-xs text-slate-400 mt-1">Click "Register Club" to start a scouting, STEM, or debate club.</p>
+ <p className="text-xs text-on-surface-variant mt-1">Click "Register Club" to start a scouting, STEM, or debate club.</p>
  </div>
  ) : (
  <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -472,7 +472,7 @@ export const DisciplineClubsView: React.FC = () => {
  <span className="material-symbols-outlined text-sm">done_all</span> Notified
  </span>
  ) : (
- <span className="text-slate-400 text-xs">Not Sent</span>
+ <span className="text-on-surface-variant text-xs">Not Sent</span>
  )}
  </td>
  </tr>
@@ -767,7 +767,7 @@ export const DisciplineClubsView: React.FC = () => {
  </h4>
 
  {selectedClubForMembers.memberStudentIds?.length === 0 ? (
- <p className="text-xs text-slate-400 py-3 text-center">No student members added yet.</p>
+ <p className="text-xs text-on-surface-variant py-3 text-center">No student members added yet.</p>
  ) : (
  <div className="divide-y divide-slate-100 max-h-60 overflow-y-auto">
  {selectedClubForMembers.memberStudentIds?.map((mId, idx) => (

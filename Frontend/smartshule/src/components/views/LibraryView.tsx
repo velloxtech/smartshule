@@ -518,7 +518,7 @@ export const LibraryView: React.FC = () => {
                                   <div className="font-bold text-on-surface text-sm">{book.title}</div>
                                   <div className="text-on-surface-variant text-[11px] mt-0.5">by <span className="font-medium text-on-surface-variant">{book.author}</span></div>
                                   {book.isbn && (
-                                    <div className="font-mono text-[10px] text-gray-400 mt-0.5">ISBN: {book.isbn}</div>
+                                    <div className="font-mono text-[10px] text-on-surface-variant mt-0.5">ISBN: {book.isbn}</div>
                                   )}
                                 </div>
                               </div>
@@ -539,7 +539,7 @@ export const LibraryView: React.FC = () => {
                                 {book.shelfLocation || 'Unassigned'}
                               </div>
                               {book.publisher && (
-                                <div className="text-[10px] text-gray-400 mt-0.5">{book.publisher} ({book.publicationYear || 'N/A'})</div>
+                                <div className="text-[10px] text-on-surface-variant mt-0.5">{book.publisher} ({book.publicationYear || 'N/A'})</div>
                               )}
                             </td>
 
@@ -550,7 +550,7 @@ export const LibraryView: React.FC = () => {
                                 }`}>
                                   {book.copiesAvailable} Available
                                 </span>
-                                <span className="text-gray-400 text-[11px]">/ {book.copiesTotal} Total</span>
+                                <span className="text-on-surface-variant text-[11px]">/ {book.copiesTotal} Total</span>
                               </div>
                             </td>
 
@@ -825,7 +825,7 @@ export const LibraryView: React.FC = () => {
                                 KES {loan.fineAmount} ({loan.finePaid ? 'Paid' : 'Unpaid'})
                               </span>
                             ) : (
-                              <span className="text-gray-400 font-mono">—</span>
+                              <span className="text-on-surface-variant font-mono">—</span>
                             )}
                           </td>
                           <td className="py-4 px-6 text-on-surface-variant italic">

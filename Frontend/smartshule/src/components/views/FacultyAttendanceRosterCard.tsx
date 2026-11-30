@@ -515,7 +515,7 @@ export const FacultyAttendanceRosterCard: React.FC<FacultyAttendanceRosterCardPr
                       {teacher.clockInTime ? (
                         <span className="text-on-primary-fixed">{teacher.clockInTime}</span>
                       ) : (
-                        <span className="text-gray-400 font-normal">--:--</span>
+                        <span className="text-on-surface-variant font-normal">--:--</span>
                       )}
                     </td>
 
@@ -532,7 +532,7 @@ export const FacultyAttendanceRosterCard: React.FC<FacultyAttendanceRosterCardPr
                           <span>{teacher.distanceMeters}m from center</span>
                         </span>
                       ) : (
-                        <span className="text-gray-400 text-[11px]">Pending check</span>
+                        <span className="text-on-surface-variant text-[11px]">Pending check</span>
                       )}
                     </td>
 
@@ -544,7 +544,7 @@ export const FacultyAttendanceRosterCard: React.FC<FacultyAttendanceRosterCardPr
                           {teacher.specialization.length > 2 && ' +more'}
                         </span>
                       ) : (
-                        <span className="text-gray-400">General Faculty</span>
+                        <span className="text-on-surface-variant">General Faculty</span>
                       )}
                     </td>
 

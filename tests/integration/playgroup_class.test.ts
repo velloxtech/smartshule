@@ -1,3 +1,4 @@
+import { TEST_STUDENT_PARENT_DETAILS } from '../helpers/testFixtures';
 import request from 'supertest';
 import { Express } from 'express';
 import { AppContainer } from '../../src/infrastructure/container';
@@ -60,6 +61,7 @@ describe('Playgroup Class Integration Tests', () => {
       .post('/api/v1/students')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
+        parentDetails: TEST_STUDENT_PARENT_DETAILS,
         firstName: 'Baby',
         lastName: 'Zawadi',
         gender: StudentGender.FEMALE,
@@ -98,6 +100,7 @@ describe('Playgroup Class Integration Tests', () => {
       .post('/api/v1/students')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
+        parentDetails: TEST_STUDENT_PARENT_DETAILS,
         firstName: 'Little',
         lastName: 'Amani',
         gender: StudentGender.MALE,

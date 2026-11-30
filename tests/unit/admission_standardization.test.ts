@@ -135,6 +135,10 @@ describe('Admission Number Standardization Unit & Use-Case Tests', () => {
 
     it('auto-assigns 0001 to first registered learner when admissionNumber is omitted', async () => {
       const registered = await studentUseCases.registerStudent({
+        parentDetails: {
+          father: { fullName: 'Father Test', nationalId: '12345678' },
+          mother: { fullName: 'Mother Test', nationalId: '87654321' }
+        },
         firstName: 'Jane',
         lastName: 'Doe',
         dateOfBirth: '2017-05-10',
@@ -149,6 +153,10 @@ describe('Admission Number Standardization Unit & Use-Case Tests', () => {
 
     it('normalizes manual admission number input to 4 digits (e.g. 5 -> 0005)', async () => {
       const registered = await studentUseCases.registerStudent({
+        parentDetails: {
+          father: { fullName: 'Father Test', nationalId: '12345678' },
+          mother: { fullName: 'Mother Test', nationalId: '87654321' }
+        },
         admissionNumber: '5',
         firstName: 'John',
         lastName: 'Kamau',
@@ -164,6 +172,10 @@ describe('Admission Number Standardization Unit & Use-Case Tests', () => {
 
     it('rejects duplicate admission numbers with ConflictError', async () => {
       await studentUseCases.registerStudent({
+        parentDetails: {
+          father: { fullName: 'Father Test', nationalId: '12345678' },
+          mother: { fullName: 'Mother Test', nationalId: '87654321' }
+        },
         admissionNumber: '0005',
         firstName: 'John',
         lastName: 'Kamau',
@@ -176,6 +188,10 @@ describe('Admission Number Standardization Unit & Use-Case Tests', () => {
 
       await expect(
         studentUseCases.registerStudent({
+        parentDetails: {
+          father: { fullName: 'Father Test', nationalId: '12345678' },
+          mother: { fullName: 'Mother Test', nationalId: '87654321' }
+        },
           admissionNumber: '0005',
           firstName: 'Another',
           lastName: 'Student',
@@ -190,6 +206,10 @@ describe('Admission Number Standardization Unit & Use-Case Tests', () => {
 
     it('allows an administrator to correct an admission number via updateStudent and keeps sponsorship in sync', async () => {
       const registered = await studentUseCases.registerStudent({
+        parentDetails: {
+          father: { fullName: 'Father Test', nationalId: '12345678' },
+          mother: { fullName: 'Mother Test', nationalId: '87654321' }
+        },
         admissionNumber: '0001',
         firstName: 'Peter',
         lastName: 'Otieno',

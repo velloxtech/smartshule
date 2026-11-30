@@ -7,16 +7,15 @@ const heroSchool = '/hero-school.png'
 export interface AdmissionsPageProps {
   onNavigateHome: () => void
   onNavigateProgrammes: () => void
-  onNavigateOnboarding?: () => void
-  onNavigateApplySlot?: () => void
+  onNavigateEnquiries?: () => void
   onNavigateFindUs?: () => void
 }
 
 export const ADMISSION_STEPS = [
   {
     step: '01',
-    title: 'Submit Application',
-    desc: 'Fill out our online application form below or visit our school admissions office to complete a physical application form.',
+    title: 'Contact Admissions',
+    desc: 'Send an enquiry or visit our admissions office. School staff handle student registration.',
     icon: FileText,
   },
   {
@@ -75,8 +74,7 @@ export const ADMISSION_FAQS = [
 export default function AdmissionsPage({
   onNavigateHome,
   onNavigateProgrammes,
-  onNavigateOnboarding,
-  onNavigateApplySlot,
+  onNavigateEnquiries,
   onNavigateFindUs,
 }: AdmissionsPageProps) {
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0)
@@ -85,11 +83,9 @@ export default function AdmissionsPage({
   return (
     <div className="min-h-screen bg-[#fdfaf6] text-[#1f0a10]">
       <section className="relative bg-primary-container text-white pt-12 pb-20 overflow-hidden">
-        <div className="absolute inset-0 opacity-20 pointer-events-none">
-          <img src={logo} alt="Grace Seeds School" className="w-full h-full object-cover" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-20">
+          <img src={logo} alt="" className="h-full w-full object-cover" />
         </div>
-        <div className="absolute top-10 right-10 w-96 h-96 bg-[#e8a92a]/10 rounded-full blur-3xl pointer-events-none" />
-
         <div className="relative max-w-7xl mx-auto px-6 lg:px-12">
           <div className="flex items-center gap-3 mb-8">
             <button
@@ -98,7 +94,7 @@ export default function AdmissionsPage({
             >
               ← Back to Home
             </button>
-            <span className="text-white/40 text-xs">/</span>
+            <span className="text-white/75 text-xs">/</span>
             <span className="text-white/70 text-xs font-semibold">Admissions & Enrolment</span>
           </div>
 
@@ -114,13 +110,13 @@ export default function AdmissionsPage({
             </p>
 
             <div className="flex flex-wrap gap-4">
-              {onNavigateApplySlot && (
+              {onNavigateEnquiries && (
                 <button
                   type="button"
-                  onClick={onNavigateApplySlot}
+                  onClick={onNavigateEnquiries}
                   className="bg-[#e8a92a] hover:bg-[#f5c84a] text-primary-container font-bold px-8 py-3.5 rounded-full text-sm shadow-lg transition-transform hover:scale-105 cursor-pointer"
                 >
-                  Apply for Admission Slot →
+                  Send an Enquiry →
                 </button>
               )}
               <button
@@ -169,30 +165,19 @@ export default function AdmissionsPage({
                 <div className="text-xs font-bold text-primary group-hover:text-[#e8a92a] transition-colors">
                   Step {s.step} Guidance →
                 </div>
-                {s.step === '01' && onNavigateApplySlot && (
+                {s.step === '01' && onNavigateEnquiries && (
                   <button
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
-                      onNavigateApplySlot();
+                      onNavigateEnquiries();
                     }}
                     className="text-left text-[11px] font-bold text-primary-container hover:text-black bg-[#e8a92a] hover:bg-[#f5c84a] px-2.5 py-1 rounded-lg transition-colors cursor-pointer w-fit shadow-2xs"
                   >
-                    Apply for Slot Online →
+                    Send an Enquiry →
                   </button>
                 )}
-                {s.step === '04' && onNavigateOnboarding && (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onNavigateOnboarding();
-                    }}
-                    className="text-left text-[11px] font-bold text-primary hover:text-primary-container bg-primary-fixed hover:bg-primary-fixed px-2.5 py-1 rounded-lg transition-colors cursor-pointer w-fit"
-                  >
-                    Admitted? Onboard Learner →
-                  </button>
-                )}
+
               </div>
             </div>
           ))}
@@ -207,7 +192,7 @@ export default function AdmissionsPage({
               Admission Requirements Checklist
             </h2>
             <p className="text-[#8a6470] text-sm leading-relaxed mb-8">
-              Please prepare copies of the following documents to attach during online application or bring during your physical school visit:
+              Please bring copies of the following documents when school staff complete your child’s admission:
             </p>
 
             <div className="grid sm:grid-cols-2 gap-4">
@@ -267,7 +252,7 @@ export default function AdmissionsPage({
               <Phone className="w-4 h-4" />
               <span>{phoneCopied ? 'Copied: 0745 436312' : 'Call Admissions: 0745 436312'}</span>
             </button>
-            <p className="text-center text-[11px] text-white/60 mt-2">
+            <p className="text-center text-[11px] text-white/80 mt-2">
               Click to copy number or view contacts below
             </p>
           </div>
@@ -334,7 +319,7 @@ export default function AdmissionsPage({
               </div>
               <h4 style={{ fontFamily: 'Fraunces, serif' }} className="text-lg font-bold text-[#f5c84a] mb-1">School Location</h4>
               <p className="text-white/80 text-sm">Kisumu, Kisian, KEMRI Road</p>
-              <p className="text-white/50 text-xs mt-2">Visiting: Mon – Fri: 8:00 AM – 3:00 PM</p>
+              <p className="text-white/75 text-xs mt-2">Visiting: Mon – Fri: 8:00 AM – 3:00 PM</p>
               {onNavigateFindUs && (
                 <button
                   onClick={onNavigateFindUs}
@@ -351,7 +336,7 @@ export default function AdmissionsPage({
               </div>
               <h4 style={{ fontFamily: 'Fraunces, serif' }} className="text-lg font-bold text-[#f5c84a] mb-1">Admissions Phone</h4>
               <p className="text-white text-base font-bold text-[#f5c84a]">0745 436312</p>
-              <p className="text-white/60 text-xs mt-1">Direct call or WhatsApp inquiry</p>
+              <p className="text-white/80 text-xs mt-1">Direct call or WhatsApp inquiry</p>
               <button
                 type="button"
                 onClick={() => {
@@ -371,13 +356,13 @@ export default function AdmissionsPage({
               </div>
               <h4 style={{ fontFamily: 'Fraunces, serif' }} className="text-lg font-bold text-[#f5c84a] mb-1">Email Office</h4>
               <p className="text-white/80 text-sm">schoolgraceseeds@gmail.com</p>
-              <p className="text-white/50 text-xs mt-2">Response within 24 hours</p>
+              <p className="text-white/75 text-xs mt-2">Response within 24 hours</p>
             </div>
           </div>
         </div>
       </section>
 
-      <div className="bg-[#3d0c1a] py-8 text-center text-white/60 text-xs">
+      <div className="bg-[#3d0c1a] py-8 text-center text-white/80 text-xs">
         <p>Grace Seeds School • Admissions Desk: 0745 436312 • Kisumu, Kisian, KEMRI Road</p>
       </div>
     </div>

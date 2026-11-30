@@ -474,7 +474,7 @@ export const ConcernsView: React.FC = () => {
           <div className="bg-surface-container-lowest p-4 rounded-xl border border-outline-variant/30 shadow-sm">
             <div className="text-xs text-on-surface-variant font-bold uppercase">Total Logged</div>
             <div className="text-2xl font-black text-on-surface mt-1">{metrics.total}</div>
-            <div className="text-[10px] text-slate-400 mt-0.5">All CBC matters</div>
+            <div className="text-[10px] text-on-surface-variant mt-0.5">All CBC matters</div>
           </div>
           <div className="bg-surface-container-lowest p-4 rounded-xl border border-primary shadow-sm bg-primary-fixed/30">
             <div className="text-xs text-primary font-bold uppercase">Active Pipeline</div>
@@ -1051,7 +1051,7 @@ export const ConcernsView: React.FC = () => {
                   <div className="p-3 bg-surface-container-lowest rounded-lg border border-outline-variant/30">
                     <div className="text-[11px] text-on-surface-variant">Overdue Concerns Requiring Action</div>
                     <div className="text-xl font-black text-red-600 mt-0.5">{metrics.overdue}</div>
-                    <div className="text-[10px] text-slate-400 mt-1">Immediate intervention required</div>
+                    <div className="text-[10px] text-on-surface-variant mt-1">Immediate intervention required</div>
                   </div>
                 </div>
               </div>
@@ -1099,7 +1099,7 @@ export const ConcernsView: React.FC = () => {
               {/* Concern Overview Box */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-surface p-4 rounded-xl border border-outline-variant/30">
                 <div>
-                  <span className="text-[10px] text-slate-400 font-bold uppercase">Learner</span>
+                  <span className="text-[10px] text-on-surface-variant font-bold uppercase">Learner</span>
                   <div className="font-black text-on-surface text-sm mt-0.5">
                     {selectedConcern.studentName || 'Learner'}
                   </div>
@@ -1109,7 +1109,7 @@ export const ConcernsView: React.FC = () => {
                 </div>
 
                 <div>
-                  <span className="text-[10px] text-slate-400 font-bold uppercase">Complainant / Parent</span>
+                  <span className="text-[10px] text-on-surface-variant font-bold uppercase">Complainant / Parent</span>
                   <div className="font-bold text-on-surface mt-0.5">
                     {selectedConcern.parentName || selectedConcern.complainantName || 'Parent / Guardian'}
                   </div>
@@ -1119,7 +1119,7 @@ export const ConcernsView: React.FC = () => {
                 </div>
 
                 <div>
-                  <span className="text-[10px] text-slate-400 font-bold uppercase">Assigned Staff</span>
+                  <span className="text-[10px] text-on-surface-variant font-bold uppercase">Assigned Staff</span>
                   <div className="font-bold text-on-surface mt-0.5">
                     {selectedConcern.assignedToName || 'Unassigned'}
                   </div>
@@ -1172,7 +1172,7 @@ export const ConcernsView: React.FC = () => {
                 {detailLoading ? (
                   <div className="text-center py-6 text-slate-400">
                     <span className="material-symbols-outlined animate-spin text-2xl">refresh</span>
-                    <p className="text-xs mt-1">Syncing thread...</p>
+                    <p className="text-xs mt-1 text-on-surface-variant">Syncing thread...</p>
                   </div>
                 ) : !selectedConcern.messages || selectedConcern.messages.length === 0 ? (
                   <div className="p-4 bg-surface rounded-xl text-center text-on-surface-variant text-xs">

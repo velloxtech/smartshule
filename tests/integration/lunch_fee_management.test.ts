@@ -1,3 +1,4 @@
+import { TEST_STUDENT_PARENT_DETAILS } from '../helpers/testFixtures';
 import request from 'supertest';
 import { Express } from 'express';
 import { AppContainer } from '../../src/infrastructure/container';
@@ -81,6 +82,7 @@ describe('Lunch Fee Management Integration Tests (Admin & Headteacher list creat
       .post('/api/v1/students')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
+        parentDetails: TEST_STUDENT_PARENT_DETAILS,
         admissionNumber: 'ADM-LNCH-002',
         firstName: 'Brian',
         lastName: 'Mwangi',
@@ -205,6 +207,7 @@ describe('Lunch Fee Management Integration Tests (Admin & Headteacher list creat
         .post('/api/v1/students')
         .set('Authorization', `Bearer ${adminToken}`)
         .send({
+          parentDetails: TEST_STUDENT_PARENT_DETAILS,
           admissionNumber: `ADM-LNCH-BULK-${Date.now().toString().slice(-6)}`,
           firstName: 'Faith',
           lastName: 'Chebet',

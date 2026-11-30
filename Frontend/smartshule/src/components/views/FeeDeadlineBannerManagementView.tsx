@@ -544,7 +544,7 @@ export const FeeDeadlineBannerManagementView: React.FC = () => {
                   <label className="text-xs font-bold uppercase tracking-wider text-slate-600">
                     Additional Directive / Custom Memo
                   </label>
-                  <span className="text-[11px] text-slate-400">Optional</span>
+                  <span className="text-[11px] text-on-surface-variant">Optional</span>
                 </div>
                 <textarea
                   rows={3}
@@ -759,7 +759,7 @@ export const FeeDeadlineBannerManagementView: React.FC = () => {
                   <div className="text-xs font-bold text-slate-600">
                     Notice Banner is Disabled
                   </div>
-                  <p className="text-[11px] text-slate-400 max-w-xs mx-auto">
+                  <p className="text-[11px] text-on-surface-variant max-w-xs mx-auto">
                     Parents will not see any payment deadline banner on their dashboard. Toggle &quot;Display Fee Payment Notice Banner&quot; on to make it live.
                   </p>
                 </div>

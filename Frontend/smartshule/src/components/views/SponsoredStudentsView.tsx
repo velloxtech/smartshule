@@ -1246,7 +1246,7 @@ export const SponsoredStudentsView: React.FC = () => {
                   </div>
                   <div className="text-[10px] text-slate-500">Office of the School Director</div>
                   <div className="mt-6 border-b border-dashed border-slate-300 w-32 mx-auto" />
-                  <div className="text-[9px] text-slate-400 mt-1">Authorized Signature &amp; Stamp</div>
+                  <div className="text-[9px] text-on-surface-variant mt-1">Authorized Signature &amp; Stamp</div>
                 </div>
 
                 <div>
@@ -1255,7 +1255,7 @@ export const SponsoredStudentsView: React.FC = () => {
                   </div>
                   <div className="text-[10px] text-slate-500">Effective Award Date</div>
                   <div className="mt-6 border-b border-dashed border-slate-300 w-32 mx-auto" />
-                  <div className="text-[9px] text-slate-400 mt-1">Date of Institutional Enactment</div>
+                  <div className="text-[9px] text-on-surface-variant mt-1">Date of Institutional Enactment</div>
                 </div>
               </div>
             </div>

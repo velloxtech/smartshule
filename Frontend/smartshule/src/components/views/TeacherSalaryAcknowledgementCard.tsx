@@ -212,7 +212,7 @@ export const TeacherSalaryAcknowledgementCard: React.FC = () => {
                           <span>Confirmed</span>
                         </span>
                       ) : (
-                        <span className="text-[11px] text-slate-400 italic">Payment Pending</span>
+                        <span className="text-[11px] text-on-surface-variant italic">Payment Pending</span>
                       )}
                     </td>
                   </tr>

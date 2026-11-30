@@ -1,3 +1,4 @@
+import { drawSchoolStamp } from '../../utils/schoolStamp';
 import React, { useState } from 'react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -71,7 +72,7 @@ export const InvoiceDetailsModal: React.FC<InvoiceDetailsModalProps> = ({
     }
   };
 
-  const handleDownloadPdf = () => {
+  const handleDownloadPdf = async () => {
     const doc = new jsPDF({
       orientation: 'portrait',
       unit: 'mm',
@@ -221,8 +222,11 @@ export const InvoiceDetailsModal: React.FC<InvoiceDetailsModalProps> = ({
     doc.setFontSize(7.5);
     doc.text('Bursar / Authorized Signatory', 14, signY + 14);
 
-    doc.line(140, signY + 10, 196, signY + 10);
-    doc.text('Official School Stamp & Seal', 140, signY + 14);
+    if (!isDraft && !isCancelled) {
+      const stampY = signY + 26 > doc.internal.pageSize.getHeight() - 12 ? 14 : signY - 8;
+      if (stampY === 14) doc.addPage();
+      await drawSchoolStamp(doc, 155, stampY, 30, invoice.issueDate || invoice.createdAt || new Date());
+    }
 
     const safeNumber = (invoice.invoiceNumber || 'INVOICE').replace(/[^a-zA-Z0-9_-]/g, '_');
     doc.save(`${safeNumber}_${invoice.admissionNumber || 'learner'}.pdf`);
@@ -375,7 +379,7 @@ export const InvoiceDetailsModal: React.FC<InvoiceDetailsModalProps> = ({
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={6} className="py-6 text-center text-slate-400">
+                      <td colSpan={6} className="py-6 text-center text-on-surface-variant">
                         No itemized charges found for this invoice.
                       </td>
                     </tr>

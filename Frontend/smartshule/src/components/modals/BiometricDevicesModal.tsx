@@ -273,13 +273,13 @@ export const BiometricDevicesModal: React.FC<BiometricDevicesModalProps> = ({
               <h3 className="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
                 Registered Devices ({devices.length})
               </h3>
-              <span className="text-[11px] text-slate-400">Multiple authenticators supported</span>
+              <span className="text-[11px] text-on-surface-variant">Multiple authenticators supported</span>
             </div>
 
             {isLoadingDevices ? (
               <div className="py-8 text-center text-slate-400 flex flex-col items-center justify-center gap-2">
                 <span className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin"></span>
-                <span className="text-xs">Loading registered authenticators...</span>
+                <span className="text-xs text-on-surface-variant">Loading registered authenticators...</span>
               </div>
             ) : devices.length === 0 ? (
               <div className="p-6 rounded-2xl bg-surface border border-dashed border-outline-variant/30 text-center space-y-1.5">
@@ -310,11 +310,11 @@ export const BiometricDevicesModal: React.FC<BiometricDevicesModalProps> = ({
                           </span>
                         </div>
                         <div className="text-[10px] text-slate-400 flex items-center gap-3 mt-0.5">
-                          <span>
+                          <span className="text-on-surface-variant">
                             Added: {new Date(device.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
                           </span>
                           {device.lastUsedAt && (
-                            <span>
+                            <span className="text-on-surface-variant">
                               Last used: {new Date(device.lastUsedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
                             </span>
                           )}

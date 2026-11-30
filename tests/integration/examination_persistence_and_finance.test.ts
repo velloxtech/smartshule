@@ -1,3 +1,4 @@
+import { TEST_STUDENT_PARENT_DETAILS } from '../helpers/testFixtures';
 import { ClassRoom, LearningArea, EducationLevel } from '../../src/core/domain/academic/ClassRoom';
 import { CBCGradeLevel } from '../../src/core/domain/user/Student';
 import request from 'supertest';
@@ -51,6 +52,7 @@ describe('Examination Persistence, Deduplication & Private School Finance API', 
       .post('/api/v1/students')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
+        parentDetails: TEST_STUDENT_PARENT_DETAILS,
         admissionNumber: 'ADM-EXAM-2026',
         firstName: 'Zari',
         lastName: 'Achieng',

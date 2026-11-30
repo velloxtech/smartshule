@@ -258,7 +258,7 @@ export const RequestTransactionReversalModal: React.FC<RequestTransactionReversa
           {/* Optional Explanation */}
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-on-surface-variant mb-1">
-              Additional Details / Explanation <span className="text-slate-400 font-normal">(Optional)</span>
+              Additional Details / Explanation <span className="text-on-surface-variant font-normal">(Optional)</span>
             </label>
             <textarea
               rows={2}
@@ -272,7 +272,7 @@ export const RequestTransactionReversalModal: React.FC<RequestTransactionReversa
           {/* Optional Attachment Link */}
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-on-surface-variant mb-1">
-              Supporting Attachment URL <span className="text-slate-400 font-normal">(Optional)</span>
+              Supporting Attachment URL <span className="text-on-surface-variant font-normal">(Optional)</span>
             </label>
             <input
               type="url"

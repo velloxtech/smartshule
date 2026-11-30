@@ -70,11 +70,11 @@
   --color-on-error-container: #b71c1c;
 
   /* Main Surfaces & Clean Backgrounds */
-  --color-background: #E5E7ED; /* Soft Neutral Main Background */
+  --color-background: #DBDCDD; /* Portal grey darkened by 10% from #F3F4F6 */
   --color-on-background: #172033; /* Primary Dark Text */
 
-  --color-surface: #E5E7ED; /* Main App Canvas */
-  --color-surface-dim: #D5D9E2;
+  --color-surface: #DBDCDD; /* Portal canvas after sign-in */
+  --color-surface-dim: #CED0D4;
   --color-surface-bright: #ffffff;
   --color-surface-container-lowest: #ffffff; /* Card Background: Pure White */
   --color-surface-container-low: #F8FAFC;
@@ -404,13 +404,14 @@
     color: var(--color-on-surface);
   }
 
+  /* Preserve each panel's foreground colour, including light text on dark banners. */
   h1, h2, h3, h4, h5, h6 {
-    color: var(--color-on-surface);
+    color: inherit;
     font-weight: 600;
   }
 
   p {
-    color: var(--color-on-surface);
+    color: inherit;
   }
 
   /* Accessible form elements */
@@ -523,7 +524,7 @@
 :root {
   --color-primary: #791329;
   --color-primary-hover: #5F0D20;
-  --color-background: #E5E7ED;
+  --color-background: #DBDCDD;
   --color-card: #FFFFFF;
   --color-text-primary: #172033;
   --color-text-secondary: #526174;

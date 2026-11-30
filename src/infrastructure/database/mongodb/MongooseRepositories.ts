@@ -113,6 +113,13 @@ const StudentSchema = new Schema({
   schoolId: { type: String, required: true },
   academicYearId: { type: String, required: true },
   guardianIds: [String],
+  parentDetails: {
+    type: new Schema({
+      father: { fullName: String, nationalId: String },
+      mother: { fullName: String, nationalId: String }
+    }, { _id: false }),
+    default: undefined
+  },
   medicalConditions: String,
   specialNeeds: String,
   status: { type: String, default: 'ACTIVE' },

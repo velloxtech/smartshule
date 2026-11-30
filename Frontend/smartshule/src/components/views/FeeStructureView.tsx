@@ -470,7 +470,7 @@ export const FeeStructureView: React.FC = () => {
         <div className="p-12 text-center bg-surface-container-lowest rounded-2xl border border-outline-variant/30 text-on-surface-variant space-y-3">
           <span className="material-symbols-outlined text-4xl text-gray-300">database</span>
           <p className="font-bold text-sm text-on-surface">No fee structures exist in the database</p>
-          <p className="text-xs text-gray-400">
+          <p className="text-xs text-on-surface-variant">
             Click &quot;New Fee Schedule&quot; to define your school&apos;s term fees, or check your database connection.
           </p>
         </div>
@@ -514,7 +514,7 @@ export const FeeStructureView: React.FC = () => {
                           <span className="font-bold text-on-surface hover:text-primary hover:underline">
                             KES {tier.totalT1.toLocaleString()}
                           </span>
-                          <span className="text-[10px] text-gray-400 block font-sans">
+                          <span className="text-[10px] text-on-surface-variant block font-sans">
                             {tier.term1.items?.length || 0} item(s) · click to edit
                           </span>
                         </div>
@@ -530,7 +530,7 @@ export const FeeStructureView: React.FC = () => {
                           <span className="font-bold text-on-surface hover:text-primary hover:underline">
                             KES {tier.totalT2.toLocaleString()}
                           </span>
-                          <span className="text-[10px] text-gray-400 block font-sans">
+                          <span className="text-[10px] text-on-surface-variant block font-sans">
                             {tier.term2.items?.length || 0} item(s) · click to edit
                           </span>
                         </div>
@@ -546,7 +546,7 @@ export const FeeStructureView: React.FC = () => {
                           <span className="font-bold text-on-surface hover:text-primary hover:underline">
                             KES {tier.totalT3.toLocaleString()}
                           </span>
-                          <span className="text-[10px] text-gray-400 block font-sans">
+                          <span className="text-[10px] text-on-surface-variant block font-sans">
                             {tier.term3.items?.length || 0} item(s) · click to edit
                           </span>
                         </div>
@@ -634,7 +634,7 @@ export const FeeStructureView: React.FC = () => {
                   </div>
 
                   <div className="space-y-1.5">
-                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">
+                    <span className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider block">
                       Invoiced Line Items:
                     </span>
                     {items.length > 0 ? (
@@ -650,7 +650,7 @@ export const FeeStructureView: React.FC = () => {
                         </div>
                       ))
                     ) : (
-                      <div className="text-xs text-gray-400 italic">No breakdown items attached</div>
+                      <div className="text-xs text-on-surface-variant italic">No breakdown items attached</div>
                     )}
                   </div>
                 </div>

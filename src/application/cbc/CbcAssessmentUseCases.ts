@@ -1754,6 +1754,36 @@ export class CBCAssessmentUseCases {
     let learningAreas = await this.academicRepository.findAllLearningAreas({ schoolId:filters.requestingUser?.schoolId, gradeLevel: filters.gradeLevel });
     if(filters.authorize){const permitted=[];for(const record of summatives)if(await filters.authorize(record))permitted.push(record);summatives=permitted;const areas=[];for(const area of learningAreas)if(await filters.authorize({learningAreaId:area.id}))areas.push(area);learningAreas=areas;}
 
+    if (filters.learningAreaId) {
+      learningAreas = learningAreas.filter(area => area.id === filters.learningAreaId);
+    }
+    // Apply the same school, grade and access scope to cards and headline totals.
+    const allowedAreaIds = new Set(learningAreas.map(area => area.id));
+    summatives = summatives.filter(record => allowedAreaIds.has(record.learningAreaId));
+
+    const globalSubjects = await this.academicRepository.findAllGlobalSubjects(filters.requestingUser?.schoolId);
+    const subjectsById = new Map(globalSubjects.map(subject => [subject.id, subject]));
+    const subjectsByCode = new Map(globalSubjects.map(subject => [subject.code.trim().toUpperCase(), subject]));
+    const groupedAreas = new Map<string, { id: string; name: string; code: string; areaIds: Set<string> }>();
+    for (const area of learningAreas) {
+      const canonicalCode = this.getCanonicalSubjectKey(area.code || area.name);
+      const subject = (area.globalSubjectId ? subjectsById.get(area.globalSubjectId) : undefined)
+        || subjectsByCode.get(canonicalCode);
+      const id = subject?.id || `subject:${canonicalCode}`;
+      let group = groupedAreas.get(id);
+      if (!group) {
+        group = {
+          id,
+          name: subject?.name || (this.getCanonicalSubjectName(canonicalCode) === canonicalCode
+            ? area.name : this.getCanonicalSubjectName(canonicalCode)),
+          code: subject?.code || canonicalCode,
+          areaIds: new Set<string>()
+        };
+        groupedAreas.set(id, group);
+      }
+      group.areaIds.add(area.id);
+    }
+
     const total = summatives.length;
     const distribution = {
       [PerformanceLevel.EXCEEDING_EXPECTATIONS]: summatives.filter(s => s.overallPerformanceLevel === PerformanceLevel.EXCEEDING_EXPECTATIONS).length,
@@ -1762,8 +1792,8 @@ export class CBCAssessmentUseCases {
       [PerformanceLevel.BELOW_EXPECTATIONS]: summatives.filter(s => s.overallPerformanceLevel === PerformanceLevel.BELOW_EXPECTATIONS).length
     };
 
-    const subjectAnalytics = learningAreas.map(la => {
-      const laSummatives = summatives.filter(s => s.learningAreaId === la.id);
+    const subjectAnalytics = Array.from(groupedAreas.values()).map(subject => {
+      const laSummatives = summatives.filter(s => subject.areaIds.has(s.learningAreaId));
       const laTotal = laSummatives.length;
       const ee = laSummatives.filter(s => s.overallPerformanceLevel === PerformanceLevel.EXCEEDING_EXPECTATIONS).length;
       const me = laSummatives.filter(s => s.overallPerformanceLevel === PerformanceLevel.MEETING_EXPECTATIONS).length;
@@ -1771,9 +1801,9 @@ export class CBCAssessmentUseCases {
       const be = laSummatives.filter(s => s.overallPerformanceLevel === PerformanceLevel.BELOW_EXPECTATIONS).length;
 
       return {
-        id: la.id,
-        name: la.name,
-        code: la.code,
+        id: subject.id,
+        name: subject.name,
+        code: subject.code,
         total: laTotal,
         ee: laTotal > 0 ? Math.round((ee / laTotal) * 100) : 0,
         me: laTotal > 0 ? Math.round((me / laTotal) * 100) : 0,

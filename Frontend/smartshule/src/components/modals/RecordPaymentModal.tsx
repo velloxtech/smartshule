@@ -1,3 +1,4 @@
+import { SchoolStamp } from '../common/SchoolStamp';
 import React, { useState, useEffect, useMemo } from 'react';
 import { apiService } from '../../services/api';
 import { Student, StudentInvoice, AcademicYear, AcademicTerm, FeeStructure } from '../../types';
@@ -1157,11 +1158,9 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
               <div className="pt-2 flex justify-between items-end text-[11px] text-slate-500 border-t border-slate-200">
                 <div>
                   <p>Served By: <span className="font-semibold text-slate-800">{user?.firstName} {user?.lastName} (Finance)</span></p>
-                  <p className="text-[10px] text-slate-400">Grace Seeds School Ledger Verification</p>
+                  <p className="text-[10px] text-on-surface-variant">Grace Seeds School Ledger Verification</p>
                 </div>
-                <div className="border border-dashed border-slate-400 rounded p-1.5 text-center text-[9px] text-slate-400 uppercase font-mono">
-                  Official School Stamp
-                </div>
+                <SchoolStamp date={recordedResult.paymentDate || new Date()} width={96} />
               </div>
             </div>
 
@@ -1323,7 +1322,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                     </span>
                   ) : (
                     <div className="text-right">
-                      <span className="text-[10px] uppercase font-bold text-slate-400 block">Total Arrears / Balance</span>
+                      <span className="text-[10px] uppercase font-bold text-on-surface-variant block">Total Arrears / Balance</span>
                       {effectiveBalance < 0 ? (
                         <span className="font-mono font-bold text-xs px-2 py-0.5 rounded-full inline-flex items-center gap-1 bg-primary-fixed text-on-primary-fixed border border-primary">
                           <span className="material-symbols-outlined text-xs">savings</span>
@@ -1526,7 +1525,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                   </label>
                   <div className="flex items-center gap-2">
                     {isLoadingInvoices && (
-                      <span className="text-[10px] text-slate-400 animate-pulse">Loading invoices...</span>
+                      <span className="text-[10px] text-on-surface-variant animate-pulse">Loading invoices...</span>
                     )}
                     <button
                       type="button"
@@ -1582,7 +1581,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                     Amount Paid (KES) *
                   </label>
                   <div className="relative">
-                    <span className="absolute left-3 top-2.5 text-xs font-bold text-slate-400">KES</span>
+                    <span className="absolute left-3 top-2.5 text-xs font-bold text-on-surface-variant">KES</span>
                     <input
                       type="number"
                       required
@@ -1934,7 +1933,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                   Arrears Amount (KES) *
                 </label>
                 <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-xs text-slate-400 font-mono">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-xs text-on-surface-variant font-mono">
                     KES
                   </span>
                   <input
@@ -2408,7 +2407,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                           placeholder="0"
                           className="w-full text-xs px-2.5 py-1.5 bg-surface border border-outline-variant/30 rounded-lg font-mono focus:outline-hidden focus:ring-1 focus:ring-primary"
                         />
-                        <span className="text-[10px] text-slate-400">
+                        <span className="text-[10px] text-on-surface-variant">
                           Reduces net payable amount. Cannot exceed total billed charges.
                         </span>
                       </div>
@@ -2491,7 +2490,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                         <span className="material-symbols-outlined text-[17px] text-on-surface-variant">drafts</span>
                         <span>{isSubmittingInvoice ? 'Saving...' : 'Save as Draft'}</span>
                       </button>
-                      <span className="text-[11px] text-slate-400 hidden sm:inline">
+                      <span className="text-[11px] text-on-surface-variant hidden sm:inline">
                         (Drafts do not create active obligations or affect arrears)
                       </span>
                     </div>

@@ -26,7 +26,7 @@ const logo = '/logo.jpg'
 export interface FindUsPageProps {
   onNavigateHome: () => void
   onNavigateAdmissions?: () => void
-  onNavigateApplySlot?: () => void
+  onNavigateEnquiries?: () => void
   customCoordinates?: { lat: number; lng: number }
   customAddress?: string
 }
@@ -346,7 +346,7 @@ export default function FindUsPage({
       </main>
 
       {/* Footer */}
-      <footer className="bg-[#3d0c1a] py-6 text-center text-white/50 text-xs border-t border-white/10">
+      <footer className="bg-[#3d0c1a] py-6 text-center text-white/75 text-xs border-t border-white/10">
         <div className="max-w-6xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
           <p>© {new Date().getFullYear()} {schoolName}. All rights reserved.</p>
           <div className="flex items-center gap-3">

@@ -1,7 +1,6 @@
 export type TabType =
+  | 'document-serialization'
   | 'dashboard'
-  | 'slot-applications'
-  | 'onboard-queue'
   | 'students-guardians'
   | 'teachers-staff'
   | 'geofencing'
@@ -57,16 +56,7 @@ export type TabType =
   | 'document-signing'
   | 'teacher-profile'
   // Admissions & Enrolment tabs
-  | 'admissions-dashboard'
   | 'admit-learner'
-  | 'new-applications'
-  | 'application-review'
-  | 'admission-assessments'
-  | 'admission-decisions'
-  | 'admission-offers'
-  | 'admission-enrolment'
-  | 'admission-reports'
-  | 'admission-settings'
   // Staff Management tabs
   | 'staff-directory'
   | 'onboard-staff'
@@ -237,6 +227,7 @@ export enum UserRole {
   BURSAR = 'BURSAR',
   ACCOUNTANT = 'ACCOUNTANT',
   TEACHER = 'TEACHER',
+  CURRICULUM_TEACHER = 'CURRICULUM_TEACHER',
   PARENT = 'PARENT',
   GUARDIAN = 'GUARDIAN',
   STUDENT = 'STUDENT',
@@ -881,6 +872,8 @@ export interface BackendSummativeAssessment {
 }
 
 export interface CBCReportCardData {
+  documentSerial?: string;
+  documentHash?: string;
   id: string;
   studentId: string;
   studentName?: string;
@@ -953,6 +946,8 @@ export interface SchemeEntry {
 }
 
 export interface SchemeOfWork {
+  documentSerial?: string;
+  documentHash?: string;
   id: string;
   teacherId: string;
   learningAreaId: string;
@@ -971,7 +966,7 @@ export interface SchemeOfWork {
   planningState?: {
     pacing?: {weeks:number;lessonsPerWeek:number};
     revision?: number;
-    coverageReviewStatus?: 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'REJECTED';
+    coverageReviewStatus?: 'SAVED' | 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'REJECTED';
     submittedEntryIds?: string[];
     approvedEntryIds?: string[];
     allocations?: Array<{ lessons: number }>;
@@ -1017,6 +1012,8 @@ export interface LessonPlanStep {
 }
 
 export interface LessonPlan {
+  documentSerial?: string;
+  documentHash?: string;
   afterClassReport?: {className?:string;learningAreaName?:string;teachingStatus:string;outcomesCovered:string[];remainingWork?:string;notes:string;actualDate:string;submittedAt:string};
   otherLearningAreas?: string[];
   communityServiceActivities?: string;
@@ -1080,6 +1077,8 @@ export interface RecordOfWorkReflection {
 }
 
 export interface RecordOfWork {
+  documentSerial?: string;
+  documentHash?: string;
   planningLink?: {lessonPlanId?:string;schemeId:string;schemeEntryId:string;slotId:string};
   id: string;
   schoolId?: string;

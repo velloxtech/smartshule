@@ -4,7 +4,13 @@ import { StudentUseCases } from '../../../application/students/StudentUseCases';
 import { StudentGender, CBCGradeLevel, StudentStatus } from '../../../core/domain/user/Student';
 import { GuardianRelationship } from '../../../core/domain/user/Guardian';
 
+const ParentIdentitySchema = z.object({
+  fullName: z.string().trim().min(1, 'Parent full name is required'),
+  nationalId: z.string().trim().regex(/^[A-Z0-9]{6,10}$/i, 'A valid national ID or passport number is required')
+});
+
 export const RegisterStudentSchema = z.object({
+  parentDetails: z.object({ father: ParentIdentitySchema, mother: ParentIdentitySchema }),
   admissionNumber: z.string().optional(),
   upiNumber: z.string().optional(),
   firstName: z.string().min(1),

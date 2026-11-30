@@ -434,7 +434,7 @@ export const SystemLogsView: React.FC = () => {
                       <span className="material-symbols-outlined text-[32px] animate-spin text-primary">
                         progress_activity
                       </span>
-                      <span>Loading system audit logs...</span>
+                      <span className="text-on-surface-variant">Loading system audit logs...</span>
                     </div>
                   </td>
                 </tr>
@@ -661,14 +661,14 @@ export const SystemLogsView: React.FC = () => {
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-0.5">
                   <div className="p-2.5 rounded-lg bg-surface-container-lowest border border-slate-200">
-                    <span className="text-[10px] uppercase font-semibold text-slate-400 block">Client IP Address</span>
+                    <span className="text-[10px] uppercase font-semibold text-on-surface-variant block">Client IP Address</span>
                     <span className="font-mono font-bold text-slate-900 text-xs flex items-center gap-1.5 mt-0.5">
                       <span className="material-symbols-outlined text-[15px] text-slate-500">lan</span>
                       {selectedLog.ipAddress || 'Internal / N/A'}
                     </span>
                   </div>
                   <div className="p-2.5 rounded-lg bg-surface-container-lowest border border-slate-200">
-                    <span className="text-[10px] uppercase font-semibold text-slate-400 block">Hardware MAC / Device Identifier</span>
+                    <span className="text-[10px] uppercase font-semibold text-on-surface-variant block">Hardware MAC / Device Identifier</span>
                     <span className="font-mono font-bold text-slate-900 text-xs flex items-center gap-1.5 mt-0.5">
                       <span className="material-symbols-outlined text-[15px] text-slate-500">fingerprint</span>
                       {selectedLog.macAddress || 'N/A (Layer-3 Routed)'}
@@ -679,7 +679,7 @@ export const SystemLogsView: React.FC = () => {
 
               {/* Actor Details */}
               <div className="p-3 rounded-xl bg-surface border border-slate-200 space-y-1">
-                <span className="text-[10px] uppercase font-semibold text-slate-400 block">Operator / Actor</span>
+                <span className="text-[10px] uppercase font-semibold text-on-surface-variant block">Operator / Actor</span>
                 <div className="font-medium text-slate-900">{selectedLog.actorEmail || 'System Automated Job'}</div>
                 <div className="text-[11px] text-slate-500 font-mono">
                   User ID: {selectedLog.actorUserId || 'N/A'} · Role: {selectedLog.actorRole || 'SYSTEM'}

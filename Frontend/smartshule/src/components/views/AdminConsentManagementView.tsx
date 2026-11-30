@@ -358,7 +358,7 @@ export const AdminConsentManagementView: React.FC = () => {
                     <tr key={r.id} className="hover:bg-surface/70 transition-colors">
                       <td className="py-3.5 px-4 font-bold text-on-surface">
                         <div>{r.title}</div>
-                        <div className="text-[10px] text-slate-400 font-mono">
+                        <div className="text-[10px] text-on-surface-variant font-mono">
                           v{r.version}.0 · Created {new Date(r.createdAt).toLocaleDateString()}
                         </div>
                       </td>
@@ -383,7 +383,7 @@ export const AdminConsentManagementView: React.FC = () => {
                         <div className="space-y-1 min-w-[140px]">
                           <div className="flex items-center justify-between text-[10px] font-bold">
                             <span className="text-emerald-700">{m.consentedCount} Consented</span>
-                            <span className="text-slate-400">{m.totalEligible} Slots</span>
+                            <span className="text-on-surface-variant">{m.totalEligible} Slots</span>
                           </div>
                           <div className="w-full bg-surface-container-low rounded-full h-2 overflow-hidden flex">
                             <div
@@ -439,7 +439,7 @@ export const AdminConsentManagementView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsCreateModalOpen(false)}
-                className="text-slate-400 hover:text-on-surface-variant p-1 rounded-lg cursor-pointer"
+                className="text-on-surface-variant hover:text-on-surface-variant p-1 rounded-lg cursor-pointer"
               >
                 ✕
               </button>
@@ -558,7 +558,7 @@ export const AdminConsentManagementView: React.FC = () => {
                   <label className="block text-xs font-bold uppercase text-on-surface-variant">
                     Full Legal Terms & Statutory Conditions
                   </label>
-                  <span className="text-[10px] text-slate-400">Verbatim legal text presented to parents</span>
+                  <span className="text-[10px] text-on-surface-variant">Verbatim legal text presented to parents</span>
                 </div>
                 <textarea
                   value={newTerms}
@@ -633,7 +633,7 @@ export const AdminConsentManagementView: React.FC = () => {
                 </button>
                 <button
                   onClick={() => setSelectedRequestForRoster(null)}
-                  className="text-slate-400 hover:text-on-surface-variant p-1.5 rounded-lg cursor-pointer"
+                  className="text-on-surface-variant hover:text-on-surface-variant p-1.5 rounded-lg cursor-pointer"
                 >
                   ✕
                 </button>
@@ -731,11 +731,11 @@ export const AdminConsentManagementView: React.FC = () => {
                           <tr key={row.studentId} className="hover:bg-surface/70">
                             <td className="py-3 px-4 font-bold text-on-surface">
                               <div>{row.studentName}</div>
-                              <div className="text-[10px] text-slate-400 font-mono">Adm: {row.admissionNumber}</div>
+                              <div className="text-[10px] text-on-surface-variant font-mono">Adm: {row.admissionNumber}</div>
                             </td>
                             <td className="py-3 px-4 font-semibold text-on-surface-variant">{row.gradeLevel}</td>
                             <td className="py-3 px-4 text-on-surface-variant font-medium">
-                              {row.parentName || <span className="text-slate-400 italic">Unassigned</span>}
+                              {row.parentName || <span className="text-on-surface-variant italic">Unassigned</span>}
                             </td>
                             <td className="py-3 px-4 font-mono text-on-surface-variant text-[11px]">
                               {row.parentPhone || '—'}
@@ -764,7 +764,7 @@ export const AdminConsentManagementView: React.FC = () => {
                                   {row.notes}
                                 </span>
                               ) : (
-                                <span className="text-slate-400 italic">None</span>
+                                <span className="text-on-surface-variant italic">None</span>
                               )}
                             </td>
                             <td className="py-3 px-4 text-right">
@@ -777,7 +777,7 @@ export const AdminConsentManagementView: React.FC = () => {
                                   <span>View Stamp</span>
                                 </button>
                               ) : (
-                                <span className="text-[11px] text-slate-400 italic">Not signed</span>
+                                <span className="text-[11px] text-on-surface-variant italic">Not signed</span>
                               )}
                             </td>
                           </tr>
@@ -802,7 +802,7 @@ export const AdminConsentManagementView: React.FC = () => {
               </div>
               <button
                 onClick={() => setInspectedSignatureItem(null)}
-                className="text-slate-400 hover:text-on-surface-variant p-1 cursor-pointer"
+                className="text-on-surface-variant hover:text-on-surface-variant p-1 cursor-pointer"
               >
                 ✕
               </button>
@@ -818,7 +818,7 @@ export const AdminConsentManagementView: React.FC = () => {
               </div>
 
               <div className="border border-outline-variant/30 rounded-xl p-4 bg-surface-container-lowest text-center">
-                <div className="text-[10px] text-slate-400 uppercase font-mono mb-2">Signature Snapshot</div>
+                <div className="text-[10px] text-on-surface-variant uppercase font-mono mb-2">Signature Snapshot</div>
                 {inspectedSignatureItem.signatureData?.startsWith('data:image') ? (
                   <img
                     src={inspectedSignatureItem.signatureData}
@@ -834,7 +834,7 @@ export const AdminConsentManagementView: React.FC = () => {
 
               <div className="space-y-1 text-[11px] font-mono text-on-surface-variant">
                 <div>Timestamp: {new Date(inspectedSignatureItem.submittedAt).toLocaleString()}</div>
-                <div className="break-all text-[9px] text-slate-400">
+                <div className="break-all text-[9px] text-on-surface-variant">
                   Hash: {inspectedSignatureItem.signatureHash}
                 </div>
               </div>

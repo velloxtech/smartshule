@@ -1,3 +1,4 @@
+import { SchoolStamp } from '../common/SchoolStamp';
 import {selectPlanningTerm,rememberedPlanningScope,rememberPlanningScope} from '../../utils/planningPeriod';
 import React, { useState, useEffect, useRef } from 'react';
 import jsPDF from 'jspdf';
@@ -1825,7 +1826,7 @@ export const TimetableView: React.FC = () => {
           <div className="space-y-2 print:space-y-0.5">
             <p className="font-bold text-gray-800 print:text-[8px]">Principal / Headteacher:</p>
             <div className="border-b border-gray-400 h-10 print:h-3.5"></div>
-            <p className="text-[10px] print:text-[7px] text-gray-500 italic">Official School Stamp & Signature</p>
+            <SchoolStamp date={new Date()} width={80} /><p className="text-[10px] print:text-[7px] text-gray-500 italic">Official School Stamp & Signature</p>
           </div>
         </div>
 
