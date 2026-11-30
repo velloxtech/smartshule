@@ -8,6 +8,8 @@ interface CreateFeeStructureModalProps {
   onClose: () => void;
   onCreated: (structure?: any) => void;
   initialData?: FeeStructure | null;
+  defaultTerm?: 'ALL' | 'TERM_1' | 'TERM_2' | 'TERM_3';
+  defaultGrade?: string;
 }
 
 export interface FeeLineItemState {
@@ -31,6 +33,8 @@ export const CreateFeeStructureModal: React.FC<CreateFeeStructureModalProps> = (
   onClose,
   onCreated,
   initialData,
+  defaultTerm,
+  defaultGrade,
 }) => {
   const [schoolId, setSchoolId] = useState('');
   const [academicYears, setAcademicYears] = useState<AcademicYear[]>([]);
@@ -51,10 +55,12 @@ export const CreateFeeStructureModal: React.FC<CreateFeeStructureModalProps> = (
   const isCustomTitleEdited = useRef(false);
 
   // Strict term number parser that will not be confused by year numbers like "2026" or "2027"
-  const parseTermNumber = (labelOrId: string): 1 | 2 | 3 => {
-    const s = String(labelOrId).toLowerCase();
+  const parseTermNumber = (labelOrId: string): 1 | 2 | 3 | 'ALL' => {
+    const s = String(labelOrId).toLowerCase().trim();
+    if (s === 'all' || s === 'annual') return 'ALL';
     if (/(?:term[-_\s]*3|\bt[-_\s]*3\b)/i.test(s) || s.endsWith('-3') || s.endsWith('_3')) return 3;
     if (/(?:term[-_\s]*2|\bt[-_\s]*2\b)/i.test(s) || s.endsWith('-2') || s.endsWith('_2')) return 2;
+    if (/(?:term[-_\s]*1|\bt[-_\s]*1\b)/i.test(s) || s.endsWith('-1') || s.endsWith('_1')) return 1;
     return 1;
   };
 
@@ -105,23 +111,56 @@ export const CreateFeeStructureModal: React.FC<CreateFeeStructureModalProps> = (
             loadedTerms = termsRes.data;
             setTerms(loadedTerms);
 
-            const matchedTerm = initialData?.termId
-              ? loadedTerms.find((t) => t.id === initialData.termId)
-              : contextRes?.data?.currentTerm || loadedTerms.find((t) => t.isCurrent) || loadedTerms[0];
+            const targetTermId = initialData?.termId || (defaultTerm === 'ALL' ? 'ALL' : undefined);
 
-            if (matchedTerm) {
-              activeTId = matchedTerm.id;
-              activeTName = matchedTerm.name || `Term ${parseTermNumber(matchedTerm.id)}`;
+            if (targetTermId === 'ALL') {
+              activeTId = 'ALL';
+              activeTName = 'All Terms';
+            } else if (targetTermId) {
+              const matchedTerm = loadedTerms.find(
+                (t) => t.id === targetTermId || parseTermNumber(t.id) === parseTermNumber(targetTermId)
+              );
+              if (matchedTerm) {
+                activeTId = matchedTerm.id;
+                activeTName = matchedTerm.name || `Term ${parseTermNumber(matchedTerm.id)}`;
+              } else {
+                activeTId = targetTermId;
+                activeTName = targetTermId === 'ALL' ? 'All Terms' : `Term ${parseTermNumber(targetTermId)}`;
+              }
+            } else if (defaultTerm && defaultTerm !== 'ALL') {
+              const termNum = defaultTerm === 'TERM_1' ? 1 : defaultTerm === 'TERM_2' ? 2 : 3;
+              const matchedTerm = loadedTerms.find((t) => parseTermNumber(t.name || t.id) === termNum);
+              if (matchedTerm) {
+                activeTId = matchedTerm.id;
+                activeTName = matchedTerm.name || `Term ${termNum}`;
+              } else {
+                activeTId = defaultTerm;
+                activeTName = `Term ${termNum}`;
+              }
             } else {
-              activeTId = loadedTerms[0].id;
-              activeTName = loadedTerms[0].name || 'Term 1';
+              const matchedTerm = contextRes?.data?.currentTerm || loadedTerms.find((t) => t.isCurrent) || loadedTerms[0];
+              if (matchedTerm) {
+                activeTId = matchedTerm.id;
+                activeTName = matchedTerm.name || `Term ${parseTermNumber(matchedTerm.id)}`;
+              } else {
+                activeTId = loadedTerms[0].id;
+                activeTName = loadedTerms[0].name || 'Term 1';
+              }
+            }
+          } else {
+            if (initialData?.termId === 'ALL' || defaultTerm === 'ALL') {
+              activeTId = 'ALL';
+              activeTName = 'All Terms';
+            } else if (defaultTerm) {
+              activeTId = defaultTerm;
+              activeTName = defaultTerm === 'TERM_1' ? 'Term 1' : defaultTerm === 'TERM_2' ? 'Term 2' : 'Term 3';
             }
           }
         }
 
-        const g = initialData?.gradeLevel || 'GRADE_1';
+        const g = initialData?.gradeLevel || defaultGrade || 'GRADE_1';
         const tNum = parseTermNumber(activeTName || activeTId);
-        const resolvedTLabel = `Term ${tNum}`;
+        const resolvedTLabel = tNum === 'ALL' ? 'All Terms' : `Term ${tNum}`;
 
         setGradeLevel(g);
         setSelectedTermId(activeTId);
@@ -133,7 +172,7 @@ export const CreateFeeStructureModal: React.FC<CreateFeeStructureModalProps> = (
           setTitle(initialData.title);
           isCustomTitleEdited.current = true;
         } else {
-          setTitle(`${gradeDisplay} ${resolvedTLabel} Fee Schedule`);
+          setTitle(tNum === 'ALL' ? `${gradeDisplay} Annual Fee Schedule` : `${gradeDisplay} ${resolvedTLabel} Fee Schedule`);
           isCustomTitleEdited.current = false;
         }
 
@@ -195,16 +234,19 @@ export const CreateFeeStructureModal: React.FC<CreateFeeStructureModalProps> = (
     const newTermId = e.target.value;
     const selectedOptionText = e.target.options[e.target.selectedIndex]?.text || '';
     const tNum = parseTermNumber(selectedOptionText || newTermId);
-    const newTermLabel = `Term ${tNum}`;
+    const newTermLabel = tNum === 'ALL' ? 'All Terms' : `Term ${tNum}`;
 
     setSelectedTermId(newTermId);
     setTermLabel(newTermLabel);
 
     const gradeDisplay = resolveGradeName(gradeLevel);
     if (!isCustomTitleEdited.current) {
-      setTitle(`${gradeDisplay} ${newTermLabel} Fee Schedule`);
+      setTitle(tNum === 'ALL' ? `${gradeDisplay} Annual Fee Schedule` : `${gradeDisplay} ${newTermLabel} Fee Schedule`);
     } else {
       setTitle((prev) => {
+        if (tNum === 'ALL') {
+          return `${gradeDisplay} Annual Fee Schedule`;
+        }
         if (/Term\s+[1-3]/i.test(prev)) {
           return prev.replace(/Term\s+[1-3]/i, newTermLabel);
         }
@@ -382,6 +424,7 @@ export const CreateFeeStructureModal: React.FC<CreateFeeStructureModalProps> = (
                 onChange={handleTermSelect}
                 className="w-full bg-surface border border-outline-variant/30 rounded-lg px-2.5 py-1.5 font-semibold text-on-surface focus:outline-primary"
               >
+                <option value="ALL">All Terms (Annual Schedule)</option>
                 {terms.length > 0 ? (
                   terms.map((t) => (
                     <option key={t.id} value={t.id}>

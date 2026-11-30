@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { apiService } from '../../services/api';
-import { FeeStructure, SchoolInfo } from '../../types';
+import { FeeStructure, FeeItem, SchoolInfo } from '../../types';
 import { CreateFeeStructureModal } from '../modals/CreateFeeStructureModal';
 import { StationeryRequirementsModal } from '../modals/StationeryRequirementsModal';
 import { resolveGradeName, resolveAcademicYearName } from '../../utils/formatters';
@@ -14,6 +14,144 @@ const OTHER_CHARGES = [
   { item: 'School Diary & Assessment Materials', amount: 'Per termly schedule', frequency: 'Annual / Termly' },
 ];
 
+/**
+ * Parses a term ID, string or label into 1 | 2 | 3 | 'ALL'
+ */
+export const resolveTermNumber = (termIdOrTitle?: string): 1 | 2 | 3 | 'ALL' => {
+  if (!termIdOrTitle) return 'ALL';
+  const s = String(termIdOrTitle).toLowerCase().trim();
+  if (s === 'all' || s === 'annual' || s === 'whole_year' || s === 'whole year') return 'ALL';
+  if (/(?:term[-_\s]*1|\bt[-_\s]*1\b)/i.test(s) || s.endsWith('-1') || s.endsWith('_1')) return 1;
+  if (/(?:term[-_\s]*2|\bt[-_\s]*2\b)/i.test(s) || s.endsWith('-2') || s.endsWith('_2')) return 2;
+  if (/(?:term[-_\s]*3|\bt[-_\s]*3\b)/i.test(s) || s.endsWith('-3') || s.endsWith('_3')) return 3;
+  return 'ALL';
+};
+
+/**
+ * Classifies whether a FeeStructure represents Term 1, Term 2, Term 3, or ALL terms (annual)
+ */
+export const getStructureTermClassification = (s: FeeStructure): 1 | 2 | 3 | 'ALL' => {
+  const fromId = resolveTermNumber(s.termId);
+  if (fromId !== 'ALL') return fromId;
+
+  const fromTitle = resolveTermNumber(s.title);
+  if (fromTitle !== 'ALL') return fromTitle;
+
+  if (s.termBreakdown || (s.term1Total && s.term2Total)) {
+    return 'ALL';
+  }
+
+  return 'ALL';
+};
+
+/**
+ * Returns a human-friendly term label
+ */
+export const getTermName = (termId?: string): string => {
+  if (!termId || termId === 'ALL') return 'All Terms';
+  const s = String(termId).toLowerCase();
+  if (/(?:term[-_\s]*1|\bt[-_\s]*1\b)/i.test(s) || s.endsWith('-1') || s.endsWith('_1')) return 'Term 1';
+  if (/(?:term[-_\s]*2|\bt[-_\s]*2\b)/i.test(s) || s.endsWith('-2') || s.endsWith('_2')) return 'Term 2';
+  if (/(?:term[-_\s]*3|\bt[-_\s]*3\b)/i.test(s) || s.endsWith('-3') || s.endsWith('_3')) return 'Term 3';
+  return termId.replace(/_/g, ' ');
+};
+
+/**
+ * Computes how much of an individual fee item is allocated to a specific term (1, 2, or 3)
+ */
+export const getItemTermAmount = (item: FeeItem, termNum: 1 | 2 | 3, isAnnual: boolean): number => {
+  const rawAmt = Number(item.amount) || 0;
+
+  if (termNum === 1) {
+    if (item.termBreakdown?.term1 !== undefined) return Number(item.termBreakdown.term1) || 0;
+    const div = item.termDivisions?.find((d) => d.termNumber === 1);
+    if (div?.amount !== undefined) return Number(div.amount) || 0;
+    if (item.termPercentages?.term1 !== undefined) {
+      return Math.round((rawAmt * Number(item.termPercentages.term1)) / 100);
+    }
+    if (isAnnual) return Math.round(rawAmt / 3);
+    return rawAmt;
+  }
+
+  if (termNum === 2) {
+    if (item.termBreakdown?.term2 !== undefined) return Number(item.termBreakdown.term2) || 0;
+    const div = item.termDivisions?.find((d) => d.termNumber === 2);
+    if (div?.amount !== undefined) return Number(div.amount) || 0;
+    if (item.termPercentages?.term2 !== undefined) {
+      return Math.round((rawAmt * Number(item.termPercentages.term2)) / 100);
+    }
+    if (isAnnual) return Math.round(rawAmt / 3);
+    return rawAmt;
+  }
+
+  if (termNum === 3) {
+    if (item.termBreakdown?.term3 !== undefined) return Number(item.termBreakdown.term3) || 0;
+    const div = item.termDivisions?.find((d) => d.termNumber === 3);
+    if (div?.amount !== undefined) return Number(div.amount) || 0;
+    if (item.termPercentages?.term3 !== undefined) {
+      return Math.round((rawAmt * Number(item.termPercentages.term3)) / 100);
+    }
+    if (isAnnual) {
+      const t1 = getItemTermAmount(item, 1, true);
+      const t2 = getItemTermAmount(item, 2, true);
+      return Math.max(0, rawAmt - t1 - t2);
+    }
+    return rawAmt;
+  }
+
+  return rawAmt;
+};
+
+/**
+ * Returns the total fee for a structure for a given term (1, 2, or 3), or full total if termNum omitted
+ */
+export const getStructureTermTotal = (s?: FeeStructure, termNum?: 1 | 2 | 3): number => {
+  if (!s) return 0;
+  if (!termNum) {
+    if (s.totalAmount) return s.totalAmount;
+    if (s.items && Array.isArray(s.items)) {
+      return s.items.reduce((sum, it) => sum + (Number(it.amount) || 0), 0);
+    }
+    return 0;
+  }
+
+  // Check explicit term totals on structure
+  if (termNum === 1) {
+    if (s.term1Total !== undefined && s.term1Total !== null && s.term1Total > 0) return s.term1Total;
+    if (s.termBreakdown?.term1 !== undefined) return Number(s.termBreakdown.term1) || 0;
+  } else if (termNum === 2) {
+    if (s.term2Total !== undefined && s.term2Total !== null && s.term2Total > 0) return s.term2Total;
+    if (s.termBreakdown?.term2 !== undefined) return Number(s.termBreakdown.term2) || 0;
+  } else if (termNum === 3) {
+    if (s.term3Total !== undefined && s.term3Total !== null && s.term3Total > 0) return s.term3Total;
+    if (s.termBreakdown?.term3 !== undefined) return Number(s.termBreakdown.term3) || 0;
+  }
+
+  const classification = getStructureTermClassification(s);
+
+  // If this structure is specifically for this term
+  if (classification === termNum) {
+    return s.totalAmount || (s.items?.reduce((sum, it) => sum + (Number(it.amount) || 0), 0) || 0);
+  }
+
+  // If this structure is specifically for a different term
+  if (classification !== 'ALL' && classification !== termNum) {
+    return 0;
+  }
+
+  // If it's an annual schedule, sum the items' term portions
+  if (s.items && Array.isArray(s.items) && s.items.length > 0) {
+    return s.items.reduce((sum, it) => sum + getItemTermAmount(it, termNum, true), 0);
+  }
+
+  // Fallback if no items but totalAmount is present on annual structure
+  if (s.totalAmount && classification === 'ALL') {
+    return Math.round(s.totalAmount / 3);
+  }
+
+  return 0;
+};
+
 export const FeeStructureView: React.FC = () => {
   const [structures, setStructures] = useState<FeeStructure[]>([]);
   const [loading, setLoading] = useState(true);
@@ -23,8 +161,11 @@ export const FeeStructureView: React.FC = () => {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingStructure, setEditingStructure] = useState<FeeStructure | null>(null);
   const [isRequirementsOpen, setIsRequirementsOpen] = useState(false);
+  const [modalTerm, setModalTerm] = useState<'ALL' | 'TERM_1' | 'TERM_2' | 'TERM_3'>('ALL');
+  const [modalGrade, setModalGrade] = useState<string | undefined>(undefined);
 
   // Filters & layout state
+  // Supports 'ALL', 'TERM_1', 'TERM_2', and 'TERM_3'
   const [selectedTerm, setSelectedTerm] = useState<'ALL' | 'TERM_1' | 'TERM_2' | 'TERM_3'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useState<'matrix' | 'cards'>('matrix');
@@ -56,30 +197,17 @@ export const FeeStructureView: React.FC = () => {
     loadData();
   }, []);
 
-  const getStructureTotal = (s?: FeeStructure): number => {
-    if (!s) return 0;
-    if (s.totalAmount) return s.totalAmount;
-    if (s.items && Array.isArray(s.items)) {
-      return s.items.reduce((sum, it) => sum + (Number(it.amount) || 0), 0);
-    }
-    return 0;
-  };
-
-  const getTermName = (termId?: string): string => {
-    if (!termId || termId === 'ALL') return 'All Terms';
-    if (termId === 'TERM_1') return 'Term 1';
-    if (termId === 'TERM_2') return 'Term 2';
-    if (termId === 'TERM_3') return 'Term 3';
-    return termId.replace('_', ' ');
-  };
-
   const handleOpenEdit = (s: FeeStructure) => {
     setEditingStructure(s);
+    setModalTerm(selectedTerm);
+    setModalGrade(s.gradeLevel);
     setIsCreateOpen(true);
   };
 
-  const handleOpenCreate = () => {
+  const handleOpenCreate = (term?: 'ALL' | 'TERM_1' | 'TERM_2' | 'TERM_3', grade?: string) => {
     setEditingStructure(null);
+    setModalTerm(term || selectedTerm);
+    setModalGrade(grade);
     setIsCreateOpen(true);
   };
 
@@ -100,9 +228,14 @@ export const FeeStructureView: React.FC = () => {
     }
   };
 
-  // Dynamically group database structures into grade categories
+  // Dynamically group database structures into grade categories with Term 1, Term 2, and Term 3 rates
   const dynamicTiers = useMemo(() => {
-    const gradeMap = new Map<string, { term1?: FeeStructure; term2?: FeeStructure; term3?: FeeStructure }>();
+    const gradeMap = new Map<string, {
+      term1?: FeeStructure;
+      term2?: FeeStructure;
+      term3?: FeeStructure;
+      annual?: FeeStructure;
+    }>();
 
     structures.forEach((s) => {
       const g = s.gradeLevel || 'UNASSIGNED';
@@ -110,33 +243,66 @@ export const FeeStructureView: React.FC = () => {
         gradeMap.set(g, {});
       }
       const entry = gradeMap.get(g)!;
-      if (s.termId === 'TERM_1') entry.term1 = s;
-      else if (s.termId === 'TERM_2') entry.term2 = s;
-      else if (s.termId === 'TERM_3') entry.term3 = s;
-      else {
+      const termClassification = getStructureTermClassification(s);
+
+      if (termClassification === 1) {
+        entry.term1 = s;
+      } else if (termClassification === 2) {
+        entry.term2 = s;
+      } else if (termClassification === 3) {
+        entry.term3 = s;
+      } else {
+        entry.annual = s;
         if (!entry.term1) entry.term1 = s;
+        if (!entry.term2) entry.term2 = s;
+        if (!entry.term3) entry.term3 = s;
       }
     });
 
     return Array.from(gradeMap.entries()).map(([grade, terms]) => {
-      const t1 = getStructureTotal(terms.term1);
-      const t2 = getStructureTotal(terms.term2);
-      const t3 = getStructureTotal(terms.term3);
+      const t1 = getStructureTermTotal(terms.term1 || terms.annual, 1);
+      const t2 = getStructureTermTotal(terms.term2 || terms.annual, 2);
+      const t3 = getStructureTermTotal(terms.term3 || terms.annual, 3);
+      const annualTotal = terms.annual?.totalAmount || (t1 + t2 + t3);
+
       return {
         gradeLevel: grade,
         gradeName: resolveGradeName(grade),
-        term1: terms.term1,
-        term2: terms.term2,
-        term3: terms.term3,
+        term1: terms.term1 || terms.annual,
+        term2: terms.term2 || terms.annual,
+        term3: terms.term3 || terms.annual,
+        annual: terms.annual,
         totalT1: t1,
         totalT2: t2,
         totalT3: t3,
-        annualTotal: t1 + t2 + t3,
+        annualTotal,
       };
     });
   }, [structures]);
 
-  // Filtered structures for search or term filter
+  // Filtered tiers for Matrix View
+  const filteredTiers = useMemo(() => {
+    return dynamicTiers.filter((tier) => {
+      const q = searchQuery.toLowerCase().trim();
+      const matchesSearch =
+        !q ||
+        tier.gradeName.toLowerCase().includes(q) ||
+        tier.gradeLevel.toLowerCase().includes(q) ||
+        tier.term1?.items?.some((it) => it.name.toLowerCase().includes(q)) ||
+        tier.term2?.items?.some((it) => it.name.toLowerCase().includes(q)) ||
+        tier.term3?.items?.some((it) => it.name.toLowerCase().includes(q)) ||
+        tier.annual?.items?.some((it) => it.name.toLowerCase().includes(q));
+
+      if (!matchesSearch) return false;
+
+      if (selectedTerm === 'TERM_1') return tier.totalT1 > 0 || !!tier.term1;
+      if (selectedTerm === 'TERM_2') return tier.totalT2 > 0 || !!tier.term2;
+      if (selectedTerm === 'TERM_3') return tier.totalT3 > 0 || !!tier.term3;
+      return true;
+    });
+  }, [dynamicTiers, searchQuery, selectedTerm]);
+
+  // Filtered structures for Detailed Cards view
   const filteredStructures = useMemo(() => {
     return structures.filter((s) => {
       const q = searchQuery.toLowerCase().trim();
@@ -145,10 +311,43 @@ export const FeeStructureView: React.FC = () => {
         s.title?.toLowerCase().includes(q) ||
         s.gradeLevel?.toLowerCase().includes(q) ||
         s.items?.some((it) => it.name.toLowerCase().includes(q));
-      const matchesTerm = selectedTerm === 'ALL' || s.termId === selectedTerm;
-      return matchesSearch && matchesTerm;
+
+      if (!matchesSearch) return false;
+
+      if (selectedTerm === 'ALL') return true;
+
+      const classification = getStructureTermClassification(s);
+      if (selectedTerm === 'TERM_1') {
+        return classification === 1 || classification === 'ALL';
+      }
+      if (selectedTerm === 'TERM_2') {
+        return classification === 2 || classification === 'ALL';
+      }
+      if (selectedTerm === 'TERM_3') {
+        return classification === 3 || classification === 'ALL';
+      }
+      return true;
     });
   }, [structures, searchQuery, selectedTerm]);
+
+  // Quick aggregate numbers for active term filter
+  const termSummaryStats = useMemo(() => {
+    let activeTotal = 0;
+    if (selectedTerm === 'TERM_1') {
+      activeTotal = filteredTiers.reduce((sum, t) => sum + t.totalT1, 0);
+    } else if (selectedTerm === 'TERM_2') {
+      activeTotal = filteredTiers.reduce((sum, t) => sum + t.totalT2, 0);
+    } else if (selectedTerm === 'TERM_3') {
+      activeTotal = filteredTiers.reduce((sum, t) => sum + t.totalT3, 0);
+    } else {
+      activeTotal = filteredTiers.reduce((sum, t) => sum + t.annualTotal, 0);
+    }
+    return {
+      activeTotal,
+      gradeCount: filteredTiers.length,
+      schedulesCount: filteredStructures.length,
+    };
+  }, [filteredTiers, filteredStructures, selectedTerm]);
 
   const getSchoolLogoBase64 = async (customUrl?: string): Promise<string | null> => {
     const urlsToTry = [customUrl, '/logo.png', '/logo.jpg'].filter(Boolean) as string[];
@@ -356,6 +555,9 @@ export const FeeStructureView: React.FC = () => {
               {structures.length} Invoicing Schedules Active
             </span>
           </h1>
+          <p className="text-xs text-on-surface-variant mt-0.5">
+            Manage annual and termly fee schedules, statutory levies, and line-item breakdowns across all classes.
+          </p>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
@@ -377,7 +579,7 @@ export const FeeStructureView: React.FC = () => {
           </button>
 
           <button
-            onClick={handleOpenCreate}
+            onClick={() => handleOpenCreate()}
             className="inline-flex items-center gap-1.5 px-4 py-2 bg-primary hover:bg-primary-container text-white rounded-xl text-xs sm:text-sm font-semibold shadow-sm transition-all cursor-pointer"
           >
             <span className="material-symbols-outlined text-[18px]">add</span>
@@ -406,47 +608,71 @@ export const FeeStructureView: React.FC = () => {
         </div>
       )}
 
-      {/* 2. Filters & View Switcher */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 bg-surface-container-lowest rounded-xl border border-outline-variant/30 shadow-2xs">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-xs font-bold text-on-surface-variant uppercase">View:</span>
-          <button
-            onClick={() => setViewMode('matrix')}
-            className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
-              viewMode === 'matrix' ? 'bg-primary text-white shadow-xs' : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container'
-            }`}
-          >
-            <span className="material-symbols-outlined text-[15px]">table_chart</span>
-            <span>Term Matrix</span>
-          </button>
-          <button
-            onClick={() => setViewMode('cards')}
-            className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
-              viewMode === 'cards' ? 'bg-primary text-white shadow-xs' : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container'
-            }`}
-          >
-            <span className="material-symbols-outlined text-[15px]">grid_view</span>
-            <span>Detailed Cards</span>
-          </button>
+      {/* 2. Filters & View Switcher - ALWAYS VISIBLE TERM FILTERING */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 p-3 bg-surface-container-lowest rounded-xl border border-outline-variant/30 shadow-2xs">
+        <div className="flex items-center gap-3 flex-wrap">
+          {/* View Mode Toggle */}
+          <div className="flex items-center gap-1 bg-surface-container-low p-1 rounded-xl border border-outline-variant/30">
+            <span className="text-[11px] font-bold text-on-surface-variant uppercase px-2">View:</span>
+            <button
+              onClick={() => setViewMode('matrix')}
+              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                viewMode === 'matrix'
+                  ? 'bg-primary text-white shadow-xs'
+                  : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
+              }`}
+            >
+              <span className="material-symbols-outlined text-[15px]">table_chart</span>
+              <span>Term Matrix</span>
+            </button>
+            <button
+              onClick={() => setViewMode('cards')}
+              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                viewMode === 'cards'
+                  ? 'bg-primary text-white shadow-xs'
+                  : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
+              }`}
+            >
+              <span className="material-symbols-outlined text-[15px]">grid_view</span>
+              <span>Detailed Cards</span>
+            </button>
+          </div>
 
-          {viewMode === 'cards' && (
-            <div className="flex items-center gap-1 ml-2 pl-2 border-l border-outline-variant/30">
-              {(['ALL', 'TERM_1', 'TERM_2', 'TERM_3'] as const).map((t) => (
+          {/* Term Filter Pills - Supports All Terms, Term 1, Term 2, Term 3 in both Matrix and Cards view */}
+          <div className="flex items-center gap-1 bg-surface-container-low p-1 rounded-xl border border-outline-variant/30">
+            <span className="text-[11px] font-bold text-on-surface-variant uppercase px-2 flex items-center gap-1">
+              <span className="material-symbols-outlined text-[14px] text-primary">filter_alt</span>
+              <span>Term:</span>
+            </span>
+            {[
+              { id: 'ALL', label: 'All Terms' },
+              { id: 'TERM_1', label: 'Term 1' },
+              { id: 'TERM_2', label: 'Term 2' },
+              { id: 'TERM_3', label: 'Term 3' },
+            ].map(({ id, label }) => {
+              const isActive = selectedTerm === id;
+              return (
                 <button
-                  key={t}
-                  onClick={() => setSelectedTerm(t)}
-                  className={`px-2.5 py-0.5 rounded text-[11px] font-bold transition-all cursor-pointer ${
-                    selectedTerm === t ? 'bg-primary text-white' : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container'
+                  key={id}
+                  onClick={() => setSelectedTerm(id as any)}
+                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
+                    isActive
+                      ? 'bg-primary text-white shadow-xs'
+                      : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container'
                   }`}
                 >
-                  {t === 'ALL' ? 'All Terms' : getTermName(t)}
+                  <span>{label}</span>
+                  {isActive && id !== 'ALL' && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-white ml-0.5" />
+                  )}
                 </button>
-              ))}
-            </div>
-          )}
+              );
+            })}
+          </div>
         </div>
 
-        <div className="relative w-full sm:w-64">
+        {/* Search Bar */}
+        <div className="relative w-full md:w-64">
           <span className="material-symbols-outlined text-[18px] text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2">
             search
           </span>
@@ -455,8 +681,61 @@ export const FeeStructureView: React.FC = () => {
             placeholder="Search class or item..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-8 pr-3 py-1 bg-surface border border-outline-variant/30 rounded-lg text-xs focus:bg-surface focus:outline-primary"
+            className="w-full pl-8 pr-3 py-1.5 bg-surface border border-outline-variant/30 rounded-lg text-xs focus:bg-surface focus:outline-primary"
           />
+          {searchQuery && (
+            <button
+              onClick={() => setSearchQuery('')}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[15px]">close</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Active Filter Indicator Banner */}
+      <div className="flex items-center justify-between gap-3 px-4 py-2.5 bg-surface-container-low rounded-xl border border-outline-variant/30 text-xs">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="material-symbols-outlined text-primary text-[18px]">info</span>
+          <span className="font-semibold text-on-surface">
+            {selectedTerm === 'ALL' && (
+              <>Viewing <strong>All Terms</strong> (Annual &amp; Termly Breakdown across {termSummaryStats.gradeCount} grade levels)</>
+            )}
+            {selectedTerm === 'TERM_1' && (
+              <>Viewing <strong>Term 1</strong> Fee Schedules ({termSummaryStats.gradeCount} classes active)</>
+            )}
+            {selectedTerm === 'TERM_2' && (
+              <>Viewing <strong>Term 2</strong> Fee Schedules ({termSummaryStats.gradeCount} classes active)</>
+            )}
+            {selectedTerm === 'TERM_3' && (
+              <>Viewing <strong>Term 3</strong> Fee Schedules ({termSummaryStats.gradeCount} classes active)</>
+            )}
+          </span>
+          {searchQuery && (
+            <span className="bg-amber-100 text-amber-800 px-2 py-0.5 rounded text-[11px] font-bold">
+              Matching: &quot;{searchQuery}&quot;
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-3 shrink-0">
+          <span className="font-bold font-mono text-primary text-xs">
+            {selectedTerm === 'ALL' ? 'Total Annual: ' : `${getTermName(selectedTerm)} Subtotal: `}
+            KES {termSummaryStats.activeTotal.toLocaleString()}
+          </span>
+          {(selectedTerm !== 'ALL' || searchQuery) && (
+            <button
+              onClick={() => {
+                setSelectedTerm('ALL');
+                setSearchQuery('');
+              }}
+              className="text-primary hover:underline font-bold text-[11px] cursor-pointer flex items-center gap-0.5"
+            >
+              <span className="material-symbols-outlined text-[13px]">restart_alt</span>
+              <span>Reset Filters</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -474,117 +753,288 @@ export const FeeStructureView: React.FC = () => {
             Click &quot;New Fee Schedule&quot; to define your school&apos;s term fees, or check your database connection.
           </p>
         </div>
+      ) : filteredTiers.length === 0 && filteredStructures.length === 0 ? (
+        <div className="p-12 text-center bg-surface-container-lowest rounded-2xl border border-outline-variant/30 text-on-surface-variant space-y-3">
+          <span className="material-symbols-outlined text-4xl text-amber-400">search_off</span>
+          <p className="font-bold text-sm text-on-surface">No fee schedules match the current term or search filter</p>
+          <p className="text-xs text-on-surface-variant">
+            Currently filtered to <strong>{getTermName(selectedTerm)}</strong>. Try choosing &quot;All Terms&quot; or clearing your search.
+          </p>
+          <button
+            onClick={() => {
+              setSelectedTerm('ALL');
+              setSearchQuery('');
+            }}
+            className="px-4 py-1.5 bg-primary hover:bg-primary-container text-white font-semibold rounded-xl text-xs cursor-pointer shadow-xs inline-flex items-center gap-1.5"
+          >
+            <span className="material-symbols-outlined text-[15px]">restart_alt</span>
+            <span>Show All Terms</span>
+          </button>
+        </div>
       ) : viewMode === 'matrix' ? (
         /* LIVE DATABASE MATRIX VIEW */
         <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 shadow-2xs overflow-hidden">
           <div className="px-5 py-3.5 bg-surface border-b border-outline-variant/30 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="material-symbols-outlined text-primary text-[20px]">payments</span>
-              <h2 className="text-sm font-bold text-on-surface">Termly Fee Matrix (Active Database Rates)</h2>
+              <h2 className="text-sm font-bold text-on-surface">
+                {selectedTerm === 'ALL'
+                  ? 'Termly Fee Matrix (All Terms Comparison)'
+                  : `${getTermName(selectedTerm)} Fee Schedule Matrix (Active Rates)`}
+              </h2>
             </div>
             <span className="text-xs text-on-surface-variant font-mono">Values in KES</span>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs sm:text-sm">
-              <thead className="bg-surface/60 text-on-surface-variant uppercase font-bold text-[11px] tracking-wider border-b border-outline-variant/30">
-                <tr>
-                  <th className="py-3 px-4">Class / Level</th>
-                  <th className="py-3 px-3 text-center">Term 1</th>
-                  <th className="py-3 px-3 text-center">Term 2</th>
-                  <th className="py-3 px-3 text-center">Term 3</th>
-                  <th className="py-3 px-4 text-right text-on-surface font-bold">Annual Invoiced</th>
-                  <th className="py-3 px-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 font-medium">
-                {dynamicTiers.map((tier) => (
-                  <tr key={tier.gradeLevel} className="hover:bg-rose-50/20 transition-colors">
-                    <td className="py-3.5 px-4 font-bold text-on-surface">
-                      <div className="flex items-center gap-2">
-                        <span className="w-2 h-2 rounded-full bg-primary" />
-                        <span>{tier.gradeName}</span>
-                      </div>
-                    </td>
-
-                    {/* Term 1 Cell */}
-                    <td className="py-3.5 px-3 text-center font-mono">
-                      {tier.term1 ? (
-                        <div className="group relative inline-block cursor-pointer" onClick={() => handleOpenEdit(tier.term1!)}>
-                          <span className="font-bold text-on-surface hover:text-primary hover:underline">
-                            KES {tier.totalT1.toLocaleString()}
-                          </span>
-                          <span className="text-[10px] text-on-surface-variant block font-sans">
-                            {tier.term1.items?.length || 0} item(s) · click to edit
-                          </span>
+            {selectedTerm === 'ALL' ? (
+              /* All Terms: Full Multi-Term Matrix */
+              <table className="w-full text-left text-xs sm:text-sm">
+                <thead className="bg-surface/60 text-on-surface-variant uppercase font-bold text-[11px] tracking-wider border-b border-outline-variant/30">
+                  <tr>
+                    <th className="py-3 px-4">Class / Level</th>
+                    <th className="py-3 px-3 text-center">Term 1</th>
+                    <th className="py-3 px-3 text-center">Term 2</th>
+                    <th className="py-3 px-3 text-center">Term 3</th>
+                    <th className="py-3 px-4 text-right text-on-surface font-bold">Annual Invoiced</th>
+                    <th className="py-3 px-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100 font-medium">
+                  {filteredTiers.map((tier) => (
+                    <tr key={tier.gradeLevel} className="hover:bg-rose-50/20 transition-colors">
+                      <td className="py-3.5 px-4 font-bold text-on-surface">
+                        <div className="flex items-center gap-2">
+                          <span className="w-2 h-2 rounded-full bg-primary" />
+                          <span>{tier.gradeName}</span>
                         </div>
-                      ) : (
-                        <span className="text-gray-300 italic text-xs">Not set</span>
-                      )}
-                    </td>
+                      </td>
 
-                    {/* Term 2 Cell */}
-                    <td className="py-3.5 px-3 text-center font-mono">
-                      {tier.term2 ? (
-                        <div className="group relative inline-block cursor-pointer" onClick={() => handleOpenEdit(tier.term2!)}>
-                          <span className="font-bold text-on-surface hover:text-primary hover:underline">
-                            KES {tier.totalT2.toLocaleString()}
-                          </span>
-                          <span className="text-[10px] text-on-surface-variant block font-sans">
-                            {tier.term2.items?.length || 0} item(s) · click to edit
-                          </span>
-                        </div>
-                      ) : (
-                        <span className="text-gray-300 italic text-xs">Not set</span>
-                      )}
-                    </td>
-
-                    {/* Term 3 Cell */}
-                    <td className="py-3.5 px-3 text-center font-mono">
-                      {tier.term3 ? (
-                        <div className="group relative inline-block cursor-pointer" onClick={() => handleOpenEdit(tier.term3!)}>
-                          <span className="font-bold text-on-surface hover:text-primary hover:underline">
-                            KES {tier.totalT3.toLocaleString()}
-                          </span>
-                          <span className="text-[10px] text-on-surface-variant block font-sans">
-                            {tier.term3.items?.length || 0} item(s) · click to edit
-                          </span>
-                        </div>
-                      ) : (
-                        <span className="text-gray-300 italic text-xs">Not set</span>
-                      )}
-                    </td>
-
-                    {/* Annual Total */}
-                    <td className="py-3.5 px-4 text-right font-mono font-bold text-base text-primary">
-                      KES {tier.annualTotal.toLocaleString()}
-                    </td>
-
-                    {/* Row Quick Actions */}
-                    <td className="py-3.5 px-3 text-right">
-                      <div className="flex items-center justify-end gap-1">
-                        {tier.term1 && (
-                          <button
-                            onClick={() => handleOpenEdit(tier.term1!)}
-                            className="p-1 rounded text-on-surface-variant hover:text-primary hover:bg-rose-50 cursor-pointer"
-                            title="Edit schedule"
+                      {/* Term 1 Cell */}
+                      <td className="py-3.5 px-3 text-center font-mono">
+                        {tier.totalT1 > 0 ? (
+                          <div
+                            className="group relative inline-block cursor-pointer"
+                            onClick={() => tier.term1 && handleOpenEdit(tier.term1)}
                           >
-                            <span className="material-symbols-outlined text-[16px]">edit</span>
+                            <span className="font-bold text-on-surface hover:text-primary hover:underline">
+                              KES {tier.totalT1.toLocaleString()}
+                            </span>
+                            <span className="text-[10px] text-on-surface-variant block font-sans">
+                              {tier.term1?.items?.length || 0} item(s) · click to edit
+                            </span>
+                          </div>
+                        ) : (
+                          <button
+                            onClick={() => handleOpenCreate('TERM_1', tier.gradeLevel)}
+                            className="text-gray-400 hover:text-primary text-[11px] font-semibold underline cursor-pointer"
+                            title={`Define Term 1 fee for ${tier.gradeName}`}
+                          >
+                            + Set Term 1
                           </button>
                         )}
-                      </div>
-                    </td>
+                      </td>
+
+                      {/* Term 2 Cell */}
+                      <td className="py-3.5 px-3 text-center font-mono">
+                        {tier.totalT2 > 0 ? (
+                          <div
+                            className="group relative inline-block cursor-pointer"
+                            onClick={() => tier.term2 && handleOpenEdit(tier.term2)}
+                          >
+                            <span className="font-bold text-on-surface hover:text-primary hover:underline">
+                              KES {tier.totalT2.toLocaleString()}
+                            </span>
+                            <span className="text-[10px] text-on-surface-variant block font-sans">
+                              {tier.term2?.items?.length || 0} item(s) · click to edit
+                            </span>
+                          </div>
+                        ) : (
+                          <button
+                            onClick={() => handleOpenCreate('TERM_2', tier.gradeLevel)}
+                            className="text-gray-400 hover:text-primary text-[11px] font-semibold underline cursor-pointer"
+                            title={`Define Term 2 fee for ${tier.gradeName}`}
+                          >
+                            + Set Term 2
+                          </button>
+                        )}
+                      </td>
+
+                      {/* Term 3 Cell */}
+                      <td className="py-3.5 px-3 text-center font-mono">
+                        {tier.totalT3 > 0 ? (
+                          <div
+                            className="group relative inline-block cursor-pointer"
+                            onClick={() => tier.term3 && handleOpenEdit(tier.term3)}
+                          >
+                            <span className="font-bold text-on-surface hover:text-primary hover:underline">
+                              KES {tier.totalT3.toLocaleString()}
+                            </span>
+                            <span className="text-[10px] text-on-surface-variant block font-sans">
+                              {tier.term3?.items?.length || 0} item(s) · click to edit
+                            </span>
+                          </div>
+                        ) : (
+                          <button
+                            onClick={() => handleOpenCreate('TERM_3', tier.gradeLevel)}
+                            className="text-gray-400 hover:text-primary text-[11px] font-semibold underline cursor-pointer"
+                            title={`Define Term 3 fee for ${tier.gradeName}`}
+                          >
+                            + Set Term 3
+                          </button>
+                        )}
+                      </td>
+
+                      {/* Annual Total */}
+                      <td className="py-3.5 px-4 text-right font-mono font-bold text-base text-primary">
+                        KES {tier.annualTotal.toLocaleString()}
+                      </td>
+
+                      {/* Actions */}
+                      <td className="py-3.5 px-3 text-right">
+                        <div className="flex items-center justify-end gap-1">
+                          {(tier.annual || tier.term1 || tier.term2 || tier.term3) && (
+                            <button
+                              onClick={() => handleOpenEdit((tier.annual || tier.term1 || tier.term2 || tier.term3)!)}
+                              className="p-1.5 rounded-lg text-on-surface-variant hover:text-primary hover:bg-rose-50 cursor-pointer"
+                              title="Edit fee schedule"
+                            >
+                              <span className="material-symbols-outlined text-[17px]">edit</span>
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              /* Specific Term View (Term 1, Term 2, or Term 3 Filtered View) */
+              <table className="w-full text-left text-xs sm:text-sm">
+                <thead className="bg-surface/60 text-on-surface-variant uppercase font-bold text-[11px] tracking-wider border-b border-outline-variant/30">
+                  <tr>
+                    <th className="py-3 px-4">Class / Level</th>
+                    <th className="py-3 px-3 text-center">
+                      <span className="px-2 py-0.5 rounded bg-primary text-white">
+                        {getTermName(selectedTerm)} Fee Rate
+                      </span>
+                    </th>
+                    <th className="py-3 px-4">Itemized Levies &amp; Components for {getTermName(selectedTerm)}</th>
+                    <th className="py-3 px-4 text-right text-on-surface font-bold">Annual Total Reference</th>
+                    <th className="py-3 px-3 text-right">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-gray-100 font-medium">
+                  {filteredTiers.map((tier) => {
+                    const termNum: 1 | 2 | 3 = selectedTerm === 'TERM_1' ? 1 : selectedTerm === 'TERM_2' ? 2 : 3;
+                    const activeRate = termNum === 1 ? tier.totalT1 : termNum === 2 ? tier.totalT2 : tier.totalT3;
+                    const activeStructure = termNum === 1 ? tier.term1 : termNum === 2 ? tier.term2 : tier.term3;
+                    const items = activeStructure?.items || [];
+                    const isAnnual = getStructureTermClassification(activeStructure || ({} as any)) === 'ALL';
+
+                    return (
+                      <tr key={tier.gradeLevel} className="hover:bg-rose-50/20 transition-colors">
+                        <td className="py-3.5 px-4 font-bold text-on-surface">
+                          <div className="flex items-center gap-2">
+                            <span className="w-2.5 h-2.5 rounded-full bg-primary" />
+                            <div>
+                              <span className="text-sm">{tier.gradeName}</span>
+                              <span className="text-[10px] text-on-surface-variant block font-sans">
+                                {activeStructure?.title || `${tier.gradeName} Fee Schedule`}
+                              </span>
+                            </div>
+                          </div>
+                        </td>
+
+                        {/* Term Rate */}
+                        <td className="py-3.5 px-3 text-center font-mono">
+                          {activeRate > 0 ? (
+                            <div
+                              className="inline-block cursor-pointer"
+                              onClick={() => activeStructure && handleOpenEdit(activeStructure)}
+                            >
+                              <span className="font-bold text-base text-primary hover:underline">
+                                KES {activeRate.toLocaleString()}
+                              </span>
+                              <span className="text-[10px] text-on-surface-variant block font-sans">
+                                {isAnnual ? 'Derived from Annual Schedule' : 'Dedicated Term Rate'}
+                              </span>
+                            </div>
+                          ) : (
+                            <button
+                              onClick={() => handleOpenCreate(selectedTerm, tier.gradeLevel)}
+                              className="text-gray-400 hover:text-primary text-[11px] font-semibold underline cursor-pointer"
+                              title={`Define ${getTermName(selectedTerm)} fee for ${tier.gradeName}`}
+                            >
+                              + Set {getTermName(selectedTerm)} Fee
+                            </button>
+                          )}
+                        </td>
+
+                        {/* Itemized Line Items for this term */}
+                        <td className="py-3.5 px-4">
+                          {items.length > 0 ? (
+                            <div className="flex flex-wrap gap-1.5 max-w-xl">
+                              {items.map((it, idx) => {
+                                const itAmt = getItemTermAmount(it, termNum, isAnnual);
+                                return (
+                                  <span
+                                    key={idx}
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-surface border border-outline-variant/30 text-[11px] text-on-surface"
+                                  >
+                                    <span className="font-medium text-on-surface-variant">{it.name}:</span>
+                                    <strong className="font-mono text-on-surface">
+                                      KES {itAmt.toLocaleString()}
+                                    </strong>
+                                    {it.isOptional && (
+                                      <span className="text-[9px] bg-amber-50 text-amber-700 px-1 rounded">
+                                        Opt
+                                      </span>
+                                    )}
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          ) : (
+                            <span className="text-xs text-on-surface-variant italic">Standard composite fee rate</span>
+                          )}
+                        </td>
+
+                        {/* Annual Reference Total */}
+                        <td className="py-3.5 px-4 text-right font-mono text-on-surface-variant text-xs">
+                          KES {tier.annualTotal.toLocaleString()}
+                        </td>
+
+                        {/* Actions */}
+                        <td className="py-3.5 px-3 text-right">
+                          {activeStructure && (
+                            <button
+                              onClick={() => handleOpenEdit(activeStructure)}
+                              className="p-1.5 rounded-lg text-on-surface-variant hover:text-primary hover:bg-rose-50 cursor-pointer"
+                              title={`Edit ${getTermName(selectedTerm)} Schedule`}
+                            >
+                              <span className="material-symbols-outlined text-[17px]">edit</span>
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
           </div>
         </div>
       ) : (
         /* DETAILED CARDS VIEW */
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredStructures.map((s) => {
-            const total = getStructureTotal(s);
+            const classification = getStructureTermClassification(s);
+            const isAnnual = classification === 'ALL';
+            const termNum: 1 | 2 | 3 | undefined =
+              selectedTerm === 'TERM_1' ? 1 : selectedTerm === 'TERM_2' ? 2 : selectedTerm === 'TERM_3' ? 3 : undefined;
+
+            const displayTotal = termNum ? getStructureTermTotal(s, termNum) : getStructureTermTotal(s);
             const items = s.items || [];
 
             return (
@@ -600,7 +1050,9 @@ export const FeeStructureView: React.FC = () => {
                           {resolveGradeName(s.gradeLevel)}
                         </span>
                         <span className="text-[10px] font-bold text-on-primary-fixed bg-primary-fixed px-2 py-0.5 rounded border border-primary">
-                          {getTermName(s.termId)}
+                          {selectedTerm === 'ALL'
+                            ? getTermName(s.termId)
+                            : `${getTermName(selectedTerm)}${isAnnual ? ' (from Annual)' : ''}`}
                         </span>
                       </div>
                       <h3 className="font-bold text-sm text-on-surface mt-1 truncate" title={s.title}>
@@ -627,28 +1079,62 @@ export const FeeStructureView: React.FC = () => {
                   </div>
 
                   <div className="bg-rose-50/50 rounded-xl p-3 border border-rose-100 flex items-center justify-between">
-                    <span className="text-xs font-bold text-on-surface-variant">Term Total:</span>
+                    <span className="text-xs font-bold text-on-surface-variant">
+                      {selectedTerm === 'ALL' ? 'Total Amount:' : `${getTermName(selectedTerm)} Amount:`}
+                    </span>
                     <span className="text-lg font-bold font-mono text-primary">
-                      KES {total.toLocaleString()}
+                      KES {displayTotal.toLocaleString()}
                     </span>
                   </div>
 
+                  {/* If in ALL terms view and this is an annual schedule, show the term division pills */}
+                  {selectedTerm === 'ALL' && isAnnual && (
+                    <div className="grid grid-cols-3 gap-1 bg-surface-container-low p-2 rounded-xl text-center text-[10px]">
+                      <div>
+                        <span className="text-on-surface-variant block font-bold">Term 1</span>
+                        <span className="font-mono font-bold text-primary">
+                          KES {getStructureTermTotal(s, 1).toLocaleString()}
+                        </span>
+                      </div>
+                      <div className="border-x border-outline-variant/30">
+                        <span className="text-on-surface-variant block font-bold">Term 2</span>
+                        <span className="font-mono font-bold text-primary">
+                          KES {getStructureTermTotal(s, 2).toLocaleString()}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-on-surface-variant block font-bold">Term 3</span>
+                        <span className="font-mono font-bold text-primary">
+                          KES {getStructureTermTotal(s, 3).toLocaleString()}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
                   <div className="space-y-1.5">
                     <span className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider block">
-                      Invoiced Line Items:
+                      {termNum ? `${getTermName(selectedTerm)} Line Items:` : 'Invoiced Line Items:'}
                     </span>
                     {items.length > 0 ? (
-                      items.map((it, idx) => (
-                        <div
-                          key={idx}
-                          className="flex items-center justify-between text-xs py-1 px-2 rounded bg-surface border border-outline-variant/30"
-                        >
-                          <span className="text-on-surface-variant truncate">{it.name}</span>
-                          <span className="font-mono font-bold text-on-surface">
-                            KES {(Number(it.amount) || 0).toLocaleString()}
-                          </span>
-                        </div>
-                      ))
+                      items.map((it, idx) => {
+                        const itemAmt = termNum
+                          ? getItemTermAmount(it, termNum, isAnnual)
+                          : Number(it.amount) || 0;
+                        return (
+                          <div
+                            key={idx}
+                            className="flex items-center justify-between text-xs py-1 px-2 rounded bg-surface border border-outline-variant/30"
+                          >
+                            <span className="text-on-surface-variant truncate">
+                              {it.name}
+                              {it.isOptional && <span className="text-[10px] text-amber-600 ml-1">(Optional)</span>}
+                            </span>
+                            <span className="font-mono font-bold text-on-surface">
+                              KES {itemAmt.toLocaleString()}
+                            </span>
+                          </div>
+                        );
+                      })
                     ) : (
                       <div className="text-xs text-on-surface-variant italic">No breakdown items attached</div>
                     )}
@@ -698,9 +1184,12 @@ export const FeeStructureView: React.FC = () => {
         onClose={() => {
           setIsCreateOpen(false);
           setEditingStructure(null);
+          setModalGrade(undefined);
         }}
         onCreated={() => loadData()}
         initialData={editingStructure}
+        defaultTerm={modalTerm}
+        defaultGrade={modalGrade}
       />
 
       {/* Stationery & Requirements Modal */}
