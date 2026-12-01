@@ -55,3 +55,9 @@ A PostgreSQL connectivity failure during startup leaves the recovery controls av
 - [Official PostgreSQL Debian packages](https://www.postgresql.org/download/linux/debian/)
 - [Google OAuth server flow](https://developers.google.com/identity/protocols/oauth2/web-server)
 - [Google Drive upload API](https://developers.google.com/workspace/drive/api/guides/manage-uploads)
+
+### Supabase TLS trust
+
+Supabase pooler and direct connections trust the bundled public Supabase Root 2021 CA in addition to Node's public roots. Default remote connections retain certificate-chain and hostname verification. The same CA is written into the database-operations directory for `pg_dump` and `pg_restore`, which use `verify-full` by default. Other database hosts keep their existing trust configuration; explicit URL SSL modes remain supported. No global TLS verification bypass is used.
+
+The public certificate's source and SHA-256 fingerprint are recorded in `src/infrastructure/database/operations/SupabaseCertificate.json`. It expires on 26 April 2031 and must be reviewed if Supabase rotates its CA.

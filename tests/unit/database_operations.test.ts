@@ -2,6 +2,8 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { EventEmitter } from 'node:events';
+import { X509Certificate } from 'node:crypto';
+import supabaseCertificate from '../../src/infrastructure/database/operations/SupabaseCertificate.json';
 import { ControlStore, publicProfile, validateDatabaseUrl } from '../../src/infrastructure/database/operations/ControlStore';
 import { DatabaseOperations, DatabaseJob, postgresToolEnvironment, postgresPoolOptions } from '../../src/infrastructure/database/operations/DatabaseOperations';
 import { SwitchablePool } from '../../src/infrastructure/database/operations/SwitchablePool';
@@ -82,6 +84,38 @@ describe('Database backups and failover control', () => {
     expect(() => validateDatabaseUrl(primaryUrl + '&options=-c%20role%3Dother')).toThrow('Unsupported');
     const neon = primaryUrl + '&channel_binding=require';
     expect(validateDatabaseUrl(neon)).toBe(neon); expect(postgresPoolOptions(neon).enableChannelBinding).toBe(true); expect(postgresToolEnvironment(neon).PGCHANNELBINDING).toBe('require');
+  });
+
+  it('trusts Supabase CA without disabling default certificate or hostname verification', () => {
+    const options = postgresPoolOptions('postgresql://user:password@aws-1-eu-west-1.pooler.supabase.com:6543/postgres');
+    expect(options.ssl).toMatchObject({ rejectUnauthorized: true });
+    expect((options.ssl as any).ca).toContain(supabaseCertificate.pem);
+    const cert = new X509Certificate(supabaseCertificate.pem);
+    expect(cert.ca).toBe(true);
+    expect(cert.fingerprint256).toBe(supabaseCertificate.sha256Fingerprint);
+    expect(Date.parse(cert.validTo)).toBeGreaterThan(Date.now());
+    expect(postgresPoolOptions('postgresql://user:password@db.project.supabase.co/postgres?sslmode=verify-full').ssl).toMatchObject({ rejectUnauthorized: true, ca: expect.arrayContaining([supabaseCertificate.pem]) });
+  });
+
+  it('does not extend CA trust to unrelated or lookalike hosts and preserves explicit SSL modes', () => {
+    for (const host of ['ep-example.neon.tech', 'pooler.supabase.com.attacker.test', 'fake-supabase.co']) {
+      expect(postgresPoolOptions(`postgresql://user:password@${host}/postgres`).ssl).toEqual({ rejectUnauthorized: true });
+    }
+    expect(postgresPoolOptions('postgresql://user:password@localhost/postgres').ssl).toBe(false);
+    expect(postgresPoolOptions(primaryUrl).ssl).toEqual({ rejectUnauthorized: false });
+    expect(postgresPoolOptions('postgresql://user:password@db.project.supabase.co/postgres?sslmode=disable').ssl).toBe(false);
+  });
+
+  it('supplies the verified CA file to backup subprocesses using libpq', async () => {
+    const operations = new DatabaseOperations(store, pool(), 'primary');
+    await (operations as any).tool(process.execPath, ['-e', `
+      const fs = require('node:fs');
+      const { X509Certificate } = require('node:crypto');
+      if (process.env.PGSSLMODE !== 'verify-full') process.exit(2);
+      const cert = new X509Certificate(fs.readFileSync(process.env.PGSSLROOTCERT));
+      if (cert.fingerprint256 !== ${JSON.stringify(supabaseCertificate.sha256Fingerprint)}) process.exit(3);
+    `], 'postgresql://user:password@aws-1-eu-west-1.pooler.supabase.com:6543/postgres');
+    expect(await fs.readFile(path.join(directory, 'supabase-root-2021.crt'), 'utf8')).toBe(supabaseCertificate.pem);
   });
 
   it('switches every repository through the shared facade only after validation and persistence', async () => {

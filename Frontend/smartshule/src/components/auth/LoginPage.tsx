@@ -1,8 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { detectDeviceCapabilities, DeviceCapabilities } from '../../services/deviceCapabilityDetector';
-import { biometricService } from '../../services/biometricService';
-import { WebAuthnUserStatus } from '../../types';
 import { apiService } from '../../services/api';
 
 interface LoginPageProps {
@@ -25,9 +23,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const { login, loginWithBiometrics, isLoading, error: authError } = useAuth();
   const [authMode, setAuthMode] = useState<AuthMode>('login');
 
-  // Setup status for zero-admin detection
-  const [hasAdmin, setHasAdmin] = useState<boolean | null>(null);
-
   // Sign-in state
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -35,8 +30,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const [localError, setLocalError] = useState<string | null>(null);
   // Intelligent Biometric Device & Capability State
   const [capabilities, setCapabilities] = useState<DeviceCapabilities | null>(null);
-  const [userBiometricStatus, setUserBiometricStatus] = useState<WebAuthnUserStatus | null>(null);
-  const [checkingBioStatus, setCheckingBioStatus] = useState<boolean>(false);
   const [bioLoading, setBioLoading] = useState<boolean>(false);
   const [bioError, setBioError] = useState<string | null>(null);
 
@@ -69,7 +62,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       try {
         const res = await apiService.getSetupStatus();
         if (isMounted && res.success && res.data) {
-          setHasAdmin(res.data.hasAdmin);
           if (!res.data.hasAdmin) {
             setAuthMode('initial_setup');
           }
@@ -114,27 +106,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       isMounted = false;
     };
   }, []);
-
-  // Check user registered biometric status when identifier is entered
-  useEffect(() => {
-    if (!email.trim() || email.trim().length < 3) {
-      setUserBiometricStatus(null);
-      return;
-    }
-    const timer = setTimeout(async () => {
-      setCheckingBioStatus(true);
-      try {
-        const status = await biometricService.checkUserStatus(email.trim());
-        setUserBiometricStatus(status);
-      } catch {
-        setUserBiometricStatus(null);
-      } finally {
-        setCheckingBioStatus(false);
-      }
-    }, 400);
-
-    return () => clearTimeout(timer);
-  }, [email]);
 
   const handleBiometricLogin = async () => {
     setLocalError(null);
@@ -207,7 +178,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       });
 
       if (res.success) {
-        setHasAdmin(true);
         setRegSuccess('Primary administrator account established! Signing into portal...');
         const cred = regEmail.trim() || regPhone.trim();
         const ok = await login(cred, regPassword);
@@ -309,7 +279,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   return (
     <div className="min-h-screen w-full bg-gradient-to-br from-[#30030b] via-[#520918] to-[#1e0207] flex flex-col justify-between text-on-surface">
       {/* Top Institutional Header */}
-      <header className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex items-center justify-between">
+      <header className="w-full max-w-6xl mx-auto px-4 sm:px-6 py-5 flex items-center justify-between gap-4 flex-wrap">
         <button
           type="button"
           onClick={onNavigateLanding}
@@ -329,15 +299,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             <span className="material-symbols-outlined text-[26px]">school</span>
           </div>
           <div className="text-left">
-            <div className="font-black text-xl tracking-tight text-white flex items-center gap-2">
+            <div className="font-bold text-base sm:text-lg tracking-tight text-white">
               <span>Grace Seeds School</span>
-              <span className="text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full bg-primary text-white shadow-xs">
-                CBC Portal
-              </span>
             </div>
-            <p className="text-xs text-rose-200/90 font-medium italic">
-              &quot;The Future Begins Here&quot; · Kisumu, Kenya
-            </p>
+            <p className="text-xs text-rose-100 mt-0.5">School portal</p>
           </div>
         </button>
 
@@ -348,140 +313,35 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             className="flex items-center gap-1.5 text-xs font-bold text-rose-100 hover:text-white bg-white/10 hover:bg-white/20 px-4 py-2 rounded-xl transition-all cursor-pointer backdrop-blur-md border border-white/10 shadow-xs"
           >
             <span className="material-symbols-outlined text-[16px]">arrow_back</span>
-            <span>Back to School Website</span>
+            <span>School website</span>
           </button>
         </div>
       </header>
 
       {/* Main Container */}
       <main className="flex-1 flex items-center justify-center px-4 py-6 sm:py-10">
-        <div className="w-full max-w-5xl bg-surface-container-lowest rounded-3xl shadow-2xl overflow-hidden border border-white/20 grid grid-cols-1 lg:grid-cols-12 animate-in fade-in zoom-in-95 duration-200">
-          
-          {/* Left Column: School Institutional Showcase */}
-          <div className="lg:col-span-5 bg-gradient-to-br from-primary via-[#630b1e] to-[#450513] text-white p-7 sm:p-9 flex flex-col justify-between relative overflow-hidden">
-            {/* Background Accent Rings */}
-            <div className="absolute -top-16 -right-16 w-52 h-52 bg-white/5 rounded-full blur-2xl pointer-events-none"></div>
-            <div className="absolute -bottom-20 -left-20 w-60 h-60 bg-amber-500/10 rounded-full blur-3xl pointer-events-none"></div>
-
-            <div className="relative z-10 space-y-6">
-              {/* Institutional Badge */}
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-md flex items-center justify-center border border-white/20 shadow-inner">
-                  <span className="material-symbols-outlined text-[28px] text-primary-fixed-dim">school</span>
-                </div>
-                <div>
-                  <span className="text-[10px] font-extrabold uppercase tracking-widest text-amber-300 block">
-                    Institutional Gateway
-                  </span>
-                  <h2 className="text-xl font-black text-white leading-tight">Grace Seeds School</h2>
-                </div>
-              </div>
-
-              {/* Mission & Purpose */}
-              <div className="space-y-3">
-                <p className="text-xs text-rose-100/90 leading-relaxed font-light">
-                  Welcome to the official Grace Seeds School management and Competency-Based Curriculum (CBC) platform. Empowering educators, engaging parents, and celebrating learner growth in Kisumu, Kenya.
-                </p>
-                <div className="p-3.5 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-sm">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1.5 mb-1">
-                    <span className="material-symbols-outlined text-[14px]">auto_stories</span>
-                    School Motto & Focus
-                  </span>
-                  <p className="text-xs font-semibold italic text-white">
-                    &quot;The Future Begins Here&quot;
-                  </p>
-                  <p className="text-[11px] text-rose-200 mt-1">
-                    Ministry of Education & Kenya National Examinations Council (KNEC) CBA Aligned.
-                  </p>
-                </div>
-              </div>
-
-              {/* Portal Modules Accessible */}
-              <div className="space-y-2.5 pt-2">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-rose-200/80 block">
-                  Connected Stakeholder Services
-                </span>
-                <div className="space-y-2">
-                  <div className="flex items-start gap-2.5 text-xs text-rose-100">
-                    <span className="material-symbols-outlined text-[16px] text-primary-fixed-dim shrink-0 mt-0.5">menu_book</span>
-                    <span><strong>Educators & Faculty:</strong> Schemes of work, continuous rubrics, lesson plans & salary records.</span>
-                  </div>
-                  <div className="flex items-start gap-2.5 text-xs text-rose-100">
-                    <span className="material-symbols-outlined text-[16px] text-primary-fixed-dim shrink-0 mt-0.5">family_restroom</span>
-                    <span><strong>Parents & Guardians:</strong> Live e-diary notices, attendance roll-call, CBC report cards & fee clearance.</span>
-                  </div>
-                  <div className="flex items-start gap-2.5 text-xs text-rose-100">
-                    <span className="material-symbols-outlined text-[16px] text-amber-300 shrink-0 mt-0.5">verified_user</span>
-                    <span><strong>School Administration:</strong> Admissions, learner onboarding, ledger reconciliation & audits.</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* School Helpdesk Contact Info */}
-            <div className="relative z-10 pt-6 mt-6 border-t border-white/15 space-y-1.5 text-[11px] text-rose-200/90">
-              <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-[14px] text-primary-fixed-dim">call</span>
-                <span>Admissions & Support: <strong>+254 745 436 312</strong></span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-[14px] text-primary-fixed-dim">mail</span>
-                <span>Office: <strong>schoolgraceseeds@gmail.com</strong></span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-[14px] text-primary-fixed-dim">location_on</span>
-                <span>P.O Box 12-40123</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Column: Sign In / Recovery Card */}
-          <div className="lg:col-span-7 p-7 sm:p-10 flex flex-col justify-between">
+        <div className={`w-full ${authMode === 'initial_setup' ? 'max-w-xl' : 'max-w-md'} bg-white rounded-3xl shadow-2xl overflow-hidden border border-white/20`}>
+          <div className="p-6 sm:p-8">
             <div>
               {/* Form Header */}
               <div className="mb-6">
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="px-2.5 py-1 rounded-md bg-primary/10 text-primary text-[10px] font-extrabold uppercase tracking-wider">
-                    Authorized Access
-                  </span>
-                  <span className="text-xs text-on-surface-variant">•</span>
-                  <span className="text-xs text-slate-500 font-medium">Single Sign-On</span>
-                </div>
                 <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                  {authMode === 'login' && 'Sign In to Portal'}
+                  {authMode === 'login' && 'Sign in'}
                   {authMode === 'forgot_request' && 'Password Recovery'}
-                  {authMode === 'forgot_verify' && 'Verify 6-Digit Code'}
+                  {authMode === 'forgot_verify' && 'Reset password'}
                   {authMode === 'initial_setup' && 'Primary Administrator Setup'}
                 </h1>
                 <p className="text-xs text-slate-500 mt-1">
                   {authMode === 'login' &&
-                    'Enter your registered mobile phone number or email address and password.'}
+                    'Welcome back to your school portal.'}
                   {authMode === 'forgot_request' &&
                     'Provide your registered phone number or email to receive a password reset code.'}
                   {authMode === 'forgot_verify' &&
                     'Enter the verification code dispatched to you and set your new password.'}
                   {authMode === 'initial_setup' &&
-                    'Provision the primary root administrator to activate your institution.'}
+                    'Create the first administrator account for your school.'}
                 </p>
               </div>
-
-              {/* Stakeholder Role Pills */}
-              {authMode === 'login' && (
-                <div className="flex items-center gap-2 pb-5 mb-5 border-b border-slate-100 flex-wrap">
-                  <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container-low text-slate-700 text-xs font-bold">
-                    <span className="material-symbols-outlined text-[15px] text-primary">person</span>
-                    <span>Staff & Teachers</span>
-                  </div>
-                  <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container-low text-slate-700 text-xs font-bold">
-                    <span className="material-symbols-outlined text-[15px] text-primary">family_restroom</span>
-                    <span>Parents & Guardians</span>
-                  </div>
-                  <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container-low text-slate-700 text-xs font-bold">
-                    <span className="material-symbols-outlined text-[15px] text-primary">admin_panel_settings</span>
-                    <span>Administration</span>
-                  </div>
-                </div>
-              )}
 
               {/* Feedback Alerts */}
               {authMode === 'login' && (localError || authError) && (
@@ -509,99 +369,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             {authMode === 'login' && (
               <>
                 
-                {/* Guidance for Unsupported Devices / Insecure Contexts */}
-                {capabilities && !capabilities.isWebAuthnSupported && (
-                  <div className="p-3 mb-3 rounded-xl bg-surface border border-slate-200 text-slate-600 text-xs flex items-center gap-2">
-                    <span className="material-symbols-outlined text-[18px] text-slate-400 shrink-0">
-                      info
-                    </span>
-                    <span>
-                      {capabilities.insecureHttpDetected
-                        ? 'Biometric login requires accessing Grace Seeds School via http://localhost:5173 or HTTPS. Please sign in using your password below.'
-                        : 'WebAuthn biometric authentication is not supported on this browser or device. Please sign in using your password below.'}
-                    </span>
-                  </div>
-                )}
-
-                {/* Adaptive Biometric & Passkey Login Section */}
-                {capabilities && capabilities.isWebAuthnSupported && (
-                  <div className="space-y-3 pb-2">
-                    <button
-                      type="button"
-                      disabled={isLoading || bioLoading}
-                      onClick={handleBiometricLogin}
-                      className="w-full py-3 bg-primary hover:bg-primary-container text-white font-semibold rounded-xl text-xs shadow-sm hover:shadow transition-all flex items-center justify-center gap-2.5 cursor-pointer border border-slate-700 disabled:opacity-60"
-                    >
-                      {bioLoading ? (
-                        <>
-                          <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                          <span>Verifying with {capabilities.shortLabel}...</span>
-                        </>
-                      ) : (
-                        <>
-                          <span className="material-symbols-outlined text-[19px] text-primary">
-                            {capabilities.iconName}
-                          </span>
-                          <span>
-                            {userBiometricStatus?.hasCredentials
-                              ? capabilities.displayName
-                              : `Sign in with ${capabilities.shortLabel}`}
-                          </span>
-                        </>
-                      )}
-                    </button>
-
-                    {/* Intelligent Device & Status Feedback */}
-                    {userBiometricStatus && (
-                      <div className="text-[11px] px-3.5 py-2.5 rounded-xl bg-surface border border-slate-200 text-slate-700 animate-in fade-in">
-                        {userBiometricStatus.hasCredentials ? (
-                          <div className="flex items-start gap-2">
-                            <span className="material-symbols-outlined text-[16px] text-emerald-600 shrink-0 mt-0.5">
-                              verified_user
-                            </span>
-                            <div className="leading-snug">
-                              <span className="font-semibold text-slate-900">
-                                {userBiometricStatus.credentialCount} registered passkey(s)
-                              </span>{' '}
-                              found for this account ({userBiometricStatus.deviceLabels.join(', ')}). Click above to authenticate instantly.
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="flex items-start gap-2 text-slate-600">
-                            <span className="material-symbols-outlined text-[16px] text-slate-400 shrink-0 mt-0.5">
-                              info
-                            </span>
-                            <div className="leading-snug">
-                              Biometric sign-in is available on this {capabilities.platformName} device! Sign in using your password below to register your authenticator.
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {bioError && (
-                      <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-2 animate-in fade-in">
-                        <span className="material-symbols-outlined text-[18px] text-primary shrink-0">
-                          info
-                        </span>
-                        <span>{bioError}</span>
-                      </div>
-                    )}
-
-                    <div className="relative flex py-1 items-center">
-                      <div className="flex-grow border-t border-gray-200"></div>
-                      <span className="flex-shrink mx-3 text-[10px] uppercase font-bold text-on-surface-variant tracking-wider">
-                        or sign in with password
-                      </span>
-                      <div className="flex-grow border-t border-gray-200"></div>
-                    </div>
-                  </div>
-                )}
-
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                      Phone Number or Email Address
+                    <label htmlFor="login-identifier" className="block text-sm font-semibold text-slate-700 mb-1.5">
+                      Phone number or email
                     </label>
                     <div className="relative">
                       <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 material-symbols-outlined text-[18px]">
@@ -612,7 +383,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                         required
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        placeholder="e.g. 0712345678 or teacher@graceseeds.ac.ke"
+                        id="login-identifier"
+                        autoComplete="username"
+                        placeholder="Phone number or email"
                         className="w-full pl-10 pr-4 py-2.5 bg-surface border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-primary focus:bg-surface focus:ring-1 focus:ring-primary transition-all font-medium"
                       />
                     </div>
@@ -620,7 +393,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+                      <label htmlFor="login-password" className="block text-sm font-semibold text-slate-700">
                         Password
                       </label>
                       <button
@@ -641,6 +414,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                         key
                       </span>
                       <input
+                        id="login-password"
+                        autoComplete="current-password"
                         type={showPassword ? 'text' : 'password'}
                         required
                         value={password}
@@ -659,10 +434,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                         </span>
                       </button>
                     </div>
-                    <div className="flex items-center gap-1.5 mt-1.5 text-[11px] text-slate-500">
-                      <span className="material-symbols-outlined text-[14px] text-primary">lightbulb</span>
-                      <span>First-time sign in? Your default password is your registered mobile number.</span>
-                    </div>
                   </div>
 
                   <div className="pt-2">
@@ -674,33 +445,37 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                       {isLoading ? (
                         <>
                           <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                          <span>Verifying Credentials...</span>
+                          <span>Signing in…</span>
                         </>
                       ) : (
                         <>
                           <span className="material-symbols-outlined text-[18px]">login</span>
-                          <span>Sign In to School Portal</span>
+                          <span>Sign in</span>
                         </>
                       )}
                     </button>
                   </div>
                 </form>
+                {capabilities?.isWebAuthnSupported && (
+                  <div className="mt-4">
+                    <button
+                      type="button"
+                      disabled={isLoading || bioLoading}
+                      onClick={handleBiometricLogin}
+                      className="w-full py-3 border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold rounded-xl text-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                    >
+                      <span className="material-symbols-outlined text-[20px]" aria-hidden="true">{capabilities.iconName}</span>
+                      {bioLoading ? 'Verifying…' : 'Sign in with a passkey'}
+                    </button>
+                    {bioError && <p role="alert" className="mt-2 text-sm text-red-700">{bioError}</p>}
+                  </div>
+                )}
               </>
               )}
 
               {/* 2. FORGOT PASSWORD - REQUEST CODE */}
               {authMode === 'forgot_request' && (
                 <form onSubmit={handleRequestResetCode} className="space-y-4 animate-in fade-in">
-                  <div className="p-3.5 bg-rose-50 border border-rose-100 rounded-xl text-xs text-rose-950 space-y-1">
-                    <div className="font-bold flex items-center gap-1.5 text-primary">
-                      <span className="material-symbols-outlined text-[16px]">security</span>
-                      <span>Grace Seeds School Security Verification</span>
-                    </div>
-                    <p className="text-[11px] text-rose-900 leading-relaxed">
-                      A secure 6-digit password verification code will be sent to your registered email or phone SMS.
-                    </p>
-                  </div>
-
                   <div>
                     <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
                       Registered Email or Mobile Phone
@@ -1008,29 +783,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               )}
             </div>
 
-            {/* School Account Provisioning Notice (Replacing public registration) */}
-            <div className="pt-6 mt-6 border-t border-slate-100 space-y-3">
-              <div className="bg-surface border border-slate-200/80 rounded-2xl p-3.5 text-left flex items-start gap-3">
-                <span className="material-symbols-outlined text-[20px] text-primary shrink-0 mt-0.5">verified_user</span>
-                <div className="text-[11px] text-slate-600 leading-relaxed">
-                  <strong className="text-slate-900 font-bold block mb-0.5">Official Account Provisioning Notice</strong>
-                  Public self-registration is disabled for student safety and institutional security. Learner, parent, and staff accounts are provisioned exclusively by the School Administration upon admission or onboarding.
-                  <span className="block mt-1 text-slate-500 font-medium">
-                    Need assistance or forgot your credentials? Contact the administration office at <strong className="text-slate-800">+254 745 436 312</strong>.
-                  </span>
-                </div>
-              </div>
-
-              {/* Security & Regulatory Compliance */}
-              <div className="flex items-center justify-between text-[11px] text-slate-400 font-medium pt-1">
-                <div className="flex items-center gap-1.5 text-emerald-700">
-                  <span className="material-symbols-outlined text-[14px]">lock</span>
-                  <span>256-Bit SSL Encrypted</span>
-                </div>
-                <span className="text-on-surface-variant">ODPC Kenya Registered</span>
-                <span className="text-on-surface-variant">MOE CBC Framework</span>
-              </div>
-            </div>
+            <p className="mt-6 border-t border-slate-200 pt-5 text-center text-sm text-slate-600">
+              Need an account or help signing in?{' '}
+              <a href="tel:+254745436312" className="font-semibold text-primary hover:underline">Contact the school</a>
+            </p>
           </div>
         </div>
       </main>
@@ -1043,7 +799,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             onClick={() => onOpenLegalModal?.('terms')}
             className="hover:text-white underline cursor-pointer"
           >
-            Terms & Conditions
+            Terms
           </button>
           <span>•</span>
           <button
@@ -1051,7 +807,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             onClick={() => onOpenLegalModal?.('privacy')}
             className="hover:text-white underline cursor-pointer"
           >
-            Privacy Policy (KDPA 2019)
+            Privacy
           </button>
           <span>•</span>
           <button
@@ -1059,7 +815,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             onClick={() => onOpenLegalModal?.('cookies')}
             className="hover:text-white underline cursor-pointer"
           >
-            Cookie Policy
+            Cookies
           </button>
           <span>•</span>
           <button
@@ -1067,20 +823,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             onClick={() => onOpenLegalModal?.('child_protection')}
             className="hover:text-white underline cursor-pointer"
           >
-            Child Protection & Safeguarding
+            Child protection
           </button>
         </div>
 
-        <p className="font-semibold text-white/90">
-          Grace Seeds School · &quot;The Future Begins Here&quot; · P.O Box 12-40123
-        </p>
-        <p className="text-[11px] text-rose-300/70">
-          Official Competency-Based Education (CBE) Management Platform
-        </p>
-        <div className="flex items-center gap-1.5 text-xs text-rose-100 font-medium">
-          <span>Platform Engineered by</span>
-          <span className="font-bold text-white tracking-wide">Vellox Tech</span>
-        </div>
+        <p className="text-[11px] text-rose-100">Grace Seeds School · Powered by Vellox Tech</p>
       </footer>
     </div>
   );

@@ -4,6 +4,8 @@ import path from 'node:path';
 import { randomUUID, createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { Pool, PoolConfig } from 'pg';
+import { rootCertificates } from 'node:tls';
+import supabaseCertificate from './SupabaseCertificate.json';
 import { ControlStore, DatabaseProfile, BackupRecord, publicProfile, validateDatabaseUrl } from './ControlStore';
 import { SwitchablePool } from './SwitchablePool';
 import { GoogleDriveBackups } from './GoogleDriveBackups';
@@ -17,6 +19,11 @@ const schemaQuery = `SELECT table_name || '.' || column_name || ':' || data_type
   SELECT 'constraint:' || t.relname || ':' || c.contype::text || ':' || pg_get_constraintdef(c.oid,true)
   FROM pg_constraint c JOIN pg_class t ON t.oid=c.conrelid JOIN pg_namespace n ON n.oid=t.relnamespace
   WHERE n.nspname='public' ORDER BY field`;
+export function isSupabaseDatabaseHost(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  return host.endsWith('.pooler.supabase.com') || host.endsWith('.supabase.co');
+}
+
 export function postgresPoolOptions(url: string): PoolConfig {
   const parsed = new URL(url);
   // Remove libpq-specific flags that node-postgres must not reinterpret.
@@ -24,7 +31,13 @@ export function postgresPoolOptions(url: string): PoolConfig {
   const channelBinding = parsed.searchParams.get('channel_binding') !== 'disable';
   const cloud = !['localhost', '127.0.0.1', '::1', 'postgres'].includes(parsed.hostname);
   for (const key of ['sslmode', 'schema', 'pgbouncer', 'channel_binding', 'connection_limit', 'pool_timeout']) parsed.searchParams.delete(key);
-  return { connectionString: parsed.toString(), enableChannelBinding: channelBinding, ssl: sslmode === 'disable' ? false : cloud || sslmode === 'require' ? { rejectUnauthorized: sslmode !== 'require' } : false,
+  // Supabase's private CA is not in Node's public trust store. Keep chain and
+  // hostname verification enabled, adding this CA only for Supabase endpoints.
+  const ssl = sslmode === 'disable' ? false : cloud || sslmode === 'require' ? {
+    rejectUnauthorized: sslmode !== 'require',
+    ...(isSupabaseDatabaseHost(parsed.hostname) ? { ca: [...rootCertificates, supabaseCertificate.pem] } : {}),
+  } : false;
+  return { connectionString: parsed.toString(), enableChannelBinding: channelBinding, ssl,
     connectionTimeoutMillis: 8000, idleTimeoutMillis: 30000, statement_timeout: 15000, query_timeout: 15000, max: 20, keepAlive: true };
 }
 export function postgresToolEnvironment(url: string): NodeJS.ProcessEnv {
@@ -161,8 +174,15 @@ export class DatabaseOperations {
     return Boolean(job?.recovery && Date.now() - Date.parse(job.finishedAt || job.startedAt) < 5 * 60000);
   }
   private async tool(binary: string, args: string[], url?: string) {
+    const env = url ? postgresToolEnvironment(url) : process.env;
+    if (url && env.PGSSLMODE !== 'disable' && isSupabaseDatabaseHost(new URL(url).hostname)) {
+      // libpq tools need a PEM file rather than Node's in-memory CA list.
+      const caFile = path.join(this.store.directory, 'supabase-root-2021.crt');
+      await fs.writeFile(caFile, supabaseCertificate.pem, { mode: 0o600 });
+      env.PGSSLROOTCERT = caFile;
+    }
     await new Promise<void>((resolve, reject) => {
-      const child = spawn(binary, args, { env: url ? postgresToolEnvironment(url) : process.env, stdio: ['ignore', 'ignore', 'pipe'], shell: false });
+      const child = spawn(binary, args, { env, stdio: ['ignore', 'ignore', 'pipe'], shell: false });
       let versionMismatch = false;
       child.stderr.on('data', chunk => { if (/server version|version mismatch/i.test(String(chunk))) versionMismatch = true; });
       const timer = setTimeout(() => { child.kill('SIGTERM'); }, 30 * 60000);
