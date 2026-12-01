@@ -280,31 +280,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     <div className="min-h-screen w-full bg-gradient-to-br from-[#30030b] via-[#520918] to-[#1e0207] flex flex-col justify-between text-on-surface">
       {/* Top Institutional Header */}
       <header className="w-full max-w-6xl mx-auto px-4 sm:px-6 py-5 flex items-center justify-between gap-4 flex-wrap">
-        <button
-          type="button"
-          onClick={onNavigateLanding}
-          className="flex items-center gap-3 text-white hover:opacity-95 transition-opacity cursor-pointer group"
-        >
-          <img
-            src="/logo.png"
-            alt="Grace Seeds School Logo"
-            className="w-11 h-11 rounded-2xl object-cover shadow-lg border border-white/20 shrink-0 group-hover:scale-105 transition-transform"
-            onError={(e) => {
-              (e.target as HTMLElement).style.display = 'none';
-              const fallback = (e.target as HTMLElement).nextElementSibling;
-              if (fallback) (fallback as HTMLElement).style.display = 'flex';
-            }}
-          />
-          <div className="w-11 h-11 rounded-2xl bg-surface-container-lowest text-primary hidden items-center justify-center font-bold shadow-lg shrink-0">
-            <span className="material-symbols-outlined text-[26px]">school</span>
-          </div>
-          <div className="text-left">
-            <div className="font-bold text-base sm:text-lg tracking-tight text-white">
-              <span>Grace Seeds School</span>
-            </div>
-            <p className="text-xs text-rose-100 mt-0.5">School portal</p>
-          </div>
-        </button>
+
 
         <div className="flex items-center gap-3">
           <button
@@ -322,6 +298,23 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       <main className="flex-1 flex items-center justify-center px-4 py-6 sm:py-10">
         <div className={`w-full ${authMode === 'initial_setup' ? 'max-w-xl' : 'max-w-md'} bg-white rounded-3xl shadow-2xl overflow-hidden border border-white/20`}>
           <div className="p-6 sm:p-8">
+            <div className="mb-6 flex flex-col items-center gap-3 border-b border-slate-200 pb-6 text-center">
+              <img
+                src="/logo.png"
+                alt="Grace Seeds School logo"
+                width={96}
+                height={96}
+                className="h-24 w-24 rounded-xl object-contain"
+                onError={(event) => {
+                  const logo = event.currentTarget;
+                  if (logo.dataset.fallback !== 'true') {
+                    logo.dataset.fallback = 'true';
+                    logo.src = '/logo.jpg';
+                  }
+                }}
+              />
+              <p className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">Grace Seeds School</p>
+            </div>
             <div>
               {/* Form Header */}
               <div className="mb-6">
