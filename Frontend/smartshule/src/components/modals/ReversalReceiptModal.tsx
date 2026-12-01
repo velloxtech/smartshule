@@ -1,3 +1,4 @@
+import {printSchoolDocument} from '../../utils/documents/printSchoolDocument';
 import React from 'react';
 import { X, Printer, Download, AlertTriangle, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import jsPDF from 'jspdf';
@@ -18,7 +19,7 @@ export const ReversalReceiptModal: React.FC<ReversalReceiptModalProps> = ({
   if (!isOpen || !receipt) return null;
 
   const handlePrint = () => {
-    window.print();
+    void printSchoolDocument();
   };
 
   const handleDownloadPdf = () => {
@@ -174,7 +175,7 @@ export const ReversalReceiptModal: React.FC<ReversalReceiptModalProps> = ({
             >
               <Download className="w-4 h-4" />
             </button>
-            <button
+            <button aria-label="Close" title="Close"
               onClick={onClose}
               className="p-2 rounded-lg hover:bg-white/10 text-white/80 hover:text-white transition"
             >

@@ -8,6 +8,7 @@ import { ParentLinkingModal } from '../modals/ParentLinkingModal';
 import { GenerateInvoicesModal } from '../modals/GenerateInvoicesModal';
 import { useAuth } from '../../context/AuthContext';
 import { apiService } from '../../services/api';
+import { filterLearnerDirectory, hasPrimaryContact, learnerDirectoryPage } from '../../utils/learnerDirectory';
 
 interface StudentsViewProps {
   students: Student[];
@@ -47,6 +48,12 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
   const [search, setSearch] = useState('');
   const [selectedGrade, setSelectedGrade] = useState('All');
   const [selectedRating, setSelectedRating] = useState('All');
+  const [contactFilter, setContactFilter] = useState('All');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [actionStudent, setActionStudent] = useState<Student | null>(null);
+  useEffect(() => { setSelectedStudentIds(previous => previous.filter(id => students.some(student => student.id === id))); }, [students]);
+  useEffect(() => { setPage(1); }, [search, selectedGrade, selectedRating, contactFilter, pageSize]);
   const [editingStudent, setEditingStudent] = useState<Student | null>(null);
   const [profileStudent, setProfileStudent] = useState<Student | null>(null);
   const [promotingStudent, setPromotingStudent] = useState<Student | null>(null);
@@ -183,21 +190,17 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
   const grades = ['All', ...combinedGrades];
   const ratings = ['All', 'EE', 'ME', 'AE', 'BE'];
 
-  const normalizeGrade = (g: string) => (g || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-
-  const filtered = students.filter((s) => {
-    const matchesSearch =
-      s.name.toLowerCase().includes(search.toLowerCase()) ||
-      s.admNo.includes(search) ||
-      s.upi.toLowerCase().includes(search.toLowerCase()) ||
-      s.guardianName.toLowerCase().includes(search.toLowerCase());
-    const matchesGrade =
-      selectedGrade === 'All' ||
-      s.grade === selectedGrade ||
-      normalizeGrade(s.grade) === normalizeGrade(selectedGrade);
-    const matchesRating = selectedRating === 'All' || s.CBCRating === selectedRating;
-    return matchesSearch && matchesGrade && matchesRating;
-  });
+  const filtered = filterLearnerDirectory(students, search, selectedGrade, selectedRating, contactFilter);
+  const directory = learnerDirectoryPage(filtered, page, pageSize);
+  const contactsAvailable = students.filter(hasPrimaryContact).length;
+  const filtersActive = Boolean(search || selectedGrade !== 'All' || selectedRating !== 'All' || contactFilter !== 'All');
+  const resetFilters = () => { setSearch(''); setSelectedGrade('All'); setSelectedRating('All'); setContactFilter('All'); };
+  const openParents = (student: Student | null = null) => { setParentLinkingTargetStudent(student); setIsParentLinkingModalOpen(true); };
+  const openArchive = () => onNavigateStandaloneArchive ? onNavigateStandaloneArchive() : setIsArchivedModalOpen(true);
+  const togglePageSelection = (checked: boolean) => setSelectedStudentIds(previous => checked
+    ? Array.from(new Set([...previous, ...directory.learners.map(student => student.id)]))
+    : previous.filter(id => !directory.learners.some(student => student.id === id)));
+  const pageSelected = directory.learners.length > 0 && directory.learners.every(student => selectedStudentIds.includes(student.id));
 
   const getRatingBadge = (rating: CBCRubric) => {
     switch (rating) {
@@ -209,110 +212,98 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
         return <span className="px-2 py-0.5 rounded bg-amber-700 text-white text-xs font-bold">AE · Approaching</span>;
       case 'BE':
         return <span className="px-2 py-0.5 rounded bg-error text-white text-xs font-bold">BE · Below</span>;
+      default:
+        return <span className="text-xs text-on-surface-variant">Not assessed</span>;
     }
+  };
+
+  const actionClass = 'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-on-surface hover:bg-surface-container-low cursor-pointer';
+  const renderActions = (student: Student) => (
+    <div className="flex items-center gap-2">
+      <button type="button" onClick={() => setProfileStudent(student)} aria-label={`View profile for ${student.name}`}
+        className="inline-flex items-center gap-1.5 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-xs font-bold text-primary hover:bg-primary/10 cursor-pointer whitespace-nowrap">
+        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">visibility</span> Profile
+      </button>
+      <button type="button" aria-label={`More actions for ${student.name}`} onClick={() => setActionStudent(student)} className="rounded-lg border border-outline-variant/30 p-2 text-on-surface-variant hover:bg-surface-container-low cursor-pointer">
+        <span className="material-symbols-outlined block text-[18px]" aria-hidden="true">more_horiz</span>
+      </button>
+    </div>
+  );
+  const renderActionMenu = (student: Student) => (
+        <div className="mt-4 space-y-1" onClick={event => { if ((event.target as HTMLElement).closest('button')) setActionStudent(null); }}>
+          <button type="button" className={actionClass} onClick={() => onViewReportCard(student)}><span className="material-symbols-outlined text-[18px]">article</span>View report card</button>
+          <button type="button" className={actionClass} onClick={() => onOpenCBCWithStudent(student)}><span className="material-symbols-outlined text-[18px]">rule</span>Assess learner</button>
+          {!isTeacher && <>
+            <button type="button" className={actionClass} onClick={() => openParents(student)}><span className="material-symbols-outlined text-[18px]">family_restroom</span>Manage parent / guardian</button>
+            <button type="button" className={actionClass} onClick={() => setEditingStudent(student)}><span className="material-symbols-outlined text-[18px]">edit</span>Edit learner details</button>
+            <button type="button" className={actionClass} onClick={() => setPromotingStudent(student)}><span className="material-symbols-outlined text-[18px]">upgrade</span>Promote learner</button>
+            {isBillingAuthorized && <button type="button" className={actionClass} onClick={() => { setBillingTargetStudent(student); setIsGenerateInvoiceModalOpen(true); }}><span className="material-symbols-outlined text-[18px]">receipt_long</span>Generate invoice</button>}
+            {student.feeBalance > 0 && <button type="button" className={actionClass} onClick={() => onOpenMpesaWithStudent(student)}><span className="material-symbols-outlined text-[18px]">point_of_sale</span>Record payment</button>}
+            <button type="button" className={`${actionClass} border-t border-outline-variant/30 text-error`} onClick={() => handleOpenDeleteModal(student)}><span className="material-symbols-outlined text-[18px]">person_remove</span>Withdraw / archive learner</button>
+          </>}
+        </div>
+  );
+  const renderContact = (student: Student) => (
+    <div className="space-y-1">
+      <p className="text-sm font-semibold text-on-surface">{student.guardianName && !['N/A', '--'].includes(student.guardianName) ? student.guardianName : 'Primary contact not recorded'}</p>
+      {hasPrimaryContact(student) ? <a href={`tel:${student.guardianPhone}`} className="text-xs font-medium text-primary hover:underline">{student.guardianPhone}</a>
+        : <span className="inline-flex rounded-md bg-amber-50 px-2 py-1 text-xs text-amber-800">Phone needed</span>}
+      {!!student.emergencyContacts?.length && <button type="button" onClick={() => setProfileStudent(student)} className="block text-xs text-on-surface-variant hover:text-primary hover:underline cursor-pointer">{student.emergencyContacts.length} emergency contact{student.emergencyContacts.length === 1 ? '' : 's'}</button>}
+      {!isTeacher && !hasPrimaryContact(student) && <button type="button" onClick={() => openParents(student)} className="block text-xs font-bold text-primary hover:underline cursor-pointer">Add parent / guardian</button>}
+    </div>
+  );
+  const renderFee = (student: Student) => {
+    if (isTeacher) return <span className="text-sm font-semibold text-on-surface">{Number(student.attendanceRate || 0).toLocaleString()}% attendance</span>;
+    const balance = Number(student.feeBalance || 0);
+    const credit = Number(student.creditBalance || 0) || (balance < 0 ? Math.abs(balance) : 0);
+    if (balance > 0) return <div><p className="font-bold text-error">KES {balance.toLocaleString()}</p><p className="text-xs text-on-surface-variant">Outstanding</p></div>;
+    if (credit > 0) return <div><p className="font-bold text-emerald-700">KES {credit.toLocaleString()}</p><p className="text-xs text-on-surface-variant">Advance credit</p></div>;
+    if ((student.totalFee || 0) > 0 || (student.hasInvoices && !student.isUnbilled)) return <span className="rounded-md bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-800">Fees cleared</span>;
+    return <span className="text-xs text-on-surface-variant">Not invoiced</span>;
   };
 
   return (
     <div className="space-y-6 pb-12">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 font-label-md text-label-md text-on-surface-variant">
-            <span>Home</span>
-            <span>/</span>
-            <span>Academics</span>
-            <span>/</span>
-            <span className="text-primary font-semibold">Students & Guardians</span>
+      <header className="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 sm:p-6">
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-5">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-primary mb-2">School directory</p>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-on-surface">Learners &amp; Guardians</h1>
+            <p className="mt-2 text-sm text-on-surface-variant">Find a learner, reach their family, and manage their school records.</p>
           </div>
-          <div className="flex items-center gap-2 mt-1">
-            <h1 className="font-headline-lg text-headline-lg text-on-surface">
-              CBE Learner Directory & Profiles
-            </h1>
-          </div>
+          {!isTeacher && <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={() => openParents()} className="inline-flex items-center gap-2 rounded-xl border border-outline-variant/40 px-4 py-2.5 text-sm font-semibold text-on-surface hover:bg-surface-container-low cursor-pointer"><span className="material-symbols-outlined text-[18px]">family_restroom</span>Parents &amp; guardians</button>
+            <button type="button" onClick={onOpenAdmitModal} className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-container cursor-pointer"><span className="material-symbols-outlined text-[18px]">person_add</span>Admit learner</button>
+          </div>}
         </div>
+        <div className="mt-6 grid grid-cols-2 xl:grid-cols-4 gap-3">
+          {[
+            { label: 'Learners in directory', value: students.length, icon: 'groups', hint: 'In your current school view' },
+            { label: 'Primary phone recorded', value: contactsAvailable, icon: 'contact_phone', hint: 'Families you can reach' },
+            { label: 'Missing primary phone', value: students.length - contactsAvailable, icon: 'person_alert', hint: 'Contact details to complete' },
+            { label: 'Grades represented', value: studentGrades.length, icon: 'school', hint: 'Across the learner directory' },
+          ].map(stat => <div key={stat.label} className="rounded-xl bg-surface-container-low/60 p-3 sm:p-4">
+            <div className="flex items-center justify-between gap-2"><p className="text-xs font-medium text-on-surface-variant">{stat.label}</p><span className="material-symbols-outlined text-primary text-[20px]" aria-hidden="true">{stat.icon}</span></div>
+            <p className="mt-2 text-2xl font-bold tabular-nums text-on-surface">{stat.value.toLocaleString()}</p><p className="mt-1 text-[11px] text-on-surface-variant">{stat.hint}</p>
+          </div>)}
+        </div>
+      </header>
 
-        {!isTeacher && (
-          <div className="flex items-center gap-2.5 self-start sm:self-auto flex-wrap">
-            {isBillingAuthorized && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setBillingTargetStudent(null);
-                    setIsGenerateInvoiceModalOpen(true);
-                  }}
-                  title="Generate term fee invoices from grade fee structures (Individual Pupil or Cohort)"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 bg-primary text-white hover:bg-primary-container rounded-lg text-sm font-semibold shadow-xs transition-all cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-[18px]">receipt_long</span>
-                  <span>Generate Invoices</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleSyncFeeBalances}
-                  disabled={isSyncingFees}
-                  title="Authorize and attach ratified fee structures to enrolled learners missing invoices"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 bg-surface-container-high text-primary hover:bg-primary/10 border border-primary/30 rounded-lg text-sm font-semibold shadow-xs transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  <span className={`material-symbols-outlined text-[18px] ${isSyncingFees ? 'animate-spin' : ''}`}>
-                    {isSyncingFees ? 'sync' : 'account_balance_wallet'}
-                  </span>
-                  <span>{isSyncingFees ? 'Authorizing & Syncing...' : 'Authorize & Sync Fee Balances'}</span>
-                </button>
-              </>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setIsBulkPromoteOpen(true)}
-              title="Promote selected learners or current grade cohort to the next CBE grade"
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-surface-container-high text-primary hover:bg-primary/10 border border-primary/30 rounded-lg text-sm font-semibold shadow-xs transition-all cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-[18px]">upgrade</span>
-              <span>{selectedStudentIds.length > 0 ? `Promote Selected (${selectedStudentIds.length})` : 'Promote Cohort'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                if (onNavigateStandaloneArchive) {
-                  onNavigateStandaloneArchive();
-                } else {
-                  setIsArchivedModalOpen(true);
-                }
-              }}
-              title="Open standalone deleted students archive table, historical records, and cleared debts"
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-surface-container-high text-on-surface hover:bg-surface-container border border-outline-variant/30 rounded-lg text-sm font-semibold shadow-xs transition-all cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-[18px] text-rose-800">inventory_2</span>
-              <span>Archived Learners</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setParentLinkingTargetStudent(null);
-                setIsParentLinkingModalOpen(true);
-              }}
-              title="Manage parent accounts, multi-learner linkages and Parent Portal access"
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-surface-container-high text-on-surface hover:bg-surface-container border border-outline-variant/30 rounded-lg text-sm font-semibold shadow-xs transition-all cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-[18px] text-primary">family_restroom</span>
-              <span>Parent Directory & Linking</span>
-            </button>
-
-
-            <button
-              type="button"
-              onClick={onOpenAdmitModal}
-              className="inline-flex items-center gap-2 px-4 py-2.5 bg-primary text-white rounded-lg hover:bg-primary-container text-sm font-semibold shadow-md transition-all cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-[18px]">person_add</span>
-              <span>Admit Learner (Art. 53)</span>
-            </button>
-          </div>
-        )}
-      </div>
+      {!isTeacher && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-outline-variant/30 bg-surface-container-lowest px-4 py-3">
+        <p className="text-xs text-on-surface-variant"><span className="font-semibold text-on-surface">Directory tools</span> · Manage families, progression and billing</p>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={openArchive} className="rounded-lg px-3 py-2 text-xs font-semibold text-on-surface hover:bg-surface-container-low cursor-pointer">Archived learners</button>
+          <details className="relative"><summary className="list-none inline-flex items-center gap-1 rounded-lg border border-outline-variant/30 px-3 py-2 text-xs font-semibold text-primary cursor-pointer [&::-webkit-details-marker]:hidden">Manage directory<span className="material-symbols-outlined text-[16px]">expand_more</span></summary>
+            <div className="absolute right-0 z-30 mt-2 w-64 rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-2 shadow-xl" onClick={event => { const details = event.currentTarget.closest('details'); if ((event.target as HTMLElement).closest('button')) details?.removeAttribute('open'); }}>
+              <button type="button" className={actionClass} onClick={() => setIsBulkPromoteOpen(true)}>Promote {selectedStudentIds.length ? `selected (${selectedStudentIds.length})` : 'filtered learners'}</button>
+              {isBillingAuthorized && <>
+                <button type="button" className={actionClass} onClick={() => { setBillingTargetStudent(null); setIsGenerateInvoiceModalOpen(true); }}>Generate term invoices</button>
+                <button type="button" className={actionClass} disabled={isSyncingFees} onClick={handleSyncFeeBalances}>{isSyncingFees ? 'Syncing balances…' : 'Sync fee balances'}</button>
+              </>}
+            </div>
+          </details>
+        </div>
+      </div>}
 
       {/* Deletion & Archiving Feedback Banner */}
       {deletionFeedback && (
@@ -350,7 +341,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
             >
               Open Archive Table
             </button>
-            <button
+            <button aria-label="Dismiss notification" title="Dismiss notification"
               type="button"
               onClick={() => setDeletionFeedback(null)}
               className="text-primary hover:text-on-primary-fixed p-1 cursor-pointer"
@@ -376,7 +367,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
             </span>
             <span>{syncFeedback.message}</span>
           </div>
-          <button
+          <button aria-label="Dismiss notification" title="Dismiss notification"
             type="button"
             onClick={() => setSyncFeedback(null)}
             className="text-on-surface-variant hover:text-on-surface cursor-pointer p-1 rounded-md"
@@ -386,339 +377,87 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
         </div>
       )}
 
-      {/* Filter Controls */}
-      <div className="bg-surface-container-lowest p-4 rounded-xl shadow-xs border border-outline-variant/30 flex flex-col md:flex-row gap-3 items-center justify-between">
-        <div className="relative w-full md:w-80">
-          <span className="material-symbols-outlined absolute left-3 top-2.5 text-on-surface-variant text-[18px]">
-            search
-          </span>
-          <input
-            type="text"
-            placeholder="Search by name, Adm #, UPI, or Parent..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-surface-container-low pl-10 pr-4 py-2 rounded-lg text-sm border border-outline-variant/30 focus:outline-primary"
-          />
+      <section aria-label="Learner directory" className="space-y-4">
+        <div className="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-4 sm:p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-bold text-on-surface">Learner register <span className="ml-2 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">{filtered.length.toLocaleString()}</span></h2>
+            {filtersActive && <button type="button" onClick={resetFilters} className="text-xs font-bold text-primary hover:underline cursor-pointer">Clear filters</button>}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[minmax(240px,2fr)_1fr_1fr_1fr] gap-3">
+            <label className="block text-xs font-semibold text-on-surface-variant">Find a learner or family
+              <div className="relative mt-1.5"><span className="material-symbols-outlined absolute left-3 top-3 text-[18px]" aria-hidden="true">search</span>
+                <input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Name, admission number or phone" className="w-full rounded-xl border border-outline-variant/40 bg-surface py-2.5 pl-10 pr-3 text-sm text-on-surface focus:outline-primary" />
+              </div>
+            </label>
+            <label className="block text-xs font-semibold text-on-surface-variant">Grade
+              <select value={selectedGrade} onChange={event => setSelectedGrade(event.target.value)} className="mt-1.5 w-full rounded-xl border border-outline-variant/40 bg-surface px-3 py-2.5 text-sm text-on-surface focus:outline-primary">{grades.map(grade => <option key={grade} value={grade}>{grade === 'All' ? 'All grades' : grade}</option>)}</select>
+            </label>
+            <label className="block text-xs font-semibold text-on-surface-variant">Assessment
+              <select value={selectedRating} onChange={event => setSelectedRating(event.target.value)} className="mt-1.5 w-full rounded-xl border border-outline-variant/40 bg-surface px-3 py-2.5 text-sm text-on-surface focus:outline-primary">{ratings.map(rating => <option key={rating} value={rating}>{rating === 'All' ? 'All rubric levels' : rating}</option>)}</select>
+            </label>
+            <label className="block text-xs font-semibold text-on-surface-variant">Primary contact
+              <select value={contactFilter} onChange={event => setContactFilter(event.target.value)} className="mt-1.5 w-full rounded-xl border border-outline-variant/40 bg-surface px-3 py-2.5 text-sm text-on-surface focus:outline-primary"><option value="All">All contact details</option><option value="Available">Phone recorded</option><option value="Missing">Phone missing</option></select>
+            </label>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2 w-full md:w-auto overflow-x-auto">
-          <select
-            value={selectedGrade}
-            onChange={(e) => setSelectedGrade(e.target.value)}
-            className="bg-surface-container-low border border-outline-variant/30 text-xs rounded-lg py-2 px-3 text-on-surface"
-          >
-            {grades.map((g) => (
-              <option key={g} value={g}>
-                Grade: {g}
-              </option>
-            ))}
-          </select>
+        {!isTeacher && selectedStudentIds.length > 0 && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm text-primary">
+          <p><strong>{selectedStudentIds.length}</strong> learner{selectedStudentIds.length === 1 ? '' : 's'} selected across the directory</p>
+          <div className="flex gap-4"><button type="button" onClick={() => setIsBulkPromoteOpen(true)} className="font-bold hover:underline cursor-pointer">Promote selected</button><button type="button" onClick={() => setSelectedStudentIds([])} className="hover:underline cursor-pointer">Clear selection</button></div>
+        </div>}
 
-          <select
-            value={selectedRating}
-            onChange={(e) => setSelectedRating(e.target.value)}
-            className="bg-surface-container-low border border-outline-variant/30 text-xs rounded-lg py-2 px-3 text-on-surface"
-          >
-            {ratings.map((r) => (
-              <option key={r} value={r}>
-                Rubric: {r}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
+        {!filtered.length ? <div className="rounded-2xl border border-dashed border-outline-variant/50 bg-surface-container-lowest px-6 py-16 text-center">
+          <span className="material-symbols-outlined text-4xl text-primary/60" aria-hidden="true">person_search</span>
+          <h3 className="mt-3 text-lg font-bold text-on-surface">{students.length ? 'No learners match your filters' : 'Your learner directory is empty'}</h3>
+          <p className="mt-2 text-sm text-on-surface-variant">{students.length ? 'Try another name, grade or contact filter.' : isTeacher ? 'Learners assigned to your classes will appear here.' : 'Admit your first learner to start building the school directory.'}</p>
+          <button type="button" onClick={students.length ? resetFilters : isTeacher ? onRefreshStudents : onOpenAdmitModal} className="mt-5 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white cursor-pointer">{students.length ? 'Clear filters' : isTeacher ? 'Refresh directory' : 'Admit learner'}</button>
+        </div> : <>
+          <div className="hidden lg:block rounded-2xl border border-outline-variant/30 bg-surface-container-lowest overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[880px] text-left text-sm">
+                <caption className="sr-only">Learner register with class, primary contact, assessment and {isTeacher ? 'attendance' : 'fee status'}</caption>
+                <thead className="bg-surface-container-low text-xs text-on-surface-variant border-b border-outline-variant/30">
+                  <tr>
+                    {!isTeacher && <th scope="col" className="p-4 w-10"><input type="checkbox" aria-label="Select learners on this page" checked={pageSelected} onChange={event => togglePageSelection(event.target.checked)} className="rounded accent-primary cursor-pointer" /></th>}
+                    <th scope="col" className="p-4">Learner</th><th scope="col" className="p-4">Class</th><th scope="col" className="p-4">Parent / guardian</th><th scope="col" className="p-4">Assessment</th><th scope="col" className="p-4">{isTeacher ? 'Attendance' : 'Fee status'}</th><th scope="col" className="p-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-outline-variant/20">
+                  {directory.learners.map(student => <tr key={student.id} className={selectedStudentIds.includes(student.id) ? 'bg-primary/5' : 'hover:bg-surface-container-low/50'}>
+                    {!isTeacher && <td className="p-4"><input type="checkbox" aria-label={`Select ${student.name}`} checked={selectedStudentIds.includes(student.id)} onChange={event => setSelectedStudentIds(previous => event.target.checked ? Array.from(new Set([...previous, student.id])) : previous.filter(id => id !== student.id))} className="rounded accent-primary cursor-pointer" /></td>}
+                    <td className="p-4"><div className="flex items-center gap-3">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-primary/10 text-xs font-bold text-primary" aria-hidden="true">{student.profilePhotoUrl ? <img src={student.profilePhotoUrl} alt="" className="h-full w-full object-cover" /> : (student.name || 'Learner').split(/\s+/).slice(0, 2).map(name => name[0]).join('')}</div>
+                      <div><button type="button" onClick={() => setProfileStudent(student)} className="text-left font-bold text-on-surface hover:text-primary hover:underline cursor-pointer">{student.name || 'Unnamed learner'}</button><p className="mt-1 text-xs text-on-surface-variant">Adm {student.admNo || student.admissionNumber || '—'}</p>{student.upi && !['N/A', '--'].includes(student.upi) && <p className="mt-1 text-[11px] text-on-surface-variant">UPI {student.upi}</p>}{student.nemis && !['N/A', '--', student.upi].includes(student.nemis) && <p className="mt-1 text-[11px] text-on-surface-variant">NEMIS {student.nemis}</p>}{student.specialNeeds?.includes('Article 54') && <span className="mt-1 inline-block rounded-md bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary" title={student.specialNeeds}>Learning support</span>}</div>
+                    </div></td>
+                    <td className="p-4"><p className="font-semibold text-on-surface">{student.grade || 'Unassigned'}</p><p className="mt-1 text-xs text-on-surface-variant">{student.stream || 'No stream'}</p></td>
+                    <td className="p-4">{renderContact(student)}</td><td className="p-4">{getRatingBadge(student.CBCRating)}</td><td className="p-4">{renderFee(student)}</td><td className="p-4"><div className="flex justify-end">{renderActions(student)}</div></td>
+                  </tr>)}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div className="lg:hidden grid grid-cols-1 md:grid-cols-2 gap-3">
+            {!isTeacher && <label className="md:col-span-2 flex items-center gap-2 text-xs text-on-surface-variant"><input type="checkbox" checked={pageSelected} onChange={event => togglePageSelection(event.target.checked)} className="accent-primary" />Select learners on this page</label>}
+            {directory.learners.map(student => <article key={student.id} className="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-4 space-y-4">
+              <div className="flex items-start justify-between gap-3"><div><h3 className="font-bold text-on-surface">{student.name || 'Unnamed learner'}</h3><p className="mt-1 text-xs text-on-surface-variant">Adm {student.admNo || student.admissionNumber || '—'} · {student.grade || 'Unassigned'}{student.stream ? ` · ${student.stream}` : ''}</p></div>
+                {!isTeacher && <input type="checkbox" aria-label={`Select ${student.name}`} checked={selectedStudentIds.includes(student.id)} onChange={event => setSelectedStudentIds(previous => event.target.checked ? Array.from(new Set([...previous, student.id])) : previous.filter(id => id !== student.id))} className="mt-1 accent-primary" />}
+              </div>
+              <div className="border-y border-outline-variant/20 py-3"><p className="mb-1 text-[11px] uppercase tracking-wide text-on-surface-variant">Parent / guardian</p>{renderContact(student)}</div>
+              <div className="flex items-center justify-between gap-3">{getRatingBadge(student.CBCRating)}{renderFee(student)}</div>
+              {renderActions(student)}
+            </article>)}
+          </div>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-on-surface-variant">
+            <p role="status">Showing {directory.start + 1}–{Math.min(directory.start + pageSize, filtered.length)} of {filtered.length.toLocaleString()} learners</p>
+            <div className="flex flex-wrap items-center gap-3"><label>Per page <select value={pageSize} onChange={event => setPageSize(Number(event.target.value))} className="ml-1 rounded-lg border border-outline-variant/30 bg-surface-container-lowest px-2 py-2 text-on-surface">{[20, 50, 100].map(size => <option key={size} value={size}>{size}</option>)}</select></label><button type="button" disabled={directory.page === 1} onClick={() => setPage(directory.page - 1)} className="rounded-lg border border-outline-variant/30 px-3 py-2 text-on-surface disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed">Previous</button><span>{directory.page} / {directory.pages}</span><button type="button" disabled={directory.page === directory.pages} onClick={() => setPage(directory.page + 1)} className="rounded-lg border border-outline-variant/30 px-3 py-2 text-on-surface disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed">Next</button></div>
+          </div>
+        </>}
+      </section>
 
-      {/* Main Table */}
-      <div className="bg-surface-container-lowest rounded-xl shadow-xs border border-outline-variant/30 overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-surface-container-low text-on-surface-variant uppercase font-semibold border-b border-outline-variant/30">
-              <tr>
-                {!isTeacher && (
-                  <th className="py-3 px-3 w-8">
-                    <input
-                      type="checkbox"
-                      aria-label="Select all learners"
-                      checked={filtered.length > 0 && selectedStudentIds.length === filtered.length}
-                      onChange={(e) => {
-                        if (e.target.checked) setSelectedStudentIds(filtered.map((s) => s.id));
-                        else setSelectedStudentIds([]);
-                      }}
-                      className="rounded text-primary focus:ring-primary border-outline-variant cursor-pointer"
-                    />
-                  </th>
-                )}
-                <th className="py-3 px-4">Learner Details</th>
-                <th className="py-3 px-4">MoE UPI / NEMIS</th>
-                <th className="py-3 px-4">Grade & Stream</th>
-                <th className="py-3 px-4">Guardian & Phone</th>
-                <th className="py-3 px-4">CBC Rubric</th>
-                {isTeacher ? (
-                  <th className="py-3 px-4 text-right">Attendance</th>
-                ) : (
-                  <th className="py-3 px-4 text-right">Fee Balance</th>
-                )}
-                <th className="py-3 px-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-surface-container">
-              {filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={isTeacher ? 7 : 8} className="py-12 text-center text-on-surface-variant">
-                    <div className="flex flex-col items-center justify-center gap-2">
-                      <span className="material-symbols-outlined text-4xl text-outline">group_off</span>
-                      <p className="font-semibold text-sm">No learners found</p>
-                      <p className="text-xs text-outline">All learners are synced from the database.</p>
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                filtered.map((s) => (
-                <tr key={s.id} className="hover:bg-surface-container-low/50 transition-colors">
-                  {!isTeacher && (
-                    <td className="py-3 px-3">
-                      <input
-                        type="checkbox"
-                        aria-label={`Select ${s.name}`}
-                        checked={selectedStudentIds.includes(s.id)}
-                        onChange={(e) => {
-                          if (e.target.checked) {
-                            setSelectedStudentIds((prev) => [...prev, s.id]);
-                          } else {
-                            setSelectedStudentIds((prev) => prev.filter((id) => id !== s.id));
-                          }
-                        }}
-                        className="rounded text-primary focus:ring-primary border-outline-variant cursor-pointer"
-                      />
-                    </td>
-                  )}
-                  <td className="py-3 px-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden border border-outline-variant/30">
-                        {(s as any).profilePhotoUrl ? (
-                          <img
-                            src={(s as any).profilePhotoUrl}
-                            alt={s.name}
-                            className="w-full h-full object-cover"
-                            onError={(e) => {
-                              (e.target as HTMLElement).style.display = 'none';
-                            }}
-                          />
-                        ) : (
-                          (s.name || '')
-                            .split(' ')
-                            .filter(Boolean)
-                            .map((n) => n[0])
-                            .slice(0, 2)
-                            .join('') || 'ST'
-                        )}
-                      </div>
-                      <div>
-                        <div className="font-semibold text-on-surface flex items-center gap-1.5">
-                          <span>{s.name}</span>
-                          {s.specialNeeds && s.specialNeeds.includes('Article 54') && (
-                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-primary-fixed text-on-primary-fixed border border-primary" title={s.specialNeeds}>
-                              Art. 54 SNE
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-xs text-on-surface-variant font-data-mono">
-                          Adm #{s.admNo} · {s.gender}
-                        </div>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="py-3 px-4">
-                    <div className="font-data-mono text-xs font-medium text-primary">{s.upi}</div>
-                    <div className="font-data-mono text-[11px] text-outline">{s.nemis}</div>
-                  </td>
-                  <td className="py-3 px-4">
-                    <span className="font-semibold text-on-surface">{s.grade}</span>
-                    <span className="text-xs text-on-surface-variant block">{s.stream ? `${s.stream} Stream` : 'Single Cohort'}</span>
-                  </td>
-                  <td className="py-3 px-4">
-                    {s.guardianName || s.guardianPhone ? (
-                      <div className="group/g flex items-start justify-between gap-1">
-                        <div>
-                          <div className="font-semibold text-xs text-on-surface">{s.guardianName || 'Guardian'}</div>
-                          <div className="text-[11px] font-data-mono text-primary font-bold">{s.guardianPhone}</div>
-                        </div>
-                        {!isTeacher && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setParentLinkingTargetStudent(s);
-                              setIsParentLinkingModalOpen(true);
-                            }}
-                            title={`Manage or switch linked parent for ${s.name}`}
-                            className="p-1 rounded text-slate-400 hover:text-primary hover:bg-rose-50 transition-colors opacity-70 group-hover/g:opacity-100 cursor-pointer"
-                          >
-                            <span className="material-symbols-outlined text-[15px]">edit</span>
-                          </button>
-                        )}
-                      </div>
-                    ) : (
-                      !isTeacher ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setParentLinkingTargetStudent(s);
-                            setIsParentLinkingModalOpen(true);
-                          }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-primary-fixed text-on-primary-fixed border border-primary hover:bg-primary-fixed transition-colors cursor-pointer shadow-2xs"
-                          title={`Search and link a parent account to ${s.name}`}
-                        >
-                          <span className="material-symbols-outlined text-[14px] text-primary">link</span>
-                          <span>+ Link Parent</span>
-                        </button>
-                      ) : (
-                        <span className="text-xs text-on-surface-variant italic">Not Linked</span>
-                      )
-                    )}
-                  </td>
-                  <td className="py-3 px-4">{getRatingBadge(s.CBCRating)}</td>
-                  
-                  {isTeacher ? (
-                    <td className="py-3 px-4 text-right">
-                      <span className="font-data-mono font-bold text-success">
-                        {s.attendanceRate}% Present
-                      </span>
-                    </td>
-                  ) : (
-                    <td className="py-3 px-4 text-right">
-                      {s.feeBalance > 0 ? (
-                        <div>
-                          <div className="font-bold text-error font-data-mono">
-                            KES {s.feeBalance.toLocaleString()}
-                          </div>
-                          <span className="text-[11px] text-outline">due this term</span>
-                        </div>
-                      ) : ((s.creditBalance && s.creditBalance > 0) || s.feeBalance < 0) ? (
-                        <div>
-                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-on-primary-fixed bg-primary-fixed px-2 py-0.5 rounded-full border border-primary">
-                            <span className="material-symbols-outlined text-[13px]">savings</span> +KES {Math.abs(s.creditBalance || s.feeBalance).toLocaleString()}
-                          </span>
-                          <span className="text-[10px] text-primary block mt-0.5">Advance Credit</span>
-                        </div>
-                      ) : ((s.totalFee || 0) > 0 || (s.hasInvoices && !s.isUnbilled)) ? (
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-success">
-                          <span className="material-symbols-outlined text-[14px]">check_circle</span> Cleared
-                        </span>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (isBillingAuthorized) {
-                              setBillingTargetStudent(s);
-                              setIsGenerateInvoiceModalOpen(true);
-                            }
-                          }}
-                          className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 bg-surface-container-low hover:bg-primary-fixed hover:text-on-primary-fixed px-2 py-0.5 rounded-full border border-slate-200 transition-colors cursor-pointer"
-                          title="Click to generate term fee invoice for this pupil"
-                        >
-                          <span className="material-symbols-outlined text-[13px]">receipt_long</span>
-                          <span>Unbilled</span>
-                        </button>
-                      )}
-                    </td>
-                  )}
-
-                  <td className="py-3 px-4 text-right">
-                    <div className="inline-flex items-center justify-end gap-1">
-                      <button
-                        onClick={() => setProfileStudent(s)}
-                        title="View Learner Profile & Emergency Details"
-                        className="p-1.5 rounded-lg text-primary hover:bg-surface-container transition-colors cursor-pointer"
-                      >
-                        <span className="material-symbols-outlined text-[18px]">visibility</span>
-                      </button>
-
-                      <button
-                        onClick={() => onViewReportCard(s)}
-                        title="View Official CBE Report Card"
-                        className="p-1.5 rounded-lg text-primary hover:bg-surface-container transition-colors cursor-pointer"
-                      >
-                        <span className="material-symbols-outlined text-[18px]">article</span>
-                      </button>
-
-                      <button
-                        onClick={() => onOpenCBCWithStudent(s)}
-                        title="Log CBE Rubric / Upload Marks"
-                        className="p-1.5 rounded-lg text-primary hover:bg-surface-container transition-colors cursor-pointer"
-                      >
-                        <span className="material-symbols-outlined text-[18px]">rule</span>
-                      </button>
-
-                      {isBillingAuthorized && (
-                        <button
-                          onClick={() => {
-                            setBillingTargetStudent(s);
-                            setIsGenerateInvoiceModalOpen(true);
-                          }}
-                          title={`Generate Term Fee Invoice for ${s.name} (${s.grade})`}
-                          className="p-1.5 rounded-lg text-primary hover:bg-primary-fixed transition-colors cursor-pointer"
-                        >
-                          <span className="material-symbols-outlined text-[18px]">receipt_long</span>
-                        </button>
-                      )}
-
-                      {!isTeacher && s.feeBalance > 0 && (
-                        <button
-                          onClick={() => onOpenMpesaWithStudent(s)}
-                          title="Record Fee Payment"
-                          className="p-1.5 rounded-lg text-primary hover:bg-surface-container transition-colors cursor-pointer"
-                        >
-                          <span className="material-symbols-outlined text-[18px]">point_of_sale</span>
-                        </button>
-                      )}
-
-                      {!isTeacher && (
-                        <>
-                          <button
-                            onClick={() => {
-                              setParentLinkingTargetStudent(s);
-                              setIsParentLinkingModalOpen(true);
-                            }}
-                            title={`Search & link parent or manage family connections for ${s.name}`}
-                            className="p-1.5 rounded-lg text-primary hover:bg-rose-50 transition-colors cursor-pointer"
-                          >
-                            <span className="material-symbols-outlined text-[18px]">family_restroom</span>
-                          </button>
-                          <button
-                            onClick={() => setPromotingStudent(s)}
-                            title="Promote Learner to Next Grade & Carry Forward Balance"
-                            className="p-1.5 rounded-lg text-primary hover:bg-primary/10 transition-colors cursor-pointer"
-                          >
-                            <span className="material-symbols-outlined text-[18px]">upgrade</span>
-                          </button>
-                          <button
-                            onClick={() => setEditingStudent(s)}
-                            title="Edit Profile & Link Guardian"
-                            className="p-1.5 rounded-lg text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors cursor-pointer"
-                          >
-                            <span className="material-symbols-outlined text-[18px]">manage_accounts</span>
-                          </button>
-                          <button
-                            onClick={() => handleOpenDeleteModal(s)}
-                            disabled={isDeleting && studentToDelete?.id === s.id}
-                            title="Delete Learner Record & Archive Linked Data"
-                            className="p-1.5 rounded-lg text-on-surface-variant hover:text-error hover:bg-error/10 transition-colors cursor-pointer disabled:opacity-50"
-                          >
-                            <span className="material-symbols-outlined text-[18px]">
-                              delete
-                            </span>
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      {actionStudent && <dialog ref={element => { if (element && !element.open) element.showModal(); }} onCancel={() => setActionStudent(null)} aria-labelledby="learner-actions-title" className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-sm max-h-[85vh] overflow-y-auto rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 text-on-surface shadow-xl backdrop:bg-black/50">
+        <div className="flex items-start justify-between gap-3"><div><h2 id="learner-actions-title" className="text-lg font-bold">Learner actions</h2><p className="mt-1 text-xs text-on-surface-variant">{actionStudent.name} · Adm {actionStudent.admNo || actionStudent.admissionNumber}</p></div><button type="button" onClick={() => setActionStudent(null)} aria-label="Close learner actions" className="rounded-lg p-1 hover:bg-surface-container-low cursor-pointer"><span className="material-symbols-outlined block">close</span></button></div>
+        {renderActionMenu(actionStudent)}
+      </dialog>}
 
       {/* Partial Learner Details Modal */}
       <LearnerProfileModal
@@ -742,7 +481,10 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
         student={editingStudent}
         onClose={() => setEditingStudent(null)}
         onStudentUpdated={(updated) => {
-          onUpdateStudent?.(updated);
+          if ((updated as any).archived) {
+            onDeleteStudent?.(updated.id);
+            onRefreshStudents?.();
+          } else onUpdateStudent?.(updated);
           setEditingStudent(null);
         }}
       />
@@ -809,7 +551,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                   {exitActionType === 'withdraw' ? 'Withdraw Learner' : 'Archive & Delete Learner'}
                 </h3>
               </div>
-              <button
+              <button aria-label="Close" title="Close"
                 type="button"
                 onClick={() => setStudentToDelete(null)}
                 className="p-1 rounded-lg text-white/80 hover:text-white hover:bg-white/10 cursor-pointer"

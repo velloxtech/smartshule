@@ -58,10 +58,10 @@ export function createAccessBoundary(c:AppContainer) {
       }
       if(actor.role===UserRole.CURRICULUM_TEACHER){
         const read=req.method==='GET';
-        const allowed=(read&&/^\/(curriculum(?:\/|$)|documents(?:\/|$)|academics\/(school|context|years|terms|classes|streams|learning-areas)(?:\/|$)|cbc\/(strands|sub-strands)(?:\/|$)|auth\/profile$)/.test(path)) ||
+        const allowed=(read&&path==='/staff-leave') || (req.method==='POST'&&path==='/staff-leave/apply') || (req.method==='PATCH'&&/^\/staff-leave\/[^/]+\/withdraw$/.test(path)) || (read&&/^\/(curriculum(?:\/|$)|documents(?:\/|$)|academics\/(school|context|years|terms|classes|streams|learning-areas)(?:\/|$)|cbc\/(strands|sub-strands)(?:\/|$)|auth\/profile$)/.test(path)) ||
           (req.method==='POST'&&/^\/curriculum\/(schemes\/[^/]+\/(review|weekly\/review)|records-of-work\/[^/]+\/(approve|return))$/.test(path)) ||
           (req.method==='POST'&&path==='/auth/change-password');
-        if(!allowed)throw new ForbiddenError('Curriculum teachers can only view curriculum documents and approve schemes and records of work.');
+        if(!allowed)throw new ForbiddenError('Curriculum teachers can access curriculum documents, their approvals, and personal staff leave.');
         return next();
       }
       if(!parentRoles.includes(actor.role))return next();

@@ -1,8 +1,8 @@
+import { outputReport } from '../../utils/documents/reportOutput';
+import { financialReport } from '../../utils/documents/adminReports';
 import React, { useEffect, useState, useRef } from 'react';
 import { apiService } from '../../services/api';
-import { DashboardSummary } from '../../types';
-import html2canvas from 'html2canvas';
-import jsPDF from 'jspdf';
+import { CashFlowLedgerData } from '../../types';
 
 interface FinancialSegmentReportModalProps {
   isOpen: boolean;
@@ -11,20 +11,24 @@ interface FinancialSegmentReportModalProps {
 
 export const FinancialSegmentReportModal: React.FC<FinancialSegmentReportModalProps> = ({ isOpen, onClose }) => {
   const [loading, setLoading] = useState(false);
-  const [analytics, setAnalytics] = useState<DashboardSummary | null>(null);
+  const [analytics, setAnalytics] = useState<CashFlowLedgerData | null>(null);
+  const [schoolName,setSchoolName]=useState('School name not recorded');
+  const [outputBusy,setOutputBusy]=useState(false);
+  const [outputError,setOutputError]=useState('');
   const reportRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!isOpen) return;
     async function fetchData() {
-      setLoading(true);
+      setLoading(true);setAnalytics(null);setOutputError('');
       try {
-        const res = await apiService.getDashboardAnalytics();
+        const school=await apiService.getSchool();if(school.success&&school.data)setSchoolName(school.data.name);
+        const res = await apiService.getCashFlowLedger();
         if (res && res.success && res.data) {
           setAnalytics(res.data);
         }
       } catch (e) {
-        console.error('Failed to fetch analytics', e);
+        setOutputError('Could not load financial data.');
       } finally {
         setLoading(false);
       }
@@ -32,25 +36,15 @@ export const FinancialSegmentReportModal: React.FC<FinancialSegmentReportModalPr
     fetchData();
   }, [isOpen]);
 
-  const handlePrint = () => {
-    window.print();
+  const handleOutput=async(format:'print'|'pdf')=>{
+    if(loading||outputBusy||!analytics)return;setOutputBusy(true);setOutputError('');
+    try{await outputReport(async()=>{const result=await apiService.getCashFlowLedger();if(!result.success||!result.data)throw new Error('Financial data is unavailable.');return financialReport(result.data,schoolName);},format);}
+    catch(error:any){setOutputError(error.message);}finally{setOutputBusy(false);}
   };
-
-  const handleDownloadPdf = async () => {
-    if (!reportRef.current) return;
-    const canvas = await html2canvas(reportRef.current);
-    const imgData = canvas.toDataURL('image/png');
-    const pdf = new jsPDF('p', 'mm', 'a4');
-    const imgProps = pdf.getImageProperties(imgData);
-    const pdfWidth = pdf.internal.pageSize.getWidth();
-    const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
-    pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
-    pdf.save('financial-segment-report.pdf');
-  };
-
-  // Placeholder data structures – adjust according to real API shape
-  const incomeSegments = analytics?.finance?.income || [];
-  const expenditureSegments = analytics?.finance?.expenditure || [];
+  const handlePrint=()=>handleOutput('print');
+  const handleDownloadPdf=()=>handleOutput('pdf');
+  const incomeSegments=analytics?.incomeBreakdown||[];
+  const expenditureSegments=analytics?.voteHeadBreakdown||[];
 
   return isOpen ? (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 md:p-6 bg-black/60 backdrop-blur-sm overflow-y-auto animate-in fade-in duration-150">
@@ -64,11 +58,12 @@ export const FinancialSegmentReportModal: React.FC<FinancialSegmentReportModalPr
               <h3 className="font-semibold text-base leading-tight">Financial Segment Report</h3>
             </div>
           </div>
-          <button onClick={onClose} className="p-1 rounded-lg text-rose-100 hover:text-white hover:bg-white/10 transition-colors">
+          <button aria-label="Close" title="Close" onClick={onClose} className="p-1 rounded-lg text-rose-100 hover:text-white hover:bg-white/10 transition-colors">
             <span className="material-symbols-outlined text-[20px]">close</span>
           </button>
         </div>
 
+        {outputError&&<p role="alert" className="p-4 text-error">{outputError}</p>}
         <div ref={reportRef} className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-5 text-on-surface overscroll-contain">
           {loading ? (
             <div className="py-12 text-center text-sm text-on-surface-variant flex flex-col items-center gap-2">
@@ -90,8 +85,8 @@ export const FinancialSegmentReportModal: React.FC<FinancialSegmentReportModalPr
                   {incomeSegments.length > 0 ? (
                     incomeSegments.map((inc: any, idx: number) => (
                       <tr key={idx}>
-                        <td className="p-2">{inc.category || 'Other'}</td>
-                        <td className="p-2 text-right font-medium">{inc.amount?.toLocaleString() ?? 0}</td>
+                        <td className="p-2">{inc.source || 'Other'}</td>
+                        <td className="p-2 text-right font-medium">{inc.totalAmount?.toLocaleString() ?? 0}</td>
                       </tr>
                     ))
                   ) : (
@@ -116,7 +111,7 @@ export const FinancialSegmentReportModal: React.FC<FinancialSegmentReportModalPr
                     expenditureSegments.map((exp: any, idx: number) => (
                       <tr key={idx}>
                         <td className="p-2">{exp.category || 'Other'}</td>
-                        <td className="p-2 text-right font-medium text-error">{exp.amount?.toLocaleString() ?? 0}</td>
+                        <td className="p-2 text-right font-medium text-error">{exp.totalSpent?.toLocaleString() ?? 0}</td>
                       </tr>
                     ))
                   ) : (
@@ -134,10 +129,10 @@ export const FinancialSegmentReportModal: React.FC<FinancialSegmentReportModalPr
           <button onClick={onClose} className="px-4 py-2 text-sm font-medium text-on-surface-variant hover:bg-surface-container rounded-lg cursor-pointer">
             Close
           </button>
-          <button onClick={handlePrint} className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-container transition-all">
+          <button disabled={loading||outputBusy||!analytics} onClick={handlePrint} className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-container transition-all">
             Print
           </button>
-          <button onClick={handleDownloadPdf} className="px-4 py-2 bg-rose-600 text-white rounded-lg hover:bg-rose-700 transition-all">
+          <button disabled={loading||outputBusy||!analytics} onClick={handleDownloadPdf} className="px-4 py-2 bg-rose-600 text-white rounded-lg hover:bg-rose-700 transition-all">
             Download PDF
           </button>
         </div>

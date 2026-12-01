@@ -524,7 +524,7 @@ export const ConcernsView: React.FC = () => {
                 className="w-full pl-9 pr-4 py-2 border border-outline-variant/30 rounded-xl text-xs focus:ring-2 focus:ring-primary focus:border-primary outline-none"
               />
               {searchTerm && (
-                <button onClick={() => setSearchTerm('')} className="absolute right-3 top-2.5 text-slate-400 hover:text-on-surface-variant">
+                <button aria-label="Clear search" title="Clear search" onClick={() => setSearchTerm('')} className="absolute right-3 top-2.5 text-slate-600 hover:text-on-surface-variant">
                   <span className="material-symbols-outlined text-sm">close</span>
                 </button>
               )}
@@ -1086,7 +1086,7 @@ export const ConcernsView: React.FC = () => {
                   </h3>
                 </div>
               </div>
-              <button
+              <button aria-label="Close" title="Close"
                 onClick={() => setSelectedConcern(null)}
                 className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-all"
               >

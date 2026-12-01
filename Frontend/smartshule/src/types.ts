@@ -1,6 +1,7 @@
 export type TabType =
   | 'document-serialization'
   | 'dashboard'
+  | 'database-backups'
   | 'students-guardians'
   | 'teachers-staff'
   | 'geofencing'
@@ -11,6 +12,7 @@ export type TabType =
   | 'summative-assessments'
   | 'competencies-strands'
   | 'report-cards'
+  | 'learner-profiles'
   | 'CBC-analytics'
   | 'schemes-lesson-plans'
   | 'lesson-plans'
@@ -42,6 +44,7 @@ export type TabType =
   | 'announcements'
   | 'staff-messages'
   | 'payroll'
+  | 'staff-leave'
   | 'clinic'
   | 'inventory'
   | 'discipline'
@@ -56,6 +59,10 @@ export type TabType =
   | 'document-signing'
   | 'teacher-profile'
   // Admissions & Enrolment tabs
+  | 'admissions-enquiries'
+  | 'admissions-dashboard'
+  | 'application-review'
+  | 'admission-reports'
   | 'admit-learner'
   // Staff Management tabs
   | 'staff-directory'
@@ -288,6 +295,7 @@ export interface ApiResponse<T = any> {
 }
 
 export interface Student {
+  emergencyContacts?: { fullName: string; relationship: string; phone: string }[];
   id: string;
   admNo: string;
   admissionNumber?: string;
@@ -399,6 +407,14 @@ export interface ClearedPendingWork {
   summaryText: string;
 }
 
+export interface ArchiveRetentionPolicy {
+  schoolId: string;
+  retentionDays: number;
+  autoDeleteEnabled: boolean;
+  updatedAt?: string;
+  updatedByUserId?: string;
+}
+
 export interface DeletedStudentRecord {
   id: string;
   studentId: string;
@@ -421,6 +437,7 @@ export interface DeletedStudentRecord {
   deletedByUserId?: string;
   deletedBy?: string;
   reason?: string;
+  retentionDays?: number;
   retentionPolicyYears?: number;
   retentionExpiresAt?: string;
   archivedAt?: string;
@@ -871,6 +888,17 @@ export interface BackendSummativeAssessment {
   evaluationDate: string;
 }
 
+export interface LearnerReportCardHistory extends Omit<CBCReportCardData, 'generatedDate'> {
+  academicYearName: string;
+  termName: string;
+  termNumber: number;
+  yearStartDate: string;
+  createdAt: string;
+  attendanceSummary?: { present: number; total: number; percentage: number };
+  coreCompetencyAssessments?: Array<{ competency: string; performanceLevel: string; remarks?: string }>;
+  valueAssessments?: Array<{ value: string; performanceLevel: string; remarks?: string }>;
+}
+
 export interface CBCReportCardData {
   documentSerial?: string;
   documentHash?: string;
@@ -1011,10 +1039,23 @@ export interface LessonPlanStep {
   assessmentCriterion?: string;
 }
 
+export interface PciIntegration {
+  categoryCode:string;reference:'GRACE_SEEDS_PCI_2027';specificIssue:string;learningOutcome:string;
+  learningActivity:string;coreCompetency:string;valuePromoted:string;assessmentMethod:string;evidence:string;
+}
+export interface LearnerRubricAssessment {
+  studentId:string;studentName:string;admissionNumber:string;
+  ratings:Array<{criterionIndex:number;criterion:string;level:number;performanceLevel?:'EE'|'ME'|'AE'|'BE';descriptor:string}>;
+  evidence:string;followUp?:string;assessedByUserId:string;assessedAt:string;
+}
+export interface LearnerRubricInput {
+  studentId:string;ratings:Array<{criterionIndex:number;level:number}>;evidence:string;followUp?:string;
+}
 export interface LessonPlan {
+  pciIntegrations?: PciIntegration[];
   documentSerial?: string;
   documentHash?: string;
-  afterClassReport?: {className?:string;learningAreaName?:string;teachingStatus:string;outcomesCovered:string[];remainingWork?:string;notes:string;actualDate:string;submittedAt:string};
+  afterClassReport?: {learnerRubricAssessments?:LearnerRubricAssessment[];className?:string;learningAreaName?:string;teachingStatus:string;outcomesCovered:string[];remainingWork?:string;notes:string;actualDate:string;submittedAt:string};
   otherLearningAreas?: string[];
   communityServiceActivities?: string;
   nonFormalActivity?: string;
@@ -1060,6 +1101,7 @@ export type RecordOfWorkStatus = 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'RETURNED'
 export type LearnerComprehension = 'EXCELLENT' | 'GOOD' | 'AVERAGE' | 'BELOW_AVERAGE' | 'POOR' | 'NEEDS_REMEDIATION';
 
 export interface RecordOfWorkReflection {
+  learnerRubricAssessments?: LearnerRubricAssessment[];
   teachingStatus?: 'COMPLETED'|'PARTIAL'|'POSTPONED'|'CANCELLED';
   outcomesCovered?: string[];
   remainingWork?: string;
@@ -1319,6 +1361,7 @@ export interface DefaultersReport {
 }
 
 export interface DashboardSummary {
+  documentSerial?: string;
   academicPeriod: {
     year: string;
     term: string;
@@ -1662,6 +1705,7 @@ export interface LedgerEntry {
 }
 
 export interface CashFlowLedgerData {
+  documentSerial?: string;
   totalMoneyIn: number;
   totalMoneyOut: number;
   netCashFlow: number;
@@ -2413,18 +2457,30 @@ export interface StaffLeave {
   schoolId: string;
   teacherId: string;
   teacherName: string;
-  leaveType: 'ANNUAL' | 'SICK' | 'MATERNITY' | 'PATERNITY' | 'COMPASSIONATE' | 'STUDY';
+  leaveType: 'ANNUAL' | 'SICK' | 'MATERNITY' | 'PATERNITY' | 'COMPASSIONATE' | 'STUDY' | 'UNPAID';
   startDate: string;
   endDate: string;
   daysCount: number;
   reason: string;
-  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'WITHDRAWN';
+  isOwn?:boolean;
+  countWeekends?:boolean;
+  isPaid?:boolean;
+  handoverNotes?:string;
+  reviewedByUserId?:string;
+  decidedAt?:string;
+  withdrawnAt?:string;
+  substituteTeacherId?:string;
   approvedBy?: string;
   approvalRemarks?: string;
   substituteTeacherName?: string;
   createdAt: string;
   updatedAt: string;
 }
+
+export interface LeavePolicy {schoolId:string;countWeekends:boolean;allowances:Record<StaffLeave['leaveType'],number|null>;updatedAt?:string}
+export interface StaffLeaveOverview {documentSerial?:string;rows:StaffLeave[];policy:LeavePolicy;year:number;staff:Array<{id:string;name:string;role:string}>;balances:Array<{type:StaffLeave['leaveType'];entitlement:number|null;used:number;pending:number;remaining:number|null}>;permissions:{canReview:boolean;canCoordinate:boolean;canManagePolicy:boolean}}
+export interface LeavePayrollImpact {id:string;teacherName:string;startDate:string;endDate:string;daysCount:number;monthDays:number;approvedBy?:string}
 
 // ==========================================
 // CLINIC & INFIRMARY
@@ -2823,6 +2879,7 @@ export interface StreamSection {
 }
 
 export interface BroadsheetResult {
+  documentSerial?: string;
   streamId: string;
   streamName: string;
   classId?: string;
@@ -3379,3 +3436,19 @@ export interface StaffMessage { id: string; schoolId: string; senderId: string; 
 export interface StaffConversation { peerId: string; peer: StaffContact; lastMessage: StaffMessage; unreadCount: number }
 export interface StaffInbox { conversations: StaffConversation[]; unreadCount: number }
 export interface StaffMessagePage { messages: StaffMessage[]; hasMore: boolean; nextCursor: string | null }
+
+export type AdmissionEnquiryStatus = 'NEW' | 'IN_PROGRESS' | 'AWAITING_PARENT' | 'RESOLVED' | 'CLOSED';
+export type EnquiryReplyDelivery = 'SENDING' | 'SENT' | 'FAILED' | 'UNKNOWN';
+export interface AdmissionEnquiryNote {
+  id: string; authorId: string; author: string; body: string; createdAt: string; status?: AdmissionEnquiryStatus;
+  kind?: 'EMAIL_REPLY'; requestId?: string; to?: string; subject?: string; deliveryStatus?: EnquiryReplyDelivery;
+  completedAt?: string; providerMessageId?: string; statusAfterReply?: 'AWAITING_PARENT' | 'RESOLVED';
+}
+export interface EnquiryReplyResponse { enquiry: AdmissionEnquiry; replyId: string; deliveryStatus: Exclude<EnquiryReplyDelivery, 'SENDING'>; }
+export interface AdmissionEnquiry {
+  id: string; schoolId: string; name: string; email: string; phone?: string; message: string;
+  status: AdmissionEnquiryStatus; version: number; notificationStatus: 'PENDING' | 'SENT' | 'FAILED' | 'NOT_CONFIGURED';
+  notes: AdmissionEnquiryNote[];
+  createdAt: string; updatedAt: string;
+}
+export interface EnquiryInbox { items: AdmissionEnquiry[]; total: number; counts: Record<AdmissionEnquiryStatus, number>; page: number; limit: number; }

@@ -234,7 +234,7 @@ export const OnboardSchoolModal: React.FC<OnboardSchoolModalProps> = ({
                       ? 'bg-white/20 text-white border-b-2 border-primary'
                       : isPast
                       ? 'text-rose-100 hover:bg-white/10'
-                      : 'text-rose-200/60'
+                      : 'text-rose-100'
                   }`}
                 >
                   <div className="flex items-center gap-1.5">
@@ -670,7 +670,7 @@ export const OnboardSchoolModal: React.FC<OnboardSchoolModalProps> = ({
                 onClick={handleNext}
                 className="px-5 py-2.5 bg-primary hover:bg-primary-container text-white font-semibold rounded-xl text-xs sm:text-sm shadow-md hover:shadow-lg transition-all flex items-center gap-2 cursor-pointer ml-auto"
               >
-                <span>Continue</span>
+                <span>Next step</span>
                 <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
               </button>
             ) : (

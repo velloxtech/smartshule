@@ -269,7 +269,7 @@ export const InvoiceDetailsModal: React.FC<InvoiceDetailsModalProps> = ({
               <p className="text-xs text-white/80 font-medium">Grace Seeds School &bull; "The Future Begins Here"</p>
             </div>
           </div>
-          <button
+          <button aria-label="Close" title="Close"
             type="button"
             onClick={onClose}
             className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors text-white"

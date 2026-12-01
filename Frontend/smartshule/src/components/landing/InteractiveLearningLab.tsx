@@ -558,7 +558,7 @@ export const InteractiveLearningLab: React.FC<InteractiveLearningLabProps> = ({
               {onNavigateProgrammes && (
                 <button
                   onClick={onNavigateProgrammes}
-                  className="text-xs font-bold text-[#7b1c35] hover:text-[#e8a92a] transition-colors flex items-center gap-1 cursor-pointer"
+                  className="text-xs font-bold text-[#7b1c35] hover:text-primary-hover transition-colors flex items-center gap-1 cursor-pointer"
                 >
                   View Full Academic Curricula →
                 </button>

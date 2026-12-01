@@ -10,6 +10,21 @@ async function bootstrap() {
   const app = createExpressApp(container);
   const PORT = process.env.PORT || 3000;
 
+  // Startup catches expiries while the server was offline; hourly checks run independently of page visits.
+  let archiveCleanupRunning = false;
+  const cleanExpiredArchives = async () => {
+    if (archiveCleanupRunning) return;
+    archiveCleanupRunning = true;
+    try {
+      const cleanup = () => container.studentUseCases.archiveRetention?.purgeExpired() || Promise.resolve([]);
+      const deleted = await (container.databaseOperations ? container.databaseOperations.switchable.background(cleanup) : cleanup()) || [];
+      for (const row of deleted) await container.systemLogUseCases.log({ schoolId: row.schoolId, level: 'AUDIT', category: 'STUDENTS', action: 'ARCHIVE_AUTO_DELETED', status: 'SUCCESS', details: 'Expired learner archive deleted by the enabled school retention policy.', metadata: { archiveId: row.id } });
+    } catch (error) { console.error('Archive retention cleanup failed:', error); }
+    finally { archiveCleanupRunning = false; }
+  };
+  void cleanExpiredArchives();
+  setInterval(() => { void cleanExpiredArchives(); }, 60 * 60 * 1000).unref();
+
   app.listen(PORT, () => {
     console.log('====================================================');
     console.log(`SmartShule School Management API running on port ${PORT}`);

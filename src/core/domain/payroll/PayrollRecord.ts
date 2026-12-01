@@ -1,3 +1,4 @@
+import {LeaveType} from './StaffLeavePolicy';
 import { Entity } from '../shared/Entity';
 
 export interface PayrollProps {
@@ -301,16 +302,23 @@ export interface StaffLeaveProps {
   schoolId: string;
   teacherId: string;
   teacherName: string;
-  leaveType: 'ANNUAL' | 'SICK' | 'MATERNITY' | 'PATERNITY' | 'COMPASSIONATE' | 'STUDY';
+  leaveType: LeaveType;
   startDate: string;
   endDate: string;
   daysCount: number;
   reason: string;
-  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'WITHDRAWN';
   approvedBy?: string;
   approvalRemarks?: string;
   substituteTeacherId?: string;
   substituteTeacherName?: string;
+  applicantUserId?:string;
+  handoverNotes?:string;
+  countWeekends?:boolean;
+  isPaid?:boolean;
+  reviewedByUserId?:string;
+  decidedAt?:string;
+  withdrawnAt?:string;
 }
 
 export class StaffLeave extends Entity<StaffLeaveProps> {
@@ -320,8 +328,10 @@ export class StaffLeave extends Entity<StaffLeaveProps> {
 
   public get schoolId(): string { return this._props.schoolId; }
   public get teacherId(): string { return this._props.teacherId; }
-  public get status(): 'PENDING' | 'APPROVED' | 'REJECTED' { return this._props.status; }
+  public get status(): StaffLeaveProps['status'] { return this._props.status; }
 
+  public withdraw():void {this._props.status='WITHDRAWN';this._props.withdrawnAt=new Date().toISOString();this.touch();}
+  public recordDecision(userId?:string):void {this._props.reviewedByUserId=userId;this._props.decidedAt=new Date().toISOString();}
   public approve(approverName: string, remarks?: string): void {
     this._props.status = 'APPROVED';
     this._props.approvedBy = approverName;

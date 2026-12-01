@@ -1,3 +1,4 @@
+import {printSchoolDocument} from '../../utils/documents/printSchoolDocument';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Book,
@@ -229,7 +230,7 @@ export const LibraryView: React.FC = () => {
   };
 
   const handlePrintCatalog = () => {
-    window.print();
+    void printSchoolDocument();
   };
 
   return (
@@ -353,7 +354,7 @@ export const LibraryView: React.FC = () => {
             className={`pb-3.5 text-xs font-bold uppercase tracking-wider transition-all border-b-2 flex items-center gap-2 whitespace-nowrap ${
               activeTab === 'catalog'
                 ? 'border-primary text-primary'
-                : 'border-transparent text-gray-400 hover:text-on-surface-variant'
+                : 'border-transparent text-gray-600 hover:text-on-surface-variant'
             }`}
           >
             <span className="material-symbols-outlined text-lg">shelves</span>
@@ -365,7 +366,7 @@ export const LibraryView: React.FC = () => {
             className={`pb-3.5 text-xs font-bold uppercase tracking-wider transition-all border-b-2 flex items-center gap-2 whitespace-nowrap ${
               activeTab === 'circulation'
                 ? 'border-primary text-primary'
-                : 'border-transparent text-gray-400 hover:text-on-surface-variant'
+                : 'border-transparent text-gray-600 hover:text-on-surface-variant'
             }`}
           >
             <span className="material-symbols-outlined text-lg">sync_alt</span>
@@ -377,7 +378,7 @@ export const LibraryView: React.FC = () => {
             className={`pb-3.5 text-xs font-bold uppercase tracking-wider transition-all border-b-2 flex items-center gap-2 whitespace-nowrap ${
               activeTab === 'overdue'
                 ? 'border-rose-600 text-rose-700'
-                : 'border-transparent text-gray-400 hover:text-on-surface-variant'
+                : 'border-transparent text-gray-600 hover:text-on-surface-variant'
             }`}
           >
             <span className="material-symbols-outlined text-lg">alarm_on</span>
@@ -389,7 +390,7 @@ export const LibraryView: React.FC = () => {
             className={`pb-3.5 text-xs font-bold uppercase tracking-wider transition-all border-b-2 flex items-center gap-2 whitespace-nowrap ${
               activeTab === 'history'
                 ? 'border-primary text-primary'
-                : 'border-transparent text-gray-400 hover:text-on-surface-variant'
+                : 'border-transparent text-gray-600 hover:text-on-surface-variant'
             }`}
           >
             <span className="material-symbols-outlined text-lg">history</span>
@@ -409,9 +410,9 @@ export const LibraryView: React.FC = () => {
             />
             <span className="material-symbols-outlined absolute left-3 top-2.5 text-gray-400 text-sm">search</span>
             {searchQuery && (
-              <button
+              <button aria-label="Clear search" title="Clear search"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-2.5 text-gray-400 hover:text-on-surface-variant"
+                className="absolute right-3 top-2.5 text-gray-600 hover:text-on-surface-variant"
               >
                 <span className="material-symbols-outlined text-sm">close</span>
               </button>
@@ -588,14 +589,14 @@ export const LibraryView: React.FC = () => {
                                     setIsAddBookModalOpen(true);
                                   }}
                                   title="Edit book details"
-                                  className="p-1.5 text-gray-400 hover:text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors"
+                                  className="p-1.5 text-gray-600 hover:text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors"
                                 >
                                   <span className="material-symbols-outlined text-base">edit</span>
                                 </button>
                                 <button
                                   onClick={() => handleDeleteBook(book)}
                                   title="Delete from catalogue"
-                                  className="p-1.5 text-gray-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                                  className="p-1.5 text-gray-600 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
                                 >
                                   <span className="material-symbols-outlined text-base">delete</span>
                                 </button>

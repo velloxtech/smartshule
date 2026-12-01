@@ -130,7 +130,7 @@ export const AdminReviewReversalModal: React.FC<AdminReviewReversalModalProps> =
               </p>
             </div>
           </div>
-          <button
+          <button aria-label="Close" title="Close"
             onClick={onClose}
             className="text-white/80 hover:text-white p-1 rounded-lg hover:bg-white/10 transition"
           >

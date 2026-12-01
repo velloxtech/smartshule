@@ -1,3 +1,5 @@
+import { outputReport } from '../../utils/documents/reportOutput';
+import { executiveReport } from '../../utils/documents/adminReports';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { apiService } from '../../services/api';
 import { DashboardSummary, SchoolInfo } from '../../types';
@@ -34,6 +36,7 @@ export const ExportReportModal: React.FC<ExportReportModalProps> = ({
   isOpen,
   onClose,
 }) => {
+  const [outputBusy,setOutputBusy]=useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [school, setSchool] = useState<SchoolInfo | null>(null);
@@ -52,7 +55,7 @@ export const ExportReportModal: React.FC<ExportReportModalProps> = ({
       try {
         const [schoolResult, analyticsResult] = await Promise.all([
           apiService.getSchool().catch(() => null),
-          apiService.getDashboardAnalytics().catch(() => null),
+          apiService.getExecutiveReport().catch(() => null),
         ]);
 
         if (cancelled) return;
@@ -83,9 +86,12 @@ export const ExportReportModal: React.FC<ExportReportModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handlePrint = () => {
-    window.print();
+  const handleOutput=async(format:'print'|'pdf')=>{
+    if(outputBusy||loading)return;setOutputBusy(true);setError(null);
+    try{await outputReport(async()=>{const result=await apiService.getExecutiveReport();if(!result.success||!result.data)throw new Error('Could not load the executive report.');return executiveReport(result.data,school?.name||'School name not recorded');},format);}
+    catch(error:any){setError(error.message);}finally{setOutputBusy(false);}
   };
+  const handlePrint=()=>handleOutput('print');
 
   const schoolName = school?.name || 'Grace Seeds School';
   const termName = analytics?.academicPeriod?.term || 'Current Term';
@@ -114,7 +120,7 @@ export const ExportReportModal: React.FC<ExportReportModalProps> = ({
               <p className="text-xs text-rose-100">{schoolName} · {termName} {yearName}</p>
             </div>
           </div>
-          <button
+          <button aria-label="Close" title="Close"
             onClick={onClose}
             className="p-1 rounded-lg text-rose-100 hover:text-white hover:bg-white/10 transition-colors"
           >
@@ -234,11 +240,13 @@ export const ExportReportModal: React.FC<ExportReportModalProps> = ({
           </button>
           <button
             onClick={handlePrint}
+            disabled={loading||outputBusy||!analytics}
             className="px-5 py-2.5 bg-primary text-white text-sm font-semibold rounded-lg hover:bg-primary-container transition-all flex items-center gap-1.5 shadow-md cursor-pointer"
           >
             <span className="material-symbols-outlined text-[18px]">print</span>
             <span>Print Official Brief</span>
           </button>
+          <button className="ui-button" disabled={loading||outputBusy||!analytics} onClick={()=>handleOutput('pdf')}>Download PDF</button>
         </div>
       </div>
     </div>

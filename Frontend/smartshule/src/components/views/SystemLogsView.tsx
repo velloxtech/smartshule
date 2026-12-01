@@ -217,7 +217,7 @@ export const SystemLogsView: React.FC = () => {
             </span>
             <span>{feedback.message}</span>
           </div>
-          <button
+          <button aria-label="Dismiss notification" title="Dismiss notification"
             onClick={() => setFeedback(null)}
             className="p-1 hover:bg-black/5 rounded cursor-pointer"
           >
@@ -617,7 +617,7 @@ export const SystemLogsView: React.FC = () => {
                   <div className="text-[11px] text-slate-500 font-mono">ID: {selectedLog.id}</div>
                 </div>
               </div>
-              <button
+              <button aria-label="Close" title="Close"
                 onClick={() => setSelectedLog(null)}
                 className="p-1.5 hover:bg-surface-container rounded-lg text-slate-500 cursor-pointer transition-colors"
               >

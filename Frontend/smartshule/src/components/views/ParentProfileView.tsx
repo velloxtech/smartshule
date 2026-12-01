@@ -235,7 +235,7 @@ export const ParentProfileView: React.FC<ParentProfileViewProps> = ({ onNavigate
             </span>
             <span>{notification.message}</span>
           </div>
-          <button
+          <button aria-label="Dismiss notification" title="Dismiss notification"
             onClick={() => setNotification(null)}
             className="p-1 hover:bg-black/5 rounded-lg cursor-pointer"
           >

@@ -1,3 +1,4 @@
+import {StaffLeavePolicy} from '../../../core/domain/payroll/StaffLeavePolicy';
 import { Pool } from 'pg';
 import { IPayrollRepository } from '../../../core/ports/repositories/IPayrollRepository';
 import { PayrollRecord, StaffLeave } from '../../../core/domain/payroll/PayrollRecord';
@@ -5,6 +6,8 @@ import { PayrollRecord, StaffLeave } from '../../../core/domain/payroll/PayrollR
 export class PostgresPayrollRepository implements IPayrollRepository {
   constructor(private readonly pool: Pool) {}
 
+  async getLeavePolicy(schoolId:string):Promise<StaffLeavePolicy|null>{const result=await this.pool.query('SELECT policy FROM staff_leave_policies WHERE school_id=$1',[schoolId]);return result.rows[0]?.policy||null;}
+  async saveLeavePolicy(policy:StaffLeavePolicy){await this.pool.query('INSERT INTO staff_leave_policies(school_id,policy) VALUES($1,$2) ON CONFLICT(school_id) DO UPDATE SET policy=EXCLUDED.policy',[policy.schoolId,JSON.stringify(policy)]);}
   private mapPayrollRow(r: any): PayrollRecord {
     return PayrollRecord.create(
       {
@@ -72,7 +75,8 @@ export class PostgresPayrollRepository implements IPayrollRepository {
         approvedBy: r.approved_by,
         approvalRemarks: r.approval_remarks,
         substituteTeacherId: r.substitute_teacher_id,
-        substituteTeacherName: r.substitute_teacher_name
+        substituteTeacherName: r.substitute_teacher_name,
+        ...r.details
       },
       r.id,
       r.created_at ? new Date(r.created_at) : undefined,
@@ -237,12 +241,12 @@ export class PostgresPayrollRepository implements IPayrollRepository {
         id, school_id, teacher_id, teacher_name, leave_type,
         start_date, end_date, days_count, reason, status,
         approved_by, approval_remarks, substitute_teacher_id, substitute_teacher_name,
-        created_at, updated_at
+        created_at, updated_at, details
       ) VALUES (
         $1, $2, $3, $4, $5,
         $6, $7, $8, $9, $10,
         $11, $12, $13, $14,
-        $15, $16
+        $15, $16, $17
       )
       ON CONFLICT (id) DO UPDATE SET
         status = EXCLUDED.status,
@@ -250,6 +254,7 @@ export class PostgresPayrollRepository implements IPayrollRepository {
         approval_remarks = EXCLUDED.approval_remarks,
         substitute_teacher_id = EXCLUDED.substitute_teacher_id,
         substitute_teacher_name = EXCLUDED.substitute_teacher_name,
+        details = EXCLUDED.details,
         updated_at = EXCLUDED.updated_at
     `;
     const p = (leave as any)._props;
@@ -257,7 +262,8 @@ export class PostgresPayrollRepository implements IPayrollRepository {
       leave.id, p.schoolId, p.teacherId, p.teacherName, p.leaveType,
       p.startDate, p.endDate, p.daysCount, p.reason, p.status,
       p.approvedBy || null, p.approvalRemarks || null, p.substituteTeacherId || null, p.substituteTeacherName || null,
-      leave.createdAt || new Date(), leave.updatedAt || new Date()
+      leave.createdAt || new Date(), leave.updatedAt || new Date(),
+      JSON.stringify({applicantUserId:p.applicantUserId,handoverNotes:p.handoverNotes,countWeekends:p.countWeekends,isPaid:p.isPaid,reviewedByUserId:p.reviewedByUserId,decidedAt:p.decidedAt,withdrawnAt:p.withdrawnAt})
     ]);
   }
 

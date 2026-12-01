@@ -1,3 +1,6 @@
+import { SubjectCoverageProgress } from '../curriculum/SubjectCoverageProgress';
+import { SavedSyllabusPlans } from '../curriculum/SavedSyllabusPlans';
+import { canReviewCurriculum } from '../../utils/curriculumPermissions';
 import { DeleteCurriculumPlanButton } from '../curriculum/DeleteCurriculumPlanButton';
 import { WeeklyMonitoringRegister } from '../curriculum/WeeklyMonitoringRegister';
 import { PlanningRoadmap } from '../curriculum/PlanningRoadmap';
@@ -30,6 +33,7 @@ export function WebSyllabusCoveragePlanView({
     'DEPUTY_HEAD_TEACHER',
   ].includes(user?.role || '');
 
+  const canInspectPlans = canReviewCurriculum(user?.role);
   const workspaceRequest = useRef(0);
   const [optionsLoaded, setOptionsLoaded] = useState(false);
   const selectedContext = useRef('');
@@ -390,6 +394,12 @@ export function WebSyllabusCoveragePlanView({
         </p>
       )}
 
+      {canInspectPlans && screen === 'areas' && (
+        <SavedSyllabusPlans year={year} term={term} yearName={years.find(y => y.id === year)?.name || ''}
+          termName={terms.find(t => t.id === term)?.name || ''} classes={classes} refreshKey={workspace}
+          monitoring={mode === 'monitoring'} onNavigateTab={onNavigateTab} />
+      )}
+
       {/* Step 1: Teaching Context Card */}
       {screen === 'areas' && (
         <section
@@ -548,7 +558,7 @@ export function WebSyllabusCoveragePlanView({
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-stone-200 bg-rose-950/[0.02] p-5">
             <div>
               <h2 className="text-base font-bold text-stone-900">
-                {coverageMode === 'class' ? 'My class coverage' : 'My subjects'}
+                {mode === 'monitoring' && admin ? 'Class subject coverage' : coverageMode === 'class' ? 'My class coverage' : 'My subjects'}
               </h2>
               <p className="mt-0.5 text-xs text-stone-500">
                 {cls?.name || 'Choose a class'} ·{' '}
@@ -581,6 +591,8 @@ export function WebSyllabusCoveragePlanView({
               </button>
             </div>
           </div>
+
+          {mode === 'monitoring' && <p className="border-b border-stone-100 px-5 py-3 text-xs text-on-surface-variant">Progress covers unique outcomes in each saved syllabus for the selected class, stream and term. Repeated practice and elapsed weeks do not increase coverage.</p>}
 
           {loading ? (
             <p role="status" className="p-8 text-center text-sm text-stone-500">
@@ -619,6 +631,8 @@ export function WebSyllabusCoveragePlanView({
                             </span>
                           </div>
 
+                          {mode === 'monitoring' && <SubjectCoverageProgress subject={a.name} progress={a.coverageProgress} />}
+
                           {/* Compact Lesson Allocation Strip */}
                           <div className="flex items-center justify-between rounded-lg bg-stone-50 px-3 py-2 text-xs">
                             <span className="text-stone-600">
@@ -650,7 +664,7 @@ export function WebSyllabusCoveragePlanView({
                           <button
                             disabled={isDisabled}
                             onClick={() => choose(a)}
-                            className="inline-flex items-center justify-center rounded-lg bg-rose-900 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-rose-950 disabled:bg-stone-100 disabled:text-stone-400 disabled:cursor-not-allowed cursor-pointer"
+                            className="inline-flex items-center justify-center rounded-lg bg-rose-900 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-rose-950 disabled:bg-stone-100 disabled:text-stone-600 disabled:cursor-not-allowed cursor-pointer"
                           >
                             {coverageMode === 'class'
                               ? 'View coverage'

@@ -1,3 +1,5 @@
+import {StaffLeaveService} from './StaffLeaveService';
+import {LeaveType} from '../../core/domain/payroll/StaffLeavePolicy';
 import { IPayrollRepository } from '../../core/ports/repositories/IPayrollRepository';
 import { ITeacherRepository } from '../../core/ports/repositories/ITeacherRepository';
 import { IUserRepository } from '../../core/ports/repositories/IUserRepository';
@@ -77,7 +79,8 @@ export interface ApplyLeaveDTO {
   schoolId: string;
   teacherId: string;
   teacherName?: string;
-  leaveType: 'ANNUAL' | 'SICK' | 'MATERNITY' | 'PATERNITY' | 'COMPASSIONATE' | 'STUDY';
+  leaveType: LeaveType;
+  handoverNotes?:string;
   startDate: string;
   endDate: string;
   daysCount?: number;
@@ -87,6 +90,7 @@ export interface ApplyLeaveDTO {
 }
 
 export class PayrollUseCases {
+  readonly staffLeaves:StaffLeaveService;
   constructor(
     private readonly payrollRepository: IPayrollRepository,
     private readonly teacherRepository: ITeacherRepository,
@@ -95,7 +99,7 @@ export class PayrollUseCases {
     private readonly feeRepository?: IFeeRepository,
     private readonly systemLogRepository?: ISystemLogRepository,
     private readonly notificationService?: INotificationService
-  ) {}
+  ) {this.staffLeaves=new StaffLeaveService(payrollRepository,teacherRepository,userRepository);}
 
   public async generateMonthlyPayroll(dto: GeneratePayrollDTO): Promise<PayrollRecord[]> {
     if (!dto.month || !dto.schoolId) {
@@ -717,112 +721,19 @@ export class PayrollUseCases {
     return true;
   }
 
-  public async applyLeave(dto: ApplyLeaveDTO, requestingUser?: UserContext): Promise<StaffLeave> {
+  public async applyLeave(dto:ApplyLeaveDTO,requestingUser?:UserContext):Promise<StaffLeave>{
+    if(!requestingUser)throw new ForbiddenError('An authenticated staff account is required.');
     this.assertPayrollSchool(dto.schoolId,requestingUser);
-    await this.assertPayrollReader(dto.teacherId,requestingUser);
-    if(requestingUser){
-      const profile=await this.teacherRepository.findById(dto.teacherId)||await this.teacherRepository.findByUserId(dto.teacherId);
-      const owner=await this.userRepository.findById(profile?.userId||dto.teacherId);
-      if(!owner||owner.schoolId!==requestingUser.schoolId)throw new ForbiddenError('Staff school access denied.');
-    }
-    let teacherName = dto.teacherName || 'Faculty Teacher';
-    try {
-      const teacher = await this.teacherRepository.findById(dto.teacherId);
-      if (teacher) {
-        const user = await this.userRepository.findById(teacher.userId);
-        if (user) teacherName = `${user.firstName} ${user.lastName}`;
-      } else if (!dto.teacherName) {
-        throw new NotFoundError('Teacher record not found.');
-      }
-    } catch (err: any) {
-      if (!dto.teacherName) {
-        throw new NotFoundError('Teacher record not found.');
-      }
-    }
-
-    let substituteTeacherName: string | undefined = dto.substituteTeacherName;
-    if (dto.substituteTeacherId) {
-      try {
-        const sub = await this.teacherRepository.findById(dto.substituteTeacherId);
-        if (sub) {
-          const subUser = await this.userRepository.findById(sub.userId);
-          if (subUser) {
-            substituteTeacherName = `${subUser.firstName} ${subUser.lastName}`;
-          }
-        }
-      } catch {}
-    }
-
-    let daysCount = dto.daysCount;
-    if (!daysCount || daysCount <= 0) {
-      const start = new Date(dto.startDate).getTime();
-      const end = new Date(dto.endDate).getTime();
-      const diffDays = Math.ceil((end - start) / (1000 * 60 * 60 * 24)) + 1;
-      daysCount = Math.max(1, isNaN(diffDays) ? 1 : diffDays);
-    }
-
-    const leave = StaffLeave.create(
-      {
-        schoolId: dto.schoolId,
-        teacherId: dto.teacherId,
-        teacherName,
-        leaveType: dto.leaveType,
-        startDate: dto.startDate,
-        endDate: dto.endDate,
-        daysCount,
-        reason: dto.reason,
-        status: 'PENDING',
-        substituteTeacherId: dto.substituteTeacherId,
-        substituteTeacherName
-      },
-      IdGenerator.generate()
-    );
-
-    await this.payrollRepository.saveLeave(leave);
-    return leave;
+    return this.staffLeaves.apply(dto,requestingUser);
   }
-
-  public async listLeaves(schoolId?: string, teacherId?: string, requestingUser?: UserContext): Promise<any[]> {
-    if(requestingUser){
-      this.assertPayrollSchool(schoolId||requestingUser.schoolId||'',requestingUser);
-      schoolId=requestingUser.schoolId;
-      if(!PAYROLL_READ_ROLES.includes(requestingUser.role as UserRole)){
-        const owners=await this.salaryOwnerIds(requestingUser);
-        if(teacherId&&!owners.has(teacherId))throw new ForbiddenError('You can only view your own leave applications.');
-        const rows=(await Promise.all([...owners].map(id=>this.payrollRepository.findLeavesByTeacher(id)))).flat();
-        return [...new Map(rows.filter(row=>row.schoolId===schoolId).map(row=>[row.id,row])).values()].map(row=>row.toJSON());
-      }
-    }
-    let leaves: StaffLeave[];
-    if (teacherId) {
-      leaves = await this.payrollRepository.findLeavesByTeacher(teacherId);
-    } else {
-      leaves = await this.payrollRepository.findAllLeaves(schoolId);
-    }
-    return leaves.filter(leave=>!schoolId||leave.schoolId===schoolId).map(l => l.toJSON());
+  public async listLeaves(schoolId?:string,teacherId?:string,requestingUser?:UserContext):Promise<any[]>{
+    if(!requestingUser)throw new ForbiddenError('An authenticated staff account is required.');
+    this.assertPayrollSchool(schoolId||requestingUser.schoolId||'',requestingUser);
+    return this.staffLeaves.list(requestingUser,teacherId);
   }
-
-  public async reviewLeave(
-    leaveId: string,
-    action: 'APPROVE' | 'REJECT',
-    approverName: string,
-    remarks?: string,
-    requestingUser?: UserContext
-  ): Promise<any> {
-    const leave = await this.payrollRepository.findLeaveById(leaveId);
-    if (!leave) throw new NotFoundError('Leave application not found.');
-
-    this.assertPayrollSchool(leave.schoolId,requestingUser);
-    if(requestingUser&&!PAYROLL_READ_ROLES.includes(requestingUser.role as UserRole))throw new ForbiddenError('Only authorized staff can review leave applications.');
-    if(action!=='APPROVE'&&action!=='REJECT')throw new ValidationError('Choose APPROVE or REJECT.');
-    if (action === 'APPROVE') {
-      leave.approve(approverName, remarks);
-    } else {
-      leave.reject(approverName, remarks || 'Application rejected.');
-    }
-
-    await this.payrollRepository.updateLeave(leave);
-    return leave.toJSON();
+  public async reviewLeave(leaveId:string,action:'APPROVE'|'REJECT',approverName:string,remarks?:string,requestingUser?:UserContext):Promise<any>{
+    if(!requestingUser)throw new ForbiddenError('An authenticated staff account is required.');
+    return this.staffLeaves.review(leaveId,action,remarks,requestingUser);
   }
 
   public async getPayrollStats(month?: string, schoolId?: string) {

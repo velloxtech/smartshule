@@ -1,3 +1,4 @@
+import {printSchoolDocument} from '../../utils/documents/printSchoolDocument';
 import React, { useState } from 'react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -248,7 +249,7 @@ export const StationeryRequirementsModal: React.FC<StationeryRequirementsModalPr
   if (!isOpen) return null;
 
   const handlePrint = () => {
-    window.print();
+    void printSchoolDocument();
   };
 
   const getSchoolLogoBase64 = async (): Promise<string | null> => {
@@ -531,7 +532,7 @@ export const StationeryRequirementsModal: React.FC<StationeryRequirementsModalPr
               <span className="material-symbols-outlined text-sm">print</span>
               <span className="hidden sm:inline">Print</span>
             </button>
-            <button
+            <button aria-label="Close" title="Close"
               onClick={onClose}
               className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition"
             >

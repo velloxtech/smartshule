@@ -1343,7 +1343,7 @@ export const InventoryManagementView: React.FC = () => {
           <div className="bg-surface-container-lowest rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b pb-3">
               <h3 className="text-lg font-bold text-on-surface">Add Stock Item to Stores Catalog</h3>
-              <button onClick={() => setIsAddItemModalOpen(false)} className="text-slate-400 hover:text-on-surface-variant">
+              <button aria-label="Close" title="Close" onClick={() => setIsAddItemModalOpen(false)} className="text-slate-600 hover:text-on-surface-variant">
                 <span className="material-symbols-outlined">close</span>
               </button>
             </div>
@@ -1462,7 +1462,7 @@ export const InventoryManagementView: React.FC = () => {
           <div className="bg-surface-container-lowest rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b pb-3">
               <h3 className="text-lg font-bold text-on-surface">New Inventory Purchase Request</h3>
-              <button onClick={() => setIsNewPRModalOpen(false)} className="text-slate-400 hover:text-on-surface-variant">
+              <button aria-label="Close" title="Close" onClick={() => setIsNewPRModalOpen(false)} className="text-slate-600 hover:text-on-surface-variant">
                 <span className="material-symbols-outlined">close</span>
               </button>
             </div>
@@ -1575,7 +1575,7 @@ export const InventoryManagementView: React.FC = () => {
           <div className="bg-surface-container-lowest rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b pb-3">
               <h3 className="text-lg font-bold text-on-surface">Approve Purchase Request</h3>
-              <button onClick={() => setIsApprovePRModalOpen(false)} className="text-slate-400 hover:text-on-surface-variant">
+              <button aria-label="Close" title="Close" onClick={() => setIsApprovePRModalOpen(false)} className="text-slate-600 hover:text-on-surface-variant">
                 <span className="material-symbols-outlined">close</span>
               </button>
             </div>
@@ -1663,7 +1663,7 @@ export const InventoryManagementView: React.FC = () => {
           <div className="bg-surface-container-lowest rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b pb-3">
               <h3 className="text-lg font-bold text-on-surface">Reject Purchase Request</h3>
-              <button onClick={() => setIsRejectPRModalOpen(false)} className="text-slate-400 hover:text-on-surface-variant">
+              <button aria-label="Close" title="Close" onClick={() => setIsRejectPRModalOpen(false)} className="text-slate-600 hover:text-on-surface-variant">
                 <span className="material-symbols-outlined">close</span>
               </button>
             </div>
@@ -1711,7 +1711,7 @@ export const InventoryManagementView: React.FC = () => {
           <div className="bg-surface-container-lowest rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b pb-3">
               <h3 className="text-lg font-bold text-on-surface">Goods Received Note (GRN) Inspection</h3>
-              <button onClick={() => setIsReceiveGoodsModalOpen(false)} className="text-slate-400 hover:text-on-surface-variant">
+              <button aria-label="Close" title="Close" onClick={() => setIsReceiveGoodsModalOpen(false)} className="text-slate-600 hover:text-on-surface-variant">
                 <span className="material-symbols-outlined">close</span>
               </button>
             </div>
@@ -1868,7 +1868,7 @@ export const InventoryManagementView: React.FC = () => {
           <div className="bg-surface-container-lowest rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b pb-3">
               <h3 className="text-lg font-bold text-on-surface">Record Supplier Invoice</h3>
-              <button onClick={() => setIsRecordInvoiceModalOpen(false)} className="text-slate-400 hover:text-on-surface-variant">
+              <button aria-label="Close" title="Close" onClick={() => setIsRecordInvoiceModalOpen(false)} className="text-slate-600 hover:text-on-surface-variant">
                 <span className="material-symbols-outlined">close</span>
               </button>
             </div>
@@ -1996,7 +1996,7 @@ export const InventoryManagementView: React.FC = () => {
           <div className="bg-surface-container-lowest rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b pb-3">
               <h3 className="text-lg font-bold text-on-surface">Disburse Supplier Payment</h3>
-              <button onClick={() => setIsPayInvoiceModalOpen(false)} className="text-slate-400 hover:text-on-surface-variant">
+              <button aria-label="Close" title="Close" onClick={() => setIsPayInvoiceModalOpen(false)} className="text-slate-600 hover:text-on-surface-variant">
                 <span className="material-symbols-outlined">close</span>
               </button>
             </div>
@@ -2107,7 +2107,7 @@ export const InventoryManagementView: React.FC = () => {
           <div className="bg-surface-container-lowest rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b pb-3">
               <h3 className="text-lg font-bold text-on-surface">Reverse Supplier Payment</h3>
-              <button onClick={() => setIsReversePaymentModalOpen(false)} className="text-slate-400 hover:text-on-surface-variant">
+              <button aria-label="Close" title="Close" onClick={() => setIsReversePaymentModalOpen(false)} className="text-slate-600 hover:text-on-surface-variant">
                 <span className="material-symbols-outlined">close</span>
               </button>
             </div>
@@ -2155,7 +2155,7 @@ export const InventoryManagementView: React.FC = () => {
           <div className="bg-surface-container-lowest rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b pb-3">
               <h3 className="text-lg font-bold text-on-surface">Stock Requisition / Issue</h3>
-              <button onClick={() => setIsIssueStockModalOpen(false)} className="text-slate-400 hover:text-on-surface-variant">
+              <button aria-label="Close" title="Close" onClick={() => setIsIssueStockModalOpen(false)} className="text-slate-600 hover:text-on-surface-variant">
                 <span className="material-symbols-outlined">close</span>
               </button>
             </div>
@@ -2242,7 +2242,7 @@ export const InventoryManagementView: React.FC = () => {
           <div className="bg-surface-container-lowest rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b pb-3">
               <h3 className="text-lg font-bold text-on-surface">Stocktake Count Adjustment</h3>
-              <button onClick={() => setIsAdjustStockModalOpen(false)} className="text-slate-400 hover:text-on-surface-variant">
+              <button aria-label="Close" title="Close" onClick={() => setIsAdjustStockModalOpen(false)} className="text-slate-600 hover:text-on-surface-variant">
                 <span className="material-symbols-outlined">close</span>
               </button>
             </div>
@@ -2323,7 +2323,7 @@ export const InventoryManagementView: React.FC = () => {
           <div className="bg-surface-container-lowest rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b pb-3">
               <h3 className="text-lg font-bold text-on-surface">Stock Disposal / Write-Off</h3>
-              <button onClick={() => setIsDisposeStockModalOpen(false)} className="text-slate-400 hover:text-on-surface-variant">
+              <button aria-label="Close" title="Close" onClick={() => setIsDisposeStockModalOpen(false)} className="text-slate-600 hover:text-on-surface-variant">
                 <span className="material-symbols-outlined">close</span>
               </button>
             </div>
@@ -2409,7 +2409,7 @@ export const InventoryManagementView: React.FC = () => {
           <div className="bg-surface-container-lowest rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b pb-3">
               <h3 className="text-lg font-bold text-on-surface">Tag & Register Institutional Fixed Asset</h3>
-              <button onClick={() => setIsAddAssetModalOpen(false)} className="text-slate-400 hover:text-on-surface-variant">
+              <button aria-label="Close" title="Close" onClick={() => setIsAddAssetModalOpen(false)} className="text-slate-600 hover:text-on-surface-variant">
                 <span className="material-symbols-outlined">close</span>
               </button>
             </div>

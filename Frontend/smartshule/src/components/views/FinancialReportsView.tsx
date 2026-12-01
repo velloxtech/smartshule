@@ -1,3 +1,5 @@
+import { outputReport } from '../../utils/documents/reportOutput';
+import { financialReport } from '../../utils/documents/adminReports';
 import React, { useState, useEffect, useMemo } from 'react';
 import { apiService } from '../../services/api';
 import {
@@ -314,68 +316,19 @@ export const FinancialReportsView: React.FC = () => {
     };
   }, [ledgerData]);
 
-  const handleExportCSV = () => {
-    const schoolName = school?.name || 'Grace Seeds School';
-    const regNo = school?.registrationNumber || school?.code || 'GSS-001';
-    const rows = [
-      [`${schoolName.toUpperCase()} — COMPREHENSIVE FINANCIAL STATEMENT`],
-      [`School: ${schoolName}`, `Reg/Code: ${regNo}`, `Period: ${selectedPeriod || 'All'}`],
-      ['Generated On:', new Date().toLocaleString('en-KE')],
-      [''],
-      ['SECTION 1: REVENUE / CASH INFLOWS'],
-      ['Revenue Source', 'Amount (KES)'],
-      ['Student Tuition & Boarding Fees', feeRevenue],
-      ['Uniform & Scholastic Materials Sales', incomeCategoryBreakdown.UNIFORM_SALES || 0],
-      ['Bus & Field Facility Hire', incomeCategoryBreakdown.BUS_FACILITY_HIRE || 0],
-      ['Philanthropic & Development Grants', incomeCategoryBreakdown.DONATIONS_GRANTS || 0],
-      ['Exam Workbooks & Scholastic Books', incomeCategoryBreakdown.EXAM_REVISION_BOOKS || 0],
-      ['Other School Income', incomeCategoryBreakdown.OTHER || 0],
-      ['TOTAL REVENUE / INFLOWS', totalMoneyIn],
-      [''],
-      ['SECTION 2: OPERATING EXPENDITURES BY COST CENTER'],
-      ['Cost Center Code', 'Cost Center Title', 'Approved Budget (KES)', 'Actual Spent (KES)', 'Variance (KES)', 'Utilization %'],
-      ...costCenterSummaryRows.map((r) => [
-        r.code,
-        r.label,
-        r.budgetAllocated,
-        r.actualSpent,
-        r.variance,
-        `${r.utilizationPct}%`,
-      ]),
-      ['TOTAL OPERATING EXPENDITURES', '', totalBudget, totalActualSpent, totalVariance, `${overallUtilization}%`],
-      [''],
-      ['SECTION 3: PAYMENT CHANNELS DISTRIBUTION'],
-      ['Channel', 'Amount (KES)', 'Share %'],
-      ['Safaricom M-Pesa (Till/Paybill)', paymentChannelsBreakdown.mpesa, `${paymentChannelsBreakdown.mpesaPct}%`],
-      ['Bank Transfer & Deposits', paymentChannelsBreakdown.bank, `${paymentChannelsBreakdown.bankPct}%`],
-      ['Cashier Office (Cash Desk)', paymentChannelsBreakdown.cash, `${paymentChannelsBreakdown.cashPct}%`],
-      ['Bank Cheques & Drafts', paymentChannelsBreakdown.cheque, `${paymentChannelsBreakdown.chequePct}%`],
-      [''],
-      ['SECTION 4: NET OPERATING POSITION & LIQUIDITY'],
-      ['Net Surplus / (Deficit)', netSurplus],
-      ['Operating Margin', `${operatingMargin}%`],
-      ['School Bank Account Balance', bankBalance],
-      ['Safaricom M-Pesa Balance', mpesaBalance],
-      ['Petty Cash Balance', pettyCashBalance],
-      ['Total Liquid Cash Position', totalLiquid],
-    ];
-
-    const csvContent = 'data:text/csv;charset=utf-8,' + rows.map((e) => e.join(',')).join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute(
-      'download',
-      `School_Financial_Statement_${(selectedPeriod || 'Report').replace(/[^a-zA-Z0-9]/g, '_')}_${schoolName.replace(/[^a-zA-Z0-9]/g, '_')}.csv`
-    );
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  const [outputBusy,setOutputBusy]=useState(false);
+  const exportFinancialReport=async(format:'print'|'pdf'|'csv')=>{
+    if(outputBusy||loading)return;
+    setOutputBusy(true);setError(null);
+    try{await outputReport(async()=>{
+      const response=await apiService.getCashFlowLedger({startDate:customStartDate||undefined,endDate:customEndDate||undefined});
+      if(!response.success||!response.data)throw new Error('The financial report could not be loaded.');
+      const period=customStartDate||customEndDate?`${customStartDate||'Beginning of records'} to ${customEndDate||'Latest recorded date'}`:'All recorded dates';
+      return financialReport(response.data,school?.name||'School name not recorded',period);
+    },format);}catch(error:any){setError(error.message||'The report could not be exported.');}finally{setOutputBusy(false);}
   };
-
-  const handlePrintReport = () => {
-    window.print();
-  };
+  const handleExportCSV=()=>exportFinancialReport('csv');
+  const handlePrintReport=()=>exportFinancialReport('print');
 
   return (
     <div className="space-y-6 pb-12">
@@ -448,6 +401,7 @@ export const FinancialReportsView: React.FC = () => {
 
           <button
             onClick={handleExportCSV}
+            disabled={outputBusy||loading}
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-outline-variant hover:bg-surface-variant/20 text-xs font-semibold text-on-surface transition-colors cursor-pointer"
           >
             <span className="material-symbols-outlined text-base text-primary">table_view</span>
@@ -456,11 +410,13 @@ export const FinancialReportsView: React.FC = () => {
 
           <button
             onClick={handlePrintReport}
+            disabled={outputBusy||loading}
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary hover:bg-primary-container text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer"
           >
             <span className="material-symbols-outlined text-base">print</span>
             Print Financial Statement
           </button>
+          <button className="ui-button" disabled={outputBusy||loading} onClick={()=>exportFinancialReport('pdf')}>Download PDF</button>
         </div>
       </div>
 

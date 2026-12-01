@@ -1661,7 +1661,7 @@ export const ParentDashboardView: React.FC<ParentDashboardViewProps> = ({
                   </p>
                 </div>
               </div>
-              <button
+              <button aria-label="Close" title="Close"
                 type="button"
                 onClick={() => setIsClearanceModalOpen(false)}
                 className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white cursor-pointer transition-colors"
@@ -1850,7 +1850,7 @@ export const ParentDashboardView: React.FC<ParentDashboardViewProps> = ({
                 <span className="material-symbols-outlined text-xl text-primary">draw</span>
                 <h3 className="font-bold text-sm text-on-surface">Digital Parent Signature &amp; Acknowledgement</h3>
               </div>
-              <button
+              <button aria-label="Close" title="Close"
                 onClick={() => setAcknowledgingEdiaryId(null)}
                 className="text-on-surface-variant hover:text-on-surface cursor-pointer"
               >

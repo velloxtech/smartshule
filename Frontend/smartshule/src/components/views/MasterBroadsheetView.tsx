@@ -1,7 +1,7 @@
+import { outputReport } from '../../utils/documents/reportOutput';
+import { broadsheetReport } from '../../utils/documents/adminReports';
 import { useAuth } from '../../context/AuthContext';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import { apiService } from '../../services/api';
 import {
   BroadsheetResult,
@@ -353,368 +353,17 @@ export const MasterBroadsheetView: React.FC = () => {
     return counts;
   }, [broadsheet]);
 
-  const handlePrint = () => {
-    window.print();
+  const [outputBusy,setOutputBusy]=useState(false);
+  const exportBroadsheet=async(format:'print'|'pdf',all=false)=>{
+    if(outputBusy||loading||!broadsheet)return;setOutputBusy(true);setError(null);
+    try{await outputReport(async()=>{
+      const [result,school]=await Promise.all([apiService.getStreamBroadsheet(selectedStreamId||'all',selectedTerm,selectedYear,selectedClassId,selectedExamType),apiService.getSchool()]);
+      if(!result.success||!result.data)throw new Error('Could not load the selected broadsheet.');
+      return broadsheetReport(result.data,school.data?.name||'School name not recorded',searchTerm,all?'all':activeTab,scopeFilter);
+    },format);}catch(error:any){setError(error.message);}finally{setOutputBusy(false);}
   };
-
-  const getSchoolLogoBase64 = async (): Promise<string | null> => {
-    const urlsToTry = ['/logo.png', '/logo.jpg'];
-    for (const url of urlsToTry) {
-      try {
-        const res = await fetch(url);
-        if (!res.ok) continue;
-        const blob = await res.blob();
-        const base64 = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onloadend = () => resolve(reader.result as string);
-          reader.onerror = reject;
-          reader.readAsDataURL(blob);
-        });
-        if (base64 && base64.startsWith('data:image')) {
-          return base64;
-        }
-      } catch {}
-    }
-    return null;
-  };
-
-  // Comprehensive Master PDF Export with All Data (Marksheet + Rankings + Best Class + Champions)
-  const handleExportBroadsheetPDF = async () => {
-    if (!broadsheet || !broadsheet.rows.length) {
-      alert('No broadsheet data available to generate PDF.');
-      return;
-    }
-
-    const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
-    const logoBase64 = await getSchoolLogoBase64();
-    const schoolName = 'GRACE SEEDS SCHOOL';
-    const motto = 'The Future Begins Here';
-    const termDisplay = broadsheet.termName || 'Term 3';
-    const yearDisplay = broadsheet.yearName || '2026';
-
-    const getShortRubricLevel = (level?: string, score?: number, meanPts?: number): string => {
-      const lvl = (level || '').toUpperCase();
-      if (lvl.includes('EXCEED') || lvl === 'EE' || (meanPts !== undefined && meanPts >= 3.5) || (score !== undefined && score >= 80)) return 'EE';
-      if (lvl.includes('MEET') || lvl === 'ME' || (meanPts !== undefined && meanPts >= 2.5) || (score !== undefined && score >= 65)) return 'ME';
-      if (lvl.includes('APPROACH') || lvl === 'AE' || (meanPts !== undefined && meanPts >= 1.5) || (score !== undefined && score >= 50)) return 'AE';
-      return 'BE';
-    };
-
-    // Helper to render formal header on pages
-    const renderHeader = (title: string, subtitle: string, startY: number) => {
-      doc.setFillColor(122, 18, 40);
-      doc.rect(0, 0, 297, 6, 'F');
-
-      if (logoBase64) {
-        try {
-          doc.addImage(logoBase64, 'PNG', 14, 10, 15, 15);
-        } catch {}
-      }
-
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(14);
-      doc.setTextColor(122, 18, 40);
-      doc.text(schoolName, 32, 15);
-
-      doc.setFont('helvetica', 'italic');
-      doc.setFontSize(8);
-      doc.setTextColor(100, 116, 139);
-      doc.text(`"${motto}" · P.O Box 12-40123 · Tel: 0745436312`, 32, 20);
-
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(9.5);
-      doc.setTextColor(30, 41, 59);
-      doc.text(title, 32, 25);
-
-      // Meta Banner Card
-      doc.setFillColor(248, 250, 252);
-      doc.rect(14, 28, 269, 11, 'F');
-      doc.setDrawColor(226, 232, 240);
-      doc.rect(14, 28, 269, 11, 'S');
-
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8);
-      doc.setTextColor(15, 23, 42);
-      doc.text(`Class: ${broadsheet.className || 'All Grades'}`, 18, 33);
-      doc.text(`Stream: ${broadsheet.streamName || 'All Streams'}`, 80, 33);
-      doc.text(`Term: ${termDisplay} · ${yearDisplay}`, 145, 33);
-      doc.text(`Total Candidates: ${broadsheet.rows.length}`, 215, 33);
-
-      doc.setFont('helvetica', 'bold');
-      doc.setTextColor(122, 18, 40);
-      doc.text(subtitle, 18, 37.5);
-      doc.setTextColor(71, 85, 105);
-      doc.setFont('helvetica', 'normal');
-      doc.text(`Generated: ${new Date().toLocaleDateString('en-GB')}`, 215, 37.5);
-
-      return 43;
-    };
-
-    // ==============================================================
-    // 1. SECTION 1: MASTER EVALUATION MARKSHEET (Adm No & Sex Removed)
-    // ==============================================================
-    let curY = renderHeader(
-      'OFFICIAL CBC MASTER BROADSHEET & SUMMATIVE ASSESSMENT MARKSHEET',
-      `Class Mean Score: ${broadsheet.streamMeanScore}% · Mean Rubric: ${broadsheet.streamMeanPoints} pts`,
-      12
-    );
-
-    const laHeaders = prioritizedLearningAreas.map((la) => getSubjectInitials(la.name || (la as any).code));
-    const tableHead = [
-      'Pos',
-      'Student Name',
-      'Stream',
-      ...laHeaders,
-      'Total',
-      'Mean %',
-      'Pts',
-      'GPA',
-      'Level',
-    ];
-
-    const tableRows = broadsheet.rows.map((r, index) => {
-      const subScores = prioritizedLearningAreas.map((la) => {
-        const sub = getLearnerSubjectScore(r, la);
-        return sub && sub.levelLabel !== '--' ? `${sub.numericScore}%` : '--';
-      });
-
-      const rankNum = selectedStreamId === 'all'
-        ? (r.classRank || r.rank)
-        : (r.streamRank || r.rank);
-      const displayPos = (!rankNum || r.totalScore === 0)
-        ? '--'
-        : String(rankNum);
-
-      return [
-        displayPos,
-        r.studentName || '--',
-        r.streamName || '--',
-        ...subScores,
-        String(r.totalScore),
-        `${r.averageScore}%`,
-        String(r.totalPoints || 0),
-        r.meanPoints.toFixed(2),
-        getShortRubricLevel(r.overallPerformanceLevel, r.averageScore, r.meanPoints),
-      ];
-    });
-
-    autoTable(doc, {
-      startY: curY,
-      head: [tableHead],
-      body: tableRows,
-      theme: 'grid',
-      rowPageBreak: 'avoid',
-      headStyles: {
-        fillColor: [122, 18, 40],
-        textColor: [255, 255, 255],
-        fontStyle: 'bold',
-        fontSize: 7.5,
-        halign: 'center',
-      },
-      bodyStyles: {
-        fontSize: 7,
-        textColor: [31, 41, 55],
-        cellPadding: 1.8,
-        overflow: 'linebreak',
-      },
-      alternateRowStyles: {
-        fillColor: [248, 250, 252],
-      },
-      columnStyles: {
-        0: { cellWidth: 12, fontStyle: 'bold', halign: 'center' },
-        1: { cellWidth: 50, fontStyle: 'bold' },
-        2: { cellWidth: 26, halign: 'center' },
-      },
-      margin: { left: 14, right: 14 },
-    });
-
-    // ==============================================================
-    // 2. SECTION 2: CLASS & STREAM PERFORMANCE RANKINGS
-    // ==============================================================
-    const rankingsToPrint = (broadsheet.schoolClassRankings && broadsheet.schoolClassRankings.length > 0)
-      ? broadsheet.schoolClassRankings
-      : broadsheet.classRankings;
-
-    if (rankingsToPrint && rankingsToPrint.length > 0) {
-      doc.addPage('a4', 'landscape');
-      curY = renderHeader(
-        'CLASS & STREAM PERFORMANCE RANKING REPORT',
-        'Academic Evaluation & Quality Pass Rate (EE + ME) Comparison',
-        12
-      );
-
-      const rankRows = rankingsToPrint.map((r) => [
-        String(r.rank),
-        r.className,
-        r.streamName || 'Whole Grade',
-        String(r.totalStudents),
-        `${r.meanScore}%`,
-        r.overallPerformanceLevel,
-        `${r.qualityPassRate || 0}%`,
-        r.topStudentName || '--',
-        `${r.topStudentScore || 0}%`,
-        String(r.counts?.EE || 0),
-        String(r.counts?.ME || 0),
-        String(r.counts?.AE || 0),
-        String(r.counts?.BE || 0),
-      ]);
-
-      autoTable(doc, {
-        startY: curY,
-        head: [['Rank', 'Class', 'Stream', 'Learners', 'Mean %', 'Level', 'Quality Pass %', 'Top Learner', 'Top Score', 'EE', 'ME', 'AE', 'BE']],
-        body: rankRows,
-        theme: 'grid',
-        rowPageBreak: 'avoid',
-        headStyles: {
-          fillColor: [122, 18, 40],
-          textColor: [255, 255, 255],
-          fontStyle: 'bold',
-          fontSize: 7.5,
-          halign: 'center',
-        },
-        bodyStyles: {
-          fontSize: 7,
-          textColor: [31, 41, 55],
-          cellPadding: 2,
-        },
-        alternateRowStyles: {
-          fillColor: [248, 250, 252],
-        },
-        margin: { left: 14, right: 14 },
-      });
-    }
-
-    // ==============================================================
-    // 3. SECTION 3: BEST PERFORMING CLASS PER SUBJECT
-    // ==============================================================
-    if (broadsheet.bestClassesPerSubject && broadsheet.bestClassesPerSubject.length > 0) {
-      doc.addPage('a4', 'landscape');
-      curY = renderHeader(
-        'BEST PERFORMING CLASS PER SUBJECT REPORT',
-        'Subject Lead Stream Comparison with Runner-Up Margins',
-        12
-      );
-
-      const bestClassRows = broadsheet.bestClassesPerSubject.map((b) => [
-        b.learningAreaName,
-        `${b.bestClassName} (${b.bestStreamName})`,
-        `${b.meanScore}%`,
-        b.performanceLevel,
-        String(b.totalStudents),
-        b.runnerUpStreamName ? `${b.runnerUpStreamName} (${b.runnerUpMeanScore}%)` : '--',
-        b.runnerUpMeanScore ? `+${(b.meanScore - b.runnerUpMeanScore).toFixed(1)}%` : '--',
-      ]);
-
-      autoTable(doc, {
-        startY: curY,
-        head: [['Subject / Learning Area', 'Leading Stream', 'Mean Score %', 'Level', 'Candidates', 'Runner-Up Stream', 'Lead Margin']],
-        body: bestClassRows,
-        theme: 'grid',
-        rowPageBreak: 'avoid',
-        headStyles: {
-          fillColor: [122, 18, 40],
-          textColor: [255, 255, 255],
-          fontStyle: 'bold',
-          fontSize: 7.5,
-        },
-        bodyStyles: {
-          fontSize: 7,
-          textColor: [31, 41, 55],
-          cellPadding: 2.2,
-        },
-        alternateRowStyles: {
-          fillColor: [248, 250, 252],
-        },
-        margin: { left: 14, right: 14 },
-      });
-    }
-
-    // ==============================================================
-    // 4. SECTION 4: BEST STUDENT PER SUBJECT (CHAMPIONS)
-    // ==============================================================
-    const studentChampions = (broadsheet.schoolBestStudentsPerSubject && broadsheet.schoolBestStudentsPerSubject.length > 0)
-      ? broadsheet.schoolBestStudentsPerSubject
-      : broadsheet.bestStudentsPerSubject;
-
-    if (studentChampions && studentChampions.length > 0) {
-      doc.addPage('a4', 'landscape');
-      curY = renderHeader(
-        'SUBJECT MERIT ROLL & TOP PERFORMING LEARNERS REPORT',
-        'Subject Champions Across All Evaluated Competency Areas',
-        12
-      );
-
-      const champRows = studentChampions.map((s, idx) => [
-        String(idx + 1),
-        s.learningAreaName,
-        s.studentName,
-        `${s.className} (${s.streamName})`,
-        `${s.score}%`,
-        s.performanceLevel,
-        s.scope === 'SCHOOL' ? 'School-Wide Champion' : 'Class Champion',
-      ]);
-
-      autoTable(doc, {
-        startY: curY,
-        head: [['#', 'Subject / Learning Area', 'Champion Learner Full Name', 'Class & Stream', 'Highest Mark', 'Level', 'Distinction']],
-        body: champRows,
-        theme: 'grid',
-        rowPageBreak: 'avoid',
-        headStyles: {
-          fillColor: [122, 18, 40],
-          textColor: [255, 255, 255],
-          fontStyle: 'bold',
-          fontSize: 7.5,
-        },
-        bodyStyles: {
-          fontSize: 7,
-          textColor: [31, 41, 55],
-          cellPadding: 2.2,
-        },
-        alternateRowStyles: {
-          fillColor: [248, 250, 252],
-        },
-        margin: { left: 14, right: 14 },
-      });
-
-      // Three-Party Certification Signatures
-      const lastTable = (doc as any).lastAutoTable;
-      let finalY = (lastTable && lastTable.finalY ? lastTable.finalY : 160) + 8;
-      if (finalY + 25 > 195) {
-        doc.addPage('a4', 'landscape');
-        finalY = 20;
-      }
-
-      doc.setDrawColor(203, 213, 225);
-      doc.setLineWidth(0.3);
-      doc.line(14, finalY, 283, finalY);
-      finalY += 6;
-
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(7.5);
-      doc.setTextColor(30, 41, 59);
-
-      doc.text('Class Educator Certification:', 14, finalY);
-      doc.line(14, finalY + 6, 85, finalY + 6);
-      doc.text('Signature & Date', 14, finalY + 10);
-
-      doc.text('Academic Dean Verification:', 105, finalY);
-      doc.line(105, finalY + 6, 185, finalY + 6);
-      doc.text('Endorsement & Date', 105, finalY + 10);
-
-      doc.text('Headteacher Endorsement:', 205, finalY);
-      doc.line(205, finalY + 6, 283, finalY + 6);
-      doc.text('Official Seal / Stamp & Date', 205, finalY + 10);
-
-      doc.setFontSize(6.5);
-      doc.setTextColor(148, 163, 184);
-      doc.text('Grace Seeds School · Complete Consolidated CBC Broadsheet & Institutional Dossier', 148, 204, { align: 'center' });
-    }
-
-    const filenameClass = (broadsheet.className || 'Class').replace(/\s+/g, '_');
-    const filenameStream = (broadsheet.streamName || 'All_Streams').replace(/\s+/g, '_');
-    doc.save(`Grace_Seeds_Complete_Broadsheet_${filenameClass}_${filenameStream}_Term3_2026.pdf`);
-  };
+  const handlePrint=()=>exportBroadsheet('print');
+  const handleExportBroadsheetPDF=()=>exportBroadsheet('pdf',true);
 
   const getLevelBadge = (level: string) => {
     const l = level?.toUpperCase() || '';
@@ -767,7 +416,7 @@ export const MasterBroadsheetView: React.FC = () => {
         <div className="flex flex-wrap items-center gap-3">
           <button
             onClick={handleExportBroadsheetPDF}
-            disabled={!broadsheet || !broadsheet.rows.length}
+            disabled={outputBusy || loading || !broadsheet || !broadsheet.rows.length}
             className="bg-white/20 hover:bg-white/30 disabled:opacity-50 text-white border border-white/30 px-4 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-2 shadow-sm cursor-pointer"
             title="Download complete broadsheet package with all analytical tables as PDF"
           >
@@ -776,7 +425,7 @@ export const MasterBroadsheetView: React.FC = () => {
           </button>
           <button
             onClick={handlePrint}
-            disabled={!broadsheet || !broadsheet.rows.length}
+            disabled={outputBusy || loading || !broadsheet || !broadsheet.rows.length}
             className="bg-white hover:bg-surface-container-low disabled:opacity-50 text-primary-container px-4 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-2 shadow-sm"
           >
             <span className="material-symbols-outlined text-lg">print</span>

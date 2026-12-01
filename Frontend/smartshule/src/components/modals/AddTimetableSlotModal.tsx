@@ -373,7 +373,7 @@ export const AddTimetableSlotModal: React.FC<AddTimetableSlotModalProps> = ({
               <p className="text-xs text-rose-100">With automated teacher clash revocation</p>
             </div>
           </div>
-          <button
+          <button aria-label="Close" title="Close"
             onClick={onClose}
             className="p-1 rounded-lg text-rose-100 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
           >
@@ -452,7 +452,7 @@ export const AddTimetableSlotModal: React.FC<AddTimetableSlotModalProps> = ({
                 onChange={(e) => setDayOfWeek(e.target.value)}
                 className="w-full bg-surface-container-low border border-outline-variant/40 rounded-lg p-2 text-xs font-semibold text-on-surface"
               >
-                {availableDays.map((d) => (
+                {availableDays.filter(day => ['MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY'].includes(day.key.toUpperCase())).map((d) => (
                   <option key={d.key} value={d.key}>
                     {d.label}
                   </option>
@@ -732,7 +732,7 @@ export const AddTimetableSlotModal: React.FC<AddTimetableSlotModalProps> = ({
                     onClose();
                   }
                 }}
-                className="py-2.5 px-3 bg-error/10 hover:bg-error/20 text-error font-bold rounded-lg transition-all flex items-center justify-center gap-1 text-xs cursor-pointer"
+                className="py-2.5 px-3 bg-error/10 hover:bg-error/20 text-on-error-container font-bold rounded-lg transition-all flex items-center justify-center gap-1 text-xs cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[16px]">delete</span>
                 <span>Delete</span>
@@ -743,9 +743,9 @@ export const AddTimetableSlotModal: React.FC<AddTimetableSlotModalProps> = ({
               disabled={isLoading || isClashBlocked}
               className={`flex-1 py-2.5 text-white font-bold rounded-lg shadow-md transition-all flex items-center justify-center gap-1.5 text-xs ${
                 isClashBlocked
-                  ? 'bg-gray-400 cursor-not-allowed opacity-75'
+                  ? 'bg-slate-600 cursor-not-allowed'
                   : 'bg-primary hover:bg-primary-container cursor-pointer'
-              } disabled:opacity-50`}
+              } disabled:opacity-100`}
             >
               <span className="material-symbols-outlined text-[16px]">
                 {isClashBlocked ? 'block' : 'save'}

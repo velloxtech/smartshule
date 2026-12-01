@@ -1,3 +1,5 @@
+import {PciIntegration,validatePciIntegrations} from '../../core/domain/curriculum-plan/LessonAssessment';
+import {isTeachingDate} from '../../core/domain/academic/TeachingWeek';
 import { canPrepareCurriculum, hasAdministrativeAccess } from '../shared/AdministrativeAccess';
 import { assertWeeklyCoverage, selectWeeklySubmission, weeklyReviewEntries } from '../planning/WeeklySchemePolicy';
 import { AcademicActor, TeacherAssignmentAccess, TeachingScope, sameTerm } from '../shared/TeacherAssignmentAccess';
@@ -27,6 +29,7 @@ export interface CreateSchemeDTO {
 }
 
 export interface CreateLessonPlanDTO {
+  pciIntegrations?: PciIntegration[];
   otherLearningAreas?: string[];
   communityServiceActivities?: string;
   nonFormalActivity?: string;
@@ -245,6 +248,7 @@ export class CurriculumPlanUseCases {
 
   // 2. Lesson Plans
   public async createLessonPlan(dto: CreateLessonPlanDTO, actor?: AcademicActor) {
+    validatePciIntegrations(dto.pciIntegrations,dto.specificLearningOutcomes,dto.coreCompetenciesAddressed,dto.valuesAddressed);
     const scheme=(await this.schemeRepository.findAll()).find(s=>s.entries.some(e=>e.id===dto.schemeOfWorkEntryId));
     if(this.planning && !scheme)throw new ValidationError('Create lesson plans from an eligible scheme entry.');
     if(this.planning && scheme && (scheme.planningState?.approvedEntryIds ? !scheme.planningState.approvedEntryIds.includes(dto.schemeOfWorkEntryId!) : scheme.status!==SchemeStatus.APPROVED))throw new ValidationError('School leadership must approve the scheme of work lesson before lesson plans can be prepared.');
@@ -258,6 +262,7 @@ export class CurriculumPlanUseCases {
       const {term}=await this.planning.access.context(actor,scope);
       const selectedDate=new Date(`${dto.lessonDate}T00:00:00Z`);
       if(!/^\d{4}-\d{2}-\d{2}$/.test(dto.lessonDate)||!Number.isFinite(selectedDate.getTime())||selectedDate.toISOString().slice(0,10)!==dto.lessonDate||dto.lessonDate<term.startDate||dto.lessonDate>term.endDate)throw new ValidationError('Choose a valid lesson date within the selected academic term.');
+      if(!isTeachingDate(dto.lessonDate))throw new ValidationError('Lessons can only be scheduled Monday–Friday. Saturdays and Sundays are not teaching days.');
       const time=dto.lessonTime?.trim().replace(/[–—]/g,'-');
       if(time&&!/^([01]\d|2[0-3]):[0-5]\d-([01]\d|2[0-3]):[0-5]\d$/.test(time))throw new ValidationError('Enter lesson time as HH:MM-HH:MM.');
       if(time&&time.slice(0,5)>=time.slice(6))throw new ValidationError('Lesson end time must be after its start time.');
@@ -284,6 +289,7 @@ export class CurriculumPlanUseCases {
         lessonNumber: dto.lessonNumber,
         lessonTime: dto.lessonTime,
         pcis: dto.pcis,
+        pciIntegrations: dto.pciIntegrations,
         otherLearningAreas: dto.otherLearningAreas,
         communityServiceActivities: dto.communityServiceActivities,
         nonFormalActivity: dto.nonFormalActivity,

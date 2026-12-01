@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { SubjectCoverageProgress } from '../src/components/curriculum/SubjectCoverageProgress';
+
+const progress = [{ schemeId: 'math-plan', teacherName: 'Teacher One', totalOutcomes: 20, recordedOutcomes: 8, confirmedOutcomes: 5 }];
+const html = renderToStaticMarkup(<SubjectCoverageProgress subject="Mathematics" progress={progress} />);
+assert.ok(html.includes('Mathematics verified coverage'));
+assert.ok(html.includes('5/20 outcomes · 25%'));
+assert.ok(html.includes('aria-valuenow="25"'));
+assert.ok(html.includes('width:25%'));
+assert.ok(html.includes('8 outcomes teacher-recorded'));
+assert.ok(!html.includes('40%'), 'draft teacher records must not inflate the verified bar');
+const empty = renderToStaticMarkup(<SubjectCoverageProgress subject="English" progress={[]} />);
+assert.ok(empty.includes('role="progressbar"'));
+assert.ok(empty.includes('No saved syllabus plan'));
+assert.ok(empty.includes('aria-valuenow="0"'));
+const unavailable = renderToStaticMarkup(<SubjectCoverageProgress subject="Science" />);
+assert.ok(unavailable.includes('Coverage unavailable'));
+assert.ok(!unavailable.includes('aria-valuenow'), 'missing data must not claim zero verified progress');
+const several = renderToStaticMarkup(<SubjectCoverageProgress subject="Mathematics" progress={[...progress, { ...progress[0], schemeId: 'second-plan', teacherName: 'Teacher Two' }]} />);
+assert.ok(several.includes('Teacher One'));
+assert.ok(several.includes('Teacher Two'));
+assert.equal((several.match(/role="progressbar"/g) || []).length, 2, 'multiple teacher plans must stay distinct rather than double-counting syllabus outcomes');
+console.log('Opening subject coverage bars, verified counts and empty/missing data checks passed.');

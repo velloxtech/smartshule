@@ -1,9 +1,11 @@
+import {LearnerRubricAssessment} from './LessonAssessment';
 import { Entity } from '../shared/Entity';
 
 export type RecordOfWorkStatus = 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'RETURNED';
 export type LearnerComprehension = 'EXCELLENT' | 'GOOD' | 'AVERAGE' | 'NEEDS_REMEDIATION';
 
 export interface RecordOfWorkReflection {
+  learnerRubricAssessments?: LearnerRubricAssessment[];
   lessonPlanSnapshot?: Record<string,unknown>;
   lessonPlanSnapshotHistory?: Record<string,unknown>[];
   teachingStatus?: 'COMPLETED'|'PARTIAL'|'POSTPONED'|'CANCELLED';

@@ -70,7 +70,7 @@ describe('Phase 9: Whole-Term Professional School Executive Report', () => {
 
     expect(report).toBeDefined();
     expect(report.institution.name).toBe('Grace Seeds School');
-    expect(report.institution.motto).toContain('Christian Values');
+    expect(report.institution.motto).toBe((await container.academicRepository.getSchool(schoolId))?.motto);
     expect(report.institution.academicYear).toBe('2026');
     expect(report.institution.term).toBe('Term 1');
     expect(report.enrolment.totalEnrolled).toBeGreaterThanOrEqual(1);

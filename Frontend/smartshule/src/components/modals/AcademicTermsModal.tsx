@@ -549,7 +549,7 @@ Tel: 0745 436312 | Email: schoolgraceseeds@gmail.com`;
                 </span>
                 <span>{feedback.message}</span>
               </div>
-              <button
+              <button aria-label="Dismiss notification" title="Dismiss notification"
                 onClick={() => setFeedback(null)}
                 className="text-on-surface-variant hover:text-on-surface-variant cursor-pointer"
               >
@@ -740,7 +740,7 @@ Tel: 0745 436312 | Email: schoolgraceseeds@gmail.com`;
                   <span className="material-symbols-outlined text-[18px]">calendar_add_on</span>
                   <span>Create New Academic Year</span>
                 </h4>
-                <button
+                <button aria-label="Close" title="Close"
                   type="button"
                   onClick={() => setShowCreateYearForm(false)}
                   className="text-on-surface-variant hover:text-on-surface-variant cursor-pointer"
@@ -828,7 +828,7 @@ Tel: 0745 436312 | Email: schoolgraceseeds@gmail.com`;
                   <span className="material-symbols-outlined text-[18px]">add_task</span>
                   <span>Create New Academic Term</span>
                 </h4>
-                <button
+                <button aria-label="Close" title="Close"
                   type="button"
                   onClick={() => setShowCreateTermForm(false)}
                   className="text-on-surface-variant hover:text-on-surface-variant cursor-pointer"
@@ -1137,7 +1137,7 @@ Tel: 0745 436312 | Email: schoolgraceseeds@gmail.com`;
                     <p className="text-xs text-rose-100">Official Grace Seeds School Parent Reopening Directives</p>
                   </div>
                 </div>
-                <button
+                <button aria-label="Close" title="Close"
                   type="button"
                   onClick={() => setShowNotifyModal(false)}
                   className="p-1 rounded-lg text-rose-200 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
@@ -1331,7 +1331,7 @@ Tel: 0745 436312 | Email: schoolgraceseeds@gmail.com`;
                     </div>
                   </div>
                 </div>
-                <button
+                <button aria-label="Close" title="Close"
                   type="button"
                   onClick={() => {
                     setShowInitModal(false);

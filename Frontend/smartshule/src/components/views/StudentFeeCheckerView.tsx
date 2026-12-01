@@ -1148,7 +1148,7 @@ export const StudentFeeCheckerView: React.FC<StudentFeeCheckerViewProps> = ({
             <span className="material-symbols-outlined text-primary text-base">check_circle</span>
             <span className="font-semibold">{reconciliationFeedback}</span>
           </div>
-          <button
+          <button aria-label="Dismiss notification" title="Dismiss notification"
             type="button"
             onClick={() => setReconciliationFeedback(null)}
             className="text-primary hover:text-on-primary-fixed p-0.5"
@@ -1281,7 +1281,7 @@ export const StudentFeeCheckerView: React.FC<StudentFeeCheckerViewProps> = ({
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-2 p-0.5 text-slate-400 hover:text-on-surface-variant rounded-full cursor-pointer"
+                className="absolute right-2.5 top-2 p-0.5 text-slate-600 hover:text-on-surface-variant rounded-full cursor-pointer"
                 title="Clear Search"
               >
                 <span className="material-symbols-outlined text-[16px]">close</span>
@@ -1815,7 +1815,7 @@ export const StudentFeeCheckerView: React.FC<StudentFeeCheckerViewProps> = ({
                   <span className="material-symbols-outlined text-[16px]">picture_as_pdf</span>
                   <span>PDF Statement</span>
                 </button>
-                <button
+                <button aria-label="Close" title="Close"
                   type="button"
                   onClick={() => setIsStatementModalOpen(false)}
                   className="p-1.5 text-rose-200 hover:text-white rounded-lg hover:bg-white/10 transition-colors cursor-pointer"
@@ -1998,7 +1998,7 @@ export const StudentFeeCheckerView: React.FC<StudentFeeCheckerViewProps> = ({
                         {deleteSuccess && (
                           <div className="p-2.5 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-lg flex items-center justify-between">
                             <span>{deleteSuccess}</span>
-                            <button onClick={() => setDeleteSuccess(null)} className="text-primary">
+                            <button aria-label="Close" title="Close" onClick={() => setDeleteSuccess(null)} className="text-primary">
                               <span className="material-symbols-outlined text-sm">close</span>
                             </button>
                           </div>
@@ -2006,7 +2006,7 @@ export const StudentFeeCheckerView: React.FC<StudentFeeCheckerViewProps> = ({
                         {deleteError && (
                           <div className="p-2.5 bg-rose-50 border border-rose-200 text-rose-800 text-xs rounded-lg flex items-center justify-between">
                             <span>{deleteError}</span>
-                            <button onClick={() => setDeleteError(null)} className="text-rose-700">
+                            <button aria-label="Close" title="Close" onClick={() => setDeleteError(null)} className="text-rose-700">
                               <span className="material-symbols-outlined text-sm">close</span>
                             </button>
                           </div>
@@ -2312,7 +2312,7 @@ export const StudentFeeCheckerView: React.FC<StudentFeeCheckerViewProps> = ({
                               <span className="material-symbols-outlined text-[18px] text-emerald-700">check_circle</span>
                               <span>{creditActionFeedback}</span>
                             </div>
-                            <button onClick={() => setCreditActionFeedback(null)} className="text-primary hover:text-on-primary-fixed cursor-pointer">
+                            <button aria-label="Dismiss notification" title="Dismiss notification" onClick={() => setCreditActionFeedback(null)} className="text-primary hover:text-on-primary-fixed cursor-pointer">
                               <span className="material-symbols-outlined text-sm">close</span>
                             </button>
                           </div>
@@ -2644,7 +2644,7 @@ export const StudentFeeCheckerView: React.FC<StudentFeeCheckerViewProps> = ({
                 <span className="material-symbols-outlined text-[20px]">warning</span>
                 <h3 className="font-bold text-sm">Delete Hanging Invoice</h3>
               </div>
-              <button
+              <button aria-label="Close" title="Close"
                 onClick={() => {
                   if (!isDeletingInvoice) {
                     setInvoiceToDelete(null);

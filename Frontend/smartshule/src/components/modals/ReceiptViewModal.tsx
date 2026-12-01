@@ -97,7 +97,7 @@ export const ReceiptViewModal: React.FC<ReceiptViewModalProps> = ({
               <p className="text-xs text-rose-100">Grace Seeds School Verified Payment Record</p>
             </div>
           </div>
-          <button
+          <button aria-label="Close" title="Close"
             onClick={onClose}
             className="p-1 rounded-lg text-rose-100 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
           >
@@ -170,7 +170,7 @@ export const ReceiptViewModal: React.FC<ReceiptViewModalProps> = ({
               {/* Printable Official Receipt Body */}
               <div id="smartshule-receipt-print" className="p-4 sm:p-5 space-y-3.5 bg-surface-container-low rounded-xl border border-outline-variant/30 text-xs">
                 {/* School Header */}
-                <div className="text-center pb-3 border-b border-surface-container">
+                <div data-school-letterhead className="text-center pb-3 border-b border-surface-container">
                   <div className="text-base font-bold text-primary uppercase tracking-wide">
                     {receipt.schoolName || 'Grace Seeds School'}
                   </div>

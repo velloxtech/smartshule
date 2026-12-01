@@ -1,3 +1,4 @@
+import {printSchoolDocument} from '../../utils/documents/printSchoolDocument';
 import { SchoolStamp } from '../common/SchoolStamp';
 import {selectPlanningTerm,rememberedPlanningScope,rememberPlanningScope} from '../../utils/planningPeriod';
 import React, { useState, useEffect, useRef } from 'react';
@@ -135,7 +136,7 @@ export const TimetableView: React.FC = () => {
   });
 
   const [isAddDayOpen, setIsAddDayOpen] = useState(false);
-  const [newDayLabel, setNewDayLabel] = useState('Saturday');
+  const [newDayLabel, setNewDayLabel] = useState('MONDAY');
 
   // Load school, academic context, and classes
   useEffect(() => {
@@ -443,14 +444,15 @@ export const TimetableView: React.FC = () => {
   // Column (Day) Actions with instant active database persist
   const handleAddDay = async () => {
     const dayKey = newDayLabel.trim().toUpperCase().replace(/\s+/g, '_');
+    if (!DEFAULT_DAYS.some(day => day.dayOfWeek === dayKey)) {alert('Teaching runs Monday–Friday only.');return;}
     if (days.some((d) => d.dayOfWeek === dayKey)) {
       alert('A day column with this identifier already exists!');
       return;
     }
-    const updated = [...days, { dayOfWeek: dayKey, label: newDayLabel.trim(), isEnabled: true }];
+    const updated = [...days, { dayOfWeek: dayKey, label: DEFAULT_DAYS.find(day => day.dayOfWeek === dayKey)!.label, isEnabled: true }];
     setDays(updated);
     setIsAddDayOpen(false);
-    setNewDayLabel('Saturday');
+    setNewDayLabel('MONDAY');
     await persistGridActive(periods, updated, timetable?.slots || [], `Day "${newDayLabel.trim()}" added and actively saved to database!`);
   };
 
@@ -965,7 +967,7 @@ export const TimetableView: React.FC = () => {
         }, 3000);
       }, 400);
     } else {
-      window.print();
+      void printSchoolDocument();
     }
   };
 
@@ -1374,7 +1376,8 @@ export const TimetableView: React.FC = () => {
               </button>
 
               <button
-                onClick={() => setIsAddDayOpen(true)}
+                onClick={() => {setNewDayLabel(DEFAULT_DAYS.find(day => !days.some(existing => existing.dayOfWeek === day.dayOfWeek))?.dayOfWeek || 'MONDAY');setIsAddDayOpen(true);}}
+                disabled={DEFAULT_DAYS.every(day => days.some(existing => existing.dayOfWeek === day.dayOfWeek))}
                 className="inline-flex items-center gap-1.5 px-3 py-2 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-lg text-xs font-bold border border-outline-variant/30 transition-all cursor-pointer"
                 title="Add a new Day (Row)"
               >
@@ -1421,7 +1424,7 @@ export const TimetableView: React.FC = () => {
             <span className="material-symbols-outlined text-lg text-emerald-700">check_circle</span>
             <span>{saveSuccessMsg}</span>
           </div>
-          <button onClick={() => setSaveSuccessMsg(null)} className="text-on-primary-fixed hover:text-on-primary-fixed p-1 cursor-pointer">
+          <button aria-label="Close" title="Close" onClick={() => setSaveSuccessMsg(null)} className="text-on-primary-fixed hover:text-on-primary-fixed p-1 cursor-pointer">
             <span className="material-symbols-outlined text-sm">close</span>
           </button>
         </div>
@@ -1659,7 +1662,8 @@ export const TimetableView: React.FC = () => {
                     <span className="font-bold text-on-surface print:text-primary">Day / Period</span>
                     {canEditGrid && (
                       <button
-                        onClick={() => setIsAddDayOpen(true)}
+                        onClick={() => {setNewDayLabel(DEFAULT_DAYS.find(day => !days.some(existing => existing.dayOfWeek === day.dayOfWeek))?.dayOfWeek || 'MONDAY');setIsAddDayOpen(true);}}
+                disabled={DEFAULT_DAYS.every(day => days.some(existing => existing.dayOfWeek === day.dayOfWeek))}
                         title="Add day row"
                         className="text-primary hover:opacity-80 cursor-pointer no-print"
                       >
@@ -1839,7 +1843,7 @@ export const TimetableView: React.FC = () => {
           <div className="bg-surface-container-lowest max-w-sm w-full rounded-2xl shadow-xl border border-outline-variant/30 p-5 space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-outline-variant/20">
               <h3 className="font-bold text-sm text-on-surface">Edit Period {editingPeriod.periodNumber} Details</h3>
-              <button
+              <button aria-label="Close" title="Close"
                 onClick={() => setEditingPeriod(null)}
                 className="text-on-surface-variant hover:text-on-surface cursor-pointer"
               >
@@ -1919,7 +1923,7 @@ export const TimetableView: React.FC = () => {
           <div className="bg-surface-container-lowest max-w-sm w-full rounded-2xl shadow-xl border border-outline-variant/30 p-5 space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-outline-variant/20">
               <h3 className="font-bold text-sm text-on-surface">Add New Period (Time Column)</h3>
-              <button
+              <button aria-label="Close" title="Close"
                 onClick={() => setIsAddPeriodOpen(false)}
                 className="text-on-surface-variant hover:text-on-surface cursor-pointer"
               >
@@ -2000,7 +2004,7 @@ export const TimetableView: React.FC = () => {
           <div className="bg-surface-container-lowest max-w-sm w-full rounded-2xl shadow-xl border border-outline-variant/30 p-5 space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-outline-variant/20">
               <h3 className="font-bold text-sm text-on-surface">Add Timetable Day (Row)</h3>
-              <button
+              <button aria-label="Close" title="Close"
                 onClick={() => setIsAddDayOpen(false)}
                 className="text-on-surface-variant hover:text-on-surface cursor-pointer"
               >
@@ -2011,13 +2015,10 @@ export const TimetableView: React.FC = () => {
             <div className="space-y-3 text-xs">
               <div>
                 <label className="block font-semibold uppercase text-on-surface-variant mb-1">Day Name / Label</label>
-                <input
-                  type="text"
-                  value={newDayLabel}
-                  onChange={(e) => setNewDayLabel(e.target.value)}
-                  placeholder="e.g. Saturday, Sunday, Remedial"
-                  className="w-full p-2 bg-surface-container-low border border-outline-variant/40 rounded-lg text-xs text-on-surface font-semibold"
-                />
+                <select value={newDayLabel} onChange={e => setNewDayLabel(e.target.value)} className="ui-field w-full">
+                  {DEFAULT_DAYS.filter(day => !days.some(existing => existing.dayOfWeek === day.dayOfWeek)).map(day => <option key={day.dayOfWeek} value={day.dayOfWeek}>{day.label}</option>)}
+                </select>
+                <p className="mt-2 text-xs text-on-surface-variant">School lessons run Monday–Friday. Restore a missing weekday here.</p>
               </div>
             </div>
 

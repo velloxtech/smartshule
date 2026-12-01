@@ -135,7 +135,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
             </div>
           </div>
           {!isForced && (
-            <button
+            <button aria-label="Close" title="Close"
               onClick={onClose}
               disabled={loading}
               className="text-rose-100 hover:text-white cursor-pointer p-1 rounded-lg hover:bg-white/10 transition-colors"
@@ -190,7 +190,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                   placeholder="Enter current password..."
                   className="w-full bg-surface-container-low border border-outline-variant/60 rounded-lg p-2.5 text-xs text-on-surface focus:outline-primary pr-9"
                 />
-                <button
+                <button aria-label={showCurrent ? 'Hide password' : 'Show password'} title={showCurrent ? 'Hide password' : 'Show password'}
                   type="button"
                   onClick={() => setShowCurrent(!showCurrent)}
                   className="absolute right-2.5 top-2.5 text-outline hover:text-on-surface cursor-pointer"
@@ -230,7 +230,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                 placeholder="Minimum 6 characters..."
                 className="w-full bg-surface-container-low border border-outline-variant/60 rounded-lg p-2.5 text-xs text-on-surface font-data-mono focus:outline-primary pr-9"
               />
-              <button
+              <button aria-label={showNew ? 'Hide password' : 'Show password'} title={showNew ? 'Hide password' : 'Show password'}
                 type="button"
                 onClick={() => setShowNew(!showNew)}
                 className="absolute right-2.5 top-2.5 text-outline hover:text-on-surface cursor-pointer"
@@ -289,7 +289,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                     : 'border-outline-variant/60'
                 }`}
               />
-              <button
+              <button aria-label={showConfirm ? 'Hide password' : 'Show password'} title={showConfirm ? 'Hide password' : 'Show password'}
                 type="button"
                 onClick={() => setShowConfirm(!showConfirm)}
                 className="absolute right-2.5 top-2.5 text-outline hover:text-on-surface cursor-pointer"

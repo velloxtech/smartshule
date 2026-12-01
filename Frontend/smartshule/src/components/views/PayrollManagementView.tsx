@@ -1,3 +1,4 @@
+import {printSchoolDocument} from '../../utils/documents/printSchoolDocument';
 import { drawSchoolStamp } from '../../utils/schoolStamp';
 import { SchoolStamp } from '../common/SchoolStamp';
 import React, { useState, useEffect, useMemo } from 'react';
@@ -5,7 +6,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { apiService } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
-import { PayrollRecord, StaffLeave, SchoolInfo } from '../../types';
+import { PayrollRecord, LeavePayrollImpact, SchoolInfo } from '../../types';
 
 export interface StaffMember {
   id: string;
@@ -67,13 +68,13 @@ export const getStaffDisplayId = (
   return rawId || 'FACULTY';
 };
 
-export const PayrollManagementView: React.FC = () => {
+export const PayrollManagementView: React.FC<{onOpenLeave?:()=>void}> = ({onOpenLeave}) => {
   const {user}=useAuth();
   const canResolveDisputes=['SUPER_ADMIN','ADMIN','SCHOOL_ADMIN','BURSAR','ACCOUNTANT'].includes(user?.role||'');
   const [resolvingDispute,setResolvingDispute]=useState(false);
-  const [activeSubTab, setActiveSubTab] = useState<'payroll' | 'reconciliation' | 'leaves'>('payroll');
+  const [activeSubTab, setActiveSubTab] = useState<'payroll' | 'reconciliation' | 'leave-impact'>('payroll');
   const [payrolls, setPayrolls] = useState<PayrollRecord[]>([]);
-  const [leaves, setLeaves] = useState<StaffLeave[]>([]);
+  const [leaves, setLeaves] = useState<LeavePayrollImpact[]>([]);
   const [staffList, setStaffList] = useState<StaffMember[]>([]);
   const [school, setSchool] = useState<SchoolInfo | null>(null);
   const [loading, setLoading] = useState(true);
@@ -120,14 +121,6 @@ export const PayrollManagementView: React.FC = () => {
   const [selectedStaffId, setSelectedStaffId] = useState<string>('');
   const [isCustomStaff, setIsCustomStaff] = useState(false);
 
-  // Leave Modals & Staff Selection
-  const [isApplyLeaveModalOpen, setIsApplyLeaveModalOpen] = useState(false);
-  const [selectedLeaveStaffId, setSelectedLeaveStaffId] = useState<string>('');
-  const [selectedSubstituteId, setSelectedSubstituteId] = useState<string>('');
-  const [selectedLeaveForReview, setSelectedLeaveForReview] = useState<StaffLeave | null>(null);
-  const [reviewStatus, setReviewStatus] = useState<'APPROVED' | 'REJECTED'>('APPROVED');
-  const [reviewRemarks, setReviewRemarks] = useState('');
-
   // Custom Payroll Form State with INDIVIDUAL Statutory Deduction Toggles
   const [customForm, setCustomForm] = useState({
     teacherId: '',
@@ -143,18 +136,6 @@ export const PayrollManagementView: React.FC = () => {
     applyNssf: true,
     applyHousingLevy: true,
     notes: '',
-  });
-
-  // Leave Application Form State
-  const [leaveForm, setLeaveForm] = useState({
-    teacherId: '',
-    teacherName: '',
-    leaveType: 'ANNUAL' as StaffLeave['leaveType'],
-    startDate: '',
-    endDate: '',
-    reason: '',
-    substituteTeacherId: '',
-    substituteTeacherName: '',
   });
 
   const showNotification = (msg: string) => {
@@ -199,7 +180,7 @@ export const PayrollManagementView: React.FC = () => {
       const [payrollRes, allPayrollsRes, leaveRes, teacherRes, schoolRes] = await Promise.all([
         apiService.getPayrolls(targetMonth),
         apiService.getPayrolls('ALL').catch(() => null),
-        apiService.getLeaves(),
+        apiService.getLeavePayrollImpact(targetMonth),
         apiService.getTeachers().catch(() => null),
         apiService.getSchool().catch(() => null),
       ]);
@@ -287,7 +268,7 @@ export const PayrollManagementView: React.FC = () => {
     const totalApprovedNet = payrolls.filter((p) => p.status === 'APPROVED').reduce((acc, p) => acc + (p.balance != null ? p.balance : p.netSalary), 0);
     const totalDisbursedAmount = payrolls.reduce((acc, p) => acc + (p.amountPaid || 0), 0);
     const totalOutstandingObligations = payrolls.filter(p => p.status !== 'PAID').reduce((acc, p) => acc + (p.balance != null ? p.balance : p.netSalary), 0);
-    const pendingLeaves = leaves.filter((l) => l.status === 'PENDING').length;
+    const unpaidLeaves = leaves.length;
 
     return {
       totalBasic,
@@ -309,7 +290,7 @@ export const PayrollManagementView: React.FC = () => {
       totalApprovedNet,
       totalDisbursedAmount,
       totalOutstandingObligations,
-      pendingLeaves,
+      unpaidLeaves,
     };
   }, [payrolls, leaves]);
 
@@ -346,18 +327,6 @@ export const PayrollManagementView: React.FC = () => {
   const selectedStaff = useMemo(() => {
     return staffList.find(s => s.id === selectedStaffId) || null;
   }, [staffList, selectedStaffId]);
-
-  const selectedLeaveStaff = useMemo(() => {
-    return staffList.find(s => s.id === selectedLeaveStaffId) || null;
-  }, [staffList, selectedLeaveStaffId]);
-
-  const leaveDaysCount = useMemo(() => {
-    if (!leaveForm.startDate || !leaveForm.endDate) return 0;
-    const start = new Date(leaveForm.startDate).getTime();
-    const end = new Date(leaveForm.endDate).getTime();
-    if (isNaN(start) || isNaN(end) || end < start) return 0;
-    return Math.ceil((end - start) / (1000 * 60 * 60 * 24)) + 1;
-  }, [leaveForm.startDate, leaveForm.endDate]);
 
   // Live Kenyan Statutory Calculation with INDIVIDUAL Toggles
   const customStatutory = useMemo(() => {
@@ -502,58 +471,6 @@ export const PayrollManagementView: React.FC = () => {
         ? `Pre-filled from previous payroll record (${priorRecord.month}) for ${staff.name}`
         : `New payroll record for ${staff.name}`,
     }));
-  };
-
-  const handleOpenLeaveModal = () => {
-    setSelectedLeaveStaffId('');
-    setSelectedSubstituteId('');
-    setLeaveForm({
-      teacherId: '',
-      teacherName: '',
-      leaveType: 'ANNUAL',
-      startDate: '',
-      endDate: '',
-      reason: '',
-      substituteTeacherId: '',
-      substituteTeacherName: '',
-    });
-    setIsApplyLeaveModalOpen(true);
-  };
-
-  const handleSelectApplicantForLeave = (staffId: string) => {
-    setSelectedLeaveStaffId(staffId);
-    const staff = staffList.find(s => s.id === staffId);
-    if (staff) {
-      setLeaveForm(prev => ({
-        ...prev,
-        teacherId: staff.id,
-        teacherName: staff.name,
-      }));
-    } else {
-      setLeaveForm(prev => ({
-        ...prev,
-        teacherId: '',
-        teacherName: '',
-      }));
-    }
-  };
-
-  const handleSelectSubstituteForLeave = (staffId: string) => {
-    setSelectedSubstituteId(staffId);
-    const sub = staffList.find(s => s.id === staffId);
-    if (sub) {
-      setLeaveForm(prev => ({
-        ...prev,
-        substituteTeacherId: sub.id,
-        substituteTeacherName: sub.name,
-      }));
-    } else {
-      setLeaveForm(prev => ({
-        ...prev,
-        substituteTeacherId: '',
-        substituteTeacherName: '',
-      }));
-    }
   };
 
   const handleCreateCustomPayroll = async (e: React.FormEvent) => {
@@ -1049,55 +966,6 @@ export const PayrollManagementView: React.FC = () => {
     showNotification(`Payslip PDF downloaded for ${p.teacherName}`);
   };
 
-  const handleApplyLeave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!leaveForm.teacherName || !leaveForm.startDate || !leaveForm.endDate) {
-      alert('Please select a staff member and date range');
-      return;
-    }
-    try {
-      const calculatedDays = leaveDaysCount > 0 ? leaveDaysCount : 1;
-      const res = await apiService.applyLeave({
-        ...leaveForm,
-        daysCount: calculatedDays,
-      });
-      if (res.success) {
-        showNotification('Faculty leave application submitted successfully');
-        setIsApplyLeaveModalOpen(false);
-        setSelectedLeaveStaffId('');
-        setSelectedSubstituteId('');
-        setLeaveForm({
-          teacherId: '',
-          teacherName: '',
-          leaveType: 'ANNUAL',
-          startDate: '',
-          endDate: '',
-          reason: '',
-          substituteTeacherId: '',
-          substituteTeacherName: '',
-        });
-        loadData();
-      }
-    } catch (err: any) {
-      alert(`Error applying for leave: ${err.message}`);
-    }
-  };
-
-  const handleReviewLeave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedLeaveForReview) return;
-    try {
-      const res = await apiService.reviewLeave(selectedLeaveForReview.id, reviewStatus, reviewRemarks);
-      if (res.success) {
-        showNotification(`Leave request ${reviewStatus.toLowerCase()} successfully`);
-        setSelectedLeaveForReview(null);
-        setReviewRemarks('');
-        loadData();
-      }
-    } catch (err: any) {
-      alert(`Error reviewing leave: ${err.message}`);
-    }
-  };
 
   return (
     <div className="space-y-5">
@@ -1116,7 +984,7 @@ export const PayrollManagementView: React.FC = () => {
             <span className="material-symbols-outlined text-base">payments</span>
             Kenyan Statutory HR & Faculty Payroll
           </div>
-          <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight">Staff Payroll & Leave Management</h1>
+          <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight">Staff Payroll Management</h1>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -1185,18 +1053,18 @@ export const PayrollManagementView: React.FC = () => {
         </button>
 
         <button
-          onClick={() => setActiveSubTab('leaves')}
+          onClick={() => setActiveSubTab('leave-impact')}
           className={`px-5 py-3 text-sm font-semibold border-b-2 flex items-center gap-2 transition-colors ${
-            activeSubTab === 'leaves'
+            activeSubTab === 'leave-impact'
               ? 'border-primary text-primary font-bold'
               : 'border-transparent text-on-surface-variant hover:text-on-surface'
           }`}
         >
           <span className="material-symbols-outlined text-lg">event_available</span>
-          Staff Leaves
-          {stats.pendingLeaves > 0 && (
+          Unpaid Leave Review
+          {stats.unpaidLeaves > 0 && (
             <span className="bg-primary text-white text-xs px-2 py-0.5 rounded-full font-bold">
-              {stats.pendingLeaves}
+              {stats.unpaidLeaves}
             </span>
           )}
         </button>
@@ -1287,7 +1155,7 @@ export const PayrollManagementView: React.FC = () => {
                 Download PDF
               </button>
               <button
-                onClick={() => window.print()}
+                onClick={() => void printSchoolDocument()}
                 className="border border-outline-variant/30 text-on-surface-variant hover:bg-surface-container-low px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5"
               >
                 <span className="material-symbols-outlined text-sm">print</span>
@@ -1568,11 +1436,11 @@ export const PayrollManagementView: React.FC = () => {
                                   ? 'bg-primary hover:bg-primary-container text-white'
                                   : p.status === 'APPROVED'
                                   ? 'bg-primary hover:bg-primary-container text-white'
-                                  : 'bg-surface0 hover:bg-slate-600 text-white'
+                                  : 'bg-slate-700 hover:bg-slate-800 text-white'
                               }`}
                             >
                               <span className="material-symbols-outlined text-[13px]">payments</span>
-                              <span>{isPaid ? 'Paid' : p.status === 'PARTIALLY_PAID' ? 'Pay Bal' : 'Issue Pay'}</span>
+                              <span>{isPaid ? 'Paid' : p.status === 'PARTIALLY_PAID' ? 'Pay balance' : 'Issue payment'}</span>
                             </button>
 
                             {/* Payment Reversal Button (Only for Paid / Partially Paid) */}
@@ -1853,97 +1721,10 @@ export const PayrollManagementView: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 3: STAFF LEAVES */}
-      {activeSubTab === 'leaves' && (
-        <div className="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl shadow-sm p-5 space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-bold text-on-surface">Faculty Leave Applications</h2>
-              <p className="text-xs text-on-surface-variant">Review teacher absence requests, substitute teacher coverages, and approval logs.</p>
-            </div>
-            <button
-              onClick={handleOpenLeaveModal}
-              className="bg-primary text-white hover:bg-primary-container px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 shadow-sm"
-            >
-              <span className="material-symbols-outlined text-base">add</span>
-              Apply for Leave
-            </button>
-          </div>
-
-          <div className="overflow-x-auto">
-            {leaves.length === 0 ? (
-              <div className="p-12 text-center">
-                <span className="material-symbols-outlined text-4xl text-slate-400 mb-2">event_busy</span>
-                <p className="text-on-surface-variant font-medium">No leave records registered.</p>
-              </div>
-            ) : (
-              <table className="w-full text-left text-sm text-on-surface-variant">
-                <thead className="bg-surface text-xs font-semibold text-on-surface-variant uppercase tracking-wider border-b border-outline-variant/30">
-                  <tr>
-                    <th className="px-4 py-3">Staff Member</th>
-                    <th className="px-4 py-3">Leave Type</th>
-                    <th className="px-4 py-3">Duration (Dates)</th>
-                    <th className="px-4 py-3">Days</th>
-                    <th className="px-4 py-3">Reason / Substitute</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3 text-right">Review</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {leaves.map((l) => (
-                    <tr key={l.id} className="hover:bg-surface/50">
-                      <td className="px-4 py-3 font-semibold text-on-surface">{l.teacherName}</td>
-                      <td className="px-4 py-3">
-                        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary-fixed text-primary">
-                          {l.leaveType}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-xs">
-                        {l.startDate} to {l.endDate}
-                      </td>
-                      <td className="px-4 py-3 font-semibold">{l.daysCount} days</td>
-                      <td className="px-4 py-3 text-xs">
-                        <div>{l.reason}</div>
-                        {l.substituteTeacherName && (
-                          <div className="text-[10px] text-on-surface-variant">Cover: {l.substituteTeacherName}</div>
-                        )}
-                      </td>
-                      <td className="px-4 py-3">
-                        {l.status === 'APPROVED' ? (
-                          <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
-                            Approved
-                          </span>
-                        ) : l.status === 'REJECTED' ? (
-                          <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800">
-                            Rejected
-                          </span>
-                        ) : (
-                          <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
-                            Pending
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        {l.status === 'PENDING' && (
-                          <button
-                            onClick={() => {
-                              setSelectedLeaveForReview(l);
-                              setReviewStatus('APPROVED');
-                            }}
-                            className="px-3 py-1 bg-primary text-white hover:bg-primary-container rounded-lg text-xs font-semibold"
-                          >
-                            Review
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
-        </div>
-      )}
+      {activeSubTab==='leave-impact'&&<section className="rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold">Approved unpaid leave</h2><p className="text-sm text-on-surface-variant">{selectedMonth==='ALL'?'All recorded dates':selectedMonth}. Review these days before preparing pay. Salary deductions require payroll review.</p></div><button className="ui-button ui-button-primary" onClick={onOpenLeave}>Open Staff Leave</button></div>
+        <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr>{['Staff member','Dates','Days in selected period','Approved by'].map(label=><th className="p-3 border-b" key={label}>{label}</th>)}</tr></thead><tbody>{leaves.map(leave=><tr key={leave.id}><td className="p-3">{leave.teacherName}</td><td className="p-3">{leave.startDate} – {leave.endDate}</td><td className="p-3">{leave.monthDays}</td><td className="p-3">{leave.approvedBy||'Recorded approval'}</td></tr>)}{!leaves.length&&<tr><td className="p-6 text-center text-on-surface-variant" colSpan={4}>No approved unpaid leave in this period.</td></tr>}</tbody></table></div>
+      </section>}
 
       {/* MODAL: RUN MONTHLY PAYROLL */}
       {isGenerateModalOpen && (
@@ -1988,13 +1769,13 @@ export const PayrollManagementView: React.FC = () => {
                 </div>
                 <h3 className="text-lg font-extrabold text-on-surface">Add Staff Payslip</h3>
               </div>
-              <button
+              <button aria-label="Close" title="Close"
                 onClick={() => {
                   setIsCustomModalOpen(false);
                   setSelectedStaffId('');
                   setIsCustomStaff(false);
                 }}
-                className="text-slate-400 hover:text-on-surface-variant p-1 rounded-lg"
+                className="text-slate-600 hover:text-on-surface-variant p-1 rounded-lg"
               >
                 <span className="material-symbols-outlined">close</span>
               </button>
@@ -2868,7 +2649,7 @@ export const PayrollManagementView: React.FC = () => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => window.print()}
+                    onClick={() => void printSchoolDocument()}
                     className="px-3.5 py-2 border border-outline-variant/30 rounded-xl text-xs font-bold text-on-surface-variant hover:bg-surface-container-low flex items-center gap-1.5 transition-all"
                   >
                     <span className="material-symbols-outlined text-base">print</span>
@@ -2887,250 +2668,6 @@ export const PayrollManagementView: React.FC = () => {
           </div>
         );
       })()}
-
-      {/* MODAL: APPLY FOR LEAVE */}
-      {isApplyLeaveModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl max-w-lg w-full p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-outline-variant/30 pb-3 mb-4">
-              <div>
-                <div className="flex items-center gap-1.5 text-primary text-xs font-bold uppercase tracking-wider">
-                  <span className="material-symbols-outlined text-base">event_available</span>
-                  HR Faculty Records
-                </div>
-                <h3 className="text-lg font-extrabold text-on-surface">Apply for Faculty Leave</h3>
-              </div>
-              <button
-                onClick={() => {
-                  setIsApplyLeaveModalOpen(false);
-                  setSelectedLeaveStaffId('');
-                  setSelectedSubstituteId('');
-                }}
-                className="text-slate-400 hover:text-on-surface-variant p-1 rounded-lg"
-              >
-                <span className="material-symbols-outlined">close</span>
-              </button>
-            </div>
-
-            <form onSubmit={handleApplyLeave} className="space-y-4">
-              {/* Staff Member Selector */}
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-xs font-bold text-on-surface-variant">Applicant Staff Member</label>
-                  {selectedLeaveStaff && (
-                    <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full flex items-center gap-1">
-                      <span className="material-symbols-outlined text-[13px]">verified</span>
-                      Active Staff
-                    </span>
-                  )}
-                </div>
-                <select
-                  required
-                  value={selectedLeaveStaffId}
-                  onChange={(e) => handleSelectApplicantForLeave(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl border border-outline-variant/30 bg-surface text-sm text-on-surface focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all font-medium"
-                >
-                  <option value="">-- Select Registered Staff Member --</option>
-                  {staffList.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name} ({s.tscNumber !== 'Not Issued / Pending' ? `TSC: ${s.tscNumber}` : `Emp: ${s.employeeNumber}`} • {s.role})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Applicant Profile Preview */}
-              {selectedLeaveStaff && (
-                <div className="p-3 bg-rose-50/60 rounded-xl border border-rose-100 flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-primary-container to-primary text-white flex items-center justify-center font-bold text-xs shrink-0">
-                    {selectedLeaveStaff.name.split(' ').map((n) => n[0]).slice(0, 2).join('')}
-                  </div>
-                  <div className="flex-1 min-w-0 text-xs">
-                    <p className="font-bold text-on-surface truncate">{selectedLeaveStaff.name}</p>
-                    <p className="text-on-surface-variant text-[11px]">
-                      {selectedLeaveStaff.role} • TSC: <span className="font-mono">{selectedLeaveStaff.tscNumber}</span>
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              <div>
-                <label className="block text-xs font-medium text-on-surface-variant mb-1">Leave Category / Type</label>
-                <select
-                  value={leaveForm.leaveType}
-                  onChange={(e: any) => setLeaveForm({ ...leaveForm, leaveType: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl border border-outline-variant/30 bg-surface text-sm text-on-surface focus:ring-2 focus:ring-primary/20 focus:border-primary"
-                >
-                  <option value="ANNUAL">Annual Leave</option>
-                  <option value="SICK">Sick / Medical Leave</option>
-                  <option value="MATERNITY">Maternity Leave</option>
-                  <option value="PATERNITY">Paternity Leave</option>
-                  <option value="COMPASSIONATE">Compassionate / Bereavement Leave</option>
-                  <option value="STUDY">Study / Academic Professional Leave</option>
-                </select>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-on-surface-variant mb-1">Start Date</label>
-                  <input
-                    type="date"
-                    required
-                    value={leaveForm.startDate}
-                    onChange={(e) => setLeaveForm({ ...leaveForm, startDate: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-outline-variant/30 bg-surface text-sm text-on-surface focus:ring-2 focus:ring-primary/20 focus:border-primary"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-on-surface-variant mb-1">End Date</label>
-                  <input
-                    type="date"
-                    required
-                    value={leaveForm.endDate}
-                    onChange={(e) => setLeaveForm({ ...leaveForm, endDate: e.target.value })}
-                    className="w-full px-3 py-2 rounded-lg border border-outline-variant/30 bg-surface text-sm text-on-surface focus:ring-2 focus:ring-primary/20 focus:border-primary"
-                  />
-                </div>
-              </div>
-
-              {leaveDaysCount > 0 && (
-                <div className="px-3 py-2 bg-surface rounded-lg border border-outline-variant/30 flex items-center justify-between text-xs">
-                  <span className="text-on-surface-variant">Calculated Leave Duration:</span>
-                  <span className="font-extrabold text-primary">
-                    {leaveDaysCount} Calendar Day{leaveDaysCount > 1 ? 's' : ''}
-                  </span>
-                </div>
-              )}
-
-              {/* Substitute / Cover Teacher Selector */}
-              <div>
-                <label className="block text-xs font-bold text-on-surface-variant mb-1">
-                  Substitute / Cover Teacher (Optional)
-                </label>
-                <select
-                  value={selectedSubstituteId}
-                  onChange={(e) => handleSelectSubstituteForLeave(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl border border-outline-variant/30 bg-surface text-sm text-on-surface focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all font-medium"
-                >
-                  <option value="">-- No Substitute / Self-Managed Coverage --</option>
-                  {staffList
-                    .filter((s) => s.id !== selectedLeaveStaffId)
-                    .map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name} ({s.tscNumber !== 'Not Issued / Pending' ? `TSC: ${s.tscNumber}` : `Emp: ${s.employeeNumber}`} • {s.role})
-                      </option>
-                    ))}
-                </select>
-                <p className="text-[11px] text-on-surface-variant mt-1">
-                  Designate another faculty teacher to handle classes and CBC lessons during absence.
-                </p>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-on-surface-variant mb-1">Reason / Notes</label>
-                <textarea
-                  rows={2}
-                  required
-                  placeholder="Specify reason or details for the head teacher / school director review..."
-                  value={leaveForm.reason}
-                  onChange={(e) => setLeaveForm({ ...leaveForm, reason: e.target.value })}
-                  className="w-full px-3 py-2 rounded-lg border border-outline-variant/30 bg-surface text-sm text-on-surface focus:ring-2 focus:ring-primary/20 focus:border-primary"
-                />
-              </div>
-
-              <div className="flex justify-end gap-3 pt-3 border-t">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsApplyLeaveModalOpen(false);
-                    setSelectedLeaveStaffId('');
-                    setSelectedSubstituteId('');
-                  }}
-                  className="px-4 py-2 border rounded-xl text-xs font-semibold text-on-surface-variant hover:bg-surface-container-low"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 bg-primary text-white font-bold text-xs rounded-xl hover:bg-primary-container flex items-center gap-1.5 shadow-sm"
-                >
-                  <span className="material-symbols-outlined text-sm">send</span>
-                  Submit Application
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL: REVIEW LEAVE */}
-      {selectedLeaveForReview && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl max-w-md w-full p-6 shadow-2xl">
-            <h3 className="text-lg font-bold text-on-surface mb-2">Review Leave Application</h3>
-            <p className="text-xs text-on-surface-variant mb-4">
-              <strong>{selectedLeaveForReview.teacherName}</strong> requested {selectedLeaveForReview.daysCount} days of {selectedLeaveForReview.leaveType} leave ({selectedLeaveForReview.startDate} to {selectedLeaveForReview.endDate}).
-            </p>
-
-            <form onSubmit={handleReviewLeave} className="space-y-4">
-              <div>
-                <label className="block text-xs font-medium text-on-surface-variant mb-1">Decision</label>
-                <div className="grid grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setReviewStatus('APPROVED')}
-                    className={`py-2 rounded-xl text-xs font-bold border transition-all ${
-                      reviewStatus === 'APPROVED'
-                        ? 'bg-primary text-white border-primary shadow-md'
-                        : 'border-outline-variant/30 text-on-surface-variant hover:bg-surface'
-                    }`}
-                  >
-                    Approve Leave
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setReviewStatus('REJECTED')}
-                    className={`py-2 rounded-xl text-xs font-bold border transition-all ${
-                      reviewStatus === 'REJECTED'
-                        ? 'bg-rose-600 text-white border-rose-600 shadow-md'
-                        : 'border-outline-variant/30 text-on-surface-variant hover:bg-surface'
-                    }`}
-                  >
-                    Reject Leave
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-on-surface-variant mb-1">Remarks / Conditions</label>
-                <textarea
-                  rows={2}
-                  placeholder="Remarks for the teacher..."
-                  value={reviewRemarks}
-                  onChange={(e) => setReviewRemarks(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-outline-variant/30 bg-surface text-sm text-on-surface"
-                />
-              </div>
-
-              <div className="flex justify-end gap-3 pt-3 border-t">
-                <button
-                  type="button"
-                  onClick={() => setSelectedLeaveForReview(null)}
-                  className="px-4 py-2 border rounded-xl text-xs font-semibold text-on-surface-variant hover:bg-surface-container-low"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 bg-primary text-white font-bold text-xs rounded-xl hover:bg-primary-container"
-                >
-                  Save Decision
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
 
       {/* MODAL: STAFF SALARY ACKNOWLEDGEMENT & DISPUTE DOSSIER */}
       {selectedAckDossier && (

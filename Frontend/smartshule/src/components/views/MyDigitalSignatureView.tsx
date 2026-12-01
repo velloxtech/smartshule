@@ -405,7 +405,7 @@ export const MyDigitalSignatureView: React.FC = () => {
             <button
               onClick={handleDeactivate}
               disabled={saving}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 text-xs font-semibold transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 text-red-700 hover:bg-red-50 text-xs font-semibold transition-colors"
             >
               <Trash2 className="w-3.5 h-3.5" />
               Deactivate Signature
@@ -487,7 +487,7 @@ export const MyDigitalSignatureView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setPenColor('#1e3a8a')}
-                  className={`w-6 h-6 rounded-full bg-primary-container border-2 transition-transform ${
+                  className={`w-6 h-6 rounded-full bg-[#1e3a8a] border-2 transition-transform ${
                     penColor === '#1e3a8a' ? 'scale-110 border-primary shadow-sm' : 'border-transparent'
                   }`}
                   title="Institutional Navy"
@@ -503,7 +503,7 @@ export const MyDigitalSignatureView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setPenColor('#1d4ed8')}
-                  className={`w-6 h-6 rounded-full bg-primary border-2 transition-transform ${
+                  className={`w-6 h-6 rounded-full bg-[#1d4ed8] border-2 transition-transform ${
                     penColor === '#1d4ed8' ? 'scale-110 border-primary shadow-sm' : 'border-transparent'
                   }`}
                   title="Royal Blue"
@@ -668,7 +668,7 @@ export const MyDigitalSignatureView: React.FC = () => {
             disabled={saving || !consentConfirmed}
             className={`inline-flex items-center gap-2 px-6 py-2.5 rounded-xl font-bold text-sm shadow-md transition-all ${
               saving || !consentConfirmed
-                ? 'bg-surface-container text-slate-400 cursor-not-allowed shadow-none'
+                ? 'bg-surface-container text-slate-600 cursor-not-allowed shadow-none'
                 : 'bg-primary hover:bg-primary-container text-white shadow-primary/20 active:scale-95'
             }`}
           >

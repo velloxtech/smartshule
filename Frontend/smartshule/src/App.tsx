@@ -1,3 +1,4 @@
+import {SchoolPrintLetterhead} from './components/common/SchoolPrintLetterhead';
 import {DocumentSerializationView} from './components/views/DocumentSerializationView';
 import {AppErrorBoundary} from './components/common/AppErrorBoundary';
 import React, { useState, useEffect, useCallback, useRef, Suspense, lazy } from 'react';
@@ -28,6 +29,8 @@ const AdmissionsDashboardView = lazy(() => import('./components/views/Admissions
 const BursarDashboardView = lazy(() => import('./components/views/BursarDashboardView').then(m => ({ default: m.BursarDashboardView })));
 const TeacherDashboardView = lazy(() => import('./components/views/TeacherDashboardView').then(m => ({ default: m.TeacherDashboardView })));
 const ParentDashboardView = lazy(() => import('./components/views/ParentDashboardView').then(m => ({ default: m.ParentDashboardView })));
+const AdmissionsEnquiriesView = lazy(() => import('./components/views/AdmissionsEnquiriesView').then(m => ({ default: m.AdmissionsEnquiriesView })));
+const AdmissionsEnrolmentHubView = lazy(() => import('./components/views/AdmissionsEnrolmentHubView').then(m => ({ default: m.AdmissionsEnrolmentHubView })));
 const StudentsView = lazy(() => import('./components/views/StudentsView').then(m => ({ default: m.StudentsView })));
 const TeachersView = lazy(() => import('./components/views/TeachersView').then(m => ({ default: m.TeachersView })));
 const GeofenceView = lazy(() => import('./components/views/GeofenceView').then(m => ({ default: m.GeofenceView })));
@@ -37,6 +40,7 @@ const AssessmentsView = lazy(() => import('./components/views/AssessmentsView').
 const FormativeAssessmentsView = lazy(() => import('./components/views/FormativeAssessmentsView').then(m => ({ default: m.FormativeAssessmentsView })));
 const SummativeAssessmentsView = lazy(() => import('./components/views/SummativeAssessmentsView').then(m => ({ default: m.SummativeAssessmentsView })));
 const StrandsView = lazy(() => import('./components/views/StrandsView').then(m => ({ default: m.StrandsView })));
+const LearnerProfilesView = lazy(() => import('./components/views/LearnerProfilesView').then(m => ({ default: m.LearnerProfilesView })));
 const ReportCardsView = lazy(() => import('./components/views/ReportCardsView').then(m => ({ default: m.ReportCardsView })));
 const CompetencyAnalyticsView = lazy(() => import('./components/views/CompetencyAnalyticsView').then(m => ({ default: m.CompetencyAnalyticsView })));
 const SchemesOfWorkView = lazy(() => import('./components/views/SchemesView').then(m => ({ default: m.SchemesOfWorkView })));
@@ -53,6 +57,7 @@ const VisualCBCView = lazy(() => import('./components/views/VisualCBCView').then
 const WhatsAppBotView = lazy(() => import('./components/views/WhatsAppBotView').then(m => ({ default: m.WhatsAppBotView })));
 const UserManagementView = lazy(() => import('./components/views/UserManagementView').then(m => ({ default: m.UserManagementView })));
 const RecordsOfWorkView = lazy(() => import('./components/views/RecordsOfWorkView'));
+const DatabaseOperationsView = lazy(() => import('./components/views/DatabaseOperationsView').then(m => ({ default: m.DatabaseOperationsView })));
 const SystemLogsView = lazy(() => import('./components/views/SystemLogsView').then(m => ({ default: m.SystemLogsView })));
 const ConcernsView = lazy(() => import('./components/views/ConcernsView').then(m => ({ default: m.ConcernsView })));
 const LunchFeeManagementView = lazy(() => import('./components/views/LunchFeeManagementView').then(m => ({ default: m.LunchFeeManagementView })));
@@ -64,6 +69,7 @@ const ArchivedRecordsView = lazy(() => import('./components/views/ArchivedRecord
 const StandaloneArchivedRecordsPage = lazy(() => import('./components/views/StandaloneArchivedRecordsPage').then(m => ({ default: m.StandaloneArchivedRecordsPage })));
 const LibraryView = lazy(() => import('./components/views/LibraryView').then(m => ({ default: m.LibraryView })));
 const AnnouncementsView = lazy(() => import('./components/views/AnnouncementsView').then(m => ({ default: m.AnnouncementsView })));
+const StaffLeaveView = lazy(() => import('./components/views/StaffLeaveView').then(m=>({default:m.StaffLeaveView})));
 const PayrollManagementView = lazy(() => import('./components/views/PayrollManagementView').then(m => ({ default: m.PayrollManagementView })));
 const ClinicManagementView = lazy(() => import('./components/views/ClinicManagementView').then(m => ({ default: m.ClinicManagementView })));
 const InventoryManagementView = lazy(() => import('./components/views/InventoryManagementView').then(m => ({ default: m.InventoryManagementView })));
@@ -111,6 +117,8 @@ export default function App() {
   activeDataScope.current = dataScopeKey;
   const [loadedDataScope,setLoadedDataScope] = useState(dataScopeKey);
   const [appView, setAppView] = useState<'landing' | 'login' | 'portal' | 'archive'>('landing');
+  const [databaseRecoveryPage, setDatabaseRecoveryPage] = useState(() => window.location.hash === '#/database-recovery');
+  useEffect(() => { const changed = () => setDatabaseRecoveryPage(window.location.hash === '#/database-recovery'); window.addEventListener('hashchange', changed); return () => window.removeEventListener('hashchange', changed); }, []);
   const [currentTab, setCurrentTab] = useState<TabType>('dashboard');
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [isSidebarCompact, setIsSidebarCompact] = useState<boolean>(() => {
@@ -426,6 +434,7 @@ export default function App() {
                 ? `${st.guardian.firstName || ''} ${st.guardian.lastName || ''}`.trim()
                 : (st.guardianName || st.emergencyContactName || '--'),
             guardianPhone: st.guardian?.phone || st.guardianPhone || st.emergencyContactPhone || '--',
+            emergencyContacts: Array.isArray(st.emergencyContacts) ? st.emergencyContacts : [],
             feeBalance,
             totalFee,
             hasInvoices,
@@ -919,6 +928,8 @@ export default function App() {
     }
   };
 
+  if (databaseRecoveryPage) return <Suspense fallback={<ViewLoadingSkeleton title="Opening database recovery…" />}><DatabaseOperationsView recovery onExit={() => { window.location.hash = ''; setDatabaseRecoveryPage(false); }} /></Suspense>;
+
   if(isLoading&&appView!=='login')return <ViewLoadingSkeleton title="Restoring your session…"/>;
 
   // Render Public Landing Page
@@ -1006,6 +1017,7 @@ export default function App() {
     };
     return (
       <div className="min-h-screen bg-surface text-on-surface">
+        <SchoolPrintLetterhead scope={user?.id}/>
         <div className="relative z-50 print:hidden"><Sidebar
           currentTab="archived-records"
           onSelectTab={navigateFromArchive}
@@ -1050,6 +1062,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-surface flex flex-col antialiased text-on-surface">
+      <SchoolPrintLetterhead scope={user?.id}/>
       {/* Fixed Left Navigation Sidebar */}
       <Sidebar
         currentTab={currentTab}
@@ -1271,6 +1284,23 @@ export default function App() {
             )
           )}
 
+          {currentTab === 'admissions-enquiries' && <AdmissionsEnquiriesView />}
+
+          {[
+            'admissions-dashboard',
+            'application-review',
+            'admission-reports',
+          ].includes(currentTab) && (
+            <AdmissionsEnrolmentHubView
+              currentSubTab={currentTab}
+              onNavigateTab={(tab) => setCurrentTab(tab)}
+              students={loadedDataScope===dataScopeKey?students:[]}
+              teachers={loadedDataScope===dataScopeKey?teachers:[]}
+              onOpenAdmitModal={() => setCurrentTab('admit-learner')}
+              onOpenOnboardTeacher={() => setCurrentTab('onboard-staff')}
+            />
+          )}
+
           {currentTab === 'admit-learner' && (
             <AdmitLearnerModal
               isPage={true}
@@ -1372,6 +1402,8 @@ export default function App() {
 
           {currentTab === 'competencies-strands' && <StrandsView />}
 
+          {currentTab === 'learner-profiles' && <LearnerProfilesView />}
+
           {currentTab === 'report-cards' && (
             <ReportCardsView
               students={loadedDataScope===dataScopeKey?students:[]}
@@ -1447,7 +1479,8 @@ export default function App() {
           {currentTab === 'cashflow-ledger' && <CashFlowLedgerView />}
           {currentTab === 'expenses-management' && <ExpensesView />}
           {(currentTab === 'financial-reports' || currentTab === 'capitation-income') && <FinancialReportsView />}
-          {currentTab === 'payroll' && <PayrollManagementView />}
+          {currentTab === 'payroll' && <PayrollManagementView onOpenLeave={()=>setCurrentTab('staff-leave')} />}
+          {currentTab === 'staff-leave' && <StaffLeaveView />}
 
           {currentTab === 'ediary' && <EDiaryView />}
 
@@ -1475,6 +1508,8 @@ export default function App() {
               </div>
             )
           )}
+
+          {currentTab === 'database-backups' && <DatabaseOperationsView />}
 
           {currentTab === 'user-management' && (
             <UserManagementView
@@ -1655,9 +1690,9 @@ export default function App() {
               {toastNotification.message}
             </div>
           </div>
-          <button
+          <button aria-label="Dismiss notification" title="Dismiss notification"
             onClick={() => setToastNotification(null)}
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-surface-container-low transition-colors cursor-pointer shrink-0"
+            className="p-1 rounded-lg text-slate-600 hover:text-slate-700 hover:bg-surface-container-low transition-colors cursor-pointer shrink-0"
           >
             <span className="material-symbols-outlined text-[18px]">close</span>
           </button>

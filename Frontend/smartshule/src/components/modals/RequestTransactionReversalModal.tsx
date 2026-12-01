@@ -131,7 +131,7 @@ export const RequestTransactionReversalModal: React.FC<RequestTransactionReversa
               <p className="text-xs text-rose-100">Bursar Submission &bull; Requires Administrator Approval</p>
             </div>
           </div>
-          <button
+          <button aria-label="Close" title="Close"
             onClick={onClose}
             className="text-white/80 hover:text-white p-1 rounded-lg hover:bg-white/10 transition cursor-pointer"
           >

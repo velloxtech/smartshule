@@ -1,3 +1,6 @@
+import {LessonPlan} from '../../../src/core/domain/curriculum-plan/LessonPlan';
+import {CalendarPlanningController} from '../../../src/infrastructure/http/controllers/CalendarPlanningController';
+import {Student,StudentGender,StudentStatus} from '../../../src/core/domain/user/Student';
 import {AppContainer} from '../../../src/infrastructure/container';
 import {AcademicYear,AcademicTerm} from '../../../src/core/domain/academic/AcademicYear';
 import {ClassRoom,LearningArea,EducationLevel} from '../../../src/core/domain/academic/ClassRoom';
@@ -350,4 +353,126 @@ describe('schemes and daily lessons with optional timetable suggestions',()=>{
   expect(updated.scheme.planningState!.weeklyPlanningStarted).toBe(true);
   expect(updated.scheme.entries.some(entry=>entry.weekNumber===12&&entry.lessonNumber===5&&!entry.archivedAt)).toBe(true);
  });
+});
+
+describe('fixed Monday–Friday teaching calendar',()=>{
+ const standard=()=>({startDate:'2026-11-09',endDate:'2026-11-20',teachingDays:[1,2,3,4,5],exceptions:[],published:true});
+ it.each([[0,1,2,3,4,5,6],[1,2,3,4,6],[1,2,3,4],[1,2,3,4,4]])('rejects a configurable teaching week %j',async(...days)=>{
+  await expect(c.calendarPlanning.saveCalendar(admin,scope,{...standard(),teachingDays:days},0)).rejects.toThrow('fixed to Monday–Friday');
+ });
+ it('rejects extra teaching dates and weekend-only activities, but allows half-term ranges across a weekend',async()=>{
+  await expect(c.calendarPlanning.saveCalendar(admin,scope,{...standard(),extraTeachingDates:['2026-11-14']},0)).rejects.toThrow('Additional teaching dates');
+  await expect(c.calendarPlanning.saveCalendar(admin,scope,{...standard(),exceptions:[{date:'2026-11-14',kind:'ACTIVITY',reason:'Saturday lessons'}]},0)).rejects.toThrow('at least one weekday');
+  const saved=await c.calendarPlanning.saveCalendar(admin,scope,{...standard(),exceptions:[{date:'2026-11-13',endDate:'2026-11-16',kind:'HOLIDAY',reason:'Half-term'}]},0);
+  expect(saved.data.teachingDays).toEqual([1,2,3,4,5]);expect(saved.data.extraTeachingDates).toEqual([]);
+ });
+ it.each([false,true])('never suggests weekend lessons with legacy calendar present: %s',async(legacy)=>{
+  if(legacy)await c.calendarPlanning.repository.save({key:c.calendarPlanning.key('calendar',admin,scope),schoolId:admin.schoolId,kind:'CALENDAR',revision:1,data:{...standard(),teachingDays:[0,1,2,3,4,5,6],extraTeachingDates:['2026-11-14']}},0);
+  await c.timetableRepository.save(Timetable.create({...scope,schoolId:admin.schoolId,isActive:true,slots:['MONDAY','SATURDAY','SUNDAY'].map((day,index)=>({id:'weekday-check-'+index,dayOfWeek:day,periodNumber:1,startTime:'09:00',endTime:'09:35',learningAreaId:scope.learningAreaId,isBreak:false,isLunch:false}))},'weekend-legacy'));
+  const result=await c.calendarPlanning.lessonSuggestions(teacher,scope);
+  expect(result.slots).toHaveLength(2);expect(result.slots.map(slot=>slot.date)).toEqual(['2026-11-09','2026-11-16']);
+  if(legacy)expect((await c.calendarPlanning.calendar(admin,scope))!.data.teachingDays).toEqual([1,2,3,4,5]);
+ });
+ it('blocks weekend timetable writes through creation, individual slots and whole grids',async()=>{
+  const slot={id:'weekend',dayOfWeek:'SATURDAY',periodNumber:1,startTime:'09:00',endTime:'09:35',learningAreaId:scope.learningAreaId,isBreak:false,isLunch:false};
+  await expect(c.timetableUseCases.createTimetable({...scope,schoolId:admin.schoolId,slots:[slot]},admin)).rejects.toThrow('Monday–Friday only');
+  await expect(c.timetableUseCases.addOrUpdateSlot({...scope,schoolId:admin.schoolId,...slot},admin)).rejects.toThrow('Monday–Friday only');
+  await expect(c.timetableUseCases.saveTimetableGrid({...scope,schoolId:admin.schoolId,slots:[],days:[{dayOfWeek:'SUNDAY',label:'Sunday'}]},admin)).rejects.toThrow('Monday–Friday only');
+ });
+ it('does not allow a manually dated lesson to bypass the weekday rule',async()=>{
+  const weekly=await approvedScheme();const input=planInput(weekly.weeks[0].lessons[0]);
+  for(const lessonDate of ['2026-11-14','2026-11-15'])await expect(c.curriculumUseCases.createLessonPlan({...input,lessonDate,durationMinutes:35},teacher)).rejects.toThrow('Monday–Friday');
+ });
+});
+
+
+describe('after-class learner rubric persistence',()=>{
+ const rubric=Array.from({length:3},(_,i)=>({criterion:`Criterion ${i+1}`,exceeds:'Independently',meets:'Securely',approaching:'With support',below:'Needs guidance'}));
+ async function lesson(){const weekly=await approvedScheme();return c.curriculumUseCases.createLessonPlan({...planInput(weekly.weeks[0].lessons[0]),assessmentRubric:rubric},teacher);}
+ async function learner(){await c.studentRepository.save(Student.create({admissionNumber:'0123',firstName:'Test',lastName:'Learner',dateOfBirth:'2018-01-01',gender:StudentGender.FEMALE,gradeLevel:CBCGradeLevel.GRADE_4,classroomId:scope.classRoomId,schoolId:admin.schoolId,academicYearId:scope.academicYearId,guardianIds:[],status:StudentStatus.ACTIVE},'rubric-learner'));}
+ const call=(handler:any,params:any,body:any={},actor:any=teacher,query:any={})=>new Promise<any>((resolve,reject)=>{void handler({params,body,user:actor,query},{json:(value:any)=>resolve(value.data)},reject);});
+ it('saves learner results in the record and immutable lesson copy, deduplicates retries and locks submitted results',async()=>{
+  const plan=await lesson();await learner();const controller=new CalendarPlanningController(c);
+  const roster=await call(controller.lessonAssessmentContext,{id:plan.id});expect(roster.students).toEqual([{id:'rubric-learner',name:'Test Learner',admissionNumber:'0123'}]);
+  const body={teachingStatus:'COMPLETED',actualDate:plan.lessonDate,outcomesCovered:plan.specificLearningOutcomes,notes:'Compared fraction models',reflection:'Learners participated well',learnerRubricAssessments:[{studentId:'rubric-learner',ratings:rubric.map((_,criterionIndex)=>({criterionIndex,level:3})),evidence:'Completed fraction model',followUp:'Practise comparisons'}]};
+  const saved=await call(controller.afterClass,{id:plan.id},body);
+  expect(saved.record.status).toBe('SUBMITTED');expect(saved.savedCopy.afterClassReport.learnerRubricAssessments[0]).toMatchObject({studentId:'rubric-learner',studentName:'Test Learner',ratings:[{criterion:'Criterion 1',descriptor:'Securely'},{criterion:'Criterion 2'},{criterion:'Criterion 3'}]});
+  expect((await c.recordOfWorkRepository.findById(saved.record.id))!.toJSON().reflectionData!.learnerRubricAssessments).toEqual(saved.savedCopy.afterClassReport.learnerRubricAssessments);
+  const repeated=await call(controller.afterClass,{id:plan.id},body);expect(repeated.record.id).toBe(saved.record.id);
+  const changed={...body,learnerRubricAssessments:[{...body.learnerRubricAssessments[0],evidence:'Changed observation'}]};await expect(call(controller.afterClass,{id:plan.id},changed)).rejects.toThrow('already submitted');
+  expect((await c.recordOfWorkRepository.findById(saved.record.id))!.toJSON().reflectionData!.learnerRubricAssessments![0].evidence).toBe('Completed fraction model');
+  await c.recordOfWorkUseCases.returnDiaryEntry(saved.record.id,{reason:'Add more evidence to the observation'},admin);
+  const revised=await call(controller.afterClass,{id:plan.id},changed);expect(revised.record.id).toBe(saved.record.id);expect(revised.record.reflectionData.learnerRubricAssessments[0].evidence).toBe('Changed observation');
+  expect(revised.record.reflectionData.lessonPlanSnapshotHistory[0].afterClassReport.learnerRubricAssessments[0].evidence).toBe('Completed fraction model');
+ });
+ it('lists the class and submits an EE/ME/AE/BE result without requiring custom lesson criteria',async()=>{
+  const weekly=await approvedScheme();const plan=await c.curriculumUseCases.createLessonPlan(planInput(weekly.weeks[0].lessons[0]),teacher);await learner();const controller=new CalendarPlanningController(c);
+  const context=await call(controller.lessonAssessmentContext,{id:plan.id});expect(context.students).toHaveLength(1);expect(context.rubric).toHaveLength(1);expect(context.rubric[0].criterion).toBe('Overall understanding of the lesson');
+  const report=await call(controller.afterClass,{id:plan.id},{teachingStatus:'COMPLETED',notes:'Practised fraction comparisons',reflection:'Further individual support is needed',learnerRubricAssessments:[{studentId:'rubric-learner',ratings:[{criterionIndex:0,level:1}],evidence:'Needed help comparing models'}]});
+  expect(report.savedCopy.afterClassReport.learnerRubricAssessments[0].ratings[0]).toMatchObject({performanceLevel:'BE',level:1,descriptor:'Below expectations'});
+ });
+ it.each([teacher,admin])('loads only the lesson class for $role, regardless of other class filters',async(actor)=>{
+  const plan=await lesson();await learner();
+  await c.academicRepository.saveClass(ClassRoom.create({schoolId:admin.schoolId,name:'Another Grade 4 class',gradeLevel:CBCGradeLevel.GRADE_4,educationLevel:EducationLevel.UPPER_PRIMARY},'another-class'));
+  await c.studentRepository.save(Student.create({admissionNumber:'0999',firstName:'Other',lastName:'Class Learner',dateOfBirth:'2018-01-01',gender:StudentGender.FEMALE,gradeLevel:CBCGradeLevel.GRADE_4,classroomId:'another-class',schoolId:admin.schoolId,academicYearId:scope.academicYearId,guardianIds:[],status:StudentStatus.ACTIVE},'other-class-learner'));
+  const controller=new CalendarPlanningController(c);
+  const context=await call(controller.lessonAssessmentContext,{id:plan.id},{},actor,{classRoomId:'another-class'});
+  expect(context).toMatchObject({classRoomId:plan.classRoomId,className:'Grade 4',academicYearId:scope.academicYearId});
+  expect(context.students.map((student:any)=>student.id)).toEqual(['rubric-learner']);
+  await expect(call(controller.afterClass,{id:plan.id},{teachingStatus:'COMPLETED',notes:'Lesson work covered',reflection:'After-class reflection',learnerRubricAssessments:[{studentId:'other-class-learner',ratings:rubric.map((_,criterionIndex)=>({criterionIndex,level:3})),evidence:'Wrong class observation'}]},actor)).rejects.toThrow('Every assessed learner');
+  expect(await c.recordOfWorkRepository.find({schoolId:admin.schoolId})).toHaveLength(0);
+ });
+ it.each([teacher,admin])('loads a legacy lesson’s own class for $role without a scheme link',async(actor)=>{
+  const original=await lesson();const legacy=LessonPlan.create({...original,schemeOfWorkEntryId:undefined},'legacy-roster-plan');await c.lessonPlanRepository.save(legacy);await learner();
+  const controller=new CalendarPlanningController(c);const context=await call(controller.lessonAssessmentContext,{id:legacy.id},{},actor);
+  expect(context).toMatchObject({classRoomId:scope.classRoomId,className:'Grade 4',academicYearId:scope.academicYearId,termId:scope.termId,schemeLinked:false});
+  expect(context.students.map((student:any)=>student.id)).toEqual(['rubric-learner']);expect(context.submissionIssue).toContain('missing its scheme link');
+  await expect(call(controller.afterClass,{id:legacy.id},{teachingStatus:'COMPLETED',notes:'Teaching report',reflection:'Reflection on the class'},actor)).rejects.toThrow();
+  expect(await c.recordOfWorkRepository.find({schoolId:admin.schoolId})).toHaveLength(0);
+ });
+ it('rejects ambiguous legacy term dates instead of loading the current class cohort',async()=>{
+  const original=await lesson();const legacy=LessonPlan.create({...original,schemeOfWorkEntryId:undefined},'ambiguous-legacy');await c.lessonPlanRepository.save(legacy);
+  await c.academicRepository.saveTerm(AcademicTerm.create({academicYearId:scope.academicYearId,name:'Overlapping term',termNumber:2,startDate:'2026-11-09',endDate:'2026-11-20',isCurrent:false},'overlap-term'));
+  const controller=new CalendarPlanningController(c);await expect(call(controller.lessonAssessmentContext,{id:legacy.id},{},admin)).rejects.toThrow('could not be identified uniquely');
+ });
+ it('verifies ownership and school boundaries on legacy roster reads',async()=>{
+  const original=await lesson();const legacy=LessonPlan.create({...original,schemeOfWorkEntryId:undefined},'private-legacy');await c.lessonPlanRepository.save(legacy);
+  const controller=new CalendarPlanningController(c);
+  await expect(call(controller.lessonAssessmentContext,{id:legacy.id},{},{...teacher,userId:'unassigned-teacher'})).rejects.toThrow();
+  await expect(call(controller.lessonAssessmentContext,{id:legacy.id},{},{...admin,schoolId:'another-school'})).rejects.toThrow();
+ });
+ it('denies roster access to unassigned teachers and rejects forged learner IDs without creating records',async()=>{
+  const plan=await lesson();const controller=new CalendarPlanningController(c);
+  await expect(call(controller.lessonAssessmentContext,{id:plan.id},{},{...teacher,userId:'unassigned-teacher'})).rejects.toThrow();
+  await expect(call(controller.afterClass,{id:plan.id},{teachingStatus:'COMPLETED',notes:'Teaching report',reflection:'After-class reflection',learnerRubricAssessments:[{studentId:'outsider',ratings:rubric.map((_,criterionIndex)=>({criterionIndex,level:3})),evidence:'Forged evidence'}]})).rejects.toThrow('Every assessed learner');
+  expect(await c.recordOfWorkRepository.find({schoolId:admin.schoolId})).toHaveLength(0);
+ });
+});
+
+async function subjectOverview(actor=teacher){
+ let data:any;const next=jest.fn();
+ await new CalendarPlanningController(c).workspace({user:actor,query:scope} as any,{json:(response:any)=>{data=response.data;}} as any,next);
+ if(next.mock.calls.length)throw next.mock.calls[0][0];
+ return data;
+}
+it('shows subject progress on the workspace without opening a register, including subject-only teachers',async()=>{
+ const weekly=await approvedScheme(),lesson=weekly.weeks[0].lessons[0];
+ const initial=await subjectOverview();
+ expect(initial.canViewClass).toBe(false);
+ expect(initial.areas[0].coverageProgress).toEqual([expect.objectContaining({schemeId:weekly.scheme.id,totalOutcomes:1,recordedOutcomes:0,confirmedOutcomes:0,confirmedPercent:0})]);
+ const work=await c.recordOfWorkUseCases.createDiaryEntry({...scope,schoolId:teacher.schoolId,teacherId:teacher.userId,weekNumber:lesson.weekNumber,lessonDate:lesson.date,lessonPeriod:'1',strand:'Numbers',subStrand:'Fractions',subStrandId:'director-sub',lessonTopic:'Comparing fractions',learningObjectives:content.specificLearningOutcomes.join('; '),learningActivities:'Compare models',comments:'Recorded after teaching',reflectionData:{teachingStatus:'COMPLETED',outcomesCovered:content.specificLearningOutcomes},status:'DRAFT',planningLink:{schemeId:weekly.scheme.id,schemeEntryId:lesson.entry.id,slotId:lesson.id}},teacher);
+ expect((await subjectOverview()).areas[0].coverageProgress[0]).toMatchObject({recordedOutcomes:1,confirmedOutcomes:0});
+ await c.recordOfWorkUseCases.submitDiaryEntry(work.id,teacher);
+ expect((await subjectOverview()).areas[0].coverageProgress[0].confirmedOutcomes).toBe(0);
+ await c.recordOfWorkUseCases.approveDiaryEntry(work.id,{remarks:'Verified learner evidence'},admin);
+ const progress=(await subjectOverview()).areas[0].coverageProgress[0];
+ expect(progress).toMatchObject({totalOutcomes:1,confirmedOutcomes:1,confirmedPercent:100});
+ expect(progress.confirmedOutcomes).toBe((await c.termAllocations.weekly(teacher,weekly.scheme.id)).coverageSummary.confirmedOutcomes);
+ expect((await subjectOverview({...admin,role:UserRole.ADMIN} as any)).areas[0].coverageProgress[0]).toMatchObject({totalOutcomes:1,confirmedOutcomes:1});
+});
+it('keeps unplanned subjects visible without fabricating completed coverage',async()=>{
+ await calendar();await timetable();await start();
+ const data=await subjectOverview();
+ expect(data.areas).toHaveLength(1);
+ expect(data.areas[0].coverageProgress).toEqual([]);
 });

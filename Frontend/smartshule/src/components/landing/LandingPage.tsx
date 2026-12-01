@@ -222,7 +222,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               setCurrentPage('home')
               window.scrollTo({ top: 0, behavior: 'smooth' })
             }}
-            className="group flex shrink-0 items-center gap-3 whitespace-nowrap text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+            className="group flex shrink-0 items-center gap-3 whitespace-nowrap text-left text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
           >
             <img
               src={logo}
@@ -587,7 +587,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                           setCurrentPage('enquiries')
                           window.scrollTo({ top: 0, behavior: 'smooth' })
                         }}
-                        className="text-xs font-bold text-primary hover:text-[#e8a92a] transition-colors flex items-center gap-1"
+                        className="text-xs font-bold text-primary hover:text-primary-hover transition-colors flex items-center gap-1"
                       >
                         Ask About Admissions →
                       </button>
@@ -662,7 +662,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                           setCurrentPage('programmes')
                           window.scrollTo({ top: 0, behavior: 'smooth' })
                         }}
-                        className="text-xs font-bold text-primary hover:text-[#e8a92a] transition-colors flex items-center gap-1"
+                        className="text-xs font-bold text-primary hover:text-primary-hover transition-colors flex items-center gap-1"
                       >
                         Explore Programmes →
                       </button>

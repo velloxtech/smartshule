@@ -129,7 +129,7 @@ export const Header: React.FC<HeaderProps> = ({
   },[canUseStaffMessages,user?.id]);
 
   return (
-    <header className="sticky top-0 z-30 w-full h-16 bg-[#791329] text-white border-b border-[#5F0D20] shadow-sm shrink-0">
+    <header className="no-print sticky top-0 z-30 w-full h-16 bg-[#791329] text-white border-b border-[#5F0D20] shadow-sm shrink-0">
       <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 h-full flex items-center justify-between gap-3">
         {/* Mobile Toggle & Search Group */}
         <div className="flex items-center gap-2 md:gap-3 flex-1 min-w-0 max-w-xl">
@@ -278,7 +278,7 @@ export const Header: React.FC<HeaderProps> = ({
               onFocus={() => setShowSearchResults(true)}
             />
             {searchQuery && (
-              <button
+              <button aria-label="Clear search" title="Clear search"
                 onClick={() => setSearchQuery('')}
                 className="text-white/70 hover:text-white p-0.5 cursor-pointer"
               >

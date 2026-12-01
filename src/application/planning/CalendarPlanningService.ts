@@ -1,3 +1,4 @@
+import {TEACHING_WEEKDAYS, isTeachingDate} from '../../core/domain/academic/TeachingWeek';
 import { createHash } from 'crypto';
 import { IAcademicRepository } from '../../core/ports/repositories/IAcademicRepository';
 import { ITimetableRepository } from '../../core/ports/repositories/ITimetableRepository';
@@ -17,14 +18,14 @@ export class CalendarPlanningService {
  constructor(public repository:PlanningRepository, private academic:IAcademicRepository, private timetables:ITimetableRepository, private schemes:ISchemeOfWorkRepository, public access:TeacherAssignmentAccess) {}
  key(kind:string,actor:AcademicActor,s:TeachingScope) {return [kind,actor.schoolId,s.academicYearId,termKey(s.termId || ''),...(kind==='sequence'?[s.classRoomId,s.streamId || '*']:[])].join(':');}
  async admin(actor:AcademicActor,s:TeachingScope) {if(!['SUPER_ADMIN','ADMIN','SCHOOL_ADMIN','HEAD_TEACHER','DEPUTY_HEAD_TEACHER'].includes(actor.role))throw new ForbiddenError('Calendar and sequence configuration require an administrator.');await this.access.context(actor,s);}
- async calendar(actor:AcademicActor,s:TeachingScope) {const {term}=await this.access.context(actor,s);const config=await this.repository.get(this.key('calendar',actor,s));return config?{...config,data:{...config.data,startDate:term.startDate,endDate:term.endDate}}:null;}
+ async calendar(actor:AcademicActor,s:TeachingScope) {const {term}=await this.access.context(actor,s);const config=await this.repository.get(this.key('calendar',actor,s));return config?{...config,data:{...config.data,teachingDays:[...TEACHING_WEEKDAYS],extraTeachingDates:[],startDate:term.startDate,endDate:term.endDate}}:null;}
  async saveCalendar(actor:AcademicActor,s:TeachingScope,data:TermCalendar,revision:number) {
   await this.admin(actor,s);const {term}=await this.access.context(actor,s);
   if(!/^\d{4}-\d{2}-\d{2}$/.test(data.startDate)||!/^\d{4}-\d{2}-\d{2}$/.test(data.endDate)||!Number.isFinite(day(data.startDate).getTime())||!Number.isFinite(day(data.endDate).getTime())||iso(day(data.startDate))!==data.startDate||iso(day(data.endDate))!==data.endDate||data.startDate>data.endDate||data.startDate!==term.startDate||data.endDate!==term.endDate)throw new ValidationError('Calendar dates must match the academic term.');
-  if(!data.teachingDays.length||data.teachingDays.some(n=>!Number.isInteger(n)||n<0||n>6))throw new ValidationError('Select valid teaching weekdays.');
-  for(const date of data.extraTeachingDates||[]){if(date<data.startDate||date>data.endDate||!Number.isFinite(day(date).getTime())||iso(day(date))!==date)throw new ValidationError('Additional teaching dates must be valid dates within the selected term.');}
-  for(const e of data.exceptions){if(!e.reason.trim()||e.date<data.startDate||(e.endDate || e.date)>data.endDate||e.date>(e.endDate || e.date)||!Number.isFinite(day(e.date).getTime())||iso(day(e.date))!==e.date||(e.endDate&&(!Number.isFinite(day(e.endDate).getTime())||iso(day(e.endDate))!==e.endDate)))throw new ValidationError('Calendar exceptions require valid term dates and a reason.');if((e.startTime&&!e.endTime)||(!e.startTime&&e.endTime)||(e.startTime&&e.endTime&&e.startTime>=e.endTime))throw new ValidationError('Activity times must form a valid interval.');for(const classRoomId of e.classRoomIds || [])await this.access.assert(actor,{...s,classRoomId,streamId:undefined,learningAreaId:undefined});for(const streamId of e.streamIds || [])await this.access.assert(actor,{...s,classRoomId:undefined,streamId,learningAreaId:undefined});}
-  const doc={key:this.key('calendar',actor,s),schoolId:actor.schoolId!,kind:'CALENDAR' as const,revision:revision+1,data:{...data,publishedBy:data.published?actor.userId:undefined}};await this.repository.save(doc,revision);return doc;
+  if(!Array.isArray(data.teachingDays)||data.teachingDays.length!==5||TEACHING_WEEKDAYS.some(n=>!data.teachingDays.includes(n)))throw new ValidationError('Teaching days are fixed to Monday–Friday. Record weekday changes as holidays, closures or activities.');
+  if(data.extraTeachingDates?.length)throw new ValidationError('Additional teaching dates are not allowed. Saturdays and Sundays are excluded from teaching.');
+  for(const e of data.exceptions){if(!e.reason.trim()||e.date<data.startDate||(e.endDate || e.date)>data.endDate||e.date>(e.endDate || e.date)||!Number.isFinite(day(e.date).getTime())||iso(day(e.date))!==e.date||(e.endDate&&(!Number.isFinite(day(e.endDate).getTime())||iso(day(e.endDate))!==e.endDate)))throw new ValidationError('Calendar exceptions require valid term dates and a reason.');const firstWeekday=day(e.date);while(!isTeachingDate(iso(firstWeekday)))firstWeekday.setUTCDate(firstWeekday.getUTCDate()+1);if(iso(firstWeekday)>(e.endDate||e.date))throw new ValidationError('Calendar activities must affect at least one weekday. Saturdays and Sundays are not teaching days.');if((e.startTime&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(e.startTime))||(e.endTime&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(e.endTime)))throw new ValidationError('Activity times must be valid hours and minutes.');if((e.startTime&&!e.endTime)||(!e.startTime&&e.endTime)||(e.startTime&&e.endTime&&e.startTime>=e.endTime))throw new ValidationError('Activity times must form a valid interval.');for(const classRoomId of e.classRoomIds || [])await this.access.assert(actor,{...s,classRoomId,streamId:undefined,learningAreaId:undefined});for(const streamId of e.streamIds || [])await this.access.assert(actor,{...s,classRoomId:undefined,streamId,learningAreaId:undefined});}
+  const doc={key:this.key('calendar',actor,s),schoolId:actor.schoolId!,kind:'CALENDAR' as const,revision:revision+1,data:{...data,teachingDays:[...TEACHING_WEEKDAYS],extraTeachingDates:[],publishedBy:data.published?actor.userId:undefined}};await this.repository.save(doc,revision);return doc;
  }
  async sequence(actor:AcademicActor,s:TeachingScope){await this.access.assert(actor,s);return this.repository.get(this.key('sequence',actor,s));}
  async saveSequence(actor:AcademicActor,s:TeachingScope,data:{enabled:boolean;learningAreaIds:string[]},revision:number){await this.admin(actor,s);await this.access.assert(actor,s);if(new Set(data.learningAreaIds).size!==data.learningAreaIds.length)throw new ValidationError('A sequence cannot repeat a learning area.');for(const learningAreaId of data.learningAreaIds)await this.access.assert(actor,{...s,learningAreaId});const doc={key:this.key('sequence',actor,s),schoolId:actor.schoolId!,kind:'SEQUENCE' as const,revision:revision+1,data};await this.repository.save(doc,revision);return doc;}
@@ -66,7 +67,7 @@ export class CalendarPlanningService {
   const {term}=await this.access.context(actor,s);
   const config=await this.repository.get(this.key('calendar',actor,s));
   if(requirePublishedCalendar&&!config?.data.published)throw new ConflictError('An administrator must publish the term calendar before planning.');
-  const calendar={teachingDays:[0,1,2,3,4,5,6],exceptions:[],...config?.data,startDate:term.startDate,endDate:term.endDate} as TermCalendar;
+  const calendar={exceptions:[],...config?.data,teachingDays:[...TEACHING_WEEKDAYS],extraTeachingDates:[],startDate:term.startDate,endDate:term.endDate} as TermCalendar;
   const all=(await this.timetables.findByClass(s.classRoomId!)).filter(t=>t.schoolId===actor.schoolId&&t.academicYearId===s.academicYearId&&sameTerm(t.termId,s.termId!)&&t.isActive);
   const exact=all.filter(t=>(t.streamId || '')===(s.streamId || ''));
   const candidates=exact.length?exact:all.filter(t=>!t.streamId);
@@ -76,7 +77,7 @@ export class CalendarPlanningService {
   const anchor=day(term.startDate);anchor.setUTCDate(anchor.getUTCDate()-((anchor.getUTCDay()+6)%7));
   const result:LessonSlot[]=[];const weekCounts=new Map<number,number>();
   for(let d=day(calendar.startDate);iso(d)<=calendar.endDate;d.setUTCDate(d.getUTCDate()+1)){
-   const date=iso(d);if(!calendar.teachingDays.includes(d.getUTCDay())&&!calendar.extraTeachingDates?.includes(date))continue;
+   const date=iso(d);if(!isTeachingDate(date))continue;
    const recurring=timetable.slots.filter(p=>!p.isBreak&&!p.isLunch&&p.learningAreaId===s.learningAreaId&&String(p.dayOfWeek).toUpperCase()===days[d.getUTCDay()]&&timetable.days?.find(x=>(x.dayOfWeek || x.key)?.toUpperCase()===days[d.getUTCDay()])?.isEnabled!==false).sort((a,b)=>a.periodNumber-b.periodNumber);
    const seen=new Set<number>();
    for(const p of recurring){if(seen.has(p.periodNumber))throw new ConflictError('Timetable contains duplicate teaching periods.');seen.add(p.periodNumber);

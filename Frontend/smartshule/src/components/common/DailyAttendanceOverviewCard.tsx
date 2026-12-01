@@ -517,7 +517,7 @@ export const DailyAttendanceOverviewCard: React.FC<DailyAttendanceOverviewCardPr
                 <h4 className="font-bold text-sm">Parent Contact & Absence Follow-Up</h4>
                 <p className="text-[11px] text-emerald-100">{selectedLearnerForFollowUp.studentName} ({selectedLearnerForFollowUp.className})</p>
               </div>
-              <button
+              <button aria-label="Close" title="Close"
                 onClick={() => setSelectedLearnerForFollowUp(null)}
                 className="text-white hover:text-on-primary cursor-pointer"
                 type="button"
@@ -633,7 +633,7 @@ export const DailyAttendanceOverviewCard: React.FC<DailyAttendanceOverviewCardPr
                   <p className="text-xs text-on-surface-variant">Daily roll-call patterns, persistent absences, and open guardian communications</p>
                 </div>
               </div>
-              <button
+              <button aria-label="Close" title="Close"
                 type="button"
                 onClick={() => setIsTrendsModalOpen(false)}
                 className="p-1 rounded-lg hover:bg-surface-container text-on-surface-variant cursor-pointer"

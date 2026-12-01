@@ -626,11 +626,11 @@ describe('Teacher Assignments, Class Promotion Continuity, and Marks Upload Pipe
       const strand = await container.CBCUseCases.createStrand({ learningAreaId: 'la-math', gradeLevel: CBCGradeLevel.GRADE_7, code: 'MAT1', title: 'Numbers' });
       const sub = await container.CBCUseCases.createSubStrand({ strandId: strand.id, code: 'MAT1.1', title: 'Fractions', specificLearningOutcomes: ['Compare fractions'] });
       const saved = await container.termAllocations.saveDraft(subjectActor, scope, [{ subStrandId: sub.id, lessons: 2 }], 0);
-      expect(saved.setupRequired).toContain('publish the term calendar');
-      expect(saved.slots).toEqual([]);
+      expect(saved.setupRequired).toBeUndefined();
+      expect(saved.slots.length).toBeGreaterThan(0);
       expect(saved.scheme.planningState?.allocations[0].lessons).toBe(2);
       expect(saved.scheme.entries).toEqual([]);
-      await expect(container.termAllocations.finalize(subjectActor, saved.scheme.id, 1)).rejects.toThrow('wait for school leadership approval');
+      await expect(container.termAllocations.finalize(subjectActor, saved.scheme.id, 1)).rejects.toThrow('Complete scheme outcomes, learning experiences and assessment methods before submitting.');
       await expect(container.termAllocations.saveDraft(classActor, scope, [], 0)).rejects.toThrow(ForbiddenError);
       await expect(container.termAllocations.saveDraft(subjectActor, { ...scope, learningAreaId: 'la-eng' }, [], 0)).rejects.toThrow(ForbiddenError);
       const workspace = (actor: typeof subjectActor) => new Promise<any>((resolve, reject) => {

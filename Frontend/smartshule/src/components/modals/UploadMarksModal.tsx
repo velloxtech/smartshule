@@ -1948,7 +1948,7 @@ export const UploadMarksModal: React.FC<UploadMarksModalProps> = ({
               <div className="p-3 rounded-lg bg-rose-50 border border-rose-300 text-rose-900 font-semibold flex items-center gap-2">
                 <span className="material-symbols-outlined text-[18px] text-rose-700">error</span>
                 <span className="flex-1">{error}</span>
-                <button type="button" onClick={() => setError(null)} className="text-rose-600 hover:text-rose-900 cursor-pointer">
+                <button aria-label="Close" title="Close" type="button" onClick={() => setError(null)} className="text-rose-600 hover:text-rose-900 cursor-pointer">
                   <span className="material-symbols-outlined text-[16px]">close</span>
                 </button>
               </div>
@@ -2913,10 +2913,10 @@ export const UploadMarksModal: React.FC<UploadMarksModalProps> = ({
                 className="w-full pl-8 pr-3 py-1.5 bg-surface-container-low border border-outline-variant/40 rounded-lg text-xs text-on-surface focus:outline-primary"
               />
               {learnerSearch && (
-                <button
+                <button aria-label="Clear search" title="Clear search"
                   type="button"
                   onClick={() => setLearnerSearch('')}
-                  className="absolute right-2.5 top-2 text-gray-400 hover:text-gray-700 cursor-pointer"
+                  className="absolute right-2.5 top-2 text-gray-600 hover:text-gray-700 cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[15px]">close</span>
                 </button>

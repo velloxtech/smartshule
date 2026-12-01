@@ -56,7 +56,7 @@ export const ViewCurriculumTrackerModal: React.FC<ViewCurriculumTrackerModalProp
               </h2>
             </div>
           </div>
-          <button
+          <button aria-label="Close" title="Close"
             onClick={onClose}
             className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-all cursor-pointer"
           >

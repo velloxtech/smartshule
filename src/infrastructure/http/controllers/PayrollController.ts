@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
+import {LEAVE_TYPES} from '../../../core/domain/payroll/StaffLeavePolicy';
 import { PayrollUseCases } from '../../../application/payroll/PayrollUseCases';
 import { AuthenticatedRequest } from '../middlewares/authMiddleware';
 
@@ -65,7 +66,8 @@ export const ReverseSalaryPaymentSchema = z.object({
 export const ApplyLeaveSchema = z.object({
   teacherId: z.string().min(1),
   teacherName: z.string().optional(),
-  leaveType: z.enum(['ANNUAL', 'SICK', 'MATERNITY', 'PATERNITY', 'COMPASSIONATE', 'STUDY']),
+  leaveType: z.enum(LEAVE_TYPES),
+  handoverNotes:z.string().max(10000).optional(),
   startDate: z.string().min(10),
   endDate: z.string().min(10),
   daysCount: z.number().min(1).optional(),
@@ -354,6 +356,19 @@ export class PayrollController {
     } catch (err) {
       next(err);
     }
+  };
+
+  public leaveOverview = async(req:AuthenticatedRequest,res:Response,next:NextFunction)=>{
+    try{return res.json({success:true,data:await this.payrollUseCases.staffLeaves.overview(req.user!)});}catch(error){next(error);}
+  };
+  public withdrawLeave = async(req:AuthenticatedRequest,res:Response,next:NextFunction)=>{
+    try{return res.json({success:true,data:await this.payrollUseCases.staffLeaves.withdraw(String(req.params.id),req.user!)});}catch(error){next(error);}
+  };
+  public saveLeavePolicy = async(req:AuthenticatedRequest,res:Response,next:NextFunction)=>{
+    try{return res.json({success:true,data:await this.payrollUseCases.staffLeaves.savePolicy(req.body,req.user!)});}catch(error){next(error);}
+  };
+  public leavePayrollImpact = async(req:AuthenticatedRequest,res:Response,next:NextFunction)=>{
+    try{return res.json({success:true,data:await this.payrollUseCases.staffLeaves.payrollImpact(req.user!,typeof req.query.month==='string'?req.query.month:undefined)});}catch(error){next(error);}
   };
 
   public getStats = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {

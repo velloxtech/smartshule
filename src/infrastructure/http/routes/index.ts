@@ -1,5 +1,7 @@
+import { createOnboardingRouter } from './onboarding';
+import {LEAVE_STAFF_ROLES,LEAVE_REVIEW_ROLES,LEAVE_POLICY_ROLES,canReadLeaveReport} from '../../../core/domain/payroll/StaffLeavePolicy';
 import rateLimit from 'express-rate-limit';
-import { EnquiryController, EnquirySchema } from '../controllers/EnquiryController';
+import { EnquiryController, EnquirySchema, ENQUIRY_MANAGEMENT_ROLES } from '../controllers/EnquiryController';
 import {ForbiddenError} from '../../../core/domain/shared/Errors';
 import {AuthenticatedRequest} from '../middlewares/authMiddleware';
 import {documentSerialization} from '../middlewares/documentSerialization';
@@ -272,23 +274,23 @@ export function createApiRouter(container: AppContainer): Router {
 
   // Generated reports and payment receipts share the permanent issuance register.
   router.use(documentSerialization(container.documentRegistry));
-  const canReadSerialType=(role:UserRole,type:string)=>['SCHEME_OF_WORK','LESSON_PLAN','RECORD_OF_WORK','WEEKLY_SCHEME','WEEKLY_MONITORING'].includes(type)||[UserRole.SUPER_ADMIN,UserRole.ADMIN,UserRole.SCHOOL_ADMIN,UserRole.HEAD_TEACHER,UserRole.DEPUTY_HEAD_TEACHER,UserRole.BURSAR,UserRole.ACCOUNTANT].includes(role);
+  const canReadSerialType=(role:UserRole,type:string,userId:string,snapshot:any)=>type==='STAFF_LEAVE_REPORT'?canReadLeaveReport(role,userId,snapshot?.issuedForUserId):['SCHEME_OF_WORK','LESSON_PLAN','RECORD_OF_WORK','WEEKLY_SCHEME','WEEKLY_MONITORING'].includes(type)||[UserRole.SUPER_ADMIN,UserRole.ADMIN,UserRole.SCHOOL_ADMIN,UserRole.HEAD_TEACHER,UserRole.DEPUTY_HEAD_TEACHER,UserRole.BURSAR,UserRole.ACCOUNTANT].includes(role);
   router.get('/documents/registry',authMiddleware,requireRoles(UserRole.ADMIN,UserRole.SCHOOL_ADMIN,UserRole.HEAD_TEACHER,UserRole.DEPUTY_HEAD_TEACHER,UserRole.CURRICULUM_TEACHER,UserRole.BURSAR,UserRole.ACCOUNTANT),async(req:AuthenticatedRequest,res,next)=>{
     try { if(!req.user?.schoolId)throw new ForbiddenError('A school-scoped account is required.');
       res.setHeader('Cache-Control','private, no-store');
       const rows=await container.documentRegistry.list(req.user.schoolId);
-      res.json({success:true,data:rows.filter(row=>canReadSerialType(req.user!.role,row.documentType)).map(({snapshot,...row})=>row)});
+      res.json({success:true,data:rows.filter(row=>canReadSerialType(req.user!.role,row.documentType,req.user!.userId,row.snapshot)).map(({snapshot,...row})=>row)});
     }catch(error){next(error);}
   });
   router.get('/documents/verify/:serial',authMiddleware,async(req:AuthenticatedRequest,res,next)=>{
     try { if(!req.user?.schoolId)throw new ForbiddenError('A school-scoped account is required.');
       const row=await container.documentRegistry.find(req.user.schoolId,String(req.params.serial).trim().toUpperCase());
-      if(row&&req.user.role===UserRole.TEACHER&&canReadSerialType(req.user.role,row.documentType)){
+      if(row&&row.documentType!=='STAFF_LEAVE_REPORT'&&req.user.role===UserRole.TEACHER&&canReadSerialType(req.user.role,row.documentType,req.user.userId,row.snapshot)){
         const scope=row.snapshot.scheme||row.snapshot;
         await container.assignmentAccess.assert(req.user,scope,true);
       }
       res.setHeader('Cache-Control','private, no-store');
-      res.json({success:true,data:row&&canReadSerialType(req.user!.role,row.documentType)?{registered:true,...row}:{registered:false,message:'Serial not found in this school’s issuance registry. Treat this document as unverified.'}});
+      res.json({success:true,data:row&&canReadSerialType(req.user!.role,row.documentType,req.user!.userId,row.snapshot)?{registered:true,...row}:{registered:false,message:'Serial not found in this school’s issuance registry. Treat this document as unverified.'}});
     }catch(error){next(error);}
   });
 
@@ -320,7 +322,7 @@ export function createApiRouter(container: AppContainer): Router {
   const ediaryController = new EDiaryController(container.ediaryUseCases);
   const whatsAppController = new WhatsAppController(container.whatsAppService, container.whatsAppClientManager);
   const complaintController = new ComplaintController(container.complaintUseCases, container.systemLogUseCases);
-  const systemLogController = new SystemLogController(container.systemLogUseCases);
+  const systemLogController = new SystemLogController(container.systemLogUseCases,container.academicRepository);
   const libraryController = new LibraryController(container.libraryUseCases, container.systemLogUseCases);
   const announcementController = new AnnouncementController(container.announcementUseCases, container.systemLogUseCases);
   const geofenceController = new GeofenceController(container.geofenceUseCases);
@@ -426,6 +428,8 @@ export function createApiRouter(container: AppContainer): Router {
   studentRouter.get('/guardian/me', authMiddleware, studentController.getGuardianPortalData);
   studentRouter.put('/guardian/me', authMiddleware, validateBody(UpdateGuardianProfileSchema), studentController.updateGuardianProfile);
   studentRouter.get('/deleted', authMiddleware, requireRoles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN), studentController.getDeletedStudents);
+  studentRouter.get('/deleted/retention-policy', authMiddleware, requireRoles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN), studentController.getArchivePolicy);
+  studentRouter.put('/deleted/retention-policy', authMiddleware, requireRoles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN), studentController.saveArchivePolicy);
   studentRouter.get('/deleted/:id', authMiddleware, requireRoles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN), studentController.getDeletedStudentById);
   studentRouter.get('/deleted/:id/completeness', authMiddleware, requireRoles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN), studentController.getArchiveCompletenessReport);
   studentRouter.post('/deleted/:id/restore', authMiddleware, requireRoles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN), studentController.restoreStudent);
@@ -525,6 +529,7 @@ export function createApiRouter(container: AppContainer): Router {
   CBCRouter.delete('/summative/:id', authMiddleware, requireRoles(UserRole.TEACHER, UserRole.HEAD_TEACHER, UserRole.DEPUTY_HEAD_TEACHER, UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN), CBCController.deleteSummative);
   
   CBCRouter.post('/report-cards/generate', authMiddleware, requireRoles(UserRole.HEAD_TEACHER, UserRole.TEACHER, UserRole.SUPER_ADMIN), validateBody(GenerateReportCardSchema), CBCController.generateReportCard);
+  CBCRouter.get('/report-cards/history', authMiddleware, requireRoles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.HEAD_TEACHER, UserRole.DEPUTY_HEAD_TEACHER, UserRole.TEACHER), CBCController.getLearnerReportHistory);
   CBCRouter.get('/report-cards', authMiddleware, CBCController.getReportCard);
   CBCRouter.get('/analytics', authMiddleware, CBCController.getAnalytics);
 
@@ -568,6 +573,7 @@ export function createApiRouter(container: AppContainer): Router {
   curriculumRouter.get('/schemes/:id/weekly',authMiddleware,planningController.weekly);
   curriculumRouter.get('/schemes/:id/weekly/export',authMiddleware,planningController.exportWeekly);
   curriculumRouter.put('/lesson-plans/:id/reflection',authMiddleware,planningController.reflection);
+  curriculumRouter.get('/lesson-plans/:id/assessment-context',authMiddleware,planningController.lessonAssessmentContext);
   curriculumRouter.post('/lesson-plans/:id/after-class',authMiddleware,planningController.afterClass);
   curriculumRouter.get('/planning/options',authMiddleware,planningController.options);
   curriculumRouter.get('/planning/workspace',authMiddleware,planningController.workspace);
@@ -1332,7 +1338,18 @@ export function createApiRouter(container: AppContainer): Router {
     UserRole.BURSAR
   );
 
-  payrollRouter.get('/stats', authMiddleware, allowedPayrollViewRoles, payrollController.getStats);
+  const staffLeaveRouter=Router();
+  staffLeaveRouter.use((_req,res,next)=>{res.setHeader('Cache-Control','private, no-store');next();});
+  staffLeaveRouter.use(authMiddleware,requireRoles(...LEAVE_STAFF_ROLES));
+  staffLeaveRouter.get('/',payrollController.leaveOverview);
+  staffLeaveRouter.post('/apply',validateBody(ApplyLeaveSchema),payrollController.applyLeave);
+  staffLeaveRouter.patch('/:id/review',requireRoles(...LEAVE_REVIEW_ROLES),validateBody(ReviewLeaveSchema),payrollController.reviewLeave);
+  staffLeaveRouter.patch('/:id/withdraw',payrollController.withdrawLeave);
+  staffLeaveRouter.put('/policy',requireRoles(...LEAVE_POLICY_ROLES),payrollController.saveLeavePolicy);
+  staffLeaveRouter.get('/payroll-impact',payrollController.leavePayrollImpact);
+  router.use('/staff-leave',staffLeaveRouter);
+
+  payrollRouter.get('/stats' , authMiddleware, allowedPayrollViewRoles, payrollController.getStats);
   payrollRouter.get('/reconciliation', authMiddleware, allowedPayrollViewRoles, payrollController.getReconciliation);
   payrollRouter.get('/acknowledgements-report', authMiddleware, allowedPayrollViewRoles, payrollController.getSalaryAcknowledgementsReport);
   payrollRouter.get('/my-salary', authMiddleware, payrollController.getMySalary);
@@ -1352,7 +1369,7 @@ export function createApiRouter(container: AppContainer): Router {
   payrollRouter.get('/teacher/:teacherId', authMiddleware, payrollController.getTeacherPayrolls);
   payrollRouter.get('/leaves/list', authMiddleware, payrollController.listLeaves);
   payrollRouter.post('/leaves/apply', authMiddleware, validateBody(ApplyLeaveSchema), payrollController.applyLeave);
-  payrollRouter.patch('/leaves/:id/review', authMiddleware, allowedPayrollViewRoles, validateBody(ReviewLeaveSchema), payrollController.reviewLeave);
+  payrollRouter.patch('/leaves/:id/review', authMiddleware, requireRoles(...LEAVE_REVIEW_ROLES), validateBody(ReviewLeaveSchema), payrollController.reviewLeave);
 
   router.use('/payroll', payrollRouter);
 
@@ -1626,7 +1643,20 @@ export function createApiRouter(container: AppContainer): Router {
   });
 
   // Public enquiries deliver only to the configured school inbox. Admission remains staff-only.
-  const enquiryController = new EnquiryController(container.emailService);
+  const enquiryController = new EnquiryController(container.emailService, container.enquiryRepository, async () => {
+    const school = await container.academicRepository.getSchool();
+    if (!school) throw new Error('The school enquiry desk is not configured.');
+    return school.id;
+  }, async schoolId => {
+    const school = await container.academicRepository.getSchool(schoolId);
+    if (!school) throw new Error('School details are unavailable.');
+    return school.name;
+  });
+  const enquiryStaff = requireRoles(...ENQUIRY_MANAGEMENT_ROLES);
+  router.get('/enquiries', authMiddleware, enquiryStaff, enquiryController.list);
+  router.get('/enquiries/:id', authMiddleware, enquiryStaff, enquiryController.detail);
+  router.patch('/enquiries/:id', authMiddleware, enquiryStaff, enquiryController.update);
+  router.post('/enquiries/:id/replies', authMiddleware, enquiryStaff, enquiryController.reply);
   router.post('/enquiries', rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: true, legacyHeaders: false }), validateBody(EnquirySchema), enquiryController.submit);
 
   // ==========================================
@@ -1701,6 +1731,8 @@ export function createApiRouter(container: AppContainer): Router {
   parentConsentRouter.get('/admin/requests/:id/responses', allowedConsentAdminRoles, parentConsentController.getConsentResponses);
 
   router.use('/parent-consents', parentConsentRouter);
+
+  router.use('/onboarding', createOnboardingRouter(container.notificationService, authMiddleware));
 
   return router;
 }

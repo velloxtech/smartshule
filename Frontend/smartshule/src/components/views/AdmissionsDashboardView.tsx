@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { Student, Teacher } from '../../types';
+import { resolveGradeName } from '../../utils/formatters';
+import { hasPrimaryContact } from '../../utils/learnerDirectory';
 import { StationeryRequirementsModal } from '../modals/StationeryRequirementsModal';
 
 interface AdmissionsDashboardViewProps {
@@ -23,16 +25,21 @@ export const AdmissionsDashboardView: React.FC<AdmissionsDashboardViewProps> = (
   const [isRequirementsOpen, setIsRequirementsOpen] = useState(false);
 
   const totalLearners = students.length;
-  const boysCount = students.filter((s) => s.gender === 'MALE').length;
-  const girlsCount = students.filter((s) => s.gender === 'FEMALE').length;
-  const verifiedGuardians = students.filter((s) => s.guardianPhone && s.guardianPhone.length >= 9).length;
+  const boysCount = students.filter((s) => ['MALE', 'Boy'].includes(s.gender)).length;
+  const girlsCount = students.filter((s) => ['FEMALE', 'Girl'].includes(s.gender)).length;
+  const contactsRecorded = students.filter(hasPrimaryContact).length;
+  const learnerName = (student: Student) => student.name?.trim() || [student.firstName, student.middleName, student.lastName].filter(Boolean).join(' ').trim() || 'Name not recorded';
 
   const filteredStudents = students.filter((s) => {
-    const q = searchQuery.toLowerCase();
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return true;
     return (
+      learnerName(s).toLowerCase().includes(q) ||
+      s.admNo?.toLowerCase().includes(q) ||
       s.firstName?.toLowerCase().includes(q) ||
       s.lastName?.toLowerCase().includes(q) ||
       s.admissionNumber?.toLowerCase().includes(q) ||
+      s.guardianPhone?.toLowerCase().includes(q) ||
       s.guardianName?.toLowerCase().includes(q)
     );
   });
@@ -63,7 +70,7 @@ export const AdmissionsDashboardView: React.FC<AdmissionsDashboardViewProps> = (
           <div className="flex flex-wrap gap-2.5">
             <button
               onClick={() => setIsRequirementsOpen(true)}
-              className="px-4 py-2.5 rounded-xl bg-white/20 hover:bg-white/30 text-white font-bold text-xs shadow-md flex items-center gap-2 transition-all cursor-pointer border border-white/30"
+              className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs shadow-md flex items-center gap-2 transition-all cursor-pointer border border-white/30"
             >
               <span className="material-symbols-outlined text-[18px]">menu_book</span>
               <span>2027 Requirements List</span>
@@ -96,7 +103,7 @@ export const AdmissionsDashboardView: React.FC<AdmissionsDashboardViewProps> = (
           <div className="mt-3">
             <div className="text-2xl font-black text-on-surface">{totalLearners}</div>
             <div className="text-[11px] text-primary font-semibold mt-1">
-              Active across Playgroup through Grade 9
+              Learners in the current school directory
             </div>
           </div>
         </div>
@@ -118,13 +125,13 @@ export const AdmissionsDashboardView: React.FC<AdmissionsDashboardViewProps> = (
 
         <div className="p-5 rounded-2xl bg-surface-container-lowest border border-outline-variant/30 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between text-on-surface-variant">
-            <span className="text-xs font-bold uppercase tracking-wider">Guardian Verification</span>
+            <span className="text-xs font-bold uppercase tracking-wider">Primary Contacts Recorded</span>
             <span className="material-symbols-outlined text-primary text-[20px]">contact_phone</span>
           </div>
           <div className="mt-3">
-            <div className="text-2xl font-black text-emerald-700">{verifiedGuardians}</div>
+            <div className="text-2xl font-black text-emerald-700">{contactsRecorded}</div>
             <div className="text-[11px] text-on-surface-variant mt-1">
-              With verified phone numbers for SMS/notices
+              With a contact phone number
             </div>
           </div>
         </div>
@@ -137,7 +144,7 @@ export const AdmissionsDashboardView: React.FC<AdmissionsDashboardViewProps> = (
           <div className="mt-3">
             <div className="text-2xl font-black text-on-surface">{teachers.length}</div>
             <div className="text-[11px] text-emerald-700 font-semibold mt-1">
-              National ID credentialed
+              Teaching staff in the school directory
             </div>
           </div>
         </div>
@@ -160,7 +167,8 @@ export const AdmissionsDashboardView: React.FC<AdmissionsDashboardViewProps> = (
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search student or guardian..."
+              placeholder="Search learner, admission # or contact..."
+              aria-label="Search admissions by learner, admission number or guardian"
               className="w-full pl-9 pr-3 py-1.5 rounded-lg border border-outline-variant/50 text-xs focus:outline-none focus:border-primary"
             />
           </div>
@@ -189,28 +197,29 @@ export const AdmissionsDashboardView: React.FC<AdmissionsDashboardViewProps> = (
                 {filteredStudents.slice(0, 8).map((student) => (
                   <tr key={student.id} className="hover:bg-surface-container-lowest transition-colors">
                     <td className="py-3 px-4 font-mono font-bold text-on-primary-fixed">
-                      {student.admissionNumber}
+                      {student.admissionNumber || student.admNo || 'Not recorded'}
                     </td>
                     <td className="py-3 px-4 font-semibold text-on-surface">
-                      {student.firstName} {student.lastName}
+                      {learnerName(student)}
                     </td>
                     <td className="py-3 px-4 text-on-surface-variant">
                       <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                        student.gender === 'MALE' ? 'bg-primary-fixed text-primary' : 'bg-pink-50 text-pink-700'
+                        ['MALE', 'Boy'].includes(student.gender) ? 'bg-blue-50 text-blue-800' : ['FEMALE', 'Girl'].includes(student.gender) ? 'bg-pink-50 text-pink-700' : 'bg-slate-100 text-slate-700'
                       }`}>
-                        {student.gender}
+                        {['MALE', 'Boy'].includes(student.gender) ? 'Boy' : ['FEMALE', 'Girl'].includes(student.gender) ? 'Girl' : 'Not recorded'}
                       </span>
                     </td>
                     <td className="py-3 px-4 text-on-surface font-medium">
-                      {student.gradeLevel || 'Grade 1'}
+                      {resolveGradeName(student.gradeLevel || student.grade)}
+                      {student.stream && <span className="mt-1 block text-[11px] font-normal text-on-surface-variant">{student.stream}</span>}
                     </td>
                     <td className="py-3 px-4">
-                      <div className="text-on-surface font-semibold">{student.guardianName || 'Guardian'}</div>
-                      <div className="text-on-surface-variant text-[11px]">{student.guardianPhone || 'N/A'}</div>
+                      <div className="text-on-surface font-semibold">{student.guardianName && !['--', 'N/A'].includes(student.guardianName) ? student.guardianName : 'Contact not recorded'}</div>
+                      <div className="text-on-surface-variant text-[11px]">{hasPrimaryContact(student) ? student.guardianPhone : 'No phone recorded'}</div>
                     </td>
                     <td className="py-3 px-4">
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                        {student.status || 'ACTIVE'}
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${student.status?.toUpperCase() === 'ACTIVE' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'}`} >
+                        {student.status || 'Not recorded'}
                       </span>
                     </td>
                   </tr>

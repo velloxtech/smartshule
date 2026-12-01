@@ -595,7 +595,7 @@ export const LearnerFeeCollectionDesk: React.FC<LearnerFeeCollectionDeskProps> =
               className="w-full pl-11 pr-24 py-3 rounded-xl border-2 border-primary/30 focus:border-primary focus:ring-4 focus:ring-primary/10 text-sm font-medium bg-surface text-on-surface placeholder:text-on-surface-variant/60 transition-all outline-none"
             />
             {searchQuery && (
-              <button
+              <button aria-label="Clear search" title="Clear search"
                 type="button"
                 onClick={() => setSearchQuery('')}
                 className="absolute right-3 p-1 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container cursor-pointer"
@@ -677,7 +677,7 @@ export const LearnerFeeCollectionDesk: React.FC<LearnerFeeCollectionDeskProps> =
             <span className="material-symbols-outlined text-amber-600 text-[24px]">verified</span>
             <div className="text-xs font-semibold">{arrearsSuccessMessage}</div>
           </div>
-          <button
+          <button aria-label="Close" title="Close"
             type="button"
             onClick={() => setArrearsSuccessMessage(null)}
             className="p-1 rounded-lg text-primary hover:text-on-primary-fixed hover:bg-primary-fixed transition-colors cursor-pointer"
@@ -929,7 +929,7 @@ export const LearnerFeeCollectionDesk: React.FC<LearnerFeeCollectionDeskProps> =
                   </div>
                 </div>
 
-                <button
+                <button aria-label="Close" title="Close"
                   type="button"
                   onClick={() => setIsRecordPaymentOpen(false)}
                   className="p-1 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container cursor-pointer"
@@ -1289,7 +1289,7 @@ export const LearnerFeeCollectionDesk: React.FC<LearnerFeeCollectionDeskProps> =
                   </div>
                 </div>
 
-                <button
+                <button aria-label="Close" title="Close"
                   type="button"
                   onClick={() => setIsRecordArrearsOpen(false)}
                   className="p-1 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container cursor-pointer"

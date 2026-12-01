@@ -1,3 +1,11 @@
+import { normalizeAdmissionFamily } from './AdmissionFamily';
+import { FormativeAssessment, SummativeAssessment, CBCReportCard } from '../../core/domain/cbc/CbcAssessment';
+import { LunchEnrollment } from '../../core/domain/finance/LunchEnrollment';
+import { AttendanceRegister } from '../../core/domain/attendance/Attendance';
+import { EDiaryEntry } from '../../core/domain/ediary/EDiaryEntry';
+import { StudentProgressPhoto } from '../../core/domain/media/StudentProgressPhoto';
+import { ArchiveRetentionService } from '../archive/ArchiveRetentionService';
+import { archiveExpiry } from '../../core/domain/user/ArchiveRetentionPolicy';
 import {TeacherAssignmentAccess} from '../shared/TeacherAssignmentAccess';
 import { loadUsersByIds } from '../shared/LoadUsersByIds';
 import { assessmentResults } from '../../core/domain/cbc/AssessmentScore';
@@ -76,7 +84,8 @@ export interface UserContext {
 }
 
 export interface RegisterStudentDTO {
-  parentDetails?: ParentDetails;
+  parentDetails?: Partial<ParentDetails>;
+  primaryContact?: 'MOTHER' | 'FATHER' | 'OTHER';
   admissionNumber?: string;
   upiNumber?: string;
   firstName: string;
@@ -145,6 +154,7 @@ export interface UpdateStudentDTO {
 }
 
 export class StudentUseCases {
+  public readonly archiveRetention?: ArchiveRetentionService;
   constructor(
     private readonly studentRepository: IStudentRepository,
     private readonly guardianRepository: IGuardianRepository,
@@ -161,7 +171,9 @@ export class StudentUseCases {
     private readonly mediaRepository?: IMediaRepository,
     private readonly studentSponsorshipRepository?: IStudentSponsorshipRepository,
     private readonly teacherRepository?: ITeacherRepository
-  ) {}
+  ) {
+    if (deletedStudentRepository) this.archiveRetention = new ArchiveRetentionService(deletedStudentRepository, studentRepository);
+  }
 
   public async hasStudentBeenBilledAdmission(studentId: string): Promise<boolean> {
     if (!this.feeRepository) return false;
@@ -183,17 +195,8 @@ export class StudentUseCases {
   }
 
   public async registerStudent(dto: RegisterStudentDTO, requestingUser?: UserContext) {
-    const parentDetails = {} as ParentDetails;
-    for (const role of ['father', 'mother'] as const) {
-      const parent = dto.parentDetails?.[role];
-      if (typeof parent?.fullName !== 'string' || !parent.fullName.trim()) {
-        throw new ValidationError(`${role === 'father' ? 'Father' : 'Mother'}'s full name is required.`);
-      }
-      if (typeof parent.nationalId !== 'string' || !/^[A-Z0-9]{6,10}$/i.test(parent.nationalId.trim())) {
-        throw new ValidationError(`${role === 'father' ? 'Father' : 'Mother'}'s valid national ID or passport number is required.`);
-      }
-      parentDetails[role] = { fullName: parent.fullName.trim(), nationalId: parent.nationalId.trim() };
-    }
+    const { parentDetails, guardian } = normalizeAdmissionFamily(dto);
+    dto = { ...dto, guardian };
 
     let admissionNumber: string;
     if (dto.admissionNumber && dto.admissionNumber.trim()) {
@@ -655,6 +658,12 @@ export class StudentUseCases {
       throw new NotFoundError('Student', studentId);
     }
 
+    if (requestingUser?.schoolId && student.schoolId !== requestingUser.schoolId) throw new ForbiddenError('School access denied.');
+    if (!isParent && dto.status === StudentStatus.TRANSFERRED && !this.deletedStudentRepository)
+      throw new ValidationError('Archive storage is required before transferring a learner.');
+
+    const previousStatus = student.status;
+
     // 1. Resolve student name fields
     let firstName = dto.firstName;
     let lastName = dto.lastName;
@@ -827,8 +836,26 @@ export class StudentUseCases {
     let primaryG = targetGuardian || freshGuardians[0] || null;
     let primaryU = primaryG ? await this.userRepository.findById(primaryG.userId) : null;
 
+    let archivedId: string | undefined;
+    if (!isParent && student.status === StudentStatus.TRANSFERRED) {
+      try {
+        const result = await this.deleteStudent(student.id, { deletedByUserId: requestingUser?.userId, reason: 'Transferred to another school' });
+        archivedId = result.deletedStudent.id;
+      } catch (error) {
+        // A storage failure before snapshot creation must not leave a learner marked transferred.
+        // If a snapshot exists, keep the isolated state so Restore can recover any partial cleanup.
+        if (this.deletedStudentRepository && !await this.deletedStudentRepository.findByStudentId(student.id)) {
+          student.setStatus(previousStatus);
+          await this.studentRepository.update(student);
+        }
+        throw error;
+      }
+    }
+
     return {
       ...student.toJSON(),
+      archived: Boolean(archivedId),
+      archivedId,
       guardian: primaryG ? {
         id: primaryG.id,
         firstName: primaryU?.firstName,
@@ -2857,8 +2884,18 @@ export class StudentUseCases {
     id: string,
     options?: { deletedByUserId?: string; reason?: string }
   ): Promise<{ deletedStudent: DeletedStudent; pendingWorkCleared: ClearedPendingWork }> {
+    if (!this.archiveRetention) throw new ValidationError('Archive storage is not available.');
+    // Serialize directory removals so simultaneous sibling transfers cannot leave an orphaned parent login active.
+    return this.archiveRetention.withArchiveLock('archive-student-directory', () => this.archiveStudent(id, options));
+  }
+
+  private async archiveStudent(id: string, options?: { deletedByUserId?: string; reason?: string }): Promise<{ deletedStudent: DeletedStudent; pendingWorkCleared: ClearedPendingWork }> {
     const student = await this.studentRepository.findById(id);
     if (!student) throw new NotFoundError('Student', id);
+
+    if (!this.deletedStudentRepository) throw new ValidationError('Archive storage is not available.');
+    const policy = await this.archiveRetention!.getForSchool(student.schoolId);
+    if (await this.deletedStudentRepository.findByStudentId(id)) throw new ConflictError('An archive already exists for this learner. Restore or resolve that dossier before archiving again.');
 
     // 1. Gather all linked data across all domains
     // Invoices and Payments
@@ -2882,6 +2919,7 @@ export class StudentUseCases {
       : [];
     const attendanceEntries = attendanceRegisters.map(reg => ({
       registerId: reg.id,
+      register: { ...reg.toJSON(), entries: [] },
       date: reg.date,
       type: reg.type,
       streamId: reg.streamId,
@@ -2908,7 +2946,7 @@ export class StudentUseCases {
       let hasOtherActiveStudents = false;
       for (const otherId of otherStudentIds) {
         const otherStud = await this.studentRepository.findById(otherId);
-        if (otherStud && otherStud.id !== id) {
+        if (otherStud && otherStud.id !== id && otherStud.status === StudentStatus.ACTIVE && otherStud.schoolId === student.schoolId) {
           hasOtherActiveStudents = true;
           break;
         }
@@ -2923,7 +2961,7 @@ export class StudentUseCases {
         emergencyContact: g.emergencyContact,
         studentIds: g.studentIds,
         hasOtherActiveStudents,
-        willArchiveParentAccount: !hasOtherActiveStudents,
+        willArchiveParentAccount: !hasOtherActiveStudents && Boolean(parentUser && [UserRole.PARENT, UserRole.GUARDIAN].includes(parentUser.role)),
         parentUser: parentUser ? {
           id: parentUser.id,
           firstName: parentUser.firstName,
@@ -3049,8 +3087,9 @@ export class StudentUseCases {
         deletedAt: new Date(),
         deletedByUserId: options?.deletedByUserId,
         reason: options?.reason || 'Deleted by administrator',
+        retentionDays: policy.retentionDays,
         retentionPolicyYears: 7,
-        retentionExpiresAt: new Date(Date.now() + 7 * 365.25 * 24 * 3600 * 1000),
+        retentionExpiresAt: archiveExpiry(new Date(), policy.retentionDays),
         archivedAt: new Date()
       },
       IdGenerator.generate()
@@ -3116,15 +3155,7 @@ export class StudentUseCases {
       if (eg.willArchiveParentAccount && eg.userId) {
         const parentUser = await this.userRepository.findById(eg.userId);
         if (parentUser) {
-          const isStaff = [
-            UserRole.SUPER_ADMIN,
-            UserRole.ADMIN,
-            UserRole.SCHOOL_ADMIN,
-            UserRole.HEAD_TEACHER,
-            UserRole.TEACHER,
-            UserRole.BURSAR,
-            UserRole.ACCOUNTANT
-          ].includes(parentUser.role);
+          const isStaff = ![UserRole.PARENT, UserRole.GUARDIAN].includes(parentUser.role);
 
           if (!isStaff) {
             // Pure parent account: suspend active access, preserve user record for history & audit
@@ -3173,21 +3204,29 @@ export class StudentUseCases {
     return this.deletedStudentRepository.findAll(filters);
   }
 
-  public async getDeletedStudentById(id: string): Promise<DeletedStudent | null> {
+  public async getDeletedStudentById(id: string, actor?: UserContext): Promise<DeletedStudent | null> {
     if (!this.deletedStudentRepository) return null;
-    return this.deletedStudentRepository.findById(id);
+    const row = await this.deletedStudentRepository.findById(id);
+    if (actor && (!actor.schoolId || (row && row.schoolId !== actor.schoolId))) throw new ForbiddenError('School archive access denied.');
+    return row;
   }
 
-  public async restoreStudent(deletedStudentId: string): Promise<Student> {
+  public async restoreStudent(deletedStudentId: string, actor?: UserContext): Promise<Student> {
+    if (!this.archiveRetention) throw new ValidationError('Archive storage is not available.');
+    return this.archiveRetention.withArchiveLock(deletedStudentId, () => this.restoreArchivedStudent(deletedStudentId, actor));
+  }
+
+  private async restoreArchivedStudent(deletedStudentId: string, actor?: UserContext): Promise<Student> {
     if (!this.deletedStudentRepository) {
       throw new ValidationError('Deleted students repository is not available');
     }
     const archived = await this.deletedStudentRepository.findById(deletedStudentId);
     if (!archived) throw new NotFoundError('DeletedStudent', deletedStudentId);
+    if (actor && (!actor.schoolId || archived.schoolId !== actor.schoolId)) throw new ForbiddenError('School archive access denied.');
 
     // Verify admission number is not taken by another active student
     const existing = await this.studentRepository.findByAdmissionNumber(archived.admissionNumber, archived.schoolId);
-    if (existing) {
+    if (existing && existing.id !== archived.studentId) {
       throw new ConflictError(
         `Cannot restore student: Admission number '${archived.admissionNumber}' is already in use by active student '${existing.fullName}'`
       );
@@ -3274,6 +3313,41 @@ export class StudentUseCases {
       }
     }
 
+    // Restore the saved academic and operational records before removing the recovery snapshot.
+    const linked = archived.linkedData;
+    if (this.CBCRepository) {
+      for (const row of linked.formativeAssessments || [])
+        await this.CBCRepository.saveFormative(FormativeAssessment.create(row, row.id, new Date(row.createdAt || Date.now())));
+      for (const row of linked.summativeAssessments || [])
+        await this.CBCRepository.saveSummative(SummativeAssessment.create(row, row.id, new Date(row.createdAt || Date.now())));
+      for (const row of linked.reportCards || [])
+        await this.CBCRepository.saveReportCard(CBCReportCard.create({ ...row,
+          attendanceDaysPresent: row.attendanceDaysPresent ?? row.attendanceSummary?.present ?? 0,
+          attendanceDaysTotal: row.attendanceDaysTotal ?? row.attendanceSummary?.total ?? 0,
+        }, row.id, new Date(row.createdAt || Date.now())));
+    }
+    if (this.lunchFeeRepository) {
+      for (const row of linked.lunchEnrollments || []) await this.lunchFeeRepository.save(LunchEnrollment.create({ ...row, enrolledAt: new Date(row.enrolledAt || row.createdAt || Date.now()) }, row.id, new Date(row.createdAt || Date.now())));
+      for (const row of linked.lunchPayments || []) await this.lunchFeeRepository.savePayment({ ...row, createdAt: new Date(row.createdAt || Date.now()) });
+    }
+    if (this.attendanceRepository) {
+      for (const row of linked.attendanceRecords || []) {
+        const register = await this.attendanceRepository.findRegisterById(row.registerId);
+        if (register && row.entry) {
+          register.markEntry(row.entry);
+          await this.attendanceRepository.updateRegister(register);
+        } else if (row.register && row.entry) {
+          await this.attendanceRepository.saveRegister(AttendanceRegister.create({ ...row.register, entries: [row.entry] }, row.registerId));
+        }
+      }
+    }
+    if (this.ediaryRepository) for (const row of linked.ediaryEntries || []) {
+      // Whole-class entries remain in place; restore only learner-specific messages.
+      if (row.studentId === archived.studentId) await this.ediaryRepository.save(EDiaryEntry.create(row, row.id, new Date(row.createdAt || Date.now())));
+    }
+    if (this.mediaRepository) for (const row of linked.progressPhotos || [])
+      await this.mediaRepository.saveProgressPhoto(StudentProgressPhoto.create(row, row.id, new Date(row.createdAt || Date.now())));
+
     // Restore or re-link guardians & parents
     if (this.guardianRepository && archived.linkedData.guardians) {
       for (const gData of archived.linkedData.guardians) {
@@ -3296,7 +3370,7 @@ export class StudentUseCases {
               gData.parentUser.id
             );
             await this.userRepository.save(restoredUser);
-          } else if (existingUser.status === UserStatus.SUSPENDED) {
+          } else if (existingUser.status === UserStatus.SUSPENDED && [UserRole.PARENT, UserRole.GUARDIAN].includes(existingUser.role) && gData.parentUser.status === UserStatus.ACTIVE) {
             existingUser.setStatus(UserStatus.ACTIVE);
             await this.userRepository.update(existingUser);
           }
@@ -3512,13 +3586,19 @@ export class StudentUseCases {
     archivedId: string,
     requestingUser?: UserContext
   ) {
+    if (!this.archiveRetention) throw new ValidationError('Archive storage is not available.');
+    return this.archiveRetention.withArchiveLock(archivedId, () => this.deleteArchivedStudentPermanently(archivedId, requestingUser));
+  }
+
+  private async deleteArchivedStudentPermanently(archivedId: string, requestingUser?: UserContext) {
     if (!requestingUser) {
       throw new ForbiddenError('Authentication required for permanent deletion.');
     }
 
     const elevatedRoles: UserRole[] = [
       UserRole.SUPER_ADMIN,
-      UserRole.ADMIN
+      UserRole.ADMIN,
+      UserRole.SCHOOL_ADMIN
     ];
 
     if (!elevatedRoles.includes(requestingUser.role)) {
@@ -3534,27 +3614,18 @@ export class StudentUseCases {
       throw new NotFoundError('DeletedStudent', archivedId);
     }
 
-    // Retention check
-    const retentionExpiry = archived.retentionExpiresAt
-      ? new Date(archived.retentionExpiresAt)
-      : new Date(new Date(archived.deletedAt).getTime() + (archived.retentionPolicyYears || 7) * 365.25 * 24 * 3600 * 1000);
-
-    const now = new Date();
-    if (now < retentionExpiry) {
-      throw new ValidationError(
-        `Permanent deletion blocked: Learner records cannot be purged before statutory retention period expires (${retentionExpiry.toISOString().split('T')[0]}). Premature permanent deletion is prohibited.`
-      );
-    }
+    if (!requestingUser.schoolId || archived.schoolId !== requestingUser.schoolId) throw new ForbiddenError('School archive access denied.');
+    if (await this.studentRepository.findById(archived.studentId)) throw new ConflictError('This learner has active records. Complete or resolve restoration before deleting the archive.');
 
     await this.deletedStudentRepository.delete(archivedId);
 
     return {
-      message: `Archived record for '${archived.fullName}' (Adm: ${archived.admissionNumber}) permanently purged in compliance with retention policy.`,
+      message: `Archived record for '${archived.fullName}' (Adm: ${archived.admissionNumber}) permanently deleted by an administrator.`,
       purgedId: archivedId
     };
   }
 
-  public async getArchiveCompletenessReport(archivedId: string) {
+  public async getArchiveCompletenessReport(archivedId: string, actor?: UserContext) {
     if (!this.deletedStudentRepository) {
       throw new ValidationError('Deleted students repository is not available');
     }
@@ -3563,6 +3634,8 @@ export class StudentUseCases {
     if (!archived) {
       throw new NotFoundError('DeletedStudent', archivedId);
     }
+
+    if (actor && (!actor.schoolId || archived.schoolId !== actor.schoolId)) throw new ForbiddenError('School archive access denied.');
 
     const ld = archived.linkedData || {};
     const domainChecks = [

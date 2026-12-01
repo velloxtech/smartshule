@@ -1470,6 +1470,37 @@ export class CBCAssessmentUseCases {
     };
   }
 
+  /** Read saved reports across every year without generating or modifying historical cards. */
+  public async getLearnerReportHistory(studentId: string, requestingUser: UserContext) {
+    if (!studentId) throw new ValidationError('Student ID is required');
+    const allowed = [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN,
+      UserRole.HEAD_TEACHER, UserRole.DEPUTY_HEAD_TEACHER, UserRole.TEACHER];
+    if (!allowed.includes(requestingUser.role)) throw new ForbiddenError('Learner profiles are restricted to academic staff.');
+    const student = await this.studentRepository.findById(studentId);
+    if (!student) throw new NotFoundError('Student');
+    if (!requestingUser.schoolId || student.schoolId !== requestingUser.schoolId) throw new ForbiddenError('School access denied.');
+    if (requestingUser.role === UserRole.TEACHER) {
+      if (!this.teacherRepository || !await new TeacherAssignmentAccess(this.academicRepository, this.teacherRepository)
+        .canClassTeacher(requestingUser, { schoolId: student.schoolId, classRoomId: student.classroomId, streamId: student.streamId })) {
+        throw new ForbiddenError('Learner profiles require a class-teacher assignment for this learner.');
+      }
+    }
+    const reports = await this.CBCRepository.findReportCardsByStudent(studentId);
+    const years = await Promise.all([...new Set(reports.map(r => r.academicYearId))].map(async id => {
+      const [year, terms] = await Promise.all([
+        this.academicRepository.findYearById(id), this.academicRepository.findTermsByYear(id)
+      ]);
+      return { id, year, terms };
+    }));
+    return reports.map(report => {
+      const context = years.find(y => y.id === report.academicYearId);
+      const term = context?.terms.find(t => t.id === report.termId);
+      return { ...report.toJSON(), academicYearName: context?.year?.name || report.academicYearId,
+        termName: term?.name || report.termId, termNumber: term?.termNumber || 0,
+        yearStartDate: context?.year?.startDate || '' };
+    }).sort((a, b) => b.yearStartDate.localeCompare(a.yearStartDate) || b.termNumber - a.termNumber);
+  }
+
   public async getReportCard(studentId: string, termId: string, academicYearId: string, requestingUser?: UserContext) {
     const isParent = requestingUser?.role === UserRole.PARENT || requestingUser?.role === UserRole.GUARDIAN;
     if (isParent && requestingUser) {

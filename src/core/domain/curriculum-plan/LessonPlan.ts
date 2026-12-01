@@ -1,3 +1,4 @@
+import {PciIntegration} from './LessonAssessment';
 import { Entity } from '../shared/Entity';
 import { CoreCompetency, CoreValue } from '../cbc/CbcAssessment';
 
@@ -22,6 +23,7 @@ export interface LessonDevelopmentStep {
 }
 
 export interface LessonPlanProps {
+  pciIntegrations?: PciIntegration[];
   otherLearningAreas?: string[];
   communityServiceActivities?: string;
   nonFormalActivity?: string;
@@ -168,6 +170,7 @@ export class LessonPlan extends Entity<LessonPlanProps> {
       lessonNumber: this._props.lessonNumber,
       lessonTime: this._props.lessonTime,
       pcis: this._props.pcis,
+      pciIntegrations: this._props.pciIntegrations,
       otherLearningAreas: this._props.otherLearningAreas,
       communityServiceActivities: this._props.communityServiceActivities,
       nonFormalActivity: this._props.nonFormalActivity,

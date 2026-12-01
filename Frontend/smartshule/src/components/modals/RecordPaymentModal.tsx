@@ -1,3 +1,4 @@
+import {printSchoolDocument} from '../../utils/documents/printSchoolDocument';
 import { SchoolStamp } from '../common/SchoolStamp';
 import React, { useState, useEffect, useMemo } from 'react';
 import { apiService } from '../../services/api';
@@ -822,7 +823,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
         if (printerStatus.hasReceiptPrinter || printerStatus.autoPrintEnabled) {
           setIsAutoPrinting(true);
           setTimeout(() => {
-            window.print();
+            void printSchoolDocument();
             setIsAutoPrinting(false);
           }, 450);
         }
@@ -947,7 +948,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                 <p className="text-xs text-rose-100">Official Grace Seeds School Receipt Generated</p>
               </div>
             </div>
-            <button
+            <button aria-label="Close" title="Close"
               onClick={onClose}
               className="p-1 rounded-lg text-rose-100 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
             >
@@ -1048,10 +1049,10 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
               )}
             </div>
 
-            {/* Actual Official Receipt Element (Printed via window.print()) */}
+            {/* Actual Official Receipt Element (Printed through the school document printer) */}
             <div id="smartshule-receipt-print" className="p-4 sm:p-5 space-y-3.5 bg-surface rounded-xl border border-slate-200 text-xs">
               {/* School Header */}
-              <div className="text-center pb-3 border-b border-slate-200">
+              <div data-school-letterhead className="text-center pb-3 border-b border-slate-200">
                 <div className="text-base font-bold text-primary uppercase tracking-wide">
                   {schoolData?.name || 'Grace Seeds School'}
                 </div>
@@ -1168,7 +1169,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
             <div className="pt-2 flex flex-col gap-2 no-print">
               <button
                 type="button"
-                onClick={() => window.print()}
+                onClick={() => void printSchoolDocument()}
                 className="w-full py-2.5 bg-primary text-white font-semibold rounded-lg hover:bg-primary-container text-xs shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[16px]">print</span>
@@ -1219,7 +1220,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
               <p className="text-xs text-rose-100">Fee Collection · Invoicing · Arrears Adjustments · Receipts</p>
             </div>
           </div>
-          <button
+          <button aria-label="Close" title="Close"
             onClick={onClose}
             className="p-1 rounded-lg text-rose-100 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
           >
@@ -1244,7 +1245,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                 </span>
                 <span>{feedback.message}</span>
               </div>
-              <button
+              <button aria-label="Dismiss notification" title="Dismiss notification"
                 type="button"
                 onClick={() => setFeedback(null)}
                 className="text-xs opacity-60 hover:opacity-100 cursor-pointer"
@@ -2347,7 +2348,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => handleRemoveInvoiceItem(item.id)}
-                                    className="text-slate-400 hover:text-rose-600 transition-colors p-1"
+                                    className="text-slate-600 hover:text-rose-600 transition-colors p-1"
                                     title="Remove fee item"
                                   >
                                     <span className="material-symbols-outlined text-[16px]">delete</span>

@@ -1,12 +1,17 @@
+import {loadWorkRecords} from '../../utils/recordOfWorkLoading';
+import {workText,workRecordDisplay,workRecordWeek} from '../../utils/recordOfWorkDisplay';
+import { outputReport } from '../../utils/documents/reportOutput';
+import { registeredDocuments, recordsReport } from '../../utils/documents/curriculumReports';
+import { CurriculumActivityOverview } from '../curriculum/CurriculumActivityOverview';
 import { canManageCurriculum } from '../../utils/curriculumPermissions';
 import { loadDocumentSchool } from '../curriculum/SchoolDocumentHeader';
-import React, { useState, useEffect, useMemo } from 'react';
-import { recordsOfWorkPDF, RecordDocumentSchool } from '../curriculum/RecordOfWorkDocument';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { RecordDocumentSchool } from '../curriculum/RecordOfWorkDocument';
 import CreateRecordOfWorkModal from '../modals/CreateRecordOfWorkModal';
 import { CreateLinkedRecordOfWorkModal } from '../modals/CreateLinkedRecordOfWorkModal';
 import EditRecordOfWorkModal from '../modals/EditRecordOfWorkModal';
 import { ViewRecordOfWorkModal } from '../modals/ViewRecordOfWorkModal';
-import { apiService } from '../../services/api';
+import { apiService, captureApiRequestScope } from '../../services/api';
 import { UserRole, RecordOfWork, RecordOfWorkStatus, RecordOfWorkSummary } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 
@@ -51,6 +56,9 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
   const [approvalRemarks, setApprovalRemarks] = useState('');
   const [returningRecord, setReturningRecord] = useState<RecordOfWork | null>(null);
   const [returnReason, setReturnReason] = useState('');
+  const [loadError, setLoadError] = useState('');
+  const [summaryWarning,setSummaryWarning] = useState('');
+  const loadGeneration=useRef(0);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
@@ -70,24 +78,34 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
   const currentUserId = user?.userId || user?.id;
 
   useEffect(() => {
-    loadData();
-  }, [activeTab]);
+    void loadData();
+    return () => {loadGeneration.current++;};
+  }, [activeTab,user?.id,user?.schoolId,user?.role]);
 
   const loadData = async () => {
+    const request=++loadGeneration.current;
+    const currentScope=captureApiRequestScope();
+    const active=()=>request===loadGeneration.current&&currentScope();
     setLoading(true);
+    setLoadError('');
+    setSummary(null);
+    setSummaryWarning('');
     setActionError(null);
     try {
-      const [recordsRes, summaryRes] = await Promise.all([
-        apiService.getRecordsOfWork(activeTab !== 'ALL' ? { status: activeTab } : undefined),
-        apiService.getRecordOfWorkSummary(),
-      ]);
-
-      setRecords(recordsRes?.data || []);
-      if (summaryRes?.data) setSummary(summaryRes.data);
+      const result=await loadWorkRecords(
+        ()=>apiService.getRecordsOfWork(activeTab !== 'ALL' ? {status:activeTab} : undefined),
+        ()=>apiService.getRecordOfWorkSummary(),
+      );
+      if (!active()) return;
+      setRecords(result.records);
+      setSummary(result.summary);
+      if(!result.summary)setSummaryWarning('Records are available, but summary totals could not be loaded. Refresh to retry the totals.');
     } catch (err: any) {
-      console.warn('Failed to load records of work:', err);
+      if (!active()) return;
+      setRecords([]);
+      setLoadError(err.message || 'Records of work could not be loaded. Please retry.');
     } finally {
-      setLoading(false);
+      if(active())setLoading(false);
     }
   };
 
@@ -289,34 +307,27 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
   const filteredRecords = useMemo(() => {
     return records.filter((r) => {
       const q = searchTerm.toLowerCase();
-      const matchesSearch =
-        (r.subjectAndGrade || '').toLowerCase().includes(q) ||
-        (r.strandAndWorkCovered || '').toLowerCase().includes(q) ||
-        (r.reference || '').toLowerCase().includes(q) ||
-        (r.lessonTopic || '').toLowerCase().includes(q) ||
-        (r.reflection && r.reflection.toLowerCase().includes(q));
-
-      const recWeek = r.weekNumber || r.week;
-      const matchesWeek = weekFilter === 'ALL' || (recWeek && recWeek.toString() === weekFilter);
+      const display=workRecordDisplay(r);
+      const matchesSearch=[display.subjectAndGrade,display.subjectName,display.className,display.strandAndWorkCovered,display.reference,display.lessonTopic,display.reflection].some(value=>value.toLowerCase().includes(q));
+      const recWeek = workRecordWeek(r);
+      const matchesWeek = weekFilter === 'ALL' || String(recWeek||'') === weekFilter;
       return matchesSearch && matchesWeek;
     });
   }, [records, searchTerm, weekFilter]);
 
   const uniqueWeeks = useMemo(() => {
     return Array.from(
-      new Set(records.map((r) => r.weekNumber || r.week).filter(Boolean))
+      new Set(records.map(workRecordWeek).filter(Boolean))
     ).sort((a: any, b: any) => Number(a) - Number(b));
   }, [records]);
 
-  const downloadRecordsOfWorkPDF = () => {
-    if (!filteredRecords.length) {
-      setActionError('No Records of Work match the current filters.');
-      return;
-    }
-    recordsOfWorkPDF(filteredRecords, documentSchool).save(
-      `records-of-work-${new Date().toISOString().slice(0, 10)}.pdf`
-    );
+  const [outputBusy,setOutputBusy]=useState(false);
+  const exportRecords=async(format:'print'|'pdf')=>{
+    if(outputBusy||loading)return;setOutputBusy(true);setActionError(null);
+    try{await outputReport(async()=>recordsReport(await registeredDocuments(filteredRecords,apiService.getRecordOfWorkById),documentSchool?.name||'School name not recorded'),format);}
+    catch(error:any){setActionError(error.message);}finally{setOutputBusy(false);}
   };
+  const downloadRecordsOfWorkPDF=()=>exportRecords('pdf');
 
   const getStatusBadge = (status?: RecordOfWorkStatus) => {
     switch (status) {
@@ -341,13 +352,15 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
             Returned
           </span>
         );
-      default:
+      case 'DRAFT':
         return (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-stone-100 text-stone-700 border border-stone-200">
             <span className="material-symbols-outlined text-[13px]">edit_note</span>
             Draft
           </span>
         );
+      default:
+        return <span className="rounded-full border border-stone-200 bg-stone-100 px-2 py-0.5 text-[11px] text-stone-600">Status unavailable</span>;
     }
   };
 
@@ -363,9 +376,9 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
               <p className="text-xs text-rose-800 mt-0.5 leading-relaxed">{actionError}</p>
             </div>
           </div>
-          <button
+          <button aria-label="Close" title="Close"
             onClick={() => setActionError(null)}
-            className="text-rose-400 hover:text-rose-800 cursor-pointer"
+            className="text-rose-700 hover:text-rose-800 cursor-pointer"
           >
             <span className="material-symbols-outlined text-sm">close</span>
           </button>
@@ -391,7 +404,7 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <button
-            onClick={downloadRecordsOfWorkPDF}
+            disabled={outputBusy||loading} onClick={downloadRecordsOfWorkPDF}
             className="px-3 py-2 bg-rose-950/5 border border-rose-900/20 text-rose-900 rounded-xl hover:bg-rose-950/10 transition-colors font-semibold text-xs flex items-center gap-1.5 cursor-pointer"
             title="Download official records as PDF"
           >
@@ -399,7 +412,7 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
             Export PDF
           </button>
           <button
-            onClick={() => window.print()}
+            disabled={outputBusy||loading} onClick={() => exportRecords('print')}
             className="px-3 py-2 bg-white border border-stone-200 text-stone-700 rounded-xl hover:bg-stone-50 transition-colors font-semibold text-xs flex items-center gap-1.5 cursor-pointer"
           >
             <span className="material-symbols-outlined text-[16px]">print</span>
@@ -426,6 +439,22 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
         </div>
       </div>
 
+      {isSupervisor && (
+        <CurriculumActivityOverview title="Recorded classroom work"
+          description="See records in the current status view, identify their class and learning area, and open them for inspection."
+          loading={loading} error={loadError} onRefresh={loadData}
+          items={records.map(record => {const display=workRecordDisplay(record);return {id:record.id,createdAt:record.createdAt,title:display.lessonTopic||display.strand||'Record of work',
+            className:[display.className,display.streamName].filter(Boolean).join(' · ')||display.subjectAndGrade||'Class name unavailable',
+            learningAreaName:display.subjectName||display.subjectAndGrade||'Learning area name unavailable',
+            period:[display.lessonDate,display.term||workText(record.termId),display.academicYear||workText(record.academicYearId)].filter(Boolean).join(' · '),
+            status:workText(record.status),teacherName:display.teacherName,detail:workRecordWeek(record)?`Week ${workRecordWeek(record)}`:'Week not recorded',
+          };})}
+          onView={id => setViewingRecord(records.find(record => record.id === id) || null)} />
+      )}
+
+      {summaryWarning&&<p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">{summaryWarning}</p>}
+      {!isSupervisor&&loadError&&<div role="alert" className="rounded-xl bg-rose-50 p-4 text-sm text-rose-900">{loadError}<button type="button" onClick={()=>void loadData()} className="ml-3 font-semibold underline">Retry records</button></div>}
+
       {/* Metrics & Progression Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         <div className="bg-white border border-stone-200 rounded-2xl p-4 shadow-xs">
@@ -433,7 +462,7 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
             Total Lessons Logged
           </p>
           <h3 className="text-2xl font-extrabold text-stone-900 mt-1">
-            {summary ? summary.totalLessons : records.length}
+            {summary ? summary.totalLessons : loading||loadError?'—':records.length}
           </h3>
         </div>
 
@@ -443,10 +472,10 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
           </p>
           <div className="flex flex-wrap items-center gap-2 mt-1">
             <h3 className="text-2xl font-extrabold text-stone-900">
-              {summary ? `${summary.officialCoveragePercentage}%` : '0%'}
+              {summary ? `${summary.officialCoveragePercentage}%` : '—'}
             </h3>
             <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">
-              {summary ? `${summary.approvedCount} approved` : '0 approved'}
+              {summary ? `${summary.approvedCount} approved` : 'Summary unavailable'}
             </span>
           </div>
         </div>
@@ -557,13 +586,14 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
           </span>
           Loading diary records...
         </div>
-      ) : filteredRecords.length > 0 ? (
+      ) : loadError ? <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-900">{loadError}<button type="button" className="ml-3 font-semibold underline" onClick={()=>void loadData()}>Retry records</button></div> : filteredRecords.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {filteredRecords.map((record) => {
             const isRecordTeacher = currentUserId && record.teacherId === currentUserId;
             const canApprove =
               isSupervisor && (canManageCurriculum(user?.role) || !isRecordTeacher);
-            const weekNum = record.weekNumber || record.week;
+            const weekNum = workRecordWeek(record);
+            const display=workRecordDisplay(record);
 
             return (
               <article
@@ -575,14 +605,14 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
                   <div className="flex items-center justify-between gap-2 border-b border-stone-100 pb-2 flex-wrap">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <span className="font-data-mono text-[11px] font-bold text-rose-950 bg-rose-950/10 px-2 py-0.5 rounded">
-                        Wk {weekNum} · {record.day}
+                        Wk {weekNum} · {display.day}
                         {record.lessonPeriod || record.period
                           ? ` · P${record.lessonPeriod || record.period}`
                           : ''}
                       </span>
-                      {record.lessonDate && (
+                      {display.lessonDate && (
                         <span className="text-[11px] text-stone-500 font-data-mono">
-                          {record.lessonDate}
+                          {display.lessonDate}
                         </span>
                       )}
                     </div>
@@ -600,15 +630,15 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
                       <span className="material-symbols-outlined text-[15px] shrink-0 text-rose-900">
                         visibility
                       </span>
-                      <span className="truncate">{record.subjectAndGrade}</span>
+                      <span className="truncate">{display.subjectAndGrade}</span>
                     </button>
                     <div className="mt-0.5 flex items-center justify-between gap-2 text-[11px] text-stone-500">
                       <span className="truncate">
-                        {record.teacherName ? `By ${record.teacherName}` : 'Assigned Teacher'}
+                        {display.teacherName ? `By ${display.teacherName}` : 'Assigned Teacher'}
                       </span>
-                      {(record.academicYear || record.term) && (
+                      {(display.academicYear || display.term) && (
                         <span className="shrink-0 text-stone-400">
-                          {record.academicYear || ''} {record.term || ''}
+                          {display.academicYear || ''} {display.term || ''}
                         </span>
                       )}
                     </div>
@@ -616,21 +646,21 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
 
                   {/* Work Covered Box */}
                   <div className="rounded-lg bg-stone-50 border border-stone-100 p-2.5 space-y-1 text-xs">
-                    {record.lessonTopic && (
-                      <p className="truncate font-bold text-stone-800">{record.lessonTopic}</p>
+                    {display.lessonTopic && (
+                      <p className="truncate font-bold text-stone-800">{display.lessonTopic}</p>
                     )}
                     <p className="line-clamp-2 text-stone-600 leading-relaxed text-[11px]">
-                      {record.strandAndWorkCovered}
+                      {display.strandAndWorkCovered}
                     </p>
-                    {record.reference && (
+                    {display.reference && (
                       <p className="truncate text-[10px] text-stone-400 italic">
-                        Ref: {record.reference}
+                        Ref: {display.reference}
                       </p>
                     )}
                   </div>
 
                   {/* Compact Reflection Strip */}
-                  {record.reflection || record.reflectionData?.whatWentWell ? (
+                  {display.reflection || workText(record.reflectionData?.whatWentWell) ? (
                     <div className="rounded-lg bg-amber-50/70 border border-amber-200/80 p-2.5 space-y-1">
                       <div className="flex items-center justify-between gap-2">
                         <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-amber-900">
@@ -641,12 +671,12 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
                         </span>
                         {record.reflectionData?.comprehensionLevel && (
                           <span className="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-900">
-                            {record.reflectionData.comprehensionLevel}
+                            {workText(record.reflectionData.comprehensionLevel)}
                           </span>
                         )}
                       </div>
                       <p className="line-clamp-2 text-[11px] text-stone-800 leading-relaxed">
-                        {record.reflection || record.reflectionData?.whatWentWell}
+                        {display.reflection || workText(record.reflectionData?.whatWentWell)}
                       </p>
                     </div>
                   ) : (
@@ -656,19 +686,19 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
                   )}
 
                   {/* Return / Endorsement Notices */}
-                  {record.status === 'RETURNED' && record.returnReason && (
+                  {record.status === 'RETURNED' && display.returnReason && (
                     <div className="p-2 bg-rose-50 border border-rose-200 rounded-lg text-[11px] text-rose-950">
                       <span className="font-bold">Return feedback: </span>
-                      <span className="line-clamp-2">{record.returnReason}</span>
+                      <span className="line-clamp-2">{display.returnReason}</span>
                     </div>
                   )}
 
-                  {record.status === 'APPROVED' && record.reviewRemarks && (
+                  {record.status === 'APPROVED' && display.reviewRemarks && (
                     <div className="text-[11px] text-emerald-800 bg-emerald-50/80 px-2.5 py-1.5 rounded-lg flex items-center gap-1">
                       <span className="material-symbols-outlined text-[13px] shrink-0">
                         comment
                       </span>
-                      <span className="truncate">"{record.reviewRemarks}"</span>
+                      <span className="truncate">"{display.reviewRemarks}"</span>
                     </div>
                   )}
                 </div>
@@ -763,7 +793,7 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
                       (record.status !== 'APPROVED' || isSupervisor) && (
                         <button
                           onClick={() => handleDelete(record.id)}
-                          className="p-1.5 text-stone-400 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+                          className="p-1.5 text-stone-600 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
                           disabled={actionLoading}
                           aria-label="Delete Record of Work"
                           title="Delete Record of Work"
@@ -800,9 +830,9 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
                 <span className="material-symbols-outlined text-emerald-600">verified</span>
                 <h3 className="font-bold text-base">Approve Teacher Diary Record</h3>
               </div>
-              <button
+              <button aria-label="Close" title="Close"
                 onClick={() => setApprovingRecord(null)}
-                className="text-stone-400 hover:text-stone-700 cursor-pointer"
+                className="text-stone-600 hover:text-stone-700 cursor-pointer"
               >
                 <span className="material-symbols-outlined">close</span>
               </button>
@@ -811,15 +841,15 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
               <div className="p-3 bg-stone-50 rounded-xl text-xs space-y-1 border border-stone-100">
                 <p>
                   <span className="font-bold text-stone-600">Teacher:</span>{' '}
-                  {approvingRecord.teacherName || 'Assigned Teacher'}
+                  {workText(approvingRecord.teacherName) || 'Assigned Teacher'}
                 </p>
                 <p>
                   <span className="font-bold text-stone-600">Class & Subject:</span>{' '}
-                  {approvingRecord.subjectAndGrade}
+                  {workText(approvingRecord.subjectAndGrade)}
                 </p>
                 <p>
                   <span className="font-bold text-stone-600">Curriculum Week:</span> Week{' '}
-                  {approvingRecord.weekNumber || approvingRecord.week}
+                  {workRecordWeek(approvingRecord)||'Not recorded'}
                 </p>
               </div>
               <div>
@@ -867,9 +897,9 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
                 <span className="material-symbols-outlined text-rose-800">assignment_return</span>
                 <h3 className="font-bold text-base">Return Diary Entry for Correction</h3>
               </div>
-              <button
+              <button aria-label="Close" title="Close"
                 onClick={() => setReturningRecord(null)}
-                className="text-stone-400 hover:text-stone-700 cursor-pointer"
+                className="text-stone-600 hover:text-stone-700 cursor-pointer"
               >
                 <span className="material-symbols-outlined">close</span>
               </button>
@@ -878,15 +908,15 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
               <div className="p-3 bg-stone-50 rounded-xl text-xs space-y-1 border border-stone-100">
                 <p>
                   <span className="font-bold text-stone-600">Teacher:</span>{' '}
-                  {returningRecord.teacherName || 'Teacher'}
+                  {workText(returningRecord.teacherName) || 'Teacher'}
                 </p>
                 <p>
                   <span className="font-bold text-stone-600">Class & Subject:</span>{' '}
-                  {returningRecord.subjectAndGrade}
+                  {workText(returningRecord.subjectAndGrade)}
                 </p>
                 <p>
                   <span className="font-bold text-stone-600">Curriculum Week:</span> Week{' '}
-                  {returningRecord.weekNumber || returningRecord.week}
+                  {workRecordWeek(returningRecord)||'Not recorded'}
                 </p>
               </div>
               <div>

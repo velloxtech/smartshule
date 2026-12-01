@@ -193,7 +193,7 @@ export const DocumentSigningModal: React.FC<DocumentSigningModalProps> = ({
               <p className="text-[11px] text-slate-400">Grace Seeds School Secure Vault</p>
             </div>
           </div>
-          <button
+          <button aria-label="Close" title="Close"
             onClick={onClose}
             className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-primary-container transition-colors"
           >

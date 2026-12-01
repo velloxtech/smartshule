@@ -1,3 +1,4 @@
+import {downloadSchoolCSV} from '../../utils/documents/downloadSchoolCSV';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Student,
@@ -874,13 +875,7 @@ export const SummativeAssessmentsView: React.FC<SummativeAssessmentsViewProps> =
     });
 
     const csvContent = lines.join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `Summative_Marksheet_Matrix_${new Date().toISOString().split('T')[0]}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    void downloadSchoolCSV(csvContent,`Summative_Marksheet_Matrix_${new Date().toISOString().split('T')[0]}.csv`);
   };
 
   const getLevelPill = (level: string) => {
@@ -1255,7 +1250,7 @@ export const SummativeAssessmentsView: React.FC<SummativeAssessmentsViewProps> =
                           <button
                             onClick={() => onNavigateTab('report-cards')}
                             title="View Student Report Card"
-                            className="p-1 rounded text-gray-400 hover:text-primary hover:bg-surface-container-low transition-colors"
+                            className="p-1 rounded text-gray-600 hover:text-primary hover:bg-surface-container-low transition-colors"
                           >
                             <span className="material-symbols-outlined text-[16px]">article</span>
                           </button>
@@ -1263,7 +1258,7 @@ export const SummativeAssessmentsView: React.FC<SummativeAssessmentsViewProps> =
                         <button
                           onClick={onOpenUploadMarks}
                           title="Record / Update Marks"
-                          className="p-1 rounded text-gray-400 hover:text-primary hover:bg-rose-50 transition-colors"
+                          className="p-1 rounded text-gray-600 hover:text-primary hover:bg-rose-50 transition-colors"
                         >
                           <span className="material-symbols-outlined text-[16px]">edit</span>
                         </button>

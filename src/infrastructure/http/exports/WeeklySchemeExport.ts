@@ -1,3 +1,4 @@
+import {ValidationError} from '../../../core/domain/shared/Errors';
 import {wordDocument} from './WordDocument';
 const escapeXML=(value:unknown)=>String(value??'').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 const value=(input:any)=>Array.isArray(input)?input.join('; '):String(input??'');
@@ -8,17 +9,19 @@ export const monitoringRows=(data:any)=>(data.monitoringRegister||[]).map((week:
 const title=(monitoring:boolean)=>monitoring?'Weekly Syllabus Monitoring Register':'Schemes of Work';
 const context=(data:any)=>[data.className,data.learningAreaName,data.academicYearName,data.termName,data.streamName||'Whole class'].filter(Boolean).join(' · ');
 function document(data:any,monitoring:boolean):Buffer {
+  if(!data.school?.name?.trim())throw new ValidationError('School letterhead details are required before exporting curriculum documents.');
   const head:string[]=monitoring?monitoringHead:schemeHead,rows:string[][]=monitoring?monitoringRows(data):schemeRows(data);
   const widths=monitoring?[600,750,850,3900,3000,1400,1500]:[500,1700,500,1200,1400,1800,1900,1200,1500,1800];
   const paragraph=(text:unknown,bold=false,color='000000')=>`<w:p><w:pPr><w:spacing w:after="60"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/>${bold?'<w:b/>':''}<w:color w:val="${color}"/><w:sz w:val="18"/></w:rPr><w:t xml:space="preserve">${escapeXML(text)}</w:t></w:r></w:p>`;
   const row=(cells:any[],header=false)=>`<w:tr><w:trPr>${header?'<w:tblHeader/>':''}<w:cantSplit/></w:trPr>${cells.map((cell,index)=>`<w:tc><w:tcPr><w:tcW w:w="${widths[index]}" w:type="dxa"/>${header?'<w:shd w:fill="7A1228"/>':''}</w:tcPr>${String(cell).split('\n').map(line=>paragraph(line,header,header?'FFFFFF':'000000')).join('')}</w:tc>`).join('')}</w:tr>`;
   const borders=['top','left','bottom','right','insideH','insideV'].map(side=>`<w:${side} w:val="single" w:sz="4" w:color="000000"/>`).join('');
   const note=monitoring?'The teacher updates this register weekly. School leadership verifies coverage against schemes, lesson plans, learner work and assessment evidence. Reported work is not yet verified coverage.':'Lesson dates and durations follow the saved school calendar and timetable. Preparation is distinct from verified teaching.';
-  return wordDocument(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${paragraph(data.school?.name||'School',true,'7A1228')}${paragraph(data.school?.motto||'The Future Begins Here')}${paragraph(title(monitoring),true,'7A1228')}${paragraph(context(data))}${paragraph(`Document serial: ${data.documentSerial||'Not issued'}`)}${paragraph(note)}${data.scheduleChanged?paragraph('Schedule changed. Review retained allocations before teaching moved lessons.'):''}<w:tbl><w:tblPr><w:tblW w:w="${widths.reduce((a,b)=>a+b,0)}" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders>${borders}</w:tblBorders></w:tblPr><w:tblGrid>${widths.map(width=>`<w:gridCol w:w="${width}"/>`).join('')}</w:tblGrid>${row(head,true)}${rows.map((cells:any[])=>row(cells)).join('')}</w:tbl><w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="680" w:bottom="680" w:left="680" w:right="680"/></w:sectPr></w:body></w:document>`);
+  return wordDocument(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${paragraph(data.school?.name||'School',true,'7A1228')}${[data.school?.address,[data.school?.phone&&`Tel: ${data.school.phone}`,data.school?.email&&`Email: ${data.school.email}`].filter(Boolean).join(' | '),data.school?.motto].filter(Boolean).map(line=>paragraph(line)).join('')}${paragraph(title(monitoring),true,'7A1228')}${paragraph(context(data))}${paragraph(`Document serial: ${data.documentSerial||'Not issued'}`)}${paragraph(note)}${data.scheduleChanged?paragraph('Schedule changed. Review retained allocations before teaching moved lessons.'):''}<w:tbl><w:tblPr><w:tblW w:w="${widths.reduce((a,b)=>a+b,0)}" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders>${borders}</w:tblBorders></w:tblPr><w:tblGrid>${widths.map(width=>`<w:gridCol w:w="${width}"/>`).join('')}</w:tblGrid>${row(head,true)}${rows.map((cells:any[])=>row(cells)).join('')}</w:tbl><w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="680" w:bottom="680" w:left="680" w:right="680"/></w:sectPr></w:body></w:document>`);
 }
 
 /** Bounded A4 landscape columns, repeated headers and continuation rows for long content. */
 function pdf(data:any,monitoring:boolean):Buffer {
+  if(!data.school?.name?.trim())throw new ValidationError('School letterhead details are required before exporting curriculum documents.');
   const pdfText=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[–—·]/g,'-').replace(/[^\x20-\x7e\xa0-\xff]/g,' ').replace(/[\\()]/g,'\\$&');
   // Conservative Helvetica widths at 8pt keep both ordinary words and long tokens inside cells.
   const textWidth=(text:string)=>[...text].reduce((sum,char)=>sum+(/[WM@%]/.test(char)?7.56:/[mw]/.test(char)?6.67:/[A-Z]/.test(char)?6.3:/[ilI.,:;'!| ]/.test(char)?2.3:/[frt()\[\]]/.test(char)?3.2:4.7),0);
@@ -44,6 +47,7 @@ function pdf(data:any,monitoring:boolean):Buffer {
   };
   const start=()=>{
     commands='';y=563;commands+='0.48 0.07 0.16 rg\n';for(const line of wrap(`${data.school?.name||'School'} - ${title(monitoring)}`,total*8/13)){text(line,margin,y,13);y-=18;}commands+='0 0 0 rg\n';y-=2;
+    for(const detail of [data.school?.address,[data.school?.phone&&`Tel: ${data.school.phone}`,data.school?.email&&`Email: ${data.school.email}`].filter(Boolean).join(' | '),data.school?.motto].filter(Boolean)){for(const line of wrap(String(detail),total)){text(line,margin,y,8);y-=11;}}
     for(const line of wrap(context(data),total*8/9)){text(line,margin,y,9);y-=12;}
     text(`Document serial: ${data.documentSerial||'Not issued'}`,margin,y,8);y-=12;
     text(monitoring?'Only approved completed Records of Work count as verified teaching.':'Dates and durations follow the school calendar and timetable.',margin,y,8);y-=18;

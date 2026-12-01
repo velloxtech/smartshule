@@ -1,4 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import { outputReport } from '../../utils/documents/reportOutput';
+import { wholeTermReport } from '../../utils/documents/adminReports';
+import {SchoolDocumentHeader} from '../curriculum/SchoolDocumentHeader';
+import React, { useState, useEffect, useRef } from 'react';
 import { apiService } from '../../services/api';
 
 interface WholeTermSchoolReportModalProps {
@@ -22,12 +25,16 @@ export const WholeTermSchoolReportModal: React.FC<WholeTermSchoolReportModalProp
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
+  const periodRequest=useRef(0);
+
   // Load available periods on open
   useEffect(() => {
     if (!isOpen) return;
+    let active=true;
     const fetchPeriods = async () => {
       try {
         const yearsRes = await apiService.getAcademicYears();
+        if(!active)return;
         const years = yearsRes.data || [];
         setAvailableYears(years);
 
@@ -39,6 +46,7 @@ export const WholeTermSchoolReportModal: React.FC<WholeTermSchoolReportModalProp
 
         if (yearIdToUse) {
           const termsRes = await apiService.getTerms(yearIdToUse);
+          if(!active)return;
           const terms = termsRes.data || [];
           setAvailableTerms(terms);
           const currentTerm = terms.find((t: any) => t.isCurrent) || terms[0];
@@ -51,46 +59,53 @@ export const WholeTermSchoolReportModal: React.FC<WholeTermSchoolReportModalProp
       }
     };
     fetchPeriods();
+    return()=>{active=false;periodRequest.current++;};
   }, [isOpen]);
 
   // Handle year change
   const handleYearChange = async (newYearId: string) => {
-    setAcademicYearId(newYearId);
+    const request=++periodRequest.current;
+    setAcademicYearId(newYearId);setTermId('');setAvailableTerms([]);setReportData(null);setLoading(false);setError(null);
     try {
-      const termsRes = await apiService.getTerms(newYearId);
-      const terms = termsRes.data || [];
-      setAvailableTerms(terms);
-      if (terms.length > 0) {
-        const currentTerm = terms.find((t: any) => t.isCurrent) || terms[0];
-        setTermId(currentTerm.id);
-      } else {
-        setTermId('');
-      }
-    } catch {}
+      const response=await apiService.getTerms(newYearId);
+      if(request!==periodRequest.current)return;
+      if(!response.success)throw new Error('The terms for this academic year could not be loaded.');
+      const terms=response.data||[];setAvailableTerms(terms);
+      setTermId((terms.find(term=>term.isCurrent)||terms[0])?.id||'');
+    }catch(error:any){if(request===periodRequest.current)setError(error.message);}
   };
 
   // Fetch report data when academicYearId and termId change
   useEffect(() => {
-    if (!isOpen || !academicYearId) return;
+    if (!isOpen || !academicYearId || !termId) return;
+    let active=true;
     const fetchReport = async () => {
-      setLoading(true);
+      setLoading(true);setReportData(null);
       setError(null);
       try {
         const res = await apiService.getWholeTermReport({
           academicYearId,
           termId
         });
-        if (res.data) {
-          setReportData(res.data);
-        }
+        if(!active)return;
+        if (!res.success||!res.data)throw new Error('The whole-term report could not be loaded.');
+        setReportData(res.data);
       } catch (err: any) {
-        setError(err.message || 'Failed to generate whole-term school report.');
+        if(active)setError(err.message || 'Failed to generate whole-term school report.');
       } finally {
-        setLoading(false);
+        if(active)setLoading(false);
       }
     };
     fetchReport();
+    return()=>{active=false;};
   }, [isOpen, academicYearId, termId]);
+
+  const [outputBusy,setOutputBusy]=useState(false);
+  const handleOutput=async(format:'print'|'pdf')=>{
+    if(loading||outputBusy||!reportData)return;setOutputBusy(true);setError(null);
+    try{await outputReport(async()=>{const result=await apiService.getWholeTermReport({academicYearId,termId});if(!result.success||!result.data)throw new Error('Could not load the whole-term report.');return wholeTermReport(result.data);},format);}
+    catch(error:any){setError(error.message);}finally{setOutputBusy(false);}
+  };
 
   if (!isOpen) return null;
 
@@ -112,10 +127,10 @@ export const WholeTermSchoolReportModal: React.FC<WholeTermSchoolReportModalProp
             <select
               value={academicYearId}
               onChange={(e) => handleYearChange(e.target.value)}
-              className="bg-primary border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white focus:outline-none"
+              className="h-9 rounded-lg border border-slate-500 bg-slate-800 px-2.5 text-xs text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
               {availableYears.map((y: any) => (
-                <option key={y.id} value={y.id}>{y.name}</option>
+                <option className="bg-slate-800 text-white" key={y.id} value={y.id}>{y.name}</option>
               ))}
             </select>
 
@@ -123,29 +138,38 @@ export const WholeTermSchoolReportModal: React.FC<WholeTermSchoolReportModalProp
             <select
               value={termId}
               onChange={(e) => setTermId(e.target.value)}
-              className="bg-primary border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white focus:outline-none"
+              className="h-9 rounded-lg border border-slate-500 bg-slate-800 px-2.5 text-xs text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
               {availableTerms.map((t: any) => (
-                <option key={t.id} value={t.id}>{t.name}</option>
+                <option className="bg-slate-800 text-white" key={t.id} value={t.id}>{t.name}</option>
               ))}
             </select>
 
             {/* Print Button */}
             <button
               type="button"
-              onClick={() => window.print()}
-              disabled={loading || !reportData}
-              className="px-3 py-1.5 bg-primary hover:bg-primary-container text-white rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
+              onClick={() => handleOutput('print')}
+              disabled={loading || outputBusy || !reportData}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-rose-700 bg-[#791329] px-3 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#5F0D20] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:border-slate-600 disabled:bg-slate-700 disabled:text-slate-300"
             >
               <span className="material-symbols-outlined text-sm">print</span>
-              <span>Print / Save PDF</span>
+              <span>Print report</span>
+            </button>
+            <button
+              type="button"
+              disabled={loading || outputBusy || !reportData}
+              onClick={() => handleOutput('pdf')}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-100 px-3 text-xs font-bold text-[#791329] shadow-xs transition-colors hover:border-white hover:bg-white hover:text-[#5F0D20] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:border-slate-600 disabled:bg-slate-700 disabled:text-slate-300"
+            >
+              <span className="material-symbols-outlined text-sm" aria-hidden="true">download</span>
+              <span>Download PDF</span>
             </button>
 
             {/* Close Button */}
             <button
               type="button"
               onClick={onClose}
-              className="p-1.5 bg-primary hover:bg-primary-container rounded-lg text-slate-300 hover:text-white transition-all cursor-pointer"
+              aria-label="Close whole-term report" className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-500 bg-slate-800 text-white transition-colors hover:bg-slate-700 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               <span className="material-symbols-outlined text-sm">close</span>
             </button>
@@ -166,25 +190,8 @@ export const WholeTermSchoolReportModal: React.FC<WholeTermSchoolReportModalProp
             </div>
           ) : reportData ? (
             <div className="space-y-6 print:space-y-4">
-              {/* Report Letterhead Header */}
-              <div className="text-center border-b-2 border-primary pb-4">
-                <div className="flex items-center justify-center gap-3 mb-1">
-                  <div className="w-12 h-12 rounded-full bg-primary text-white flex items-center justify-center font-black text-xl">
-                    GS
-                  </div>
-                  <div>
-                    <h1 className="text-2xl font-black tracking-tight text-primary uppercase">{reportData.institution.name}</h1>
-                    <p className="text-xs italic font-semibold text-slate-600 tracking-wide">"{reportData.institution.motto}"</p>
-                  </div>
-                </div>
-                <div className="text-xs text-slate-500 font-semibold flex items-center justify-center gap-4 mt-2">
-                  <span>Location: {reportData.institution.address}</span>
-                  <span>•</span>
-                  <span>Academic Period: {reportData.institution.academicYear} - {reportData.institution.term}</span>
-                  <span>•</span>
-                  <span>Generated Date: {reportData.institution.reportDate}</span>
-                </div>
-              </div>
+              <SchoolDocumentHeader school={reportData.institution} title="Whole-Term School Report"/>
+              <p className="text-xs text-on-surface-variant">{reportData.institution.academicYear} · {reportData.institution.term} · Report date: {reportData.institution.reportDate}</p>
 
               {/* Executive Summary Metrics Grid */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -230,7 +237,7 @@ export const WholeTermSchoolReportModal: React.FC<WholeTermSchoolReportModalProp
                     <div className="text-[10px] font-bold text-emerald-600">{reportData.academics.proficiencyBreakdown.EE.percentage}% of cohort</div>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-primary-fixed border border-primary">
+                  <div className="p-3 rounded-xl bg-blue-50 border border-blue-200">
                     <span className="text-xs font-black text-blue-800">ME (Meeting)</span>
                     <div className="text-lg font-black text-blue-700 mt-1">{reportData.academics.proficiencyBreakdown.ME.count}</div>
                     <div className="text-[10px] font-bold text-blue-600">{reportData.academics.proficiencyBreakdown.ME.percentage}% of cohort</div>
@@ -292,11 +299,11 @@ export const WholeTermSchoolReportModal: React.FC<WholeTermSchoolReportModalProp
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                   <div className="p-2.5 bg-surface-container-lowest rounded-lg border border-slate-200">
-                    <span className="text-[10px] text-slate-500 font-bold uppercase">Total Billed Invoices</span>
+                    <span className="text-[10px] text-slate-500 font-bold uppercase">Posted Term Invoices</span>
                     <div className="font-black text-sm text-slate-900 mt-0.5">KES {reportData.finance.totalInvoiced.toLocaleString()}</div>
                   </div>
                   <div className="p-2.5 bg-surface-container-lowest rounded-lg border border-slate-200">
-                    <span className="text-[10px] text-slate-500 font-bold uppercase">Verified Collections</span>
+                    <span className="text-[10px] text-slate-500 font-bold uppercase">Term-Linked Receipts</span>
                     <div className="font-black text-sm text-emerald-700 mt-0.5">KES {reportData.finance.totalCollected.toLocaleString()}</div>
                   </div>
                   <div className="p-2.5 bg-surface-container-lowest rounded-lg border border-slate-200">
@@ -304,10 +311,15 @@ export const WholeTermSchoolReportModal: React.FC<WholeTermSchoolReportModalProp
                     <div className="font-black text-sm text-rose-700 mt-0.5">KES {reportData.finance.totalArrears.toLocaleString()}</div>
                   </div>
                   <div className="p-2.5 bg-surface-container-lowest rounded-lg border border-slate-200">
-                    <span className="text-[10px] text-slate-500 font-bold uppercase">Defaulter Accounts</span>
+                    <span className="text-[10px] text-slate-500 font-bold uppercase">Learners with Balances</span>
                     <div className="font-black text-sm text-slate-800 mt-0.5">{reportData.finance.defaultersCount} learners</div>
                   </div>
                 </div>
+                <dl className="grid grid-cols-2 gap-3 text-xs">
+                  <div><dt>Payments / credits applied to term invoices</dt><dd className="font-bold">KES {(reportData.finance.totalApplied??0).toLocaleString()}</dd></div>
+                  <div><dt>Invoice reconciliation difference</dt><dd className={reportData.finance.reconciliationDifference?'font-bold text-red-700':'font-bold'}>KES {(reportData.finance.reconciliationDifference??0).toLocaleString()}</dd></div>
+                  <div><dt>Applied total less term-linked receipts</dt><dd className="font-bold">KES {(reportData.finance.receiptAllocationDifference??0).toLocaleString()}</dd></div>
+                </dl>
                 <p className="text-[10px] text-slate-500 italic">{reportData.finance.note}</p>
               </div>
 

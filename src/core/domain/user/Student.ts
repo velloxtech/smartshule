@@ -35,9 +35,17 @@ export enum CBCGradeLevel {
   SENIOR_3 = 'SENIOR_3'
 }
 
+export interface EmergencyContact {
+  fullName: string;
+  relationship: string;
+  phone: string;
+}
+
 export interface ParentDetails {
-  father: { fullName: string; nationalId: string };
-  mother: { fullName: string; nationalId: string };
+  father: { fullName: string; nationalId: string; phone?: string };
+  mother: { fullName: string; nationalId: string; phone?: string };
+  primaryContact?: 'MOTHER' | 'FATHER' | 'OTHER';
+  additionalEmergencyContact?: EmergencyContact;
 }
 
 export interface StudentProps {
@@ -73,6 +81,20 @@ export class Student extends Entity<StudentProps> {
 
   public get parentDetails(): ParentDetails | undefined {
     return this._props.parentDetails;
+  }
+
+  public get emergencyContacts(): EmergencyContact[] {
+    const details = this.parentDetails;
+    if (!details) return [];
+    const contacts: EmergencyContact[] = [];
+    for (const role of ['mother', 'father'] as const) {
+      const parent = details[role];
+      if (details.primaryContact && details.primaryContact !== role.toUpperCase() && parent?.fullName && parent.phone) {
+        contacts.push({ fullName: parent.fullName, phone: parent.phone, relationship: role === 'mother' ? 'Mother' : 'Father' });
+      }
+    }
+    if (details.additionalEmergencyContact) contacts.push({ ...details.additionalEmergencyContact });
+    return contacts;
   }
 
   public get admissionNumber(): string {
@@ -304,6 +326,7 @@ export class Student extends Entity<StudentProps> {
       academicYearId: this.academicYearId,
       guardianIds: this.guardianIds,
       parentDetails: this.parentDetails,
+      emergencyContacts: this.emergencyContacts,
       medicalConditions: this.medicalConditions,
       specialNeeds: this.specialNeeds,
       status: this.status,

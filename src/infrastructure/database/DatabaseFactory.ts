@@ -1,3 +1,8 @@
+import { IEnquiryRepository } from '../../core/ports/repositories/IEnquiryRepository';
+import { InMemoryEnquiryRepository } from './in-memory/InMemoryEnquiryRepository';
+import { PostgresEnquiryRepository, ENQUIRY_SCHEMA } from './postgres/PostgresEnquiryRepository';
+import { MongoEnquiryRepository } from './mongodb/MongoEnquiryRepository';
+import { DatabaseOperations } from './operations/DatabaseOperations';
 import {DocumentRegistry} from '../../application/documents/DocumentRegistry';
 import {PostgresDocumentRegistry} from './postgres/PostgresDocumentRegistry';
 import {IStaffMessageRepository} from '../../core/ports/repositories/IStaffMessageRepository';
@@ -9,8 +14,6 @@ import { InMemoryBiometricCredentialRepository } from './in-memory/InMemoryBiome
 import { PostgresBiometricCredentialRepository } from './postgres/PostgresBiometricCredentialRepository';
 import { PlanningRepository, PostgresPlanningRepository } from '../../application/planning/PlanningRepository';
 import mongoose from 'mongoose';
-import { Pool } from 'pg';
-import { reuseRequestRead, retryTransientRead } from './RequestReadCache';
 import { startPerformanceIndexMaintenance } from './postgres/PostgresPerformanceIndexes';
 import { resolveDatabaseConfig } from '../config/databaseResolver';
 
@@ -127,6 +130,8 @@ import { InMemoryParentConsentRepository } from './in-memory/InMemoryParentConse
 import { PostgresParentConsentRepository } from './postgres/PostgresParentConsentRepository';
 
 export interface RepositoryBundle {
+  enquiryRepository?: IEnquiryRepository;
+  databaseOperations?: DatabaseOperations;
   documentRegistry?: DocumentRegistry;
   staffMessageRepository?: IStaffMessageRepository;
   planningRepository?: PlanningRepository;
@@ -177,6 +182,7 @@ export class DatabaseFactory {
       return {
         userRepository: new MongoUserRepository(),
         staffMessageRepository: new MongoStaffMessageRepository(),
+        enquiryRepository: new MongoEnquiryRepository(),
         studentRepository: new MongoStudentRepository(),
         deletedStudentRepository: new MongoDeletedStudentRepository(),
         teacherRepository: new MongoTeacherRepository(),
@@ -206,42 +212,19 @@ export class DatabaseFactory {
       }
 
       console.log(`[Database] Target: ${dbConfig.target.toUpperCase()} | Host: ${dbConfig.host}:${dbConfig.port} | Database: ${dbConfig.databaseName}`);
-      console.log(`[Database] Connecting: ${dbConfig.maskedUrl}`);
+      // Never log a connection URL: malformed or multi-@ passwords cannot be reliably masked.
       
-      const requiresSsl = dbConfig.isCloud || connectionString.includes('sslmode=require');
-      const pool = new Pool({ 
-        connectionString,
-        ssl: requiresSsl ? { rejectUnauthorized: false } : false,
-        connectionTimeoutMillis: 10000,
-        idleTimeoutMillis: 30000,
-        max: 20,
-        statement_timeout: 15000,
-        query_timeout: 15000,
-        keepAlive: true,
-      });
+      const databaseOperations = await DatabaseOperations.create(dbConfig.databaseUrl, dbConfig.directUrl);
+      const pool = databaseOperations.switchable.facade;
 
-      // Handle background idle client disconnections without crashing
-      pool.on('error', (err: any) => {
-        const msg = err?.message || String(err);
-        if (msg.includes('Connection terminated') || msg.includes('closed') || err?.code === 'ECONNRESET') {
-          // Normal background idle socket reap by cloud PgBouncer
-          return;
-        }
-        console.warn('[PostgreSQL Pool Warning] Background client event:', msg);
-      });
-
-      // Reuse ordinary reads within a single GET response, including guard/use-case repeats.
-      const originalQuery = pool.query.bind(pool);
-      (pool as any).query = async function (text: any, params?: any) {
-        return reuseRequestRead(text, params, () => retryTransientRead(text, () => originalQuery(text, params)));
-      };
-      
       try {
         // Auto-create all tables on start
         await PostgresDatabaseInitializer.initializeSchema(pool);
         await pool.query(STAFF_MESSAGE_SCHEMA);
+        await pool.query(ENQUIRY_SCHEMA);
         startPerformanceIndexMaintenance(pool);
         console.log('[Database] PostgreSQL connected and tables initialized successfully.');
+        await databaseOperations.rememberSchema();
       } catch (err: any) {
         if (err?.code === '28P01') {
           console.error('========================================================================');
@@ -253,12 +236,18 @@ export class DatabaseFactory {
           console.error('3. Make sure no placeholder brackets [ ] remain around the password.');
           console.error('========================================================================');
         }
-        throw err;
+        // Keep the recovery API available if PostgreSQL is offline at startup.
+        // Schema errors still fail startup; they must not be disguised as connectivity failures.
+        if (!['ECONNREFUSED','ECONNRESET','ETIMEDOUT','ENOTFOUND','EAI_AGAIN','57P01','57P03','28P01','28000','3D000','53300','53400'].includes(err?.code) && !/timeout|connection terminated/i.test(err?.message || '')) throw err;
+        databaseOperations.recoveryMode = true;
+        console.warn('[Database] PostgreSQL is unavailable. Database Recovery is available to the configured recovery key.');
       }
 
       return {
+        databaseOperations,
         userRepository: new PostgresUserRepository(pool),
         staffMessageRepository: new PostgresStaffMessageRepository(pool),
+        enquiryRepository: new PostgresEnquiryRepository(pool),
         studentRepository: new PostgresStudentRepository(pool),
         deletedStudentRepository: new PostgresDeletedStudentRepository(pool),
         teacherRepository: new PostgresTeacherRepository(pool),
@@ -298,6 +287,7 @@ export class DatabaseFactory {
     return {
       userRepository: new InMemoryUserRepository(),
       staffMessageRepository: new InMemoryStaffMessageRepository(),
+      enquiryRepository: new InMemoryEnquiryRepository(),
       studentRepository: new InMemoryStudentRepository(),
       deletedStudentRepository: new InMemoryDeletedStudentRepository(),
       teacherRepository: new InMemoryTeacherRepository(),

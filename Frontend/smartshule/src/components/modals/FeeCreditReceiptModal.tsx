@@ -262,7 +262,7 @@ export const FeeCreditReceiptModal: React.FC<FeeCreditReceiptModalProps> = ({
               </p>
             </div>
           </div>
-          <button
+          <button aria-label="Close" title="Close"
             onClick={onClose}
             className="p-1 rounded-lg text-rose-100 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
           >
@@ -291,7 +291,7 @@ export const FeeCreditReceiptModal: React.FC<FeeCreditReceiptModalProps> = ({
               {/* Printable Area */}
               <div id="smartshule-receipt-print" className="p-5 sm:p-6 space-y-4 bg-white rounded-xl border border-slate-200 text-xs shadow-xs">
                 {/* School Header */}
-                <div className="text-center pb-3 border-b border-slate-200">
+                <div data-school-letterhead className="text-center pb-3 border-b border-slate-200">
                   <div className="text-lg font-black text-primary uppercase tracking-wide">
                     {receipt.schoolName || 'Grace Seeds School'}
                   </div>

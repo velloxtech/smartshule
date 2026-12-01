@@ -220,7 +220,7 @@ export const ChangePasswordPage: React.FC<ChangePasswordPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowNew(!showNew)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer p-1"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-600 hover:text-slate-600 cursor-pointer p-1"
                   aria-label={showNew ? 'Hide password' : 'Show password'}
                 >
                   <span className="material-symbols-outlined text-[18px]">
@@ -283,7 +283,7 @@ export const ChangePasswordPage: React.FC<ChangePasswordPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowConfirm(!showConfirm)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer p-1"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-600 hover:text-slate-600 cursor-pointer p-1"
                   aria-label={showConfirm ? 'Hide confirm password' : 'Show confirm password'}
                 >
                   <span className="material-symbols-outlined text-[18px]">

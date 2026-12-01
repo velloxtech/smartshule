@@ -659,7 +659,7 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
             </span>
             <span>{feedback.message}</span>
           </div>
-          <button onClick={() => setFeedback(null)} className="text-gray-500 hover:text-black">
+          <button aria-label="Dismiss notification" title="Dismiss notification" onClick={() => setFeedback(null)} className="text-gray-500 hover:text-black">
             <span className="material-symbols-outlined text-[16px]">close</span>
           </button>
         </div>
@@ -1024,7 +1024,7 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
                   {reviewAction === 'APPROVE' ? 'Approve' : 'Reject'} Correction Request
                 </h3>
               </div>
-              <button onClick={() => setSelectedRequestForReview(null)} className="text-gray-500 hover:text-black">
+              <button aria-label="Close" title="Close" onClick={() => setSelectedRequestForReview(null)} className="text-gray-500 hover:text-black">
                 <span className="material-symbols-outlined">close</span>
               </button>
             </div>
@@ -1110,7 +1110,7 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
               </div>
 
               <div className="flex items-center gap-2">
-                <button
+                <button aria-label="Close" title="Close"
                   onClick={() => setSelectedTeacherForProfile(null)}
                   className="p-1 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container cursor-pointer"
                 >
@@ -1565,7 +1565,7 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
                   </p>
                 </div>
               </div>
-              <button
+              <button aria-label="Close" title="Close"
                 type="button"
                 onClick={() => setIsAssignOpen(false)}
                 className="p-1 rounded-lg text-outline hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer"

@@ -224,7 +224,7 @@ export const CBCFormativeModal: React.FC<CBCFormativeModalProps> = ({
               <p className="text-xs text-rose-100">KICD Competency Framework · 4-Level Assessment Scale</p>
             </div>
           </div>
-          <button onClick={onClose} className="p-1 rounded-lg text-rose-100 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0">
+          <button aria-label="Close" title="Close" onClick={onClose} className="p-1 rounded-lg text-rose-100 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0">
             <span className="material-symbols-outlined text-[20px]">close</span>
           </button>
         </div>

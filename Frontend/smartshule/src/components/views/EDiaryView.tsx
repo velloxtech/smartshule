@@ -686,7 +686,7 @@ export const EDiaryView: React.FC = () => {
                 <span className="material-symbols-outlined text-xl text-primary">draw</span>
                 <h3 className="font-bold text-sm text-on-surface">Digital Parent Signature & Acknowledgement</h3>
               </div>
-              <button
+              <button aria-label="Close" title="Close"
                 onClick={() => setAcknowledgingEntryId(null)}
                 className="text-on-surface-variant hover:text-on-surface cursor-pointer"
               >
@@ -744,7 +744,7 @@ export const EDiaryView: React.FC = () => {
                   {editingEntryId ? 'Edit Daily Homefun & Communication Diary Entry' : 'Publish Daily Homefun & Communication Diary Entry'}
                 </h3>
               </div>
-              <button
+              <button aria-label="Close" title="Close"
                 onClick={() => setIsCreateOpen(false)}
                 className="text-on-surface-variant hover:text-on-surface cursor-pointer"
               >

@@ -1,3 +1,7 @@
+import {runDocumentOutput} from '../../utils/documents/reportOutput';
+import {registeredLessonDocuments,registeredDocuments} from '../../utils/documents/curriculumReports';
+import { CurriculumActivityOverview } from '../curriculum/CurriculumActivityOverview';
+import { savedSchemeSessions } from '../../utils/curriculumActivity';
 import { TeachingProgressChecks } from '../curriculum/TeachingProgressChecks';
 import { LessonAfterClassModal } from '../modals/LessonAfterClassModal';
 import { loadDocumentSchool } from '../curriculum/SchoolDocumentHeader';
@@ -117,12 +121,7 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
   const [loading, setLoading] = useState(true);
   const [reviewOnly, setReviewOnly] = useState(false);
   const [loadError, setLoadError] = useState('');
-  const savedSchemes = schemes.filter(
-    (scheme) =>
-      !scheme.planningState ||
-      (scheme.planningState as any).weeklyPlanningStarted ||
-      scheme.entries?.some((entry) => !entry.archivedAt)
-  );
+  const savedSchemes = savedSchemeSessions(schemes);
   const pendingReviews = savedSchemes.filter((scheme) => scheme.status === 'SUBMITTED');
   const reviewSchemes = reviewOnly ? pendingReviews : savedSchemes;
   const filterAreaOptions = planAreas.filter((area) =>
@@ -160,26 +159,38 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
   const [selectedPlan, setSelectedPlan] = useState<LessonPlan | null>(null);
   const [selectedScheme, setSelectedScheme] = useState<SchemeOfWork | null>(null);
 
+  const resolveExportSchool=async()=>{
+    const result=await apiService.getSchool();
+    if(!result.success||!result.data?.name)throw new Error('School letterhead details must be loaded before downloading curriculum documents.');
+    return loadDocumentSchool(result.data);
+  };
+
   const downloadSchemePDF = async (scheme: SchemeOfWork) => {
-    try {
+    try { await runDocumentOutput(async()=>{
+      [scheme]=await registeredDocuments([scheme],apiService.getSchemeById);
       const [years, terms] = await Promise.all([
         apiService.getAcademicYears(),
         apiService.getAcademicTermsByYear(scheme.academicYearId),
       ]);
-      schemeOfWorkPDF(scheme, schoolInfo, {
+      await schemeOfWorkPDF(scheme, await resolveExportSchool(), {
         className: planClasses.find((c) => c.id === scheme.classRoomId)?.name,
         areaName: planAreas.find((a) => a.id === scheme.learningAreaId)?.name,
         termName: terms.data?.find((t) => t.id === scheme.termId)?.name,
         yearName: years.data?.find((y) => y.id === scheme.academicYearId)?.name,
-      }).save(`Scheme_${scheme.title.replace(/[^a-zA-Z0-9]/g, '_')}.pdf`);
+      }).save(`Scheme_${scheme.documentSerial}.pdf`,{returnPromise:true});
+      });
     } catch (err: any) {
       setLoadError(err?.message || 'Could not export the scheme document.');
     }
   };
 
-  const downloadLessonPlanPDF = async (plan: LessonPlan) => {
-    lessonPlansPDF([plan], planContext).save(`Lesson_Plan_${plan.lessonDate}.pdf`);
+  const downloadLessonPlans = async (plans: LessonPlan[]) => {
+    try { await runDocumentOutput(async()=>{
+      const registered=await registeredLessonDocuments(plans,teachingRecords,apiService.getLessonPlanById,apiService.getRecordOfWorkById);
+      await lessonPlansPDF(registered,{...planContext,school:await resolveExportSchool()}).save('Lesson_Plans.pdf',{returnPromise:true});
+    }); } catch(err:any) {setLoadError(err?.message||'Could not export lesson plans.');}
   };
+  const downloadLessonPlanPDF = (plan:LessonPlan) => downloadLessonPlans([plan]);
 
   useEffect(() => {
     async function initTeacher() {
@@ -209,6 +220,7 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
         activeTab === 'lesson-plans' ? apiService.getRecordsOfWork() : Promise.resolve(null),
       ]);
       if (!sRes?.success) throw new Error('Schemes could not be loaded.');
+      if (activeTab === 'lesson-plans' && !lpRes?.success) throw new Error('Lesson plans could not be loaded. Please retry.');
       setSchemes(sRes?.data || []);
       setLessonPlans(lpRes?.data || []);
       setTeachingRecords(workRes?.data || []);
@@ -300,6 +312,27 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
           )}
         </div>
       </div>
+
+      {isApprover && (
+        <CurriculumActivityOverview
+          title={activeTab === 'schemes' ? 'Created schemes of work' : 'Created lesson plans'}
+          description="See saved work across classes and learning areas, check its status, and open a document to view the details."
+          loading={loading || metadataLoading} error={loadError || metadataError}
+          onRefresh={() => { setMetadataAttempt(attempt => attempt + 1); loadCurriculum(); }}
+          items={activeTab === 'schemes' ? savedSchemes.map(scheme => ({
+            id: scheme.id, title: scheme.title, createdAt: scheme.createdAt, className: schemeClassName(scheme), learningAreaName: schemeAreaName(scheme),
+            period: schemePeriodLabel(scheme), status: scheme.status,
+            detail: `${scheme.entries?.filter(entry => !entry.archivedAt).length || 0} scheme lessons`,
+          })) : lessonPlans.map(plan => ({
+            id: plan.id, title: plan.strand || 'Lesson plan', createdAt: plan.createdAt,
+            className: planClasses.find(cls => cls.id === plan.classRoomId)?.name || 'Class name unavailable',
+            learningAreaName: planAreas.find(area => area.id === plan.learningAreaId)?.name || 'Learning area name unavailable',
+            period: plan.lessonDate, status: plan.status || 'DRAFT', detail: plan.subStrand,
+          }))}
+          onView={id => activeTab === 'schemes'
+            ? setSelectedScheme(savedSchemes.find(scheme => scheme.id === id) || null)
+            : setSelectedPlan(lessonPlans.find(plan => plan.id === id) || null)} />
+      )}
 
       {/* Schemes View */}
       {activeTab === 'schemes' && (
@@ -543,7 +576,7 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
                               onClick={() => handleSubmitScheme(s.id)}
                               className="px-2.5 py-1.5 rounded-lg bg-primary text-xs font-semibold text-white hover:bg-primary-container transition-colors cursor-pointer"
                             >
-                              Submit
+                              Submit for approval
                             </button>
                           )}
 
@@ -594,7 +627,7 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
         <div>
           {lessonPlans.length > 0 && (
             <button
-              onClick={() => lessonPlansPDF(lessonPlans, planContext).save('Lesson_Plans.pdf')}
+              onClick={() => downloadLessonPlans(lessonPlans)}
               className="px-3 py-2 mb-3 bg-primary text-white rounded-lg"
             >
               Download all lesson plans (PDF)
@@ -646,6 +679,9 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
                         <span>{lp.strand}</span>
                       </button>
                       <p className="text-xs text-primary font-medium">Sub-strand: {lp.subStrand}</p>
+                      <p className="text-xs text-on-surface-variant">
+                        {planClasses.find(cls => cls.id === lp.classRoomId)?.name || 'Class name unavailable'} · {planAreas.find(area => area.id === lp.learningAreaId)?.name || 'Learning area name unavailable'}
+                      </p>
                     </div>
 
                     <div className="mt-3 p-2.5 rounded-lg bg-surface-container-low text-xs space-y-1">
@@ -723,7 +759,7 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
                           className="ui-button ui-button-primary"
                           onClick={() => setAfterClassPlan(lp)}
                         >
-                          After class: record &amp; submit
+                          After class: report &amp; assess
                         </button>
                       )}
 
@@ -732,10 +768,10 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
                         type="button"
                         className="ui-button"
                         onClick={() =>
-                          setSelectedPlan(workForPlan(lp)!.reflectionData!.lessonPlanSnapshot!)
+                          setSelectedPlan({...workForPlan(lp)!.reflectionData!.lessonPlanSnapshot!,documentSerial:workForPlan(lp)!.documentSerial})
                         }
                       >
-                        View saved after-class copy
+                        View after-class report & learner rubric
                       </button>
                     )}
 
@@ -771,7 +807,7 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
                   {selectedPlan.strand} · {selectedPlan.subStrand}
                 </p>
               </div>
-              <button
+              <button aria-label="Close" title="Close"
                 onClick={() => setSelectedPlan(null)}
                 className="text-rose-100 hover:text-white cursor-pointer shrink-0"
               >
@@ -813,7 +849,7 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
                         setSelectedPlan(null);
                       }}
                     >
-                      After class: record &amp; submit
+                      After class: report &amp; assess
                     </button>
                   )}
                 {selectedPlan.afterClassReport && (
@@ -835,12 +871,15 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
       )}
 
       {afterClassPlan && (
+        <React.Fragment key={`${afterClassPlan.id}:${afterClassPlan.classRoomId}:${afterClassPlan.streamId||''}`}>
         <LessonAfterClassModal
           plan={afterClassPlan}
+          planningContext={(() => {const scheme=schemes.find(item=>item.entries?.some(entry=>entry.id===afterClassPlan.schemeOfWorkEntryId));return scheme?{academicYearId:scheme.academicYearId,termId:scheme.termId}:undefined;})()}
           record={workForPlan(afterClassPlan)}
           onClose={() => setAfterClassPlan(null)}
           onSaved={loadCurriculum}
         />
+        </React.Fragment>
       )}
 
       {/* Modals */}

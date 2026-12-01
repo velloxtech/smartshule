@@ -1,3 +1,4 @@
+import type { AdmissionEnquiry, AdmissionEnquiryStatus, EnquiryInbox, EnquiryReplyResponse } from '../types';
 import {safeStorage} from '../utils/safeStorage';
 import type {StaffContact,StaffMessage,StaffInbox,StaffMessagePage} from '../types';
 import {
@@ -25,6 +26,7 @@ import {
   BackendFormativeAssessment,
   BackendSummativeAssessment,
   CBCReportCardData,
+  LearnerReportCardHistory,
   SchemeOfWork,
   SchemeEntry,
   LessonPlan,
@@ -72,6 +74,7 @@ import {
   LunchExpenseItem,
   LunchFinancialSummary,
   DeletedStudentRecord,
+  ArchiveRetentionPolicy,
   Book,
   BookLoan,
   LibraryStats,
@@ -1134,6 +1137,14 @@ const coreApiService = {
     });
   },
 
+  getArchiveRetentionPolicy: async (): Promise<ApiResponse<ArchiveRetentionPolicy>> => {
+    return apiFetch<ApiResponse<ArchiveRetentionPolicy>>('/students/deleted/retention-policy');
+  },
+
+  saveArchiveRetentionPolicy: async (input: { retentionDays: number; autoDeleteEnabled: boolean; applyToExisting: boolean }): Promise<ApiResponse<ArchiveRetentionPolicy>> => {
+    return apiFetch<ApiResponse<ArchiveRetentionPolicy>>('/students/deleted/retention-policy', { method: 'PUT', body: JSON.stringify(input) });
+  },
+
   getDeletedStudents: async (filters?: {
     schoolId?: string;
     gradeLevel?: string;
@@ -1329,8 +1340,31 @@ const coreApiService = {
   },
 
 
-  sendEnquiry: async (data: { name: string; email: string; phone?: string; message: string }): Promise<ApiResponse<null>> => {
-    return apiFetch<ApiResponse<null>>('/enquiries', {
+  getAdmissionsEnquiries: async (query: { page: number; limit: number; status?: AdmissionEnquiryStatus; search?: string }): Promise<ApiResponse<EnquiryInbox>> => {
+    const params = new URLSearchParams({ page: String(query.page), limit: String(query.limit) });
+    if (query.status) params.set('status', query.status);
+    if (query.search) params.set('search', query.search);
+    return apiFetch(`/enquiries?${params}`);
+  },
+  getAdmissionsEnquiry: async (id: string): Promise<ApiResponse<AdmissionEnquiry>> => apiFetch(`/enquiries/${encodeURIComponent(id)}`),
+  updateAdmissionsEnquiry: async (id: string, input: { version: number; status?: AdmissionEnquiryStatus; note?: string }): Promise<ApiResponse<AdmissionEnquiry>> => apiFetch(`/enquiries/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(input) }),
+
+  replyToAdmissionsEnquiry: async (id: string, input: { version: number; requestId: string; subject: string; message: string; statusAfterReply: 'AWAITING_PARENT' | 'RESOLVED' }): Promise<ApiResponse<EnquiryReplyResponse>> => apiFetch(`/enquiries/${encodeURIComponent(id)}/replies`, { method: 'POST', body: JSON.stringify(input) }),
+
+  sendEnquiry: async (data: { name: string; email: string; phone?: string; message: string }): Promise<ApiResponse<{ reference: string }>> => {
+    return apiFetch<ApiResponse<{ reference: string }>>('/enquiries', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  sendOnboardingEmail: async (data: {
+    to: string;
+    subject: string;
+    body: string;
+    htmlBody?: string;
+  }): Promise<ApiResponse<{ success: boolean; from?: string; messageId?: string }>> => {
+    return apiFetch<ApiResponse<{ success: boolean; from?: string; messageId?: string }>>('/onboarding/send-email', {
       method: 'POST',
       body: JSON.stringify(data),
     });
@@ -1623,6 +1657,10 @@ const coreApiService = {
     });
   },
 
+  getLearnerReportHistory: async (studentId: string): Promise<ApiResponse<LearnerReportCardHistory[]>> => {
+    return apiFetch<ApiResponse<LearnerReportCardHistory[]>>(`/CBC/report-cards/history?studentId=${encodeURIComponent(studentId)}`);
+  },
+
   getReportCard: async (
     studentId: string,
     termId: string,
@@ -1726,7 +1764,8 @@ const coreApiService = {
     return apiFetch<ApiResponse<LessonPlan>>(`/curriculum/lesson-plans/${id}`);
   },
 
-  saveLessonAfterClass: async (id:string,data:Record<string,unknown>):Promise<ApiResponse<any>> => apiFetch(`/curriculum/lesson-plans/${id}/after-class`,{method:'POST',body:JSON.stringify(data)}),
+  getLessonAssessmentContext: async (id:string,context?:{academicYearId:string;termId:string}):Promise<ApiResponse<{classRoomId:string;streamId?:string;className?:string;streamName?:string;academicYearId:string;termId:string;schemeLinked?:boolean;submissionIssue?:string;students:Array<{id:string;name:string;admissionNumber:string}>;rubric:NonNullable<LessonPlan['assessmentRubric']>}>> => apiFetch(`/curriculum/lesson-plans/${id}/assessment-context${context?'?'+new URLSearchParams(context):''}`),
+  saveLessonAfterClass: async (id:string,data:Record<string,unknown>,context?:{academicYearId:string;termId:string}):Promise<ApiResponse<any>> => apiFetch(`/curriculum/lesson-plans/${id}/after-class${context?'?'+new URLSearchParams(context):''}`,{method:'POST',body:JSON.stringify(data)}),
 
   deleteLessonPlan: async (id: string): Promise<ApiResponse<any>> => {
     return apiFetch<ApiResponse<any>>(`/curriculum/lesson-plans/${id}`, {
@@ -2996,6 +3035,8 @@ const coreApiService = {
     return apiFetch<ApiResponse<any>>(`/analytics/attendance/trends${qs}`);
   },
 
+  getExecutiveReport: async (): Promise<ApiResponse<DashboardSummary>> => apiFetch<ApiResponse<DashboardSummary>>('/analytics/dashboard?document=executive'),
+
   getWholeTermReport: async (params: {
     academicYearId: string;
     termId: string;
@@ -3922,22 +3963,27 @@ export const libraryApi = {
     });
   },
 
+  getStaffLeaveOverview:(document=false):Promise<ApiResponse<import('../types').StaffLeaveOverview>>=>apiFetch(`/staff-leave${document?'?document=report':''}`),
+  withdrawLeave:(id:string):Promise<ApiResponse<StaffLeave>>=>apiFetch(`/staff-leave/${encodeURIComponent(id)}/withdraw`,{method:'PATCH'}),
+  saveLeavePolicy:(policy:import('../types').LeavePolicy):Promise<ApiResponse<import('../types').LeavePolicy>>=>apiFetch('/staff-leave/policy',{method:'PUT',body:JSON.stringify(policy)}),
+  getLeavePayrollImpact:(month?:string):Promise<ApiResponse<import('../types').LeavePayrollImpact[]>>=>apiFetch(`/staff-leave/payroll-impact${month?'?'+new URLSearchParams({month}):''}`),
+
   getLeaves: async (teacherId?: string): Promise<ApiResponse<StaffLeave[]>> => {
     const params = teacherId ? `?teacherId=${teacherId}` : '';
     return apiFetch<ApiResponse<StaffLeave[]>>(`/payroll/leaves/list${params}`);
   },
 
   applyLeave: async (data: any): Promise<ApiResponse<StaffLeave>> => {
-    return apiFetch<ApiResponse<StaffLeave>>('/payroll/leaves/apply', {
+    return apiFetch<ApiResponse<StaffLeave>>('/staff-leave/apply', {
       method: 'POST',
       body: JSON.stringify(data),
     });
   },
 
   reviewLeave: async (id: string, action: 'APPROVE' | 'REJECT' | 'APPROVED' | 'REJECTED', remarks?: string): Promise<ApiResponse<StaffLeave>> => {
-    return apiFetch<ApiResponse<StaffLeave>>(`/payroll/leaves/${id}/review`, {
+    return apiFetch<ApiResponse<StaffLeave>>(`/staff-leave/${encodeURIComponent(id)}/review`, {
       method: 'PATCH',
-      body: JSON.stringify({ action, remarks }),
+      body: JSON.stringify({ action:action==='APPROVED'?'APPROVE':action==='REJECTED'?'REJECT':action, remarks }),
     });
   },
 

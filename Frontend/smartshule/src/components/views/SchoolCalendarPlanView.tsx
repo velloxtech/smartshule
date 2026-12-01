@@ -30,6 +30,12 @@ export function SchoolCalendarPlanView({
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [reason, setReason] = useState('');
+  const [activityPending, setActivityPending] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [termsLoading, setTermsLoading] = useState(false);
+  const savedCalendar = useRef('');
+  const hasChanges = Boolean(calendar && savedCalendar.current !== JSON.stringify(calendar));
 
   const selectedPeriod = useRef('');
   selectedPeriod.current = year + ':' + term;
@@ -37,8 +43,9 @@ export function SchoolCalendarPlanView({
   const query = new URLSearchParams({ academicYearId: year, termId: term }).toString();
 
   useEffect(() => {
-    Promise.all([apiService.getAcademicYears(), apiService.getClasses()])
+    Promise.all([apiService.getAcademicYears(), apiService.getClasses().catch(() => null)])
       .then(([y, c]) => {
+        if (!y.success) throw new Error(y.message || 'Academic years could not be loaded.');
         setYears(y.data || []);
         const saved = rememberedPlanningScope(user);
         setYear(
@@ -46,25 +53,28 @@ export function SchoolCalendarPlanView({
             ? saved.academicYearId
             : y.data?.find((r: any) => r.isCurrent)?.id || y.data?.[0]?.id || ''
         );
-        setClasses(c.data || []);
+        setClasses(c?.data || []);
         setClassId(
-          c.data?.some((r: any) => r.id === saved.classRoomId)
+          c?.data?.some((r: any) => r.id === saved.classRoomId)
             ? saved.classRoomId
-            : c.data?.[0]?.id || ''
+            : c?.data?.[0]?.id || ''
         );
       })
-      .catch((e) => setError(e.message));
+      .catch((e) => setError(e.message)).finally(() => setInitialLoading(false));
   }, []);
 
   useEffect(() => {
     if (!year) return;
     let live = true;
+    setTermsLoading(true);
+    setTerms([]);
     setTerm('');
     setCalendar(undefined);
     apiService
       .getTerms(year)
       .then((r) => {
         if (live) {
+          if (!r.success) throw new Error(r.message || 'Terms could not be loaded.');
           setTerms(r.data || []);
           const saved = rememberedPlanningScope(user);
           setTerm(
@@ -76,7 +86,7 @@ export function SchoolCalendarPlanView({
       })
       .catch((e) => {
         if (live) setError(e.message);
-      });
+      }).finally(() => { if (live) setTermsLoading(false); });
     return () => {
       live = false;
     };
@@ -86,30 +96,38 @@ export function SchoolCalendarPlanView({
     const key = year + ':' + term;
     if (!year || !term || selectedPeriod.current !== key) return;
     const request = ++generation.current;
-    const [cal, d, c] = await Promise.all([
-      apiService.planning(`calendar?${query}`),
-      apiService.planning(`setup-context?${query}`),
-      apiService.planning(`continuity?${query}`),
-    ]);
-    if (request !== generation.current || selectedPeriod.current !== key) return;
-    setCalendar(
-      cal.data?.data || {
-        startDate: terms.find((t) => t.id === term)?.startDate,
-        endDate: terms.find((t) => t.id === term)?.endDate,
-        teachingDays: [1, 2, 3, 4, 5],
-        exceptions: [],
-        published: false,
-      }
-    );
-    setRevision(cal.data?.revision || 0);
-    setDiagnostic(d.data);
-    setContinuity(c.data);
+    setLoading(true);
+    try {
+      const [cal, d, c] = await Promise.all([
+        apiService.planning(`calendar?${query}`),
+        apiService.planning(`setup-context?${query}`).catch(() => null),
+        apiService.planning(`continuity?${query}`).catch(() => null),
+      ]);
+      if (request !== generation.current || selectedPeriod.current !== key) return;
+      if (!cal.success) throw new Error(cal.message || 'The school calendar could not be loaded.');
+      const selectedTerm = terms.find(t => t.id === term);
+      const next = {...(cal.data?.data || {exceptions: [], published: false}),
+        startDate: selectedTerm?.startDate, endDate: selectedTerm?.endDate,
+        teachingDays: [1, 2, 3, 4, 5], extraTeachingDates: []};
+      savedCalendar.current = JSON.stringify(next);
+      setActivityPending(false);
+      setCalendar(next);
+      setRevision(cal.data?.revision || 0);
+      setDiagnostic(d?.data);
+      setContinuity(c?.data);
+    } finally {
+      if (request === generation.current && selectedPeriod.current === key) setLoading(false);
+    }
   };
 
   useEffect(() => {
     const key = year + ':' + term;
     setCalendar(undefined);
+    setDiagnostic(undefined);
+    setContinuity(undefined);
+    setMessage('');
     setError('');
+    setLoading(false);
     load().catch((e) => {
       if (selectedPeriod.current === key) setError(e.message);
     });
@@ -131,44 +149,26 @@ export function SchoolCalendarPlanView({
 
   const save = (published: boolean) =>
     act(async () => {
-      await apiService.planning(`calendar?${query}`, {
+      const result = await apiService.planning(`calendar?${query}`, {
         method: 'PUT',
         body: JSON.stringify({
           revision,
-          calendar: { ...calendar, guidedWorkflow: true, published },
+          calendar: { ...calendar, teachingDays: [1,2,3,4,5], extraTeachingDates: [], guidedWorkflow: true, published },
         }),
       });
+      if (!result.success) throw new Error(result.message || 'The calendar could not be saved.');
       setMessage(
         published
-          ? 'School Calendar Plan published. Set up the timetable next.'
+          ? 'Calendar published. Staff can see the updated weekday activities.'
           : 'Calendar draft saved.'
       );
     });
 
   return (
-    <main className="mx-auto max-w-7xl space-y-6 p-6 sm:p-8">
-      {/* Maroon Hero Header */}
-      <header className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-rose-950 via-rose-900 to-red-950 p-6 text-white shadow-md sm:p-8">
-        <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-rose-100 ring-1 ring-inset ring-white/15">
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-300" />
-              Step 1 · Academic Planning
-            </div>
-            <h1 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
-              School Calendar Plan
-            </h1>
-            <p className="mt-2 text-sm leading-relaxed text-rose-100/90">
-              Start here: choose the school period, publish teaching days and excluded dates, then proceed to set up the timetable.
-            </p>
-          </div>
-
-          <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-rose-100 ring-1 ring-inset ring-white/15 sm:flex">
-            <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" strokeWidth={1.8} stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
-            </svg>
-          </div>
-        </div>
+    <main className="w-full min-w-0 space-y-5 p-4 sm:p-6 lg:p-8">
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div><p className="text-xs font-semibold uppercase tracking-wider text-rose-900">Academic planning</p><h1 className="mt-1 text-2xl font-bold tracking-tight text-stone-900 sm:text-3xl">School calendar</h1><p className="mt-2 max-w-2xl text-sm leading-relaxed text-stone-500">Teaching runs Monday–Friday. Add holidays, half-term, closures and activities that affect weekday lessons.</p></div>
+        <button type="button" onClick={onOpenSettings} className="rounded-xl border border-stone-200 bg-white px-4 py-2.5 text-xs font-semibold text-stone-700 shadow-sm hover:bg-stone-50">Academic year &amp; term settings</button>
       </header>
 
       {/* Feedback Banners */}
@@ -196,12 +196,12 @@ export function SchoolCalendarPlanView({
         </div>
       )}
 
-      {/* Top Full-Width Card: Planning Period & Scope */}
+      {/* Top Full-Width Card: Choose academic year and term */}
       <section className="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
         <div className="mb-4 flex items-center gap-2 border-b border-stone-100 pb-3">
           <span className="h-2 w-2 rounded-full bg-rose-900" />
           <h2 className="text-xs font-bold uppercase tracking-wider text-stone-600">
-            Planning Period & Scope
+            Choose academic year and term
           </h2>
         </div>
 
@@ -212,14 +212,16 @@ export function SchoolCalendarPlanView({
             </span>
             <select
               className="ui-field mt-1.5 block w-full rounded-xl border border-stone-300 bg-stone-50/50 px-3.5 py-2.5 text-sm font-medium text-stone-900 transition focus:border-rose-900 focus:bg-white focus:outline-none focus:ring-4 focus:ring-rose-900/10 disabled:opacity-60"
-              disabled={busy}
+              disabled={busy || initialLoading}
               value={year}
               onChange={(e) => {
+                if ((hasChanges || activityPending) && !window.confirm('Discard the unsaved calendar changes and switch academic year?')) return;
                 setTerm('');
                 setCalendar(undefined);
                 setYear(e.target.value);
               }}
             >
+              {!year && <option value="">{initialLoading ? 'Loading academic years…' : 'Select academic year'}</option>}
               {years.map((y) => (
                 <option key={y.id} value={y.id}>
                   {y.name}
@@ -235,13 +237,15 @@ export function SchoolCalendarPlanView({
             </span>
             <select
               className="ui-field mt-1.5 block w-full rounded-xl border border-stone-300 bg-stone-50/50 px-3.5 py-2.5 text-sm font-medium text-stone-900 transition focus:border-rose-900 focus:bg-white focus:outline-none focus:ring-4 focus:ring-rose-900/10 disabled:opacity-60"
-              disabled={busy}
+              disabled={busy || termsLoading}
               value={term}
               onChange={(e) => {
+                if ((hasChanges || activityPending) && !window.confirm('Discard the unsaved calendar changes and switch term?')) return;
                 setCalendar(undefined);
                 setTerm(e.target.value);
               }}
             >
+              {!term && <option value="">{termsLoading ? 'Loading terms…' : 'Select term'}</option>}
               {terms.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.name}
@@ -250,22 +254,7 @@ export function SchoolCalendarPlanView({
             </select>
           </label>
 
-          <label className="block">
-            <span className="text-xs font-semibold uppercase tracking-wider text-stone-500">
-              Class for Exclusions
-            </span>
-            <select
-              className="ui-field mt-1.5 block w-full rounded-xl border border-stone-300 bg-stone-50/50 px-3.5 py-2.5 text-sm font-medium text-stone-900 transition focus:border-rose-900 focus:bg-white focus:outline-none focus:ring-4 focus:ring-rose-900/10"
-              value={classId}
-              onChange={(e) => setClassId(e.target.value)}
-            >
-              {classes.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="flex flex-col justify-center rounded-xl border border-emerald-100 bg-emerald-50/60 px-4 py-3"><p className="text-xs font-semibold text-emerald-900">Monday–Friday</p><p className="mt-1 text-xs text-emerald-800/80">Weekends are automatically excluded.</p></div>
         </div>
       </section>
 
@@ -315,7 +304,7 @@ export function SchoolCalendarPlanView({
       )}
 
       {/* Missing Terms Notice */}
-      {year && !terms.length && (
+      {year && !termsLoading && !terms.length && !error && (
         <section className="rounded-2xl border border-amber-200 bg-amber-50/80 p-5 shadow-sm">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm font-medium text-amber-950">
@@ -324,7 +313,7 @@ export function SchoolCalendarPlanView({
             <button
               type="button"
               onClick={onOpenSettings}
-              className="ui-button shrink-0 rounded-xl bg-rose-900 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-rose-950"
+              className="ui-button ui-button-primary shrink-0"
             >
               Open Academic Year & Term Settings
             </button>
@@ -332,16 +321,15 @@ export function SchoolCalendarPlanView({
         </section>
       )}
 
-      {/* Side-by-Side Row: Term Calendar Editor + Portal Start & Prior-Term Work */}
+      {(loading || termsLoading) && <div role="status" className="rounded-2xl border border-stone-200 bg-white p-12 text-center text-sm text-stone-500">Loading term calendar…</div>}
+      {error && term && !calendar && <button type="button" onClick={() => {setError('');void load().catch(e => setError(e.message));}} className="rounded-xl bg-rose-900 px-4 py-2 text-sm font-semibold text-white">Retry loading calendar</button>}
+      {!initialLoading && !years.length && !error && <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">Add the academic year and term dates in settings to start your school calendar.</div>}
+      {/* Calendar first; school setup history remains available below it. */}
       {(calendar || continuity) && (
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+        <div className="space-y-5">
           {/* Left Card: Term Calendar Editor */}
           {calendar && (
-            <div
-              className={`rounded-2xl border border-stone-200 bg-white p-1 shadow-sm ${
-                continuity ? 'lg:col-span-7' : 'lg:col-span-12'
-              }`}
-            >
+            <div className="min-w-0">
               <SchoolCalendarEditor
                 calendar={calendar}
                 setCalendar={setCalendar}
@@ -350,7 +338,9 @@ export function SchoolCalendarPlanView({
                 term={term}
                 setTerms={setTerms}
                 load={load}
-                classId={classId}
+                classes={classes}
+                hasChanges={hasChanges}
+                onDraftChange={setActivityPending}
                 busy={busy}
                 saveCalendar={save}
                 onTimetable={() => {
@@ -367,11 +357,8 @@ export function SchoolCalendarPlanView({
 
           {/* Right Card: Portal Start & Prior-Term Work */}
           {continuity && (
-            <section
-              className={`overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm ${
-                calendar ? 'lg:col-span-5' : 'lg:col-span-12'
-              }`}
-            >
+            <details className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
+              <summary className="cursor-pointer px-6 py-4 text-sm font-semibold text-stone-700">Portal setup &amp; prior-term history</summary>
               <div className="flex items-center gap-2 border-b border-stone-200 bg-rose-950/[0.03] px-6 py-4">
                 <span className="h-2 w-2 rounded-full bg-rose-900" />
                 <h2 className="text-base font-bold text-stone-900">
@@ -453,7 +440,7 @@ export function SchoolCalendarPlanView({
                   </button>
                 </div>
               </div>
-            </section>
+            </details>
           )}
         </div>
       )}

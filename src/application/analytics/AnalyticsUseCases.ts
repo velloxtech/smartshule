@@ -1,3 +1,5 @@
+import {wholeTermFinance} from './wholeTermFinance';
+import {ForbiddenError,ValidationError} from '../../core/domain/shared/Errors';
 import { IStudentRepository } from '../../core/ports/repositories/IStudentRepository';
 import { ITeacherRepository } from '../../core/ports/repositories/ITeacherRepository';
 import { IAcademicRepository } from '../../core/ports/repositories/IAcademicRepository';
@@ -970,9 +972,12 @@ export class AnalyticsUseCases {
   ) {
     const schoolId = options.schoolId || 'school-001';
 
+    if(requestingUser?.schoolId && requestingUser.schoolId!==schoolId)throw new ForbiddenError('School report access denied.');
+    const reportSchool = await this.academicRepository.getSchool(schoolId);
+
     // 1. Resolve Academic Year and Term metadata
-    let yearName = '2026';
-    let termName = 'Term 3';
+    let yearName = options.academicYearId;
+    let termName = options.termId;
     try {
       const year = await this.academicRepository.findYearById(options.academicYearId);
       if (year) yearName = year.name;
@@ -980,6 +985,11 @@ export class AnalyticsUseCases {
       const term = terms.find(t => t.id === options.termId);
       if (term) termName = term.name;
     } catch {}
+
+    const selectedYear=await this.academicRepository.findYearById(options.academicYearId);
+    const selectedTerm=await this.academicRepository.findTermById(options.termId);
+    if(!selectedYear||!selectedTerm||selectedTerm.academicYearId!==selectedYear.id)throw new ValidationError('Select a valid academic year and a term in that year.');
+    if(selectedYear.schoolId!==schoolId)throw new ForbiddenError('Academic year school access denied.');
 
     // 2. Enrolment & Demographics
     const students = await this.studentRepository.findAll({ schoolId });
@@ -1031,10 +1041,14 @@ export class AnalyticsUseCases {
     });
 
     // 4. CBC Academic Summative Proficiency
-    const summatives = await this.CBCRepository.findSummatives({
+    const periodSummatives = await this.CBCRepository.findSummatives({
       academicYearId: options.academicYearId,
       termId: options.termId
     });
+
+    // The selected year is school-scoped above. Preserve historical evaluations even
+    // when their learner has since transferred or been archived.
+    const summatives=periodSummatives;
 
     let eeCount = 0;
     let meCount = 0;
@@ -1091,15 +1105,17 @@ export class AnalyticsUseCases {
       : 0;
 
     // 6. Staffing Summary
-    const teachers = await this.teacherRepository.findAll();
+    const allTeachers = await this.teacherRepository.findAll();
+    const schoolUserIds=this.userRepository?new Set((await this.userRepository.findAll({schoolId})).filter(user=>user.schoolId===schoolId).map(user=>user.id)):null;
+    const teachers=allTeachers.filter(teacher=>!schoolUserIds||schoolUserIds.has(teacher.userId));
     const activeTeachers = teachers.filter(t => (t as any).employmentStatus !== 'SUSPENDED');
     let classTeacherAssignmentsCount = 0;
     let subjectTeacherAssignmentsCount = 0;
     try {
       const ctas = await this.academicRepository.findClassTeacherAssignments({ academicYearId: options.academicYearId, isActive: true });
-      classTeacherAssignmentsCount = ctas.length;
+      classTeacherAssignmentsCount = ctas.filter(assignment=>allClasses.some(cls=>cls.id===assignment.classRoomId)).length;
       const stas = await this.academicRepository.findSubjectTeacherAssignments({ academicYearId: options.academicYearId, isActive: true });
-      subjectTeacherAssignmentsCount = stas.length;
+      subjectTeacherAssignmentsCount = stas.filter(assignment=>allClasses.some(cls=>cls.id===assignment.classRoomId)).length;
     } catch {}
 
     // 7. Verified Financial Position (Strictly based on invoices & payments, no fabricated figures)
@@ -1109,15 +1125,8 @@ export class AnalyticsUseCases {
       termId: options.termId
     });
     const payments = await this.feeRepository.findPayments({ schoolId });
-    const verifiedPayments = payments.filter(
-      p => p.status === PaymentStatus.COMPLETED || (!p.status && (p.amount || 0) > 0)
-    );
-
-    const totalInvoiced = Math.round(invoices.reduce((sum, i) => sum + (Number(i.amountPayable) || 0), 0) * 100) / 100;
-    const totalCollected = Math.round(verifiedPayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0) * 100) / 100;
-    const totalArrears = Math.round(invoices.reduce((sum, i) => sum + (Number(i.balance) || 0), 0) * 100) / 100;
-    const collectionRate = totalInvoiced > 0 ? Math.min(100, Math.round((totalCollected / totalInvoiced) * 1000) / 10) : 0;
-    const defaultersCount = invoices.filter(i => (Number(i.balance) || 0) > 0).length;
+    const finance=wholeTermFinance(invoices,payments);
+    const {collectionRate,totalArrears}=finance;
 
     // 8. Operational & Occurrence Incident Summary
     let totalOccurrences = 0;
@@ -1157,9 +1166,12 @@ export class AnalyticsUseCases {
 
     return {
       institution: {
-        name: 'Grace Seeds School',
-        motto: 'Excellence in Christian Values and Academic Diligence',
-        address: 'Nairobi, Kenya',
+        name: reportSchool?.name || 'School name not recorded',
+        motto: reportSchool?.motto || '',
+        address: reportSchool?.address || '',
+        logoUrl:reportSchool?.logoUrl,
+        phone:reportSchool?.phone,
+        email:reportSchool?.email,
         academicYear: yearName,
         term: termName,
         reportDate: new Date().toISOString().split('T')[0],
@@ -1197,14 +1209,7 @@ export class AnalyticsUseCases {
         classTeacherAssignments: classTeacherAssignmentsCount,
         subjectTeacherAssignments: subjectTeacherAssignmentsCount
       },
-      finance: {
-        totalInvoiced,
-        totalCollected,
-        totalArrears,
-        collectionRate,
-        defaultersCount,
-        note: 'Finance metrics derived strictly from verified billing invoices and recorded receipts.'
-      },
+      finance,
       operations: {
         totalIncidents: totalOccurrences,
         resolvedCount: resolvedOccurrences,

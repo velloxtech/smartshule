@@ -1,3 +1,4 @@
+import {printSchoolDocument} from '../../utils/documents/printSchoolDocument';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   StudentSponsorship,
@@ -337,7 +338,7 @@ export const SponsoredStudentsView: React.FC = () => {
 
   // Print Certificate / Dossier
   const handlePrintDossier = () => {
-    window.print();
+    void printSchoolDocument();
   };
 
   return (
@@ -362,10 +363,10 @@ export const SponsoredStudentsView: React.FC = () => {
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
             <button
               onClick={handleOpenEnrollModal}
-              className="px-5 py-2.5 rounded-xl bg-primary hover:bg-primary-fixed-dim text-slate-950 font-extrabold text-xs sm:text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer"
+              className="px-5 py-2.5 rounded-xl bg-white hover:bg-primary-fixed text-primary font-extrabold text-xs sm:text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
               <span className="material-symbols-outlined text-[20px]">person_add</span>
-              <span>+ Enroll Sponsored Learner</span>
+              <span>Enrol sponsored learner</span>
             </button>
             <button
               onClick={loadData}
@@ -812,7 +813,7 @@ export const SponsoredStudentsView: React.FC = () => {
                   </div>
                 </div>
               </div>
-              <button
+              <button aria-label="Close" title="Close"
                 type="button"
                 onClick={() => setIsEnrollModalOpen(false)}
                 className="p-1 rounded-lg hover:bg-white/10 text-white/80 hover:text-white transition-colors cursor-pointer"
@@ -1127,7 +1128,7 @@ export const SponsoredStudentsView: React.FC = () => {
                   <span className="material-symbols-outlined text-[16px]">print</span>
                   <span>Print Certificate</span>
                 </button>
-                <button
+                <button aria-label="Close" title="Close"
                   type="button"
                   onClick={() => setIsDossierModalOpen(false)}
                   className="p-1 rounded-lg hover:bg-white/10 text-white/80 hover:text-white transition-colors cursor-pointer"
@@ -1140,7 +1141,7 @@ export const SponsoredStudentsView: React.FC = () => {
             {/* Certificate Body (Printable) */}
             <div className="p-8 space-y-6 overflow-y-auto text-slate-800">
               {/* Institution Header */}
-              <div className="text-center pb-6 border-b-2 border-primary/20 space-y-1">
+              <div data-school-letterhead className="text-center pb-6 border-b-2 border-primary/20 space-y-1">
                 <div className="text-xl font-black text-primary tracking-tight uppercase">
                   {user?.schoolName || 'Grace Seeds School'}
                 </div>

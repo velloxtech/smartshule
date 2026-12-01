@@ -1,3 +1,4 @@
+import {workText,workReflection,workRecordDisplay} from '../../utils/recordOfWorkDisplay';
 import React from 'react';
 import {SchoolDocumentHeader,drawSchoolDocumentHeader,documentMaroon,DocumentSchool} from './SchoolDocumentHeader';
 import jsPDF from 'jspdf';
@@ -7,21 +8,22 @@ import {RecordOfWork} from '../../types';
 export type RecordDocumentSchool = DocumentSchool;
 export const recordDocumentHead = ['Date','Strand / Sub-strand','Brief description of work done','Reflection'];
 export function recordDocumentRows(records:RecordOfWork[]) {
-  return [...records].sort((a,b)=>(a.lessonDate||'').localeCompare(b.lessonDate||'')||Number(a.lessonPeriod||a.period||0)-Number(b.lessonPeriod||b.period||0)).map(record=>{
+  return [...records].sort((a,b)=>workText(a.lessonDate).localeCompare(workText(b.lessonDate))||Number(a.lessonPeriod||a.period||0)-Number(b.lessonPeriod||b.period||0)).map(record=>{
     const structured = record.reflectionData;
-    const reflection = [record.reflection, ...Object.entries({
-      'Learner comprehension':structured?.comprehensionLevel?.replace(/_/g,' '),
+    const display=workRecordDisplay(record);
+    const reflection = [...new Set([workReflection({reflection:record.reflection}), ...Object.entries({
+      'Learner comprehension':workText(structured?.comprehensionLevel).replace(/_/g,' '),
       'What went well':structured?.whatWentWell,'Challenges':structured?.challengesFaced,
       'Remedial plan':structured?.remedialPlan,'Next steps':structured?.nextSteps,
       'General remarks':structured?.generalRemarks,'Homework':structured?.homeworkGiven,
       'Absent learners':structured?.absentLearnersCount,'Learners present':structured?.totalLearnersPresent,
-    }).filter(([,value])=>value!==undefined&&value!=='').map(([label,value])=>`${label}: ${value}`)].filter(Boolean).join('\n');
-    return [record.lessonDate || '',[record.strand,record.subStrand].filter(Boolean).join(' / ') || record.lessonTopic || '',[record.learningActivities || record.strandAndWorkCovered || record.comments || '',`Document serial: ${record.documentSerial||'Not issued'}`].filter(Boolean).join('\n'),reflection];
+    }).filter(([,value])=>value!==undefined&&value!=='').map(([label,value])=>`${label}: ${workText(value)}`)].filter(Boolean).flatMap(value=>value.split('\n')))].join('\n');
+    return [display.lessonDate,[display.strand,display.subStrand].filter(Boolean).join(' / ') || display.lessonTopic || '',[workText(record.learningActivities) || display.strandAndWorkCovered || workText(record.comments),`Document serial: ${record.documentSerial||'Not issued'}`].filter(Boolean).join('\n'),reflection];
   });
 }
 function documentMetadata(record:RecordOfWork) {
-  return [ ['Teacher',record.teacherName],['Grade / Class',[record.className,record.streamName].filter(Boolean).join(' · ')],
-    ['Learning area',record.subjectName||record.subjectAndGrade],['Year',record.academicYear],['Term',record.term] ];
+  return [ ['Teacher',record.teacherName],['Grade / Class',[record.className,record.streamName].map(value=>workText(value)).filter(Boolean).join(' · ')],
+    ['Learning area',record.subjectName||record.subjectAndGrade],['Year',record.academicYear],['Term',record.term] ].map(row=>row.map(value=>workText(value)));
 }
 export function RecordOfWorkDocument({records,school}:{records:RecordOfWork[];school?:RecordDocumentSchool}) {
   const record=records[0];if(!record)return <p>No Records of Work selected.</p>;

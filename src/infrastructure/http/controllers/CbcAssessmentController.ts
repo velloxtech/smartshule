@@ -418,6 +418,14 @@ export class CBCAssessmentController {
     }
   };
 
+  public getLearnerReportHistory = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const studentId = z.string().min(1).parse(req.query.studentId);
+      const reports = await this.CBCUseCases.getLearnerReportHistory(studentId, (req as any).user);
+      return res.status(200).json({ success: true, data: reports });
+    } catch (err) { next(err); }
+  };
+
   public getReportCard = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const { studentId, termId, academicYearId } = req.query;

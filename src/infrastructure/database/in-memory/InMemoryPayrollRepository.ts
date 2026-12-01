@@ -1,7 +1,11 @@
+import {StaffLeavePolicy} from '../../../core/domain/payroll/StaffLeavePolicy';
 import { IPayrollRepository } from '../../../core/ports/repositories/IPayrollRepository';
 import { PayrollRecord, StaffLeave } from '../../../core/domain/payroll/PayrollRecord';
 
 export class InMemoryPayrollRepository implements IPayrollRepository {
+  private policies=new Map<string,StaffLeavePolicy>();
+  async getLeavePolicy(schoolId:string){return structuredClone(this.policies.get(schoolId)||null);}
+  async saveLeavePolicy(policy:StaffLeavePolicy){this.policies.set(policy.schoolId,structuredClone(policy));}
   private payrolls: Map<string, PayrollRecord> = new Map();
   private leaves: Map<string, StaffLeave> = new Map();
 

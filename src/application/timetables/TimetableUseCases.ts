@@ -1,3 +1,4 @@
+import {TEACHING_DAY_NAMES} from '../../core/domain/academic/TeachingWeek';
 import {sameTerm, AcademicActor, TeachingScope, TeacherAssignmentAccess, matchesTeachingCohort} from '../shared/TeacherAssignmentAccess';
 import { ITimetableRepository } from '../../core/ports/repositories/ITimetableRepository';
 import { IAcademicRepository } from '../../core/ports/repositories/IAcademicRepository';
@@ -82,6 +83,12 @@ export class TimetableUseCases {
     return {...dto, schoolId: actor?.schoolId || dto.schoolId};
   }
 
+  private assertTeachingDays(slots: Array<{dayOfWeek?: string}>, days: Array<{dayOfWeek?: string; key?: string}> = []) {
+    if ([...slots.map(slot => slot.dayOfWeek), ...days.map(day => day.dayOfWeek || day.key)].some(day => !TEACHING_DAY_NAMES.includes(String(day).trim().toUpperCase()))) {
+      throw new ValidationError('School timetables support Monday–Friday only. Weekend teaching is not allowed.');
+    }
+  }
+
   private slotsOverlap(a: Pick<TimetableSlot, 'dayOfWeek' | 'periodNumber' | 'startTime' | 'endTime'>, b: Pick<TimetableSlot, 'dayOfWeek' | 'periodNumber' | 'startTime' | 'endTime'>) {
     if (String(a.dayOfWeek).trim().toUpperCase() !== String(b.dayOfWeek).trim().toUpperCase()) return false;
     if ([a.startTime, a.endTime, b.startTime, b.endTime].every(t => /^\d{2}:\d{2}$/.test(t || ''))) {
@@ -91,6 +98,7 @@ export class TimetableUseCases {
   }
 
   public async createTimetable(dto: CreateTimetableDTO, actor?: AcademicActor) {
+    this.assertTeachingDays(dto.slots || []);
     const {timetable: existing, ...scope} = await this.resolveTimetableScope(this.actorScope(dto, actor));
     await this.assertCanEdit(actor, scope);
     if (existing) return existing.toJSON();
@@ -115,6 +123,7 @@ export class TimetableUseCases {
   }
 
   public async addOrUpdateSlot(dto: AddSlotDTO, actor?: AcademicActor) {
+    this.assertTeachingDays([dto]);
     const {timetable:found,...scope}=await this.resolveTimetableScope(this.actorScope(dto, actor));
     const personalEditorIds = await this.personalSlotEditor(dto, found, scope, actor);
     let timetable=found;dto={...dto,...scope};
@@ -280,6 +289,8 @@ export class TimetableUseCases {
     await this.assertCanEdit(actor, scope);
     let timetable=found;dto={...dto,...scope};
     const targetClassRoomId=scope.classRoomId,targetStreamId=scope.streamId||'',targetTimetableId=timetable?.id||'',effectiveTermId=scope.termId;
+
+    this.assertTeachingDays(dto.slots || [], dto.days || []);
 
     // Check the final grid so moves and swaps are validated together.
     const seenTeacherSlots = new Map<string, TimetableSlot[]>();

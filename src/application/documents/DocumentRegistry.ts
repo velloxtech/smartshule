@@ -14,10 +14,16 @@ function canonical(value:any):any {
   if(value&&typeof value==='object')return Object.fromEntries(Object.keys(value).sort().filter(k=>!['documentSerial','documentHash'].includes(k)).map(k=>[k,canonical(value[k])]));
   return value;
 }
+/** Rendering timestamps are not revisions of the underlying report. Keep them in the saved snapshot. */
+function reportContent(value:any):any {
+  if(Array.isArray(value))return value.map(reportContent);
+  if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).filter(([key])=>!['generatedAt','generatedDate','reportDate'].includes(key)).map(([key,item])=>[key,reportContent(item)]));
+  return value;
+}
 export function serializeDocument(schoolId:string,documentType:string,snapshot:any):SerializedDocument {
   const clean=canonical(JSON.parse(JSON.stringify(snapshot)));
   return {serial:`SS-${randomUUID().toUpperCase()}`,schoolId,documentType,documentId:snapshot.id,
-    contentHash:createHash('sha256').update(JSON.stringify(clean)).digest('hex'),
+    contentHash:createHash('sha256').update(JSON.stringify(reportContent(clean))).digest('hex'),
     title:snapshot.title||snapshot.lessonTopic||snapshot.subjectAndGrade||documentType.replace(/_/g,' '),issuedAt:new Date().toISOString(),snapshot:clean};
 }
 /** Public serials contain three letters interspersed with six digits. */

@@ -651,7 +651,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer p-1"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-600 hover:text-slate-600 cursor-pointer p-1"
                         aria-label="Toggle password visibility"
                       >
                         <span className="material-symbols-outlined text-[18px]">
@@ -804,10 +804,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                         placeholder="Minimum 6 characters..."
                         className="w-full pl-10 pr-11 py-2.5 bg-surface border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-primary focus:bg-surface"
                       />
-                      <button
+                      <button aria-label={showResetPass ? 'Hide password' : 'Show password'} title={showResetPass ? 'Hide password' : 'Show password'}
                         type="button"
                         onClick={() => setShowResetPass(!showResetPass)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer p-1"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-600 hover:text-slate-600 cursor-pointer p-1"
                       >
                         <span className="material-symbols-outlined text-[18px]">
                           {showResetPass ? 'visibility_off' : 'visibility'}

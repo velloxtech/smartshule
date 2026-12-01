@@ -48,7 +48,7 @@ describe('Salary and leave record access',()=>{
   await expect(c.payrollUseCases.reviewLeave('leave-colleague','APPROVE','Teacher','Reviewed',teacher)).rejects.toBeInstanceOf(ForbiddenError);
  });
  it('blocks teacher leave applications on behalf of another staff member or school',async()=>{
-  const input={schoolId:'school',teacherId:'profile-colleague',teacherName:'Colleague',leaveType:'ANNUAL' as const,startDate:'2026-11-23',endDate:'2026-11-24',reason:'Forged leave'};
+  const input={schoolId:'school',teacherId:'profile-colleague',teacherName:'Colleague',leaveType:'ANNUAL' as const,startDate:'2026-11-25',endDate:'2026-11-26',reason:'Forged leave'};
   await expect(c.payrollUseCases.applyLeave(input,teacher)).rejects.toBeInstanceOf(ForbiddenError);
   await expect(c.payrollUseCases.applyLeave({...input,teacherId:'profile-foreign'},admin)).rejects.toBeInstanceOf(ForbiddenError);
   expect(await c.payrollUseCases.applyLeave({...input,teacherId:'profile-teacher'},teacher)).toMatchObject({teacherId:'profile-teacher',schoolId:'school'});

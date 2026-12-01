@@ -1,3 +1,5 @@
+import {downloadSchoolCSV} from '../../utils/documents/downloadSchoolCSV';
+import {printSchoolDocument} from '../../utils/documents/printSchoolDocument';
 import React, { useState, useEffect, useMemo } from 'react';
 import { apiService } from '../../services/api';
 import { ExpenseRecord, ExpenseCategoryType, ExpenseStatusType } from '../../types';
@@ -218,13 +220,7 @@ export const ExpensesView: React.FC = () => {
       `"${e.status}"`,
     ]);
     const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `Grace_Seeds_School_Expenses_Vouchers_${new Date().toISOString().split('T')[0]}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    void downloadSchoolCSV(csvContent,`Grace_Seeds_School_Expenses_Vouchers_${new Date().toISOString().split('T')[0]}.csv`);
   };
 
   return (
@@ -653,7 +649,7 @@ export const ExpensesView: React.FC = () => {
                 <span className="material-symbols-outlined text-primary text-[24px]">receipt_long</span>
                 <h3 className="font-bold text-base text-on-surface">Payment Voucher (PV) Document</h3>
               </div>
-              <button
+              <button aria-label="Close" title="Close"
                 onClick={() => setSelectedVoucherForView(null)}
                 className="p-1 rounded-lg text-on-surface-variant hover:bg-surface-container cursor-pointer"
               >
@@ -707,7 +703,7 @@ export const ExpensesView: React.FC = () => {
 
             <div className="flex items-center justify-end gap-2 pt-2">
               <button
-                onClick={() => window.print()}
+                onClick={() => void printSchoolDocument()}
                 className="px-4 py-2 rounded-xl text-xs font-bold bg-primary text-white hover:bg-primary-container cursor-pointer flex items-center gap-1.5"
               >
                 <span className="material-symbols-outlined text-[16px]">print</span>

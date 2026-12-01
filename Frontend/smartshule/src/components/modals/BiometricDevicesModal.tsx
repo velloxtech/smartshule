@@ -346,7 +346,7 @@ export const BiometricDevicesModal: React.FC<BiometricDevicesModalProps> = ({
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteId(device.credentialId)}
-                          className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition-colors cursor-pointer"
+                          className="p-1.5 text-slate-600 hover:text-red-600 rounded-lg hover:bg-red-50 transition-colors cursor-pointer"
                           title="Revoke this authenticator"
                           aria-label="Revoke authenticator"
                         >

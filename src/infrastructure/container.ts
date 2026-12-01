@@ -1,3 +1,6 @@
+import { IEnquiryRepository } from '../core/ports/repositories/IEnquiryRepository';
+import { InMemoryEnquiryRepository } from './database/in-memory/InMemoryEnquiryRepository';
+import { DatabaseOperations } from './database/operations/DatabaseOperations';
 import {DocumentRegistry, MemoryDocumentRegistry} from '../application/documents/DocumentRegistry';
 import {IStaffMessageRepository} from '../core/ports/repositories/IStaffMessageRepository';
 import {InMemoryStaffMessageRepository} from './database/in-memory/InMemoryStaffMessageRepository';
@@ -123,6 +126,8 @@ import { Teacher } from '../core/domain/user/Teacher';
 import { Guardian, GuardianRelationship } from '../core/domain/user/Guardian';
 
 export class AppContainer {
+  public databaseOperations?: DatabaseOperations;
+  public enquiryRepository: IEnquiryRepository;
   public staffMessageRepository: IStaffMessageRepository;
   public staffMessagingUseCases!: StaffMessagingUseCases;
   // Repositories
@@ -212,6 +217,7 @@ export class AppContainer {
   public parentConsentUseCases!: ParentConsentUseCases;
 
   constructor(customRepositories?: Partial<RepositoryBundle>) {
+    this.enquiryRepository = customRepositories?.enquiryRepository || new InMemoryEnquiryRepository();
     this.staffMessageRepository = customRepositories?.staffMessageRepository || new InMemoryStaffMessageRepository();
     this.planningRepository = customRepositories?.planningRepository || new MemoryPlanningRepository();
     this.userRepository = customRepositories?.userRepository || new InMemoryUserRepository();
@@ -267,6 +273,7 @@ export class AppContainer {
     this.parentConsentRepository =
       customRepositories?.parentConsentRepository || new InMemoryParentConsentRepository();
 
+    this.databaseOperations = customRepositories?.databaseOperations;
     this.initUseCases();
   }
 

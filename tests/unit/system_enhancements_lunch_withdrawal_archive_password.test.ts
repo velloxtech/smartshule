@@ -1,3 +1,4 @@
+import { DeletedStudent } from '../../src/core/domain/user/DeletedStudent';
 import { TEST_STUDENT_PARENT_DETAILS } from '../helpers/testFixtures';
 import request from 'supertest';
 import { Express } from 'express';
@@ -599,18 +600,17 @@ describe('SmartShule Enhancements: Lunch Daily Collections, Withdrawal, Archivin
       expect(res.body.data.retentionPolicyYears).toBe(7);
     });
 
-    it('3.3 should BLOCK permanent deletion before statutory retention period has expired', async () => {
+    it('3.3 allows a deliberate administrator deletion independently of automatic retention', async () => {
+      const original = (await container.deletedStudentRepository.findById(archivedRecordId))!;
+      const copy = DeletedStudent.create({ ...original.toJSON(), studentId: 'manual-delete-fixture' }, 'manual-delete-archive');
+      await container.deletedStudentRepository.save(copy);
       const purgeRes = await request(app)
-        .post(`/api/v1/students/deleted/${archivedRecordId}/permanent-delete`)
+        .post(`/api/v1/students/deleted/${copy.id}/permanent-delete`)
         .set('Authorization', `Bearer ${adminToken}`);
-
-      expect(purgeRes.status).toBe(400);
-      expect(purgeRes.body.success).toBe(false);
-      expect(purgeRes.body.message).toContain('retention period expires');
-
-      // Record must still exist in deleted_students repository
-      const record = await container.deletedStudentRepository.findById(archivedRecordId);
-      expect(record).toBeDefined();
+      expect(purgeRes.status).toBe(200);
+      expect(await container.deletedStudentRepository.findById(copy.id)).toBeNull();
+      // The separate restoration fixture remains available for the next check.
+      expect(await container.deletedStudentRepository.findById(archivedRecordId)).toBeDefined();
     });
 
     it('3.4 should safely restore archived student back to active database', async () => {

@@ -16,14 +16,14 @@ describe('SmartShule Admin Portal Sidebar Navigation Redesign & Admissions Modul
       expect(dashModule?.items[0].id).toBe('dashboard');
     });
 
-    test('2. Admit New Learner is the sole student onboarding page', () => {
+    test('2. Admissions workflow pages remain available alongside Admit New Learner', () => {
       const admissionsMod = ALL_NAV_MODULES.find(m => m.id === 'admissions-enrolment');
       expect(admissionsMod).toBeDefined();
       expect(admissionsMod?.title).toBe('Admissions & Enrolment');
       expect(admissionsMod?.icon).toBe('how_to_reg');
 
       const itemIds = admissionsMod?.items.map(it => it.id);
-      expect(itemIds).toEqual(['admit-learner']);
+      expect(itemIds).toEqual(['admissions-dashboard', 'admissions-enquiries', 'application-review', 'admit-learner', 'admission-reports']);
     });
 
     test('2b. Staff Management is an independent top-level module with dedicated Onboard Staff page', () => {
@@ -36,23 +36,25 @@ describe('SmartShule Admin Portal Sidebar Navigation Redesign & Admissions Modul
       expect(itemIds).toEqual([
         'staff-directory',
         'onboard-staff',
+        'staff-verifications',
         'teachers-staff',
         'non-teaching-staff',
-        'staff-verifications',
+        'staff-leave',
       ]);
     });
 
-    test('3. Retired student onboarding routes are unavailable to every role', () => {
-      const retired = ['admissions-dashboard', 'slot-applications', 'onboard-queue', 'new-applications',
-        'application-review', 'admission-assessments', 'admission-decisions', 'admission-offers',
-        'admission-enrolment', 'admission-reports', 'admission-settings'];
-      const items = ALL_NAV_MODULES.flatMap(module => module.items.map(item => item.id));
-      for (const tab of retired) {
-        expect(items).not.toContain(tab);
-        for (const role of Object.values(UserRole)) expect(isTabPermitted(tab as any, role as any)).toBe(false);
+    test('3. Restored admissions routes allow registrar roles and deny unrelated accounts', () => {
+      const tabs = ['admissions-dashboard', 'admissions-enquiries', 'application-review', 'admit-learner', 'admission-reports'];
+      for (const tab of tabs) {
+        for (const role of [UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.ADMISSIONS, UserRole.HEAD_TEACHER, UserRole.DEPUTY_HEAD_TEACHER]) expect(isTabPermitted(tab as any, role as any)).toBe(true);
+        for (const role of [UserRole.PARENT, UserRole.GUARDIAN, UserRole.STUDENT, UserRole.TEACHER, UserRole.BURSAR]) expect(isTabPermitted(tab as any, role as any)).toBe(false);
       }
-      for (const role of [UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.ADMISSIONS]) {
-        expect(isTabPermitted('admit-learner', role as any)).toBe(true);
+    });
+
+    test('3b. Deleted secondary admissions routes remain inaccessible to every role', () => {
+      for (const tab of ['slot-applications', 'onboard-queue', 'new-applications', 'admission-assessments', 'admission-decisions', 'admission-offers', 'admission-enrolment', 'admission-settings']) {
+        expect(ALL_NAV_MODULES.flatMap(module => module.items).some(item => item.id === tab)).toBe(false);
+        for (const role of Object.values(UserRole)) expect(isTabPermitted(tab as any, role as any)).toBe(false);
       }
     });
 
@@ -102,7 +104,7 @@ describe('SmartShule Admin Portal Sidebar Navigation Redesign & Admissions Modul
       for(const page of workflow)expect(ALL_NAV_MODULES.flatMap(module=>module.items).filter(item=>item.id===page)).toHaveLength(1);
       expect(cbeItemIds).toContain('formative-assessments');
       expect(cbeItemIds).toContain('summative-assessments');
-      expect(cbeItemIds).toContain('competencies-strands');
+      expect(curriculum.items.map(item => item.id)).toContain('competencies-strands');
       expect(cbeItemIds).toContain('report-cards');
       expect(cbeItemIds).toContain('CBC-analytics');
       expect(cbeItemIds).toContain('broadsheets');
@@ -110,9 +112,10 @@ describe('SmartShule Admin Portal Sidebar Navigation Redesign & Admissions Modul
   });
 
   describe('Role-Based Access Control (RBAC) Module Visibility', () => {
-    test('8. Super Admin & School Admin have access to all 11 modules', () => {
+    test('8. Super Admin has access to every module including standalone learner profiles', () => {
       const adminModules = getFilteredNavModules(UserRole.SUPER_ADMIN as any);
-      expect(adminModules.length).toBe(11);
+      expect(adminModules.map(module => module.id)).toEqual(ALL_NAV_MODULES.map(module => module.id));
+      expect(adminModules.find(module => module.id === 'learner-profiles-module')?.isStandalone).toBe(true);
       const moduleIds = adminModules.map(m => m.id);
       expect(moduleIds).toContain('dashboard-module');
       expect(moduleIds).toContain('admissions-enrolment');

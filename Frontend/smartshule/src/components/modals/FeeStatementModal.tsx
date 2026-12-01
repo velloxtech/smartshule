@@ -1,3 +1,5 @@
+import { outputReport } from '../../utils/documents/reportOutput';
+import { feeStatementReport } from '../../utils/documents/adminReports';
 import React, { useEffect, useState } from 'react';
 import { apiService } from '../../services/api';
 
@@ -19,15 +21,24 @@ export const FeeStatementModal: React.FC<FeeStatementModalProps> = ({
 
   useEffect(() => {
     if (!isOpen || !studentId) return;
-    setIsLoading(true);
-    apiService
-      .getFeeStatement(studentId)
-      .then((res) => {
-        if (res.success) setStatement(res.data);
-      })
-      .catch(() => {})
-      .finally(() => setIsLoading(false));
+    let active=true;
+    setIsLoading(true);setStatement(null);setOutputError('');
+    apiService.getFeeStatement(studentId).then(res=>{
+      if(!active)return;
+      if(!res.success||!res.data)throw new Error('The fee statement could not be loaded.');
+      setStatement(res.data);
+    }).catch(error=>{if(active)setOutputError(error.message||'The fee statement could not be loaded.');})
+      .finally(()=>{if(active)setIsLoading(false);});
+    return ()=>{active=false;};
   }, [isOpen, studentId]);
+
+  const [outputBusy,setOutputBusy]=useState(false);
+  const [outputError,setOutputError]=useState('');
+  const handleOutput=async(format:'print'|'pdf')=>{
+    if(isLoading||outputBusy||!statement)return;setOutputBusy(true);setOutputError('');
+    try{await outputReport(async()=>{const [result,school]=await Promise.all([apiService.getFeeStatement(studentId),apiService.getSchool()]);if(!result.success||!result.data)throw new Error('The fee statement could not be loaded.');return feeStatementReport(result.data,school.data?.name||'School name not recorded');},format);}
+    catch(error:any){setOutputError(error.message);}finally{setOutputBusy(false);}
+  };
 
   if (!isOpen) return null;
 
@@ -45,14 +56,15 @@ export const FeeStatementModal: React.FC<FeeStatementModalProps> = ({
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <button className="ui-button ui-button-on-dark" disabled={isLoading||outputBusy||!statement} onClick={()=>handleOutput('pdf')}>Download PDF</button>
             <button
-              onClick={() => window.print()}
+              disabled={isLoading||outputBusy||!statement} onClick={() => handleOutput('print')}
               className="p-1.5 rounded-lg text-rose-100 hover:text-white hover:bg-white/10 transition-colors"
               title="Print Statement"
             >
               <span className="material-symbols-outlined text-[20px]">print</span>
             </button>
-            <button
+            <button aria-label="Close" title="Close"
               onClick={onClose}
               className="p-1 rounded-lg text-rose-100 hover:text-white hover:bg-white/10 transition-colors"
             >
@@ -61,6 +73,7 @@ export const FeeStatementModal: React.FC<FeeStatementModalProps> = ({
           </div>
         </div>
 
+        {outputError&&<p role="alert" className="p-3 text-error">{outputError}</p>}
         <div className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-6 overscroll-contain">
           {isLoading ? (
             <div className="py-12 text-center text-on-surface-variant text-sm">Loading fee ledger...</div>

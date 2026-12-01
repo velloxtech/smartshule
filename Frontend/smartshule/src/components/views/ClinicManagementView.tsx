@@ -609,7 +609,7 @@ export const ClinicManagementView: React.FC = () => {
  <span className="material-symbols-outlined text-primary">emergency</span>
  Log Clinic Triage / Visit
  </h3>
- <button onClick={() => setIsLogModalOpen(false)} className="text-slate-400 hover:text-on-surface-variant">
+ <button aria-label="Close" title="Close" onClick={() => setIsLogModalOpen(false)} className="text-slate-600 hover:text-on-surface-variant">
  <span className="material-symbols-outlined">close</span>
  </button>
  </div>

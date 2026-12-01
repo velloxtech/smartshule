@@ -1,0 +1,7 @@
+{
+  "tool": "built-in image_gen.imagegen",
+  "source": "Frontend/smartshule/public/assets/grace-seeds-school-stamp.png",
+  "output": "Frontend/smartshule/public/assets/grace-seeds-school-stamp-transparent.png",
+  "transparent_background": true,
+  "prompt": "Edit target: the supplied official Grace Seeds School circular stamp. Make a production PNG stamp overlay with a genuinely transparent alpha background, inside and outside the circles and between every letter. Remove ALL white paper, white texture, white fill, and shadows. Preserve the exact navy blue lettering and two rings, stars, horizontal navy rules, relative layout and wording: GRACE SEEDS SCHOOL; P.O. BOX 12 - 40123; KISUMU; KISUMU • KENYA. Remove the red center placeholder DD MMM YYYY entirely, leaving an empty transparent date area between the two existing horizontal rules: the application will insert the actual date in red. Keep the stamp upright, centered, square canvas, with approximately the same 3% margin around outer ring. Flat ink only; no background of any color, no white backing, no paper. Preserve exact existing spelling and design; do not redesign. Save the transparent PNG locally and provide its local path in the output hint for integration into the existing project."
+}

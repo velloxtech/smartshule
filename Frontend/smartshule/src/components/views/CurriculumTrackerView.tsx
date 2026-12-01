@@ -823,7 +823,7 @@ export const CurriculumTrackerView: React.FC<CurriculumTrackerViewProps> = ({ on
             </button>
           )}
           {selectedTracker && (
-            <button onClick={() => handleDeleteTracker(selectedTracker.id, selectedTracker.subjectName)} className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg cursor-pointer" title="Delete syllabus coverage plan">
+            <button onClick={() => handleDeleteTracker(selectedTracker.id, selectedTracker.subjectName)} className="p-1.5 text-gray-600 hover:text-red-600 hover:bg-red-50 rounded-lg cursor-pointer" title="Delete syllabus coverage plan">
               <span className="material-symbols-outlined text-[18px]">delete</span>
             </button>
           )}
@@ -1038,10 +1038,10 @@ export const CurriculumTrackerView: React.FC<CurriculumTrackerViewProps> = ({ on
                             <span className="text-[11px] text-gray-400 italic font-medium px-2 py-1">Locked</span>
                           ) : (
                             <>
-                              <button onClick={() => handleOpenEditPlan(week)} title="Edit Curriculum Plan" className="p-1.5 text-gray-400 hover:text-primary hover:bg-rose-50 rounded-lg cursor-pointer">
+                              <button onClick={() => handleOpenEditPlan(week)} title="Edit Curriculum Plan" className="p-1.5 text-gray-600 hover:text-primary hover:bg-rose-50 rounded-lg cursor-pointer">
                                 <span className="material-symbols-outlined text-[18px]">edit</span>
                               </button>
-                              <button onClick={() => { setActiveTab('daily'); handleOpenAddDailyLog(week.weekNumber, displayStrand, displaySubStrand); }} title="Log Daily Lesson" className="p-1.5 text-gray-400 hover:text-primary hover:bg-rose-50 rounded-lg cursor-pointer">
+                              <button onClick={() => { setActiveTab('daily'); handleOpenAddDailyLog(week.weekNumber, displayStrand, displaySubStrand); }} title="Log Daily Lesson" className="p-1.5 text-gray-600 hover:text-primary hover:bg-rose-50 rounded-lg cursor-pointer">
                                 <span className="material-symbols-outlined text-[18px]">add_circle</span>
                               </button>
                               {week.status === 'SUBMITTED' && isSchoolAdmin && (
@@ -1057,7 +1057,7 @@ export const CurriculumTrackerView: React.FC<CurriculumTrackerViewProps> = ({ on
                               {!week.isCovered && week.status !== 'APPROVED' && week.status !== 'SUBMITTED' && (
                                 <button onClick={() => { setSubmitModalWeek(week); setSubmitLessons(week.plannedLessons || 5); setSubmitComment(''); }} title="Submit for Approval" className="px-2 py-1 bg-primary text-white rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer hover:bg-primary-container">
                                   <span className="material-symbols-outlined text-[15px]">send</span>
-                                  <span>Submit</span>
+                                  <span>Submit for approval</span>
                                 </button>
                               )}
                             </>
@@ -1096,8 +1096,8 @@ export const CurriculumTrackerView: React.FC<CurriculumTrackerViewProps> = ({ on
                     >
                       <span className="material-symbols-outlined text-[18px]">visibility</span>
                     </button>
-                    <button onClick={() => handleOpenEditDailyLog(log)} className="text-gray-400 hover:text-primary cursor-pointer"><span className="material-symbols-outlined text-[18px]">edit</span></button>
-                    <button onClick={() => handleDeleteDailyLog(selectedTracker.id, log.id)} className="text-gray-400 hover:text-red-600 cursor-pointer"><span className="material-symbols-outlined text-[18px]">delete</span></button>
+                    <button aria-label="Edit daily lesson log" title="Edit daily lesson log" onClick={() => handleOpenEditDailyLog(log)} className="text-gray-600 hover:text-primary cursor-pointer"><span className="material-symbols-outlined text-[18px]">edit</span></button>
+                    <button aria-label="Delete daily lesson log" title="Delete daily lesson log" onClick={() => handleDeleteDailyLog(selectedTracker.id, log.id)} className="text-gray-600 hover:text-red-600 cursor-pointer"><span className="material-symbols-outlined text-[18px]">delete</span></button>
                   </div>
                 </div>
                 <h4 className="text-sm font-bold text-on-surface">{log.strand} &mdash; <span className="font-semibold text-on-surface-variant">{log.subStrand}</span></h4>
@@ -1166,7 +1166,7 @@ export const CurriculumTrackerView: React.FC<CurriculumTrackerViewProps> = ({ on
           <div className="bg-surface-container-lowest rounded-2xl shadow-xl border border-outline-variant/30 w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             <div className="px-6 py-4 bg-primary text-white flex items-center justify-between">
               <h3 className="font-bold text-sm">Confirm Curriculum Coverage</h3>
-              <button onClick={() => setConfirmModalWeek(null)} className="cursor-pointer"><span className="material-symbols-outlined">close</span></button>
+              <button aria-label="Close" title="Close" onClick={() => setConfirmModalWeek(null)} className="cursor-pointer"><span className="material-symbols-outlined">close</span></button>
             </div>
             <form onSubmit={handleSaveConfirm} className="p-6 space-y-4">
               <select value={confirmStatus} onChange={(e) => setConfirmStatus(e.target.value as any)} className="w-full p-2 text-xs border rounded-xl">
@@ -1175,7 +1175,7 @@ export const CurriculumTrackerView: React.FC<CurriculumTrackerViewProps> = ({ on
               </select>
               <div className="flex justify-end gap-2 pt-2 border-t">
                 <button type="button" onClick={() => setConfirmModalWeek(null)} className="px-4 py-2 text-xs border rounded-xl">Cancel</button>
-                <button type="submit" disabled={savingConfirm} className="px-4 py-2 bg-primary text-white text-xs font-semibold rounded-xl">Save</button>
+                <button type="submit" disabled={savingConfirm} className="px-4 py-2 bg-primary text-white text-xs font-semibold rounded-xl">Save coverage</button>
               </div>
             </form>
           </div>
@@ -1188,7 +1188,7 @@ export const CurriculumTrackerView: React.FC<CurriculumTrackerViewProps> = ({ on
           <div className="bg-surface-container-lowest rounded-2xl shadow-xl border border-outline-variant/30 w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             <div className="px-6 py-4 bg-gray-900 text-white flex items-center justify-between">
               <h3 className="font-bold text-sm">Edit Week {editPlanModalWeek.weekNumber} Plan</h3>
-              <button onClick={() => setEditPlanModalWeek(null)} className="cursor-pointer"><span className="material-symbols-outlined">close</span></button>
+              <button aria-label="Close" title="Close" onClick={() => setEditPlanModalWeek(null)} className="cursor-pointer"><span className="material-symbols-outlined">close</span></button>
             </div>
             <form onSubmit={handleSavePlan} className="p-6 space-y-3.5">
               <div className="grid grid-cols-2 gap-3">
@@ -1230,7 +1230,7 @@ export const CurriculumTrackerView: React.FC<CurriculumTrackerViewProps> = ({ on
           <div className="bg-surface-container-lowest rounded-2xl shadow-xl w-full max-w-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             <div className="px-6 py-4 bg-primary text-white flex justify-between">
               <h3 className="font-bold text-sm">Log Daily Lesson</h3>
-              <button onClick={() => setIsDailyModalOpen(false)} className="cursor-pointer"><span className="material-symbols-outlined">close</span></button>
+              <button aria-label="Close" title="Close" onClick={() => setIsDailyModalOpen(false)} className="cursor-pointer"><span className="material-symbols-outlined">close</span></button>
             </div>
             <form onSubmit={handleSaveDailyLog} className="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
               <div className="grid grid-cols-2 gap-3">
@@ -1274,7 +1274,7 @@ export const CurriculumTrackerView: React.FC<CurriculumTrackerViewProps> = ({ on
           <div className="bg-surface-container-lowest rounded-2xl shadow-xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95">
             <div className="px-6 py-4 bg-gradient-to-r from-gray-900 via-primary to-gray-900 text-white flex justify-between">
               <h3 className="font-bold text-sm">Supervisory Endorsement</h3>
-              <button onClick={() => setEndorseModalLog(null)} className="cursor-pointer"><span className="material-symbols-outlined">close</span></button>
+              <button aria-label="Close" title="Close" onClick={() => setEndorseModalLog(null)} className="cursor-pointer"><span className="material-symbols-outlined">close</span></button>
             </div>
             <form onSubmit={handleSaveEndorsement} className="p-6 space-y-4">
               <textarea rows={3} required placeholder="Endorsement remarks..." value={endorsementRemark} onChange={(e) => setEndorsementRemark(e.target.value)} className="w-full px-3 py-2 text-xs border border-outline-variant/30 rounded-xl" />
@@ -1296,7 +1296,7 @@ export const CurriculumTrackerView: React.FC<CurriculumTrackerViewProps> = ({ on
                 <h3 className="font-bold text-sm">Submit Week {submitModalWeek.weekNumber} Coverage</h3>
                 <p className="text-xs text-white/80">{selectedTracker?.subjectName} &mdash; {selectedTracker?.className}</p>
               </div>
-              <button onClick={() => setSubmitModalWeek(null)} className="cursor-pointer">
+              <button aria-label="Close" title="Close" onClick={() => setSubmitModalWeek(null)} className="cursor-pointer">
                 <span className="material-symbols-outlined">close</span>
               </button>
             </div>
@@ -1348,7 +1348,7 @@ export const CurriculumTrackerView: React.FC<CurriculumTrackerViewProps> = ({ on
                 <h3 className="font-bold text-sm">Return Week {returnModalWeek.weekNumber} for Revision</h3>
                 <p className="text-xs text-rose-100">Supervisory Feedback & Correction Directive</p>
               </div>
-              <button onClick={() => setReturnModalWeek(null)} className="cursor-pointer">
+              <button aria-label="Close" title="Close" onClick={() => setReturnModalWeek(null)} className="cursor-pointer">
                 <span className="material-symbols-outlined">close</span>
               </button>
             </div>
@@ -1488,7 +1488,7 @@ const CreateTrackerModal: React.FC<CreateTrackerModalProps> = ({ classes, learni
       <div className="bg-surface-container-lowest rounded-2xl shadow-xl w-full max-w-sm">
         <div className="px-6 py-4 bg-primary text-white flex justify-between">
           <h3 className="font-bold text-sm">New Syllabus Coverage Plan</h3>
-          <button onClick={onClose} className="cursor-pointer"><span className="material-symbols-outlined">close</span></button>
+          <button aria-label="Close" title="Close" onClick={onClose} className="cursor-pointer"><span className="material-symbols-outlined">close</span></button>
         </div>
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           <select value={classRoomId} onChange={(e) => setClassRoomId(e.target.value)} required className="w-full p-2 text-sm border rounded-xl">

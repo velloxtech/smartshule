@@ -1,0 +1,22 @@
+// Synthetic visual fixture; no production API or school records are accessed.
+import React from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
+import {wholeTermReport} from '../src/utils/documents/adminReports';
+import {reportPDF} from '../src/utils/documents/reportOutput';
+import {WholeTermSchoolReportModal} from '../src/components/modals/WholeTermSchoolReportModal';
+const output=path.join(tmpdir(),'smartshule-report-layout');await mkdir(output,{recursive:true});
+const data={documentSerial:'4G82S1S60',institution:{name:'Fixture School',address:'P.O. Box 12 - 40123, Kisumu',email:'fixture@example.test',phone:'000 000 000',motto:'Learning together',academicYear:'2026',term:'Term 3',reportDate:'2026-11-30'},enrolment:{totalEnrolled:57,boys:31,girls:26,gradeBreakdown:{GRADE_4:33,PP1:2,PP2:1,PLAYGROUP:1,GRADE_5:10,GRADE_6:10}},attendance:{totalRegistersMarked:5,averageAttendanceRate:98.1,totalAbsences:1,chronicAbsenteeCount:0},academics:{totalEvaluations:8,proficiencyBreakdown:{totalEvaluations:8,EE:{count:6,percentage:75},ME:{count:2,percentage:25},AE:{count:0,percentage:0},BE:{count:0,percentage:0}}},curriculum:{activeTrackers:6,totalPlannedLessons:305,approvedLessons:5,submittedPendingLessons:0,approvedCoveragePercentage:1.6},staffing:{totalTeachers:7,activeTeachers:7,classTeacherAssignments:3,subjectTeacherAssignments:2},finance:{totalInvoiced:789800,totalApplied:148000,totalCollected:148000,totalArrears:641800,expectedOutstanding:641800,reconciliationDifference:0,receiptAllocationDifference:0,invoiceOverpayments:0,allocatedReceipts:148000,legacyLinkedReceipts:0,collectionRate:18.7,defaultersCount:50,note:'Payments and invoice balances use the selected term. Source balances are unchanged.'},operations:{totalIncidents:1,resolvedCount:1,pendingCount:0},recommendations:['Review curriculum coverage and pending submissions.','Follow up outstanding term invoices.']};
+const model=wholeTermReport(data);model.title='Whole-Term School Report - Layout Check';
+model.subtitle='SYNTHETIC TEST DATA - NOT AN ISSUED SCHOOL REPORT';
+model.letterhead!.logoDataUrl='data:image/png;base64,'+(await readFile(new URL('../public/logo.png',import.meta.url))).toString('base64');
+model.approval!.stampDataUrl='data:image/png;base64,'+(await readFile(new URL('../public/assets/grace-seeds-school-stamp-transparent.png',import.meta.url))).toString('base64');
+const pdf=reportPDF(model);await writeFile(path.join(output,'whole-term.pdf'),Buffer.from(pdf.output('arraybuffer')));
+const manifest=JSON.parse(await readFile(new URL('../dist/.vite/manifest.json',import.meta.url),'utf8'));
+const entry=Object.values(manifest).find((entry:any)=>entry.isEntry) as any;
+const css=(await Promise.all(entry.css.map((file:string)=>readFile(new URL('../dist/'+file,import.meta.url),'utf8')))).join('\n');
+const html=renderToStaticMarkup(<WholeTermSchoolReportModal isOpen onClose={()=>{}}/>);
+await writeFile(path.join(output,'buttons.html'),`<!doctype html><html><head><style>${css}</style></head><body><div style="height:900px;background:#ddd">${html}</div><script>document.querySelectorAll('button').forEach(button=>button.disabled=false); const button=[...document.querySelectorAll('button')].find(button=>button.innerText==='Download PDF'); const style=getComputedStyle(button);document.body.dataset.buttonColor=style.color;document.body.dataset.buttonBackground=style.backgroundColor;</script></body></html>`);
+console.log(JSON.stringify({output,pages:pdf.getNumberOfPages()}));

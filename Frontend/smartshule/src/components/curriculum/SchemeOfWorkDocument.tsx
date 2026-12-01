@@ -1,6 +1,7 @@
+import {requireDocumentSerial,documentFooters} from '../../utils/documents/reportOutput';
 import React from 'react';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import {jsPDF} from 'jspdf';
+import {autoTable} from 'jspdf-autotable';
 import {SchoolDocumentHeader,DocumentSchool,drawSchoolDocumentHeader,documentMaroon} from './SchoolDocumentHeader';
 import {SchemeOfWork} from '../../types';
 
@@ -36,10 +37,12 @@ export function SchemeOfWorkDocument({scheme, school, schoolName, className, are
 }
 
 export function schemeOfWorkPDF(scheme:SchemeOfWork,school:DocumentSchool|undefined,metadata:{className?:string;areaName?:string;termName?:string;yearName?:string}) {
+  requireDocumentSerial(scheme.documentSerial);
   const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
   const y=drawSchoolDocumentHeader(doc,school,'Scheme of Work');
   autoTable(doc,{startY:y,body:[['Document serial',scheme.documentSerial||'Not issued'],['Class',metadata.className||''],['Learning area',metadata.areaName||scheme.title],['Term / Year',`${metadata.termName||''} / ${metadata.yearName||''}`],['Status',scheme.status]],theme:'plain',styles:{fontSize:10,cellPadding:1.5},margin:{left:12,right:12}});
   const widths=[10,10,27,27,48,32,43,27,27,22];
-  autoTable(doc,{startY:(doc as any).lastAutoTable.finalY+4,head:[schemeDocumentHead],body:schemeDocumentRows(scheme),theme:'grid',styles:{font:'times',fontSize:9,cellPadding:2,overflow:'linebreak',lineColor:[122,18,40],lineWidth:0.15},headStyles:{fillColor:documentMaroon,textColor:[255,255,255],fontStyle:'bold'},columnStyles:Object.fromEntries(widths.map((width,i)=>[i,{cellWidth:width}])),margin:{left:12,right:12,top:12,bottom:12},rowPageBreak:'avoid'});
+  autoTable(doc,{startY:(doc as any).lastAutoTable.finalY+4,head:[schemeDocumentHead],body:schemeDocumentRows(scheme),theme:'grid',styles:{font:'times',fontSize:9,cellPadding:2,overflow:'linebreak',lineColor:[122,18,40],lineWidth:0.15},headStyles:{fillColor:documentMaroon,textColor:[255,255,255],fontStyle:'bold'},columnStyles:Object.fromEntries(widths.map((width,i)=>[i,{cellWidth:width}])),margin:{left:12,right:12,top:12,bottom:18},rowPageBreak:'avoid'});
+  documentFooters(doc,scheme.documentSerial!);
   return doc;
 }

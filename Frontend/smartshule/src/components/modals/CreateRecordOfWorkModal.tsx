@@ -270,7 +270,7 @@ export const CreateRecordOfWorkModal: React.FC<CreateRecordOfWorkModalProps> = (
               <p className="text-xs text-on-surface-variant">Record curriculum delivery, lesson outcomes & learner reflections</p>
             </div>
           </div>
-          <button onClick={onClose} className="p-2 text-gray-400 hover:text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors cursor-pointer">
+          <button aria-label="Close" title="Close" onClick={onClose} className="p-2 text-gray-600 hover:text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors cursor-pointer">
             <span className="material-symbols-outlined">close</span>
           </button>
         </div>

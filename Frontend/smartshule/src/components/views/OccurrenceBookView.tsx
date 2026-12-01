@@ -1,3 +1,4 @@
+import {printSchoolDocument} from '../../utils/documents/printSchoolDocument';
 import React, { useState, useEffect, useMemo } from 'react';
 import { apiService } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -765,7 +766,7 @@ export const OccurrenceBookView: React.FC = () => {
 
                     <button
                       onClick={() => handleDeleteOccurrence(occ.id)}
-                      className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                      className="p-1.5 text-gray-600 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                       title="Delete Record"
                     >
                       <span className="material-symbols-outlined text-base">delete</span>
@@ -792,9 +793,9 @@ export const OccurrenceBookView: React.FC = () => {
                   <p className="text-xs text-on-surface-variant">Document an event or incident that happened today</p>
                 </div>
               </div>
-              <button
+              <button aria-label="Close" title="Close"
                 onClick={() => setIsLogModalOpen(false)}
-                className="text-gray-400 hover:text-on-surface-variant p-1 rounded-lg"
+                className="text-gray-600 hover:text-on-surface-variant p-1 rounded-lg"
               >
                 <span className="material-symbols-outlined">close</span>
               </button>
@@ -928,7 +929,7 @@ export const OccurrenceBookView: React.FC = () => {
                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs bg-rose-50 text-primary border border-rose-200 font-medium"
                       >
                         {name}
-                        <button
+                        <button aria-label="Close" title="Close"
                           type="button"
                           onClick={() => handleRemoveStudentFromForm(form.studentIds[i])}
                           className="hover:text-red-800"
@@ -1083,9 +1084,9 @@ export const OccurrenceBookView: React.FC = () => {
                 <h3 className="text-base font-bold text-on-surface">Update Incident Status & Resolution</h3>
                 <p className="text-xs text-on-surface-variant">{selectedOccurrenceForResolve.occurrenceNumber}</p>
               </div>
-              <button
+              <button aria-label="Close" title="Close"
                 onClick={() => setIsResolveModalOpen(false)}
-                className="text-gray-400 hover:text-on-surface-variant p-1 rounded-lg"
+                className="text-gray-600 hover:text-on-surface-variant p-1 rounded-lg"
               >
                 <span className="material-symbols-outlined">close</span>
               </button>
@@ -1162,9 +1163,9 @@ export const OccurrenceBookView: React.FC = () => {
                   {selectedOccurrenceDetail.title}
                 </h3>
               </div>
-              <button
+              <button aria-label="Close" title="Close"
                 onClick={() => setSelectedOccurrenceDetail(null)}
-                className="text-gray-400 hover:text-on-surface-variant p-1 rounded-lg"
+                className="text-gray-600 hover:text-on-surface-variant p-1 rounded-lg"
               >
                 <span className="material-symbols-outlined">close</span>
               </button>
@@ -1276,15 +1277,15 @@ export const OccurrenceBookView: React.FC = () => {
               </div>
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => window.print()}
+                  onClick={() => void printSchoolDocument()}
                   className="px-3.5 py-1.5 bg-primary text-white rounded-lg text-xs font-bold flex items-center gap-1.5"
                 >
                   <span className="material-symbols-outlined text-sm">print</span>
                   Print
                 </button>
-                <button
+                <button aria-label="Close" title="Close"
                   onClick={() => setIsPrintPreviewOpen(false)}
-                  className="text-gray-400 hover:text-on-surface-variant p-1 rounded-lg"
+                  className="text-gray-600 hover:text-on-surface-variant p-1 rounded-lg"
                 >
                   <span className="material-symbols-outlined">close</span>
                 </button>
@@ -1294,7 +1295,7 @@ export const OccurrenceBookView: React.FC = () => {
             {/* Printable Content Container */}
             <div className="p-6 bg-surface-container-lowest border border-outline-variant/30 rounded-xl space-y-4 text-xs font-serif print:border-none print:p-0">
               {/* Official School Header */}
-              <div className="text-center border-b-2 border-black pb-3 space-y-1">
+              <div data-school-letterhead className="text-center border-b-2 border-black pb-3 space-y-1">
                 <h2 className="text-xl font-bold uppercase tracking-wide">{user?.schoolName || 'GRACE SEEDS SCHOOL'}</h2>
                 <h3 className="text-sm font-semibold tracking-wider">DAILY OCCURRENCE BOOK REGISTER (O.B.)</h3>
                 <p className="text-xs text-on-surface-variant">

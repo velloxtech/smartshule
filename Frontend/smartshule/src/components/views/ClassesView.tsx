@@ -658,7 +658,7 @@ export const ClassesView: React.FC = () => {
                   {assigningTarget.streamName ? ` • Stream ${assigningTarget.streamName}` : ''}
                 </p>
               </div>
-              <button
+              <button aria-label="Close" title="Close"
                 onClick={() => setIsAssignTeacherOpen(false)}
                 className="text-rose-100 hover:text-white cursor-pointer shrink-0"
               >
@@ -767,7 +767,7 @@ export const ClassesView: React.FC = () => {
                   {historyTarget.streamName ? ` • Stream ${historyTarget.streamName}` : ''}
                 </p>
               </div>
-              <button
+              <button aria-label="Close" title="Close"
                 onClick={() => setIsHistoryOpen(false)}
                 className="text-slate-300 hover:text-white cursor-pointer shrink-0"
               >
@@ -847,7 +847,7 @@ export const ClassesView: React.FC = () => {
           <div className="bg-surface-container-lowest rounded-2xl shadow-2xl max-w-md w-full max-h-[92vh] sm:max-h-[88vh] flex flex-col overflow-hidden border border-outline-variant/30 my-auto">
             <div className="bg-primary text-white p-4 sm:p-5 flex items-center justify-between shrink-0">
               <h3 className="font-semibold text-sm">Add New CBE Class / Grade</h3>
-              <button onClick={() => setIsAddClassOpen(false)} className="text-rose-100 hover:text-white cursor-pointer shrink-0">
+              <button aria-label="Close" title="Close" onClick={() => setIsAddClassOpen(false)} className="text-rose-100 hover:text-white cursor-pointer shrink-0">
                 <span className="material-symbols-outlined text-[18px]">close</span>
               </button>
             </div>
@@ -926,7 +926,7 @@ export const ClassesView: React.FC = () => {
           <div className="bg-surface-container-lowest rounded-2xl shadow-2xl max-w-md w-full max-h-[92vh] sm:max-h-[88vh] flex flex-col overflow-hidden border border-outline-variant/30 my-auto">
             <div className="bg-primary text-white p-4 sm:p-5 flex items-center justify-between shrink-0">
               <h3 className="font-semibold text-sm">Add Stream to Class</h3>
-              <button onClick={() => setIsAddStreamOpen(false)} className="text-rose-100 hover:text-white cursor-pointer shrink-0">
+              <button aria-label="Close" title="Close" onClick={() => setIsAddStreamOpen(false)} className="text-rose-100 hover:text-white cursor-pointer shrink-0">
                 <span className="material-symbols-outlined text-[18px]">close</span>
               </button>
             </div>

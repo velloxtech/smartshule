@@ -1,3 +1,4 @@
+import { ArchiveRetentionPolicy } from '../../../core/domain/user/ArchiveRetentionPolicy';
 import mongoose, { Schema } from 'mongoose';
 import { PhoneUtils } from '../../utils/PhoneUtils';
 import { IUserRepository } from '../../../core/ports/repositories/IUserRepository';
@@ -115,8 +116,10 @@ const StudentSchema = new Schema({
   guardianIds: [String],
   parentDetails: {
     type: new Schema({
-      father: { fullName: String, nationalId: String },
-      mother: { fullName: String, nationalId: String }
+      father: { fullName: String, nationalId: String, phone: String },
+      mother: { fullName: String, nationalId: String, phone: String },
+      primaryContact: String,
+      additionalEmergencyContact: { type: new Schema({ fullName: String, relationship: String, phone: String }, { _id: false }), default: undefined }
     }, { _id: false }),
     default: undefined
   },
@@ -381,6 +384,13 @@ const LessonPlanSchema = new Schema({
   lessonNumber: Number,
   lessonTime: String,
   pcis: [String],
+  pciIntegrations: [Schema.Types.Mixed],
+  otherLearningAreas: [String],
+  communityServiceActivities: String,
+  nonFormalActivity: String,
+  assessmentRubric: [Schema.Types.Mixed],
+  learningExperiences: [String],
+  assessmentMethods: [String],
   coreCompetenciesAddressed: [String],
   valuesAddressed: [String],
   learningResources: [String],
@@ -560,8 +570,12 @@ const DeletedStudentSchema = new Schema({
   pendingWorkCleared: { type: Schema.Types.Mixed, default: {} },
   deletedAt: { type: Date, default: Date.now },
   deletedByUserId: String,
+  retentionDays: Number, retentionPolicyYears: Number, retentionExpiresAt: Date, archivedAt: Date,
   reason: String
 }, { timestamps: true });
+const ArchiveRetentionPolicyModel = mongoose.models.ArchiveRetentionPolicy || mongoose.model('ArchiveRetentionPolicy', new Schema({
+  _id: String, schoolId: String, retentionDays: Number, autoDeleteEnabled: Boolean, updatedByUserId: String,
+}, { timestamps: true }));
 const DeletedStudentModel = mongoose.models.DeletedStudent || mongoose.model('DeletedStudent', DeletedStudentSchema);
 
 // --- Complete MongoDB Repository Implementations ---
@@ -1536,6 +1550,14 @@ export class MongoFeeRepository implements IFeeRepository {
 }
 
 export class MongoDeletedStudentRepository implements IDeletedStudentRepository {
+  public async getRetentionPolicy(schoolId: string): Promise<ArchiveRetentionPolicy | null> {
+    const row = await ArchiveRetentionPolicyModel.findById(schoolId).lean();
+    return row ? { schoolId, retentionDays: row.retentionDays, autoDeleteEnabled: row.autoDeleteEnabled,
+      updatedAt: row.updatedAt?.toISOString(), updatedByUserId: row.updatedByUserId } : null;
+  }
+  public async saveRetentionPolicy(policy: ArchiveRetentionPolicy): Promise<void> {
+    await ArchiveRetentionPolicyModel.findByIdAndUpdate(policy.schoolId, { $set: policy }, { upsert: true });
+  }
   public async save(deletedStudent: DeletedStudent): Promise<void> {
     await DeletedStudentModel.findOneAndUpdate(
       { _id: deletedStudent.id },

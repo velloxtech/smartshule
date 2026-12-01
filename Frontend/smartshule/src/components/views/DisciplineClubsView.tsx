@@ -738,7 +738,7 @@ export const DisciplineClubsView: React.FC = () => {
  <h3 className="text-lg font-bold text-on-surface ">{selectedClubForMembers.clubName}</h3>
  <p className="text-xs text-on-surface-variant">Patron: {selectedClubForMembers.patronTeacherName}</p>
  </div>
- <button onClick={() => setSelectedClubForMembers(null)} className="text-slate-400 hover:text-on-surface-variant">
+ <button aria-label="Close" title="Close" onClick={() => setSelectedClubForMembers(null)} className="text-slate-600 hover:text-on-surface-variant">
  <span className="material-symbols-outlined">close</span>
  </button>
  </div>
@@ -780,7 +780,7 @@ export const DisciplineClubsView: React.FC = () => {
  </div>
  <button
  onClick={() => handleRemoveMember(mId)}
- className="text-rose-500 hover:text-rose-700 text-xs font-semibold"
+ className="text-rose-700 hover:text-rose-700 text-xs font-semibold"
  >
  Remove
  </button>

@@ -894,7 +894,7 @@ export const OnboardTeacherModal: React.FC<OnboardTeacherModalProps> = ({
                         className="inline-flex items-center gap-1 text-[11px] font-semibold bg-rose-50 text-rose-800 border border-rose-200 px-2 py-0.5 rounded-md"
                       >
                         <span>{s}</span>
-                        <button
+                        <button aria-label="Close" title="Close"
                           type="button"
                           onClick={() => toggleSubject(s)}
                           className="hover:text-rose-900 cursor-pointer"

@@ -295,7 +295,7 @@ export const LearningAreasView: React.FC<{onNavigateTab?:(tab:string)=>void}> = 
             <span className="material-symbols-outlined text-[18px]">{feedback.type === 'success' ? 'check_circle' : 'error'}</span>
             <span>{feedback.message}</span>
           </div>
-          <button onClick={() => setFeedback(null)} className="text-on-surface-variant hover:text-black cursor-pointer">
+          <button aria-label="Dismiss notification" title="Dismiss notification" onClick={() => setFeedback(null)} className="text-on-surface-variant hover:text-black cursor-pointer">
             <span className="material-symbols-outlined text-[16px]">close</span>
           </button>
         </div>
@@ -419,7 +419,7 @@ export const LearningAreasView: React.FC<{onNavigateTab?:(tab:string)=>void}> = 
                             <button
                               onClick={() => openSubjectHistoryModal(la.id, la.name)}
                               title="Leadership History"
-                              className="p-0.5 text-slate-400 hover:text-on-surface-variant cursor-pointer"
+                              className="p-0.5 text-slate-600 hover:text-on-surface-variant cursor-pointer"
                             >
                               <span className="material-symbols-outlined text-[14px]">history</span>
                             </button>
@@ -461,7 +461,7 @@ export const LearningAreasView: React.FC<{onNavigateTab?:(tab:string)=>void}> = 
           <div className="bg-[#F8F5F5] rounded-2xl shadow-2xl max-w-md w-full border border-outline-variant/30 overflow-hidden flex flex-col">
             <div className="bg-primary text-white p-4 flex items-center justify-between">
               <h3 className="font-bold text-sm">Create Subject Offering</h3>
-              <button onClick={() => setIsAddSubjectOpen(false)} className="text-rose-100 hover:text-white cursor-pointer"><span className="material-symbols-outlined">close</span></button>
+              <button aria-label="Close" title="Close" onClick={() => setIsAddSubjectOpen(false)} className="text-rose-100 hover:text-white cursor-pointer"><span className="material-symbols-outlined">close</span></button>
             </div>
             <form onSubmit={handleCreateSubject} className="p-5 space-y-3.5 text-xs">
               <div>
@@ -550,7 +550,7 @@ export const LearningAreasView: React.FC<{onNavigateTab?:(tab:string)=>void}> = 
                   {assigningLeadTarget.learningAreaName} ({assigningLeadTarget.learningAreaCode})
                 </p>
               </div>
-              <button
+              <button aria-label="Close" title="Close"
                 onClick={() => setIsAssignLeadOpen(false)}
                 className="text-rose-100 hover:text-white cursor-pointer"
               >
@@ -660,7 +660,7 @@ export const LearningAreasView: React.FC<{onNavigateTab?:(tab:string)=>void}> = 
                   {subjectHistoryTarget.learningAreaName}
                 </p>
               </div>
-              <button
+              <button aria-label="Close" title="Close"
                 onClick={() => setIsSubjectHistoryOpen(false)}
                 className="text-slate-300 hover:text-white cursor-pointer"
               >

@@ -56,9 +56,10 @@ export const LearnerProfileModal: React.FC<LearnerProfileModalProps> = ({
 
   if (!isOpen || !student) return null;
 
-  const raw = studentDetails || {};
+  const raw = studentDetails?.id === student.id ? studentDetails : {};
   const guardians = raw.guardians || [];
   const primaryGuardian = guardians[0] || null;
+  const emergencyContacts = (raw.emergencyContacts || student.emergencyContacts || []) as { fullName: string; relationship: string; phone: string }[];
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 md:p-6 bg-black/60 backdrop-blur-sm overflow-y-auto">
@@ -84,7 +85,7 @@ export const LearnerProfileModal: React.FC<LearnerProfileModalProps> = ({
               </p>
             </div>
           </div>
-          <button
+          <button aria-label="Close" title="Close"
             onClick={onClose}
             className="p-1 rounded-lg text-rose-100 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
           >
@@ -189,7 +190,7 @@ export const LearnerProfileModal: React.FC<LearnerProfileModalProps> = ({
           <div className="p-4 rounded-xl bg-surface-container-low border border-outline-variant/30 space-y-2">
             <div className="flex items-center justify-between">
               <span className="font-bold uppercase text-[11px] text-primary tracking-wider block">
-                Parent / Guardian Emergency Contact
+                Primary Contact &amp; Emergency Contacts
               </span>
               {onManageParents && !isTeacher && (
                 <button
@@ -214,12 +215,12 @@ export const LearnerProfileModal: React.FC<LearnerProfileModalProps> = ({
                 <span className="font-semibold">{primaryGuardian?.relationship || 'Parent'}</span>
               </div>
               <div>
-                <span className="text-on-surface-variant block text-[10px]">Emergency Contact Phone:</span>
+                <span className="text-on-surface-variant block text-[10px]">Primary Contact Phone:</span>
                 <a
-                  href={`tel:${primaryGuardian?.emergencyContact || student.guardianPhone}`}
+                  href={`tel:${primaryGuardian?.user?.phone || student.guardianPhone || primaryGuardian?.emergencyContact}`}
                   className="font-bold font-data-mono text-primary hover:underline"
                 >
-                  {primaryGuardian?.emergencyContact || student.guardianPhone}
+                  {primaryGuardian?.user?.phone || student.guardianPhone || primaryGuardian?.emergencyContact}
                 </a>
               </div>
               <div>
@@ -227,6 +228,16 @@ export const LearnerProfileModal: React.FC<LearnerProfileModalProps> = ({
                 <span className="font-data-mono">{primaryGuardian?.user?.email || 'Not provided'}</span>
               </div>
             </div>
+          </div>
+
+          <div className="p-4 rounded-xl bg-surface-container-low border border-outline-variant/30 space-y-3">
+            <h4 className="font-bold uppercase text-[11px] text-primary tracking-wider">Emergency contacts</h4>
+            {emergencyContacts.length ? emergencyContacts.map((contact, index) => (
+              <div key={`${contact.phone}-${index}`} className="text-xs text-on-surface">
+                <p className="font-semibold">{contact.fullName} · {contact.relationship}</p>
+                <a href={`tel:${contact.phone}`} className="font-data-mono text-primary hover:underline">{contact.phone}</a>
+              </div>
+            )) : <p className="text-xs text-on-surface-variant">No additional emergency contacts recorded.</p>}
           </div>
 
           {/* Health & Special Needs */}

@@ -1,3 +1,4 @@
+import {downloadSchoolCSV} from '../../utils/documents/downloadSchoolCSV';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { ForwardedPaymentTransaction, Student, UserRole } from '../../types';
 import { apiService } from '../../services/api';
@@ -265,14 +266,8 @@ export const ForwardedPaymentsView: React.FC<ForwardedPaymentsViewProps> = ({
       `"${(tx.notes || '').replace(/"/g, '""')}"`,
     ]);
 
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `Grace_Seeds_School_Forwarded_Payments_${new Date().toISOString().split('T')[0]}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    const csvContent = [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
+    void downloadSchoolCSV(csvContent,`Grace_Seeds_School_Forwarded_Payments_${new Date().toISOString().split('T')[0]}.csv`);
   };
 
   return (
@@ -344,7 +339,7 @@ export const ForwardedPaymentsView: React.FC<ForwardedPaymentsViewProps> = ({
             </span>
             <span>{feedback.message}</span>
           </div>
-          <button
+          <button aria-label="Dismiss notification" title="Dismiss notification"
             onClick={() => setFeedback(null)}
             className="text-on-surface-variant hover:text-on-surface p-1 cursor-pointer"
           >
@@ -519,7 +514,7 @@ export const ForwardedPaymentsView: React.FC<ForwardedPaymentsViewProps> = ({
               className="w-full pl-9 pr-8 py-2 rounded-xl bg-surface-container-low border border-outline-variant/40 text-xs text-on-surface focus:outline-none focus:border-primary transition-colors"
             />
             {searchQuery && (
-              <button
+              <button aria-label="Clear search" title="Clear search"
                 onClick={() => setSearchQuery('')}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface cursor-pointer"
               >
@@ -850,7 +845,7 @@ export const ForwardedPaymentsView: React.FC<ForwardedPaymentsViewProps> = ({
                 <span className="material-symbols-outlined text-rose-700">warning</span>
                 <span>Reject Forwarded Payment Submission</span>
               </div>
-              <button
+              <button aria-label="Close" title="Close"
                 onClick={() => setRejectionModalTx(null)}
                 className="text-on-surface-variant hover:text-on-surface p-1 cursor-pointer"
               >
@@ -970,7 +965,7 @@ export const ForwardedPaymentsView: React.FC<ForwardedPaymentsViewProps> = ({
                 <span className="material-symbols-outlined text-primary">mark_email_read</span>
                 <span>Payment Confirmation Audit Record</span>
               </div>
-              <button
+              <button aria-label="Close" title="Close"
                 onClick={() => setAuditModalTx(null)}
                 className="text-on-surface-variant hover:text-on-surface p-1 cursor-pointer"
               >

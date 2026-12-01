@@ -64,7 +64,7 @@ export const KnecSyncModal: React.FC<KnecSyncModalProps> = ({ isOpen, onClose })
               <p className="text-xs text-rose-100">{schoolName} · Assessment Sync Engine</p>
             </div>
           </div>
-          <button
+          <button aria-label="Close" title="Close"
             onClick={onClose}
             className="p-1 rounded-lg text-rose-100 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
           >

@@ -112,7 +112,7 @@ export const ViewSchemeModal: React.FC<ViewSchemeModalProps> = ({
               </h2>
             </div>
           </div>
-          <button
+          <button aria-label="Close" title="Close"
             onClick={close}
             className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-all cursor-pointer"
           >
@@ -353,7 +353,7 @@ export const ViewSchemeModal: React.FC<ViewSchemeModalProps> = ({
                     {focusedEntry.strandTitle} &mdash; <span className="font-semibold text-rose-100">{focusedEntry.subStrandTitle}</span>
                   </h3>
                 </div>
-                <button
+                <button aria-label="Close" title="Close"
                   onClick={() => setFocusedEntry(null)}
                   className="text-rose-200 hover:text-white p-1 rounded-lg cursor-pointer"
                 >

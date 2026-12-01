@@ -1,3 +1,4 @@
+import { ArchiveRetentionPolicy } from '../../../core/domain/user/ArchiveRetentionPolicy';
 import {ensureDocumentRegistrySchema} from './PostgresDocumentRegistrySchema';
 import { Pool } from 'pg';
 import { ensurePlanningSchema } from './PostgresPlanningSchema';
@@ -1047,6 +1048,8 @@ export class PostgresDatabaseInitializer {
       CREATE INDEX IF NOT EXISTS idx_payroll_teacher ON payroll_records(teacher_id);
       CREATE INDEX IF NOT EXISTS idx_payroll_expense ON payroll_records(expense_id);
       CREATE INDEX IF NOT EXISTS idx_staff_leaves_school ON staff_leaves(school_id);
+      ALTER TABLE staff_leaves ADD COLUMN IF NOT EXISTS details JSONB NOT NULL DEFAULT '{}';
+      CREATE TABLE IF NOT EXISTS staff_leave_policies (school_id VARCHAR(100) PRIMARY KEY,policy JSONB NOT NULL);
 
       CREATE TABLE IF NOT EXISTS inventory_items (
         id VARCHAR(64) PRIMARY KEY,
@@ -1528,6 +1531,14 @@ export class PostgresDatabaseInitializer {
       ALTER TABLE students ADD COLUMN IF NOT EXISTS destination_school VARCHAR(255);
       ALTER TABLE students ADD COLUMN IF NOT EXISTS withdrawn_by_user_id VARCHAR(100);
       ALTER TABLE students ADD COLUMN IF NOT EXISTS withdrawal_notes TEXT;
+
+      CREATE TABLE IF NOT EXISTS archive_retention_policies (
+        school_id VARCHAR(255) PRIMARY KEY,
+        retention_days INTEGER NOT NULL DEFAULT 2557 CHECK (retention_days BETWEEN 1 AND 36500),
+        auto_delete_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_by_user_id VARCHAR(255)
+      );
+      ALTER TABLE deleted_students ADD COLUMN IF NOT EXISTS retention_days INTEGER;
 
       -- Deleted students archive metadata
       ALTER TABLE deleted_students ADD COLUMN IF NOT EXISTS retention_policy_years INT DEFAULT 7;
@@ -3459,7 +3470,7 @@ export class PostgresLessonPlanRepository implements ILessonPlanRepository {
       lp.reviewRemarks || null,
       lp.createdAt,
       lp.updatedAt,
-      JSON.stringify({ weekNumber: lp.toJSON().weekNumber, lessonNumber: lp.toJSON().lessonNumber, lessonTime: lp.toJSON().lessonTime, pcis: lp.toJSON().pcis, otherLearningAreas: lp.toJSON().otherLearningAreas, communityServiceActivities: lp.toJSON().communityServiceActivities, nonFormalActivity: lp.toJSON().nonFormalActivity, assessmentRubric: lp.toJSON().assessmentRubric, learningExperiences: lp.toJSON().learningExperiences, assessmentMethods: lp.toJSON().assessmentMethods })
+      JSON.stringify({ weekNumber: lp.toJSON().weekNumber, lessonNumber: lp.toJSON().lessonNumber, lessonTime: lp.toJSON().lessonTime, pcis: lp.toJSON().pcis, pciIntegrations: lp.toJSON().pciIntegrations, otherLearningAreas: lp.toJSON().otherLearningAreas, communityServiceActivities: lp.toJSON().communityServiceActivities, nonFormalActivity: lp.toJSON().nonFormalActivity, assessmentRubric: lp.toJSON().assessmentRubric, learningExperiences: lp.toJSON().learningExperiences, assessmentMethods: lp.toJSON().assessmentMethods })
     ]);
   }
   public async update(lp: LessonPlan): Promise<void> { await this.save(lp); }
@@ -4495,6 +4506,18 @@ export class PostgresFeeRepository implements IFeeRepository {
 export class PostgresDeletedStudentRepository implements IDeletedStudentRepository {
   constructor(private pool: Pool) {}
 
+  public async getRetentionPolicy(schoolId: string): Promise<ArchiveRetentionPolicy | null> {
+    const result = await this.pool.query('SELECT * FROM archive_retention_policies WHERE school_id=$1', [schoolId]);
+    const row = result.rows[0];
+    return row ? { schoolId: row.school_id, retentionDays: row.retention_days, autoDeleteEnabled: row.auto_delete_enabled,
+      updatedAt: new Date(row.updated_at).toISOString(), updatedByUserId: row.updated_by_user_id } : null;
+  }
+  public async saveRetentionPolicy(policy: ArchiveRetentionPolicy): Promise<void> {
+    await this.pool.query(`INSERT INTO archive_retention_policies(school_id,retention_days,auto_delete_enabled,updated_at,updated_by_user_id)
+      VALUES($1,$2,$3,$4,$5) ON CONFLICT(school_id) DO UPDATE SET retention_days=$2,auto_delete_enabled=$3,updated_at=$4,updated_by_user_id=$5`,
+      [policy.schoolId, policy.retentionDays, policy.autoDeleteEnabled, policy.updatedAt, policy.updatedByUserId]);
+  }
+
   private mapRow(r: any): DeletedStudent {
     return DeletedStudent.create({
       studentId: r.student_id,
@@ -4514,6 +4537,7 @@ export class PostgresDeletedStudentRepository implements IDeletedStudentReposito
       deletedAt: r.deleted_at ? new Date(r.deleted_at) : new Date(),
       deletedByUserId: r.deleted_by_user_id || undefined,
       reason: r.reason || undefined,
+      retentionDays: r.retention_days == null ? undefined : Number(r.retention_days),
       retentionPolicyYears: r.retention_policy_years ? Number(r.retention_policy_years) : 7,
       retentionExpiresAt: r.retention_expires_at ? new Date(r.retention_expires_at) : undefined,
       archivedAt: r.archived_at ? new Date(r.archived_at) : new Date(r.deleted_at || Date.now())
@@ -4526,8 +4550,8 @@ export class PostgresDeletedStudentRepository implements IDeletedStudentReposito
       upi_number, school_id, grade_level, classroom_id, stream_id,
       academic_year_id, student_data, linked_data, pending_work_cleared,
       deleted_at, deleted_by_user_id, reason, retention_policy_years,
-      retention_expires_at, archived_at
-    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
+      retention_expires_at, archived_at, retention_days
+    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)
     ON CONFLICT (id) DO UPDATE SET
       student_data = EXCLUDED.student_data,
       linked_data = EXCLUDED.linked_data,
@@ -4535,7 +4559,8 @@ export class PostgresDeletedStudentRepository implements IDeletedStudentReposito
       reason = EXCLUDED.reason,
       retention_policy_years = EXCLUDED.retention_policy_years,
       retention_expires_at = EXCLUDED.retention_expires_at,
-      archived_at = EXCLUDED.archived_at`;
+      archived_at = EXCLUDED.archived_at,
+      retention_days = EXCLUDED.retention_days`;
 
     await this.pool.query(q, [
       d.id,
@@ -4558,7 +4583,8 @@ export class PostgresDeletedStudentRepository implements IDeletedStudentReposito
       d.reason || null,
       d.retentionPolicyYears,
       d.retentionExpiresAt || null,
-      d.archivedAt
+      d.archivedAt,
+      d.retentionDays
     ]);
   }
 

@@ -1,0 +1,2 @@
+ALTER TABLE staff_leaves ADD COLUMN IF NOT EXISTS details JSONB NOT NULL DEFAULT '{}';
+CREATE TABLE IF NOT EXISTS staff_leave_policies (school_id VARCHAR(100) PRIMARY KEY, policy JSONB NOT NULL);

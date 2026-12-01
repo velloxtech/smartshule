@@ -181,10 +181,10 @@ const specStr = Array.isArray(teach.specialization)
               <p className="text-xs text-on-surface-variant">Lend textbook or library resource to a learner or teacher</p>
             </div>
           </div>
-          <button 
+          <button aria-label="Close" title="Close"
             onClick={onClose}
             type="button"
-            className="p-2 text-gray-400 hover:text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors"
+            className="p-2 text-gray-600 hover:text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors"
           >
             <span className="material-symbols-outlined text-xl">close</span>
           </button>

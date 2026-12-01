@@ -420,7 +420,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({ onNaviga
             </span>
             <span>{feedback.message}</span>
           </div>
-          <button onClick={() => setFeedback(null)} className="opacity-70 hover:opacity-100 cursor-pointer">
+          <button aria-label="Dismiss notification" title="Dismiss notification" onClick={() => setFeedback(null)} className="opacity-70 hover:opacity-100 cursor-pointer">
             <span className="material-symbols-outlined text-[16px]">close</span>
           </button>
         </div>
@@ -743,7 +743,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({ onNaviga
                 <span className="material-symbols-outlined text-[20px] text-rose-200">person_add</span>
                 <h3 className="font-bold text-sm">Create New User Account</h3>
               </div>
-              <button
+              <button aria-label="Close" title="Close"
                 onClick={() => setIsCreateOpen(false)}
                 className="text-rose-100 hover:text-white cursor-pointer p-1 rounded-lg"
               >
@@ -893,7 +893,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({ onNaviga
                   <p className="text-[10px] text-rose-200">{selectedUser.fullName} • {selectedUser.email || selectedUser.phone || selectedUser.id}</p>
                 </div>
               </div>
-              <button
+              <button aria-label="Close" title="Close"
                 type="button"
                 onClick={() => setIsEditOpen(false)}
                 className="text-rose-100 hover:text-white cursor-pointer p-1 rounded-lg"
@@ -1227,7 +1227,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({ onNaviga
                 <span className="material-symbols-outlined text-[20px] text-on-primary">key</span>
                 <h3 className="font-bold text-sm">Reset Password</h3>
               </div>
-              <button
+              <button aria-label="Close" title="Close"
                 onClick={() => setIsResetPwdOpen(false)}
                 className="text-on-primary hover:text-white cursor-pointer p-1 rounded-lg"
               >
@@ -1266,7 +1266,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({ onNaviga
                     placeholder="Enter new password (min 6 chars)..."
                     className="w-full bg-surface-container-low border border-outline-variant/50 rounded-lg p-2 text-xs font-data-mono focus:outline-primary pr-9"
                   />
-                  <button
+                  <button aria-label={showPassword ? 'Hide password' : 'Show password'} title={showPassword ? 'Hide password' : 'Show password'}
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute right-2 top-2 text-outline hover:text-on-surface cursor-pointer"

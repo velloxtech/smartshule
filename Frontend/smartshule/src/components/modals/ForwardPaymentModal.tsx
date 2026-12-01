@@ -195,7 +195,7 @@ export const ForwardPaymentModal: React.FC<ForwardPaymentModalProps> = ({
               <p className="text-xs text-rose-100">Submit M-Pesa SMS / Bank Slip to the School Bursar</p>
             </div>
           </div>
-          <button
+          <button aria-label="Close" title="Close"
             onClick={handleResetAndClose}
             className="p-1 rounded-lg text-rose-100 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
           >

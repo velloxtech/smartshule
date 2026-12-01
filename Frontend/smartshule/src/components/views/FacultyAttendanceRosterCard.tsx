@@ -1,3 +1,4 @@
+import {printSchoolDocument} from '../../utils/documents/printSchoolDocument';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { apiService } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -145,7 +146,7 @@ export const FacultyAttendanceRosterCard: React.FC<FacultyAttendanceRosterCardPr
   };
 
   const handlePrintRoster = () => {
-    window.print();
+    void printSchoolDocument();
   };
 
   const isSupervisor = Boolean(

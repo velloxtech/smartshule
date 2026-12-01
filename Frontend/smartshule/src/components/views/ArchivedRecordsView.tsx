@@ -259,7 +259,7 @@ export const ArchivedRecordsView: React.FC<ArchivedRecordsViewProps> = ({
             </span>
             <span>{feedback.message}</span>
           </div>
-          <button onClick={() => setFeedback(null)} className="p-1 hover:opacity-75 cursor-pointer">
+          <button aria-label="Dismiss notification" title="Dismiss notification" onClick={() => setFeedback(null)} className="p-1 hover:opacity-75 cursor-pointer">
             <span className="material-symbols-outlined text-[14px]">close</span>
           </button>
         </div>
@@ -831,7 +831,7 @@ export const ArchivedRecordsView: React.FC<ArchivedRecordsViewProps> = ({
                   </p>
                 </div>
               </div>
-              <button
+              <button aria-label="Close" title="Close"
                 type="button"
                 onClick={() => setSelectedRecord(null)}
                 className="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10 cursor-pointer"

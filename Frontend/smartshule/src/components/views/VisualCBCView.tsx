@@ -763,7 +763,7 @@ export const VisualCBCView: React.FC = () => {
                 <span className="material-symbols-outlined text-xl text-primary">add_a_photo</span>
                 <h3 className="font-bold text-sm text-on-surface">Ask Teacher a Question with Photo</h3>
               </div>
-              <button onClick={() => setIsAskModalOpen(false)} className="text-on-surface-variant hover:text-on-surface cursor-pointer">
+              <button aria-label="Close" title="Close" onClick={() => setIsAskModalOpen(false)} className="text-on-surface-variant hover:text-on-surface cursor-pointer">
                 <span className="material-symbols-outlined text-lg">close</span>
               </button>
             </div>
@@ -899,7 +899,7 @@ export const VisualCBCView: React.FC = () => {
                 <span className="material-symbols-outlined text-xl text-primary">reply</span>
                 <h3 className="font-bold text-sm text-on-surface">Respond to Parent Inquiry</h3>
               </div>
-              <button onClick={() => setReplyingRequest(null)} className="text-on-surface-variant hover:text-on-surface cursor-pointer">
+              <button aria-label="Close" title="Close" onClick={() => setReplyingRequest(null)} className="text-on-surface-variant hover:text-on-surface cursor-pointer">
                 <span className="material-symbols-outlined text-lg">close</span>
               </button>
             </div>
@@ -953,7 +953,7 @@ export const VisualCBCView: React.FC = () => {
                 <span className="material-symbols-outlined text-xl text-primary">photo_camera</span>
                 <h3 className="font-bold text-sm text-on-surface">Log CBC Visual Milestone</h3>
               </div>
-              <button onClick={() => setIsUploadProgressOpen(false)} className="text-on-surface-variant hover:text-on-surface cursor-pointer">
+              <button aria-label="Close" title="Close" onClick={() => setIsUploadProgressOpen(false)} className="text-on-surface-variant hover:text-on-surface cursor-pointer">
                 <span className="material-symbols-outlined text-lg">close</span>
               </button>
             </div>
@@ -1128,7 +1128,7 @@ export const VisualCBCView: React.FC = () => {
           <div className="max-w-2xl w-full bg-surface-container-lowest rounded-2xl overflow-hidden shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="p-3 bg-black text-white flex items-center justify-between text-xs font-bold">
               <span>{viewingImage.title}</span>
-              <button onClick={() => setViewingImage(null)} className="cursor-pointer text-white/80 hover:text-white">
+              <button aria-label="Close" title="Close" onClick={() => setViewingImage(null)} className="cursor-pointer text-white/80 hover:text-white">
                 <span className="material-symbols-outlined text-lg">close</span>
               </button>
             </div>

@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import React from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {workRecordDisplay,workReflection,workRecordWeek,requireWorkRecords,workSummary} from '../src/utils/recordOfWorkDisplay';
+import {loadWorkRecords} from '../src/utils/recordOfWorkLoading';
+import {CurriculumActivityOverview} from '../src/components/curriculum/CurriculumActivityOverview';
+import {RecordOfWorkDocument,recordDocumentRows} from '../src/components/curriculum/RecordOfWorkDocument';
+import {ViewRecordOfWorkModal} from '../src/components/modals/ViewRecordOfWorkModal';
+const record:any={id:'legacy',teacherId:'teacher',teacherName:{name:'Fixture Teacher'},subjectAndGrade:{text:'Grade 3 Mathematics'},className:'Grade 3',reference:123,weekNumber:'2',lessonDate:'2026-09-28',reflection:{whatWentWell:'Models helped',nextSteps:'Practise comparisons'},reflectionData:{whatWentWell:'Models helped',nextSteps:'Practise comparisons'}};
+const original=JSON.stringify(record);
+const display=workRecordDisplay(record);assert.equal(display.teacherName,'Fixture Teacher');assert.equal(display.subjectAndGrade,'Grade 3 Mathematics');assert.equal(display.reference,'123');assert.ok(display.reflection.includes('Models helped'));assert.equal(workRecordWeek(record),2);assert.equal(workRecordWeek({...record,weekNumber:'not a week'}),undefined);
+assert.equal(workReflection({reflection:'Original prose'} as any),'Original prose');
+const overview=renderToStaticMarkup(<CurriculumActivityOverview title="Saved work" description="Class work" items={[{id:'legacy',title:'Whole numbers',className:'Grade 3',learningAreaName:'Mathematics',period:'Term 3',status:undefined as any}]} loading={false} onView={()=>{}} onRefresh={()=>{}}/>);
+assert.ok(overview.includes('Status unavailable'));
+const html=renderToStaticMarkup(<RecordOfWorkDocument records={[record]} school={{name:'Fixture School'}}/>);assert.ok(html.includes('Models helped'));assert.ok(html.includes('Fixture Teacher'));assert.ok(!html.includes('[object Object]'));
+const rows=recordDocumentRows([record]);assert.equal((rows[0][3].match(/Models helped/g)||[]).length,1);
+const modal=renderToStaticMarkup(<ViewRecordOfWorkModal record={record} school={{name:'Fixture School'}} onClose={()=>{}}/>);assert.ok(modal.includes('Record of Work'));assert.ok(modal.includes('Status unavailable'));assert.equal(JSON.stringify(record),original);
+assert.throws(()=>requireWorkRecords({records:[record]}),/could not be read/);assert.throws(()=>requireWorkRecords([null]),/could not be read/);
+assert.equal(workSummary({totalLessons:{count:1}}),null);
+const loaded=await loadWorkRecords(async()=>({success:true,data:[record]}),async()=>{throw new Error('Summary temporarily unavailable');});assert.deepEqual(loaded.records,[record]);assert.equal(loaded.summary,null);
+await assert.rejects(loadWorkRecords(async()=>({success:false,message:'Records are unavailable'}),async()=>({success:true,data:{}})),/Records are unavailable/);
+console.log('Legacy records, missing statuses, structured reflections and independent summary failure render safely without changing stored data.');
+
+const syncFailure=await loadWorkRecords(async()=>({success:true,data:[record]}),()=>{throw new Error('Summary could not start');});assert.deepEqual(syncFailure.records,[record]);assert.equal(syncFailure.summary,null);

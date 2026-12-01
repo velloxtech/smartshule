@@ -22,13 +22,9 @@ export interface NavGroupDef {
   items: NavItemDef[];
 }
 
-export const CURRICULUM_TEACHER_TABS: TabType[] = ['syllabus-coverage-plan','schemes-lesson-plans','scheme-of-work-builder','lesson-plans','records-of-work','document-serialization'];
+export const CURRICULUM_TEACHER_TABS: TabType[] = ['syllabus-coverage-plan','schemes-lesson-plans','scheme-of-work-builder','lesson-plans','records-of-work','document-serialization','staff-leave'];
 
 export const ALL_NAV_MODULES: NavModuleDef[] = [
-  {id:'document-verification',title:'Document Verification',icon:'verified_user',isStandalone:true,
-    allowedRoles:[UserRole.SUPER_ADMIN,UserRole.ADMIN,UserRole.SCHOOL_ADMIN,UserRole.HEAD_TEACHER,UserRole.DEPUTY_HEAD_TEACHER,UserRole.CURRICULUM_TEACHER,UserRole.TEACHER,UserRole.BURSAR,UserRole.ACCOUNTANT],
-    items:[{id:'document-serialization',label:'Document Serial Center',icon:'verified_user',allowedRoles:[UserRole.SUPER_ADMIN,UserRole.ADMIN,UserRole.SCHOOL_ADMIN,UserRole.HEAD_TEACHER,UserRole.DEPUTY_HEAD_TEACHER,UserRole.CURRICULUM_TEACHER,UserRole.TEACHER,UserRole.BURSAR,UserRole.ACCOUNTANT]}]},
-  // 1. Dashboard (Standalone Top Item)
   {
     id: 'dashboard-module',
     title: 'Dashboard',
@@ -71,11 +67,114 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
     ],
   },
 
-  // 2. Admissions & Enrolment (DEDICATED MODULE)
   {
-    id: 'admissions-enrolment',
-    title: 'Admissions & Enrolment',
-    icon: 'how_to_reg',
+    id: 'learner-profiles-module', title: 'Learner Profiles', icon: 'account_box', isStandalone: true,
+    allowedRoles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.HEAD_TEACHER, UserRole.DEPUTY_HEAD_TEACHER, UserRole.TEACHER],
+    items: [
+      { id: 'learner-profiles', label: 'Learner Profiles', icon: 'account_box',
+      allowedRoles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.HEAD_TEACHER, UserRole.DEPUTY_HEAD_TEACHER, UserRole.TEACHER] },
+    ],
+  },
+
+  {
+    id: 'admin-system',
+    title: 'Administration & System',
+    icon: 'admin_panel_settings',
+    allowedRoles: [
+      UserRole.SUPER_ADMIN,
+      UserRole.ADMIN,
+      UserRole.SCHOOL_ADMIN,
+      UserRole.HEAD_TEACHER,
+      UserRole.DEPUTY_HEAD_TEACHER,
+      UserRole.TEACHER,
+      UserRole.BURSAR,
+      UserRole.ACCOUNTANT,
+      UserRole.ADMISSIONS,
+    ],
+    items: [
+      {
+        id: 'user-management',
+        label: 'User Management & Access',
+        icon: 'manage_accounts',
+        allowedRoles: [
+          UserRole.SUPER_ADMIN,
+          UserRole.ADMIN,
+          UserRole.SCHOOL_ADMIN,
+        ],
+      },
+      {
+        id: 'digital-signature',
+        label: 'My Digital Signature',
+        icon: 'draw',
+        allowedRoles: [
+          UserRole.SUPER_ADMIN,
+          UserRole.ADMIN,
+          UserRole.SCHOOL_ADMIN,
+          UserRole.HEAD_TEACHER,
+          UserRole.DEPUTY_HEAD_TEACHER,
+          UserRole.TEACHER,
+          UserRole.BURSAR,
+          UserRole.ACCOUNTANT,
+          UserRole.ADMISSIONS,
+        ],
+      },
+      {
+        id: 'consent-management',
+        label: 'Parent Consent Records',
+        icon: 'how_to_reg',
+        allowedRoles: [
+          UserRole.SUPER_ADMIN,
+          UserRole.ADMIN,
+          UserRole.SCHOOL_ADMIN,
+          UserRole.HEAD_TEACHER,
+          UserRole.DEPUTY_HEAD_TEACHER,
+        ],
+      },
+      {
+        id: 'document-signing',
+        label: 'Document Signing Centre',
+        icon: 'fact_check',
+        allowedRoles: [
+          UserRole.SUPER_ADMIN,
+          UserRole.ADMIN,
+          UserRole.SCHOOL_ADMIN,
+          UserRole.HEAD_TEACHER,
+          UserRole.DEPUTY_HEAD_TEACHER,
+          UserRole.TEACHER,
+          UserRole.BURSAR,
+          UserRole.ACCOUNTANT,
+          UserRole.ADMISSIONS,
+        ],
+      },
+      { id: 'database-backups', label: 'Database Backups & Recovery', icon: 'database', allowedRoles: [UserRole.SUPER_ADMIN] },
+      {
+        id: 'archived-records',
+        label: 'Archived Data Vault',
+        icon: 'inventory_2',
+        allowedRoles: [
+          UserRole.SUPER_ADMIN,
+          UserRole.ADMIN,
+          UserRole.SCHOOL_ADMIN,
+          UserRole.HEAD_TEACHER,
+        ],
+      },
+      {
+        id: 'system-logs',
+        label: 'System Audit Logs',
+        icon: 'manage_search',
+        allowedRoles: [
+          UserRole.SUPER_ADMIN,
+          UserRole.ADMIN,
+          UserRole.SCHOOL_ADMIN,
+        ],
+      },
+    ],
+  },
+
+  {
+    id: 'academics-learners',
+    title: 'Academics & Learners',
+    icon: 'school',
     allowedRoles: [
       UserRole.SUPER_ADMIN,
       UserRole.ADMIN,
@@ -83,12 +182,15 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
       UserRole.HEAD_TEACHER,
       UserRole.DEPUTY_HEAD_TEACHER,
       UserRole.ADMISSIONS,
+      UserRole.TEACHER,
+      UserRole.PARENT,
+      UserRole.GUARDIAN,
     ],
     items: [
       {
-        id: 'admit-learner',
-        label: 'Admit New Learner',
-        icon: 'person_add',
+        id: 'classes-streams',
+        label: 'Classes & Streams',
+        icon: 'meeting_room',
         allowedRoles: [
           UserRole.SUPER_ADMIN,
           UserRole.ADMIN,
@@ -96,12 +198,78 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
           UserRole.HEAD_TEACHER,
           UserRole.DEPUTY_HEAD_TEACHER,
           UserRole.ADMISSIONS,
+          UserRole.TEACHER,
         ],
       },
+      {
+        id: 'geofencing',
+        label: 'School Geofencing',
+        icon: 'share_location',
+        allowedRoles: [
+          UserRole.SUPER_ADMIN,
+          UserRole.ADMIN,
+          UserRole.SCHOOL_ADMIN,
+          UserRole.HEAD_TEACHER,
+          UserRole.DEPUTY_HEAD_TEACHER,
+          UserRole.TEACHER,
+        ],
+      },
+      {
+        id: 'students-guardians',
+        label: 'Learners & Guardians',
+        icon: 'group',
+        allowedRoles: [
+          UserRole.SUPER_ADMIN,
+          UserRole.ADMIN,
+          UserRole.SCHOOL_ADMIN,
+          UserRole.HEAD_TEACHER,
+          UserRole.DEPUTY_HEAD_TEACHER,
+          UserRole.ADMISSIONS,
+          UserRole.TEACHER,
+        ],
+      },
+      {
+        id: 'teacher-profile',
+        label: 'My Teacher Profile',
+        icon: 'account_circle',
+        allowedRoles: [
+          UserRole.TEACHER,
+          UserRole.HEAD_TEACHER,
+          UserRole.DEPUTY_HEAD_TEACHER,
+        ],
+      },
+      {
+        id: 'parent-profile',
+        label: 'My Profile & Children',
+        icon: 'manage_accounts',
+        allowedRoles: [
+          UserRole.PARENT,
+          UserRole.GUARDIAN,
+        ],
+      },
+      {
+        id: 'parent-consent',
+        label: 'Parent Consent',
+        icon: 'draw',
+        allowedRoles: [
+          UserRole.PARENT,
+          UserRole.GUARDIAN,
+        ],
+      },
+      {
+        id: 'salary-acknowledgement',
+        label: 'Salary Payment Acknowledgement',
+        icon: 'payments',
+        allowedRoles: [
+          UserRole.TEACHER,
+          UserRole.HEAD_TEACHER,
+          UserRole.DEPUTY_HEAD_TEACHER,
+        ],
+      },
+
     ],
   },
 
-  // 3. Staff Management (DEDICATED MODULE)
   {
     id: 'staff-management',
     title: 'Staff Management',
@@ -112,7 +280,7 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
       UserRole.SCHOOL_ADMIN,
       UserRole.HEAD_TEACHER,
       UserRole.DEPUTY_HEAD_TEACHER,
-      UserRole.ADMISSIONS,
+      UserRole.ADMISSIONS,UserRole.TEACHER,UserRole.CURRICULUM_TEACHER,UserRole.BURSAR,UserRole.ACCOUNTANT,
     ],
     items: [
       {
@@ -142,6 +310,18 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
         ],
       },
       {
+        id: 'staff-verifications',
+        label: 'Staff Verification / Approval',
+        icon: 'rule',
+        allowedRoles: [
+          UserRole.SUPER_ADMIN,
+          UserRole.ADMIN,
+          UserRole.SCHOOL_ADMIN,
+          UserRole.HEAD_TEACHER,
+          UserRole.DEPUTY_HEAD_TEACHER,
+        ],
+      },
+      {
         id: 'teachers-staff',
         label: 'Teaching Staff',
         icon: 'school',
@@ -167,26 +347,83 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
           UserRole.ADMISSIONS,
         ],
       },
+      {id:'staff-leave',label:'Staff Leave',icon:'event_available',allowedRoles:[UserRole.SUPER_ADMIN,UserRole.ADMIN,UserRole.SCHOOL_ADMIN,UserRole.HEAD_TEACHER,UserRole.DEPUTY_HEAD_TEACHER,UserRole.ADMISSIONS,UserRole.BURSAR,UserRole.ACCOUNTANT,UserRole.TEACHER,UserRole.CURRICULUM_TEACHER]},
+    ],
+  },
+
+  {
+    id: 'admissions-enrolment',
+    title: 'Admissions & Enrolment',
+    icon: 'how_to_reg',
+    allowedRoles: [
+      UserRole.SUPER_ADMIN,
+      UserRole.ADMIN,
+      UserRole.SCHOOL_ADMIN,
+      UserRole.HEAD_TEACHER,
+      UserRole.DEPUTY_HEAD_TEACHER,
+      UserRole.ADMISSIONS,
+    ],
+    items: [
       {
-        id: 'staff-verifications',
-        label: 'Staff Verification / Approval',
-        icon: 'rule',
+        id: 'admissions-dashboard',
+        label: 'Admissions Dashboard',
+        icon: 'dashboard',
         allowedRoles: [
           UserRole.SUPER_ADMIN,
           UserRole.ADMIN,
           UserRole.SCHOOL_ADMIN,
           UserRole.HEAD_TEACHER,
           UserRole.DEPUTY_HEAD_TEACHER,
+          UserRole.ADMISSIONS,
+        ],
+      },
+      { id: 'admissions-enquiries', label: 'Enquiries', icon: 'forum', allowedRoles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.HEAD_TEACHER, UserRole.DEPUTY_HEAD_TEACHER, UserRole.ADMISSIONS] },
+      {
+        id: 'application-review',
+        label: 'Application Review',
+        icon: 'rate_review',
+        allowedRoles: [
+          UserRole.SUPER_ADMIN,
+          UserRole.ADMIN,
+          UserRole.SCHOOL_ADMIN,
+          UserRole.HEAD_TEACHER,
+          UserRole.DEPUTY_HEAD_TEACHER,
+          UserRole.ADMISSIONS,
+        ],
+      },
+      {
+        id: 'admit-learner',
+        label: 'Admit New Learner',
+        icon: 'person_add',
+        allowedRoles: [
+          UserRole.SUPER_ADMIN,
+          UserRole.ADMIN,
+          UserRole.SCHOOL_ADMIN,
+          UserRole.HEAD_TEACHER,
+          UserRole.DEPUTY_HEAD_TEACHER,
+          UserRole.ADMISSIONS,
+        ],
+      },
+      {
+        id: 'admission-reports',
+        label: 'Admission Reports',
+        icon: 'analytics',
+        allowedRoles: [
+          UserRole.SUPER_ADMIN,
+          UserRole.ADMIN,
+          UserRole.SCHOOL_ADMIN,
+          UserRole.HEAD_TEACHER,
+          UserRole.DEPUTY_HEAD_TEACHER,
+          UserRole.ADMISSIONS,
         ],
       },
     ],
   },
 
-  // 4. Academics & Learners
   {
-    id: 'academics-learners',
-    title: 'Academics & Learners',
-    icon: 'school',
+    id: 'curriculum-timetable',
+    title: 'Curriculum & Timetable',
+    icon: 'calendar_month',
     allowedRoles: [
       UserRole.SUPER_ADMIN,
       UserRole.ADMIN,
@@ -197,50 +434,81 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
       UserRole.TEACHER,
       UserRole.PARENT,
       UserRole.GUARDIAN,
+      UserRole.STUDENT,
     ],
     items: [
+      {id:'school-calendar-plan',label:'School Calendar Plan',icon:'calendar_month',allowedRoles:[UserRole.SUPER_ADMIN,UserRole.ADMIN,UserRole.SCHOOL_ADMIN,UserRole.HEAD_TEACHER,UserRole.DEPUTY_HEAD_TEACHER]},
       {
-        id: 'parent-profile',
-        label: 'My Profile & Children',
-        icon: 'manage_accounts',
+        id: 'learning-areas',
+        label: 'Learning Areas',
+        icon: 'menu_book',
         allowedRoles: [
-          UserRole.PARENT,
-          UserRole.GUARDIAN,
-        ],
-      },
-      {
-        id: 'parent-consent',
-        label: 'Parent Consent',
-        icon: 'draw',
-        allowedRoles: [
-          UserRole.PARENT,
-          UserRole.GUARDIAN,
-        ],
-      },
-      {
-        id: 'teacher-profile',
-        label: 'My Teacher Profile',
-        icon: 'account_circle',
-        allowedRoles: [
-          UserRole.TEACHER,
+          UserRole.SUPER_ADMIN,
+          UserRole.ADMIN,
+          UserRole.SCHOOL_ADMIN,
           UserRole.HEAD_TEACHER,
           UserRole.DEPUTY_HEAD_TEACHER,
+          UserRole.TEACHER,
+          UserRole.STUDENT,
         ],
       },
       {
-        id: 'salary-acknowledgement',
-        label: 'Salary Payment Acknowledgement',
-        icon: 'payments',
+        id: 'competencies-strands',
+        label: 'Strands & Outcomes',
+        icon: 'account_tree',
         allowedRoles: [
-          UserRole.TEACHER,
+          UserRole.SUPER_ADMIN,
+          UserRole.ADMIN,
+          UserRole.SCHOOL_ADMIN,
           UserRole.HEAD_TEACHER,
           UserRole.DEPUTY_HEAD_TEACHER,
+          UserRole.TEACHER,
         ],
       },
       {
-        id: 'students-guardians',
-        label: 'Learners & Guardians',
-        icon: 'group',
+        id: 'library',
+        label: 'Library & Textbooks',
+        icon: 'local_library',
+        allowedRoles: [
+          UserRole.SUPER_ADMIN,
+          UserRole.ADMIN,
+          UserRole.SCHOOL_ADMIN,
+          UserRole.HEAD_TEACHER,
+          UserRole.DEPUTY_HEAD_TEACHER,
+          UserRole.TEACHER,
+          UserRole.STUDENT,
+        ],
+      },
+      {
+        id: 'syllabus-coverage-plan',
+        label: 'Syllabus Planning',
+        icon: 'calendar_add_on',
+        allowedRoles: [
+          UserRole.SUPER_ADMIN,
+          UserRole.ADMIN,
+          UserRole.SCHOOL_ADMIN,
+          UserRole.HEAD_TEACHER,
+          UserRole.DEPUTY_HEAD_TEACHER,
+          UserRole.TEACHER,
+        ],
+      },
+      {
+        id: 'schemes-lesson-plans',
+        label: 'Schemes of Work',
+        icon: 'edit_calendar',
+        allowedRoles: [
+          UserRole.SUPER_ADMIN,
+          UserRole.ADMIN,
+          UserRole.SCHOOL_ADMIN,
+          UserRole.HEAD_TEACHER,
+          UserRole.DEPUTY_HEAD_TEACHER,
+          UserRole.TEACHER,
+        ],
+      },
+      {
+        id: 'timetable',
+        label: 'Class Timetable',
+        icon: 'calendar_view_week',
         allowedRoles: [
           UserRole.SUPER_ADMIN,
           UserRole.ADMIN,
@@ -249,23 +517,15 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
           UserRole.DEPUTY_HEAD_TEACHER,
           UserRole.ADMISSIONS,
           UserRole.TEACHER,
+          UserRole.PARENT,
+          UserRole.GUARDIAN,
+          UserRole.STUDENT,
         ],
       },
       {
-        id: 'archived-records',
-        label: 'Archived Accounts & Data',
-        icon: 'inventory_2',
-        allowedRoles: [
-          UserRole.SUPER_ADMIN,
-          UserRole.ADMIN,
-          UserRole.SCHOOL_ADMIN,
-          UserRole.HEAD_TEACHER,
-        ],
-      },
-      {
-        id: 'geofencing',
-        label: 'School Geofencing',
-        icon: 'share_location',
+        id: 'lesson-plans',
+        label: 'Lesson Plans',
+        icon: 'menu_book',
         allowedRoles: [
           UserRole.SUPER_ADMIN,
           UserRole.ADMIN,
@@ -276,9 +536,9 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
         ],
       },
       {
-        id: 'classes-streams',
-        label: 'Classes & Streams',
-        icon: 'meeting_room',
+        id: 'attendance-register',
+        label: 'Daily Attendance',
+        icon: 'checklist',
         allowedRoles: [
           UserRole.SUPER_ADMIN,
           UserRole.ADMIN,
@@ -286,13 +546,40 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
           UserRole.HEAD_TEACHER,
           UserRole.DEPUTY_HEAD_TEACHER,
           UserRole.ADMISSIONS,
+          UserRole.TEACHER,
+          UserRole.PARENT,
+          UserRole.GUARDIAN,
+        ],
+      },
+      {
+        id: 'records-of-work',
+        label: 'Records of Work',
+        icon: 'auto_stories',
+        allowedRoles: [
+          UserRole.SUPER_ADMIN,
+          UserRole.ADMIN,
+          UserRole.SCHOOL_ADMIN,
+          UserRole.HEAD_TEACHER,
+          UserRole.DEPUTY_HEAD_TEACHER,
+          UserRole.TEACHER,
+        ],
+      },
+      {
+        id: 'curriculum-tracker',
+        label: 'Coverage Tracking',
+        icon: 'fact_check',
+        allowedRoles: [
+          UserRole.SUPER_ADMIN,
+          UserRole.ADMIN,
+          UserRole.SCHOOL_ADMIN,
+          UserRole.HEAD_TEACHER,
+          UserRole.DEPUTY_HEAD_TEACHER,
           UserRole.TEACHER,
         ],
       },
     ],
   },
 
-  // 4. CBE Competencies & Grading
   {
     id: 'cbe-grading',
     title: 'CBE Competencies & Grading',
@@ -338,9 +625,9 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
         ],
       },
       {
-        id: 'report-cards',
-        label: 'CBE Report Cards',
-        icon: 'article',
+        id: 'broadsheets',
+        label: 'Master Broadsheets',
+        icon: 'table_chart',
         allowedRoles: [
           UserRole.SUPER_ADMIN,
           UserRole.ADMIN,
@@ -348,9 +635,6 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
           UserRole.HEAD_TEACHER,
           UserRole.DEPUTY_HEAD_TEACHER,
           UserRole.TEACHER,
-          UserRole.PARENT,
-          UserRole.GUARDIAN,
-          UserRole.STUDENT,
         ],
       },
       {
@@ -367,183 +651,24 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
         ],
       },
       {
-        id: 'broadsheets',
-        label: 'Master Broadsheets',
-        icon: 'table_chart',
+        id: 'report-cards',
+        label: 'CBE Report Cards',
+        icon: 'article',
         allowedRoles: [
           UserRole.SUPER_ADMIN,
           UserRole.ADMIN,
           UserRole.SCHOOL_ADMIN,
           UserRole.HEAD_TEACHER,
           UserRole.DEPUTY_HEAD_TEACHER,
-          UserRole.TEACHER,
-        ],
-      },
-    ],
-  },
-
-  // 5. Curriculum & Timetable
-  {
-    id: 'curriculum-timetable',
-    title: 'Curriculum & Timetable',
-    icon: 'calendar_month',
-    allowedRoles: [
-      UserRole.SUPER_ADMIN,
-      UserRole.ADMIN,
-      UserRole.SCHOOL_ADMIN,
-      UserRole.HEAD_TEACHER,
-      UserRole.DEPUTY_HEAD_TEACHER,
-      UserRole.ADMISSIONS,
-      UserRole.TEACHER,
-      UserRole.PARENT,
-      UserRole.GUARDIAN,
-      UserRole.STUDENT,
-    ],
-    items: [
-      {id:'school-calendar-plan',label:'School Calendar Plan',icon:'calendar_month',allowedRoles:[UserRole.SUPER_ADMIN,UserRole.ADMIN,UserRole.SCHOOL_ADMIN,UserRole.HEAD_TEACHER,UserRole.DEPUTY_HEAD_TEACHER]},
-      {
-        id: 'timetable',
-        label: 'Class Timetable',
-        icon: 'calendar_view_week',
-        allowedRoles: [
-          UserRole.SUPER_ADMIN,
-          UserRole.ADMIN,
-          UserRole.SCHOOL_ADMIN,
-          UserRole.HEAD_TEACHER,
-          UserRole.DEPUTY_HEAD_TEACHER,
-          UserRole.ADMISSIONS,
           UserRole.TEACHER,
           UserRole.PARENT,
           UserRole.GUARDIAN,
           UserRole.STUDENT,
         ],
       },
-      {
-        id: 'learning-areas',
-        label: 'Learning Areas',
-        icon: 'menu_book',
-        allowedRoles: [
-          UserRole.SUPER_ADMIN,
-          UserRole.ADMIN,
-          UserRole.SCHOOL_ADMIN,
-          UserRole.HEAD_TEACHER,
-          UserRole.DEPUTY_HEAD_TEACHER,
-          UserRole.TEACHER,
-          UserRole.STUDENT,
-        ],
-      },
-      {
-        id: 'competencies-strands',
-        label: 'Strands & Outcomes',
-        icon: 'account_tree',
-        allowedRoles: [
-          UserRole.SUPER_ADMIN,
-          UserRole.ADMIN,
-          UserRole.SCHOOL_ADMIN,
-          UserRole.HEAD_TEACHER,
-          UserRole.DEPUTY_HEAD_TEACHER,
-          UserRole.TEACHER,
-        ],
-      },
-      {
-        id: 'syllabus-coverage-plan',
-        label: 'Syllabus Planning',
-        icon: 'calendar_add_on',
-        allowedRoles: [
-          UserRole.SUPER_ADMIN,
-          UserRole.ADMIN,
-          UserRole.SCHOOL_ADMIN,
-          UserRole.HEAD_TEACHER,
-          UserRole.DEPUTY_HEAD_TEACHER,
-          UserRole.TEACHER,
-        ],
-      },
-      {
-        id: 'schemes-lesson-plans',
-        label: 'Schemes of Work',
-        icon: 'edit_calendar',
-        allowedRoles: [
-          UserRole.SUPER_ADMIN,
-          UserRole.ADMIN,
-          UserRole.SCHOOL_ADMIN,
-          UserRole.HEAD_TEACHER,
-          UserRole.DEPUTY_HEAD_TEACHER,
-          UserRole.TEACHER,
-        ],
-      },
-      {
-        id: 'lesson-plans',
-        label: 'Lesson Plans',
-        icon: 'menu_book',
-        allowedRoles: [
-          UserRole.SUPER_ADMIN,
-          UserRole.ADMIN,
-          UserRole.SCHOOL_ADMIN,
-          UserRole.HEAD_TEACHER,
-          UserRole.DEPUTY_HEAD_TEACHER,
-          UserRole.TEACHER,
-        ],
-      },
-      {
-        id: 'records-of-work',
-        label: 'Records of Work',
-        icon: 'auto_stories',
-        allowedRoles: [
-          UserRole.SUPER_ADMIN,
-          UserRole.ADMIN,
-          UserRole.SCHOOL_ADMIN,
-          UserRole.HEAD_TEACHER,
-          UserRole.DEPUTY_HEAD_TEACHER,
-          UserRole.TEACHER,
-        ],
-      },
-      {
-        id: 'curriculum-tracker',
-        label: 'Coverage Tracking',
-        icon: 'fact_check',
-        allowedRoles: [
-          UserRole.SUPER_ADMIN,
-          UserRole.ADMIN,
-          UserRole.SCHOOL_ADMIN,
-          UserRole.HEAD_TEACHER,
-          UserRole.DEPUTY_HEAD_TEACHER,
-          UserRole.TEACHER,
-        ],
-      },
-      {
-        id: 'library',
-        label: 'Library & Textbooks',
-        icon: 'local_library',
-        allowedRoles: [
-          UserRole.SUPER_ADMIN,
-          UserRole.ADMIN,
-          UserRole.SCHOOL_ADMIN,
-          UserRole.HEAD_TEACHER,
-          UserRole.DEPUTY_HEAD_TEACHER,
-          UserRole.TEACHER,
-          UserRole.STUDENT,
-        ],
-      },
-      {
-        id: 'attendance-register',
-        label: 'Daily Attendance',
-        icon: 'checklist',
-        allowedRoles: [
-          UserRole.SUPER_ADMIN,
-          UserRole.ADMIN,
-          UserRole.SCHOOL_ADMIN,
-          UserRole.HEAD_TEACHER,
-          UserRole.DEPUTY_HEAD_TEACHER,
-          UserRole.ADMISSIONS,
-          UserRole.TEACHER,
-          UserRole.PARENT,
-          UserRole.GUARDIAN,
-        ],
-      },
     ],
   },
 
-  // 6. Finance & Billing
   {
     id: 'finance-billing',
     title: 'Finance & Billing',
@@ -562,109 +687,9 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
     ],
     items: [
       {
-        id: 'student-fee-search',
-        label: 'Fee Collection & Accounts',
-        icon: 'point_of_sale',
-        allowedRoles: [
-          UserRole.SUPER_ADMIN,
-          UserRole.ADMIN,
-          UserRole.SCHOOL_ADMIN,
-          UserRole.BURSAR,
-          UserRole.ACCOUNTANT,
-          UserRole.ADMISSIONS,
-        ],
-      },
-      {
         id: 'fee-structure',
         label: 'Fee Structures',
         icon: 'table_chart',
-        allowedRoles: [
-          UserRole.SUPER_ADMIN,
-          UserRole.ADMIN,
-          UserRole.SCHOOL_ADMIN,
-          UserRole.BURSAR,
-          UserRole.ACCOUNTANT,
-        ],
-      },
-      {
-        id: 'invoices-mpesa',
-        label: 'Payments & Receipts',
-        icon: 'payments',
-        allowedRoles: [
-          UserRole.SUPER_ADMIN,
-          UserRole.ADMIN,
-          UserRole.SCHOOL_ADMIN,
-          UserRole.BURSAR,
-          UserRole.ACCOUNTANT,
-          UserRole.PARENT,
-          UserRole.GUARDIAN,
-        ],
-      },
-      {
-        id: 'forwarded-payments',
-        label: 'Forwarded Payments Queue',
-        icon: 'forward_to_inbox',
-        badgeKey: 'forwarded_payments',
-        allowedRoles: [
-          UserRole.SUPER_ADMIN,
-          UserRole.ADMIN,
-          UserRole.SCHOOL_ADMIN,
-          UserRole.BURSAR,
-          UserRole.ACCOUNTANT,
-        ],
-      },
-      {
-        id: 'arrears',
-        label: 'Fee Arrears & Defaulters',
-        icon: 'assignment_late',
-        allowedRoles: [
-          UserRole.SUPER_ADMIN,
-          UserRole.ADMIN,
-          UserRole.SCHOOL_ADMIN,
-          UserRole.BURSAR,
-          UserRole.ACCOUNTANT,
-        ],
-      },
-      {
-        id: 'expenses-management',
-        label: 'Operating Expenses',
-        icon: 'receipt_long',
-        allowedRoles: [
-          UserRole.SUPER_ADMIN,
-          UserRole.ADMIN,
-          UserRole.SCHOOL_ADMIN,
-          UserRole.BURSAR,
-          UserRole.ACCOUNTANT,
-        ],
-      },
-      {
-        id: 'financial-reports',
-        label: 'Financial Reports & Statements',
-        icon: 'analytics',
-        allowedRoles: [
-          UserRole.SUPER_ADMIN,
-          UserRole.ADMIN,
-          UserRole.SCHOOL_ADMIN,
-          UserRole.BURSAR,
-          UserRole.ACCOUNTANT,
-        ],
-      },
-      {
-        id: 'fee-deadline-banner',
-        label: 'Finance Settings & Notices',
-        icon: 'settings_suggest',
-        allowedRoles: [
-          UserRole.SUPER_ADMIN,
-          UserRole.ADMIN,
-          UserRole.SCHOOL_ADMIN,
-          UserRole.BURSAR,
-          UserRole.ACCOUNTANT,
-        ],
-      },
-      {
-        id: 'payroll',
-        label: 'Staff Payroll',
-        icon: 'badge',
         allowedRoles: [
           UserRole.SUPER_ADMIN,
           UserRole.ADMIN,
@@ -699,10 +724,109 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
           UserRole.ACCOUNTANT,
         ],
       },
+      {
+        id: 'fee-deadline-banner',
+        label: 'Finance Settings & Notices',
+        icon: 'settings_suggest',
+        allowedRoles: [
+          UserRole.SUPER_ADMIN,
+          UserRole.ADMIN,
+          UserRole.SCHOOL_ADMIN,
+          UserRole.BURSAR,
+          UserRole.ACCOUNTANT,
+        ],
+      },
+      {
+        id: 'student-fee-search',
+        label: 'Fee Collection & Accounts',
+        icon: 'point_of_sale',
+        allowedRoles: [
+          UserRole.SUPER_ADMIN,
+          UserRole.ADMIN,
+          UserRole.SCHOOL_ADMIN,
+          UserRole.BURSAR,
+          UserRole.ACCOUNTANT,
+          UserRole.ADMISSIONS,
+        ],
+      },
+      {
+        id: 'forwarded-payments',
+        label: 'Forwarded Payments Queue',
+        icon: 'forward_to_inbox',
+        badgeKey: 'forwarded_payments',
+        allowedRoles: [
+          UserRole.SUPER_ADMIN,
+          UserRole.ADMIN,
+          UserRole.SCHOOL_ADMIN,
+          UserRole.BURSAR,
+          UserRole.ACCOUNTANT,
+        ],
+      },
+      {
+        id: 'invoices-mpesa',
+        label: 'Payments & Receipts',
+        icon: 'payments',
+        allowedRoles: [
+          UserRole.SUPER_ADMIN,
+          UserRole.ADMIN,
+          UserRole.SCHOOL_ADMIN,
+          UserRole.BURSAR,
+          UserRole.ACCOUNTANT,
+          UserRole.PARENT,
+          UserRole.GUARDIAN,
+        ],
+      },
+      {
+        id: 'arrears',
+        label: 'Fee Arrears & Defaulters',
+        icon: 'assignment_late',
+        allowedRoles: [
+          UserRole.SUPER_ADMIN,
+          UserRole.ADMIN,
+          UserRole.SCHOOL_ADMIN,
+          UserRole.BURSAR,
+          UserRole.ACCOUNTANT,
+        ],
+      },
+      {
+        id: 'expenses-management',
+        label: 'Operating Expenses',
+        icon: 'receipt_long',
+        allowedRoles: [
+          UserRole.SUPER_ADMIN,
+          UserRole.ADMIN,
+          UserRole.SCHOOL_ADMIN,
+          UserRole.BURSAR,
+          UserRole.ACCOUNTANT,
+        ],
+      },
+      {
+        id: 'payroll',
+        label: 'Staff Payroll',
+        icon: 'badge',
+        allowedRoles: [
+          UserRole.SUPER_ADMIN,
+          UserRole.ADMIN,
+          UserRole.SCHOOL_ADMIN,
+          UserRole.BURSAR,
+          UserRole.ACCOUNTANT,
+        ],
+      },
+      {
+        id: 'financial-reports',
+        label: 'Financial Reports & Statements',
+        icon: 'analytics',
+        allowedRoles: [
+          UserRole.SUPER_ADMIN,
+          UserRole.ADMIN,
+          UserRole.SCHOOL_ADMIN,
+          UserRole.BURSAR,
+          UserRole.ACCOUNTANT,
+        ],
+      },
     ],
   },
 
-  // 7. Student Welfare & Infirmary
   {
     id: 'welfare-infirmary',
     title: 'Student Welfare & Infirmary',
@@ -716,6 +840,19 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
       UserRole.TEACHER,
     ],
     items: [
+      {
+        id: 'occurrence-records',
+        label: 'Daily Occurrence Book',
+        icon: 'event_note',
+        allowedRoles: [
+          UserRole.SUPER_ADMIN,
+          UserRole.ADMIN,
+          UserRole.SCHOOL_ADMIN,
+          UserRole.HEAD_TEACHER,
+          UserRole.DEPUTY_HEAD_TEACHER,
+          UserRole.TEACHER,
+        ],
+      },
       {
         id: 'clinic',
         label: 'Clinic & Infirmary',
@@ -742,23 +879,9 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
           UserRole.TEACHER,
         ],
       },
-      {
-        id: 'occurrence-records',
-        label: 'Daily Occurrence Book',
-        icon: 'event_note',
-        allowedRoles: [
-          UserRole.SUPER_ADMIN,
-          UserRole.ADMIN,
-          UserRole.SCHOOL_ADMIN,
-          UserRole.HEAD_TEACHER,
-          UserRole.DEPUTY_HEAD_TEACHER,
-          UserRole.TEACHER,
-        ],
-      },
     ],
   },
 
-  // 8. Stores & Fixed Assets
   {
     id: 'stores-assets',
     title: 'Stores & Fixed Assets',
@@ -790,7 +913,6 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
     ],
   },
 
-  // 9. Digital Diary & Media
   {
     id: 'digital-diary',
     title: 'Digital Diary & Media',
@@ -811,12 +933,6 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
     ],
     items: [
       {
-        id: 'staff-messages',
-        label: 'Staff Messages',
-        icon: 'forum',
-        allowedRoles: [UserRole.SUPER_ADMIN,UserRole.ADMIN,UserRole.SCHOOL_ADMIN,UserRole.HEAD_TEACHER,UserRole.DEPUTY_HEAD_TEACHER,UserRole.ADMISSIONS,UserRole.BURSAR,UserRole.ACCOUNTANT,UserRole.TEACHER],
-      },
-      {
         id: 'announcements',
         label: 'Notice Board & Circulars',
         icon: 'campaign',
@@ -834,6 +950,12 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
           UserRole.GUARDIAN,
           UserRole.STUDENT,
         ],
+      },
+      {
+        id: 'staff-messages',
+        label: 'Staff Messages',
+        icon: 'forum',
+        allowedRoles: [UserRole.SUPER_ADMIN,UserRole.ADMIN,UserRole.SCHOOL_ADMIN,UserRole.HEAD_TEACHER,UserRole.DEPUTY_HEAD_TEACHER,UserRole.ADMISSIONS,UserRole.BURSAR,UserRole.ACCOUNTANT,UserRole.TEACHER],
       },
       {
         id: 'ediary',
@@ -891,99 +1013,11 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
     ],
   },
 
-  // 10. Administration & System
-  {
-    id: 'admin-system',
-    title: 'Administration & System',
-    icon: 'admin_panel_settings',
-    allowedRoles: [
-      UserRole.SUPER_ADMIN,
-      UserRole.ADMIN,
-      UserRole.SCHOOL_ADMIN,
-      UserRole.HEAD_TEACHER,
-      UserRole.DEPUTY_HEAD_TEACHER,
-      UserRole.TEACHER,
-      UserRole.BURSAR,
-      UserRole.ACCOUNTANT,
-      UserRole.ADMISSIONS,
-    ],
-    items: [
-      {
-        id: 'user-management',
-        label: 'User Management & Access',
-        icon: 'manage_accounts',
-        allowedRoles: [
-          UserRole.SUPER_ADMIN,
-          UserRole.ADMIN,
-          UserRole.SCHOOL_ADMIN,
-        ],
-      },
-      {
-        id: 'archived-records',
-        label: 'Archived Data Vault',
-        icon: 'inventory_2',
-        allowedRoles: [
-          UserRole.SUPER_ADMIN,
-          UserRole.ADMIN,
-          UserRole.SCHOOL_ADMIN,
-        ],
-      },
-      {
-        id: 'system-logs',
-        label: 'System Audit Logs',
-        icon: 'manage_search',
-        allowedRoles: [
-          UserRole.SUPER_ADMIN,
-          UserRole.ADMIN,
-          UserRole.SCHOOL_ADMIN,
-        ],
-      },
-      {
-        id: 'document-signing',
-        label: 'Document Signing Centre',
-        icon: 'fact_check',
-        allowedRoles: [
-          UserRole.SUPER_ADMIN,
-          UserRole.ADMIN,
-          UserRole.SCHOOL_ADMIN,
-          UserRole.HEAD_TEACHER,
-          UserRole.DEPUTY_HEAD_TEACHER,
-          UserRole.TEACHER,
-          UserRole.BURSAR,
-          UserRole.ACCOUNTANT,
-          UserRole.ADMISSIONS,
-        ],
-      },
-      {
-        id: 'consent-management',
-        label: 'Parent Consent Records',
-        icon: 'how_to_reg',
-        allowedRoles: [
-          UserRole.SUPER_ADMIN,
-          UserRole.ADMIN,
-          UserRole.SCHOOL_ADMIN,
-          UserRole.HEAD_TEACHER,
-          UserRole.DEPUTY_HEAD_TEACHER,
-        ],
-      },
-      {
-        id: 'digital-signature',
-        label: 'My Digital Signature',
-        icon: 'draw',
-        allowedRoles: [
-          UserRole.SUPER_ADMIN,
-          UserRole.ADMIN,
-          UserRole.SCHOOL_ADMIN,
-          UserRole.HEAD_TEACHER,
-          UserRole.DEPUTY_HEAD_TEACHER,
-          UserRole.TEACHER,
-          UserRole.BURSAR,
-          UserRole.ACCOUNTANT,
-          UserRole.ADMISSIONS,
-        ],
-      },
-    ],
-  },
+  {id:'document-verification',title:'Document Verification',icon:'verified_user',isStandalone:true,
+    allowedRoles:[UserRole.SUPER_ADMIN,UserRole.ADMIN,UserRole.SCHOOL_ADMIN,UserRole.HEAD_TEACHER,UserRole.DEPUTY_HEAD_TEACHER,UserRole.CURRICULUM_TEACHER,UserRole.TEACHER,UserRole.BURSAR,UserRole.ACCOUNTANT],
+    items:[
+      {id:'document-serialization',label:'Document Serial Center',icon:'verified_user',allowedRoles:[UserRole.SUPER_ADMIN,UserRole.ADMIN,UserRole.SCHOOL_ADMIN,UserRole.HEAD_TEACHER,UserRole.DEPUTY_HEAD_TEACHER,UserRole.CURRICULUM_TEACHER,UserRole.TEACHER,UserRole.BURSAR,UserRole.ACCOUNTANT]},
+    ]},
 ];
 
 // Flat sections for backward compatibility
@@ -1009,12 +1043,12 @@ export function normalizeRoleAliases(role?: UserRole): UserRole[] {
 
 export function getFilteredNavModules(role?: UserRole): NavModuleDef[] {
   if(role===UserRole.CURRICULUM_TEACHER)return [{id:'curriculum-review',title:'Curriculum Documents & Approvals',icon:'fact_check',allowedRoles:[role],items:[
+    {id:'syllabus-coverage-plan',label:'Syllabus Planning',icon:'calendar_month',allowedRoles:[role]},
     {id:'schemes-lesson-plans',label:'Scheme Approvals',icon:'fact_check',allowedRoles:[role]},
     {id:'records-of-work',label:'Record Approvals',icon:'task_alt',allowedRoles:[role]},
-    {id:'syllabus-coverage-plan',label:'Syllabus Planning',icon:'calendar_month',allowedRoles:[role]},
     {id:'lesson-plans',label:'Lesson Plans',icon:'menu_book',allowedRoles:[role]},
     {id:'document-serialization',label:'Document Serial Center',icon:'verified_user',allowedRoles:[role]},
-  ]}];
+  ]},{id:'staff-management',title:'Staff Management',icon:'badge',allowedRoles:[role],items:[{id:'staff-leave',label:'Staff Leave',icon:'event_available',allowedRoles:[role]}]}];
   const activeRoles = normalizeRoleAliases(role || UserRole.SUPER_ADMIN);
   return ALL_NAV_MODULES.map((module) => {
     const isModuleAllowed = module.allowedRoles.some((r) => activeRoles.includes(r));
@@ -1043,10 +1077,9 @@ export function getFilteredNavSections(role?: UserRole): NavGroupDef[] {
 }
 
 export function isTabPermitted(tab: TabType, role?: UserRole): boolean {
+  if (tab === 'database-backups') return role === UserRole.SUPER_ADMIN;
   if (!role) return false;
-  if (['admissions-dashboard', 'slot-applications', 'onboard-queue', 'new-applications',
-    'application-review', 'admission-assessments', 'admission-decisions', 'admission-offers',
-    'admission-enrolment', 'admission-reports', 'admission-settings'].includes(tab)) return false;
+  if (['slot-applications', 'onboard-queue', 'new-applications', 'admission-assessments', 'admission-decisions', 'admission-offers', 'admission-enrolment', 'admission-settings'].includes(tab)) return false;
   if(role===UserRole.CURRICULUM_TEACHER)return CURRICULUM_TEACHER_TABS.includes(tab);
 
   // Administrators and Super Admins have full access across the entire school platform

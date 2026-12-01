@@ -18,8 +18,8 @@ export const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = (
   const [loading, setLoading] = useState(true);
   const [assessmentError, setAssessmentError] = useState('');
   const [statsAttempt, setStatsAttempt] = useState(0);
-  const [systemUptime] = useState('99.98%');
-  const [dbMode] = useState('PostgreSQL (Primary) + MongoDB (Audit) + In-Memory Failover');
+  const [systemUptime] = useState('See live database status');
+  const [dbMode] = useState('View configured connections in Database Backups & Recovery');
 
   useEffect(() => {
     async function loadStats() {
@@ -56,7 +56,7 @@ export const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = (
               </span>
               <span className="flex items-center gap-1 text-xs text-emerald-300 font-medium">
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                Cluster Operational
+                Super Admin workspace
               </span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
@@ -68,6 +68,9 @@ export const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = (
           </div>
 
           <div className="flex flex-wrap gap-2.5">
+            <button onClick={() => onNavigateTab('database-backups')} className="px-4 py-2.5 rounded-xl bg-white text-primary font-semibold text-xs flex items-center gap-2">
+              <span className="material-symbols-outlined text-[18px]">database</span>Database Backups &amp; Recovery
+            </button>
             {onOpenPurgeDemo && (
               <button
                 onClick={onOpenPurgeDemo}

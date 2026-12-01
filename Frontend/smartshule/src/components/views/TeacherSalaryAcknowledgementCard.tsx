@@ -232,7 +232,7 @@ export const TeacherSalaryAcknowledgementCard: React.FC = () => {
                 <span className="material-symbols-outlined text-emerald-700 text-2xl">verified_user</span>
                 <h3 className="font-bold text-base text-on-surface">Acknowledge Receipt of Salary</h3>
               </div>
-              <button
+              <button aria-label="Close" title="Close"
                 type="button"
                 onClick={handleCloseModal}
                 className="text-on-surface-variant hover:text-on-surface cursor-pointer"

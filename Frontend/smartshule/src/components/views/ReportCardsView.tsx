@@ -1,3 +1,4 @@
+import {printHTMLDocument,runDocumentOutput} from '../../utils/documents/reportOutput';
 import { ReportCardSignatory } from '../common/ReportCardSignatory';
 import { getReportCardSignatures, reportSignatureDate, reportSignatoryHTML } from '../../utils/reportCardSignatures';
 import { SchoolStamp } from '../common/SchoolStamp';
@@ -773,7 +774,7 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
       if(!termId||!yearId)throw new Error('Select an academic year and term before printing.');
       const report=await resolveReportDocumentSerial(reportCardData,{studentId:student.id,termId,academicYearId:yearId},()=>apiService.getReportCard(student.id,termId,yearId));
       setReportCardData(report);
-      await output(report.documentSerial!);
+      await runDocumentOutput(()=>output(report.documentSerial!));
     } catch(error:any) { setOutputError(error.message||'The report could not be prepared. Please try again.'); }
     finally { setOutputBusy(false); }
   };
@@ -1169,50 +1170,14 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
 </html>`;
   };
 
-  const handlePrint = () => withReportSerial(serial => {
+  const handlePrint = () => withReportSerial(async serial => {
     if (!student) return;
     const activeTerm = availableTerms.find(t => t.id === selectedTermId) || currentTerm;
     const termName = activeTerm?.name || 'Term 3';
     const yearName = resolveAcademicYearName(currentYear?.name || currentYear?.year || currentYear?.id);
     const htmlContent = buildReportCardPrintHTML(termName, yearName, serial);
 
-    const oldFrame = document.getElementById('smartshule-print-frame');
-    if (oldFrame && oldFrame.parentNode) {
-      oldFrame.parentNode.removeChild(oldFrame);
-    }
-
-    const iframe = document.createElement('iframe');
-    iframe.id = 'smartshule-print-frame';
-    iframe.style.position = 'fixed';
-    iframe.style.right = '0';
-    iframe.style.bottom = '0';
-    iframe.style.width = '0';
-    iframe.style.height = '0';
-    iframe.style.border = '0';
-    document.body.appendChild(iframe);
-
-    const doc = iframe.contentWindow?.document;
-    if (doc) {
-      doc.open();
-      doc.write(htmlContent);
-      doc.close();
-
-      const imagesReady = Promise.all(Array.from(doc.images).map(image =>
-        image.decode ? image.decode().catch(() => {}) : Promise.resolve()
-      ));
-      void imagesReady.then(() => setTimeout(() => {
-        iframe.contentWindow?.focus();
-        iframe.contentWindow?.print();
-        setTimeout(() => {
-          const toRemove = document.getElementById('smartshule-print-frame');
-          if (toRemove && toRemove.parentNode) {
-            toRemove.parentNode.removeChild(toRemove);
-          }
-        }, 3000);
-      }, 100));
-    } else {
-      window.print();
-    }
+    await printHTMLDocument(htmlContent);
   });
 
   const getSchoolLogoBase64 = async (customUrl?: string): Promise<string | null> => {
@@ -1810,7 +1775,7 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
             {searchTerm && (
               <button
                 onClick={() => setSearchTerm('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-600 hover:text-gray-600 cursor-pointer"
                 title="Clear search"
               >
                 <span className="material-symbols-outlined text-[16px]">close</span>

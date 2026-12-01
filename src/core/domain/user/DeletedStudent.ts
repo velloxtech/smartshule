@@ -1,3 +1,4 @@
+import { archiveExpiry } from './ArchiveRetentionPolicy';
 import { Entity } from '../shared/Entity';
 
 export interface DeletedStudentLinkedData {
@@ -50,6 +51,7 @@ export interface DeletedStudentProps {
   deletedByUserId?: string;
   reason?: string;
   retentionPolicyYears?: number;
+  retentionDays?: number;
   retentionExpiresAt?: Date;
   archivedAt?: Date;
 }
@@ -138,6 +140,16 @@ export class DeletedStudent extends Entity<DeletedStudentProps> {
     return this._props.reason;
   }
 
+  public get retentionDays(): number {
+    return this._props.retentionDays ?? Math.ceil(this.retentionPolicyYears * 365.25);
+  }
+
+  public setRetentionDays(days: number): void {
+    this._props.retentionDays = days;
+    this._props.retentionExpiresAt = archiveExpiry(this.archivedAt, days);
+    this.touch();
+  }
+
   public get retentionPolicyYears(): number {
     return this._props.retentionPolicyYears ?? 7;
   }
@@ -172,6 +184,7 @@ export class DeletedStudent extends Entity<DeletedStudentProps> {
       deletedByUserId: this.deletedByUserId,
       reason: this.reason,
       retentionPolicyYears: this.retentionPolicyYears,
+      retentionDays: this.retentionDays,
       retentionExpiresAt: this.retentionExpiresAt,
       archivedAt: this.archivedAt,
       createdAt: this.createdAt,

@@ -1,3 +1,4 @@
+import {printSchoolDocument} from '../../utils/documents/printSchoolDocument';
 import React, { useState, useEffect, useMemo } from 'react';
 import jsPDF from 'jspdf';
 import {
@@ -1097,9 +1098,9 @@ export const AnnouncementsView: React.FC = () => {
               className="w-full pl-9 pr-8 py-2 text-sm bg-surface border border-outline-variant/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:bg-surface transition"
             />
             {searchQuery && (
-              <button
+              <button aria-label="Clear search" title="Clear search"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-on-surface-variant"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-600 hover:text-on-surface-variant"
               >
                 <span className="material-symbols-outlined text-base">close</span>
               </button>
@@ -1410,13 +1411,13 @@ export const AnnouncementsView: React.FC = () => {
                   Download PDF
                 </button>
                 <button
-                  onClick={() => window.print()}
+                  onClick={() => void printSchoolDocument()}
                   className="p-1.5 text-slate-300 hover:text-white rounded-lg transition"
                   title="Print Circular"
                 >
                   <span className="material-symbols-outlined text-lg">print</span>
                 </button>
-                <button
+                <button aria-label="Close" title="Close"
                   onClick={() => setSelectedForMemo(null)}
                   className="p-1.5 text-slate-400 hover:text-white rounded-lg transition"
                 >
@@ -1636,7 +1637,7 @@ export const AnnouncementsView: React.FC = () => {
                   {editingAnnouncement ? 'Edit Circular Notice' : 'Post New Notice or Circular'}
                 </h3>
               </div>
-              <button
+              <button aria-label="Close" title="Close"
                 onClick={() => setIsCreateModalOpen(false)}
                 className="text-slate-400 hover:text-white"
               >

@@ -4,12 +4,13 @@ import { apiService } from '../../services/api';
 import { BackendLearningArea, BackendStrand, BackendSubStrand } from '../../types';
 import { matchGradeLevels } from '../../utils/formatters';
 import { useAuth } from '../../context/AuthContext';
+import { CBC_GRADE_LEVELS } from '../../utils/gradeLevels';
 
 export const StrandsView: React.FC = () => {
   const { user } = useAuth();
   const [editableAreaIds, setEditableAreaIds] = useState<string[]>([]);
   const [learningAreas, setLearningAreas] = useState<BackendLearningArea[]>([]);
-  const [selectedGrade, setSelectedGrade] = useState<string>('');
+  const [selectedGrade, setSelectedGrade] = useState<string>('GRADE_1');
   const [selectedAreaId, setSelectedAreaId] = useState<string>('');
   const isAdmin = ['SUPER_ADMIN', 'ADMIN', 'SCHOOL_ADMIN', 'HEAD_TEACHER', 'DEPUTY_HEAD_TEACHER'].includes(user?.role || '');
   const canEdit = isAdmin || (user?.role === 'TEACHER' && editableAreaIds.includes(selectedAreaId));
@@ -18,6 +19,8 @@ export const StrandsView: React.FC = () => {
   const [strands, setStrands] = useState<BackendStrand[]>([]);
   const [subStrandsMap, setSubStrandsMap] = useState<Record<string, BackendSubStrand[]>>({});
   const [loading, setLoading] = useState(false);
+  const [areasError, setAreasError] = useState('');
+  const [areasAttempt, setAreasAttempt] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Add Strand Modal
@@ -49,13 +52,18 @@ export const StrandsView: React.FC = () => {
   const [editOutcomesText, setEditOutcomesText] = useState('');
 
   useEffect(() => {
+    let cancelled = false;
     async function loadAreas() {
       try {
         setEditableAreaIds([]);
+        setLearningAreas([]);
+        setAreasError('');
         const [res, context] = await Promise.all([
           apiService.getLearningAreas(),
           user?.role === 'TEACHER' ? apiService.getTeacherAuthorizedContext().catch(() => null) : Promise.resolve(null)
         ]);
+        if (cancelled) return;
+        if (!res.success || !Array.isArray(res.data)) throw new Error(res.message || 'Learning areas could not be loaded.');
         setEditableAreaIds(context?.data?.editableLearningAreaIds || []);
         if (res.success && res.data?.length) {
           setLearningAreas(res.data);
@@ -65,12 +73,13 @@ export const StrandsView: React.FC = () => {
             setStrandGradeLevel(res.data[0].gradeLevel);
           }
         }
-      } catch {
-        setLearningAreas([]);
+      } catch (error: any) {
+        if (!cancelled) {setLearningAreas([]);setAreasError(error.message || 'Learning areas could not be loaded.');}
       }
     }
     loadAreas();
-  }, [user?.id, user?.role]);
+    return () => { cancelled = true; };
+  }, [user?.id, user?.role, areasAttempt]);
 
   // Filter available learning areas strictly by the selected grade level
   const availableAreas = useMemo(() => {
@@ -384,12 +393,14 @@ export const StrandsView: React.FC = () => {
           onChange={(e) => setSelectedGrade(e.target.value)}
           className="bg-surface border border-outline-variant/40 rounded-lg p-2 text-xs font-bold text-primary focus:outline-primary cursor-pointer"
         >
-          {[...new Set(learningAreas.map(a=>a.gradeLevel))].map(grade=><option key={grade} value={grade}>{String(grade).replace(/_/g," ")}</option>)}
+          {[...new Set([...CBC_GRADE_LEVELS,...learningAreas.map(a=>a.gradeLevel).filter(Boolean)])].map(grade=><option key={grade} value={grade}>{String(grade).replace(/_/g," ")}</option>)}
         </select>
         <span className="text-[11px] text-on-surface-variant font-medium">
           Showing all {availableAreas.length} verified global school subjects
         </span>
       </div>
+
+      {areasError && <div role="alert" className="rounded-lg bg-rose-50 p-3 text-xs text-rose-800"><p>{areasError}</p><button type="button" onClick={() => setAreasAttempt(value => value + 1)} className="mt-1 font-bold underline">Retry loading learning areas</button></div>}
 
       {/* Global Learning Areas Chips */}
       {availableAreas.length > 0 ? (
@@ -409,11 +420,11 @@ export const StrandsView: React.FC = () => {
             </button>
           ))}
         </div>
-      ) : (
+      ) : !areasError ? (
         <div className="text-xs text-error font-medium p-3 bg-error/10 rounded-lg">
-          No learning areas defined in the global database dictionary.
+          No learning areas are available for {selectedGrade.replace(/_/g, ' ')}. {isAdmin ? 'Add the subjects for this grade in Learning Areas first.' : 'Ask a school administrator to check the subjects and your teaching assignments for this grade.'}
         </div>
-      )}
+      ) : null}
 
       {/* Main Content Area */}
       {loading ? (
@@ -530,7 +541,7 @@ export const StrandsView: React.FC = () => {
                 <h3 className="font-semibold text-base leading-tight">Create Curriculum Strand</h3>
                 <p className="text-xs text-rose-100">Learning Area: {currentArea?.name}</p>
               </div>
-              <button onClick={() => setIsAddStrandOpen(false)} className="p-1 rounded-lg text-rose-100 hover:text-white cursor-pointer"><span className="material-symbols-outlined text-[20px]">close</span></button>
+              <button aria-label="Close" title="Close" onClick={() => setIsAddStrandOpen(false)} className="p-1 rounded-lg text-rose-100 hover:text-white cursor-pointer"><span className="material-symbols-outlined text-[20px]">close</span></button>
             </div>
             
             <form onSubmit={handleCreateStrand} className="p-4 sm:p-6 space-y-4 text-xs">
@@ -578,7 +589,7 @@ export const StrandsView: React.FC = () => {
                 <h3 className="font-semibold text-base leading-tight">Edit Curriculum Strand</h3>
                 <p className="text-xs text-rose-100">Learning Area: {currentArea?.name}</p>
               </div>
-              <button onClick={() => setIsEditStrandOpen(false)} className="p-1 rounded-lg text-rose-100 hover:text-white cursor-pointer"><span className="material-symbols-outlined text-[20px]">close</span></button>
+              <button aria-label="Close" title="Close" onClick={() => setIsEditStrandOpen(false)} className="p-1 rounded-lg text-rose-100 hover:text-white cursor-pointer"><span className="material-symbols-outlined text-[20px]">close</span></button>
             </div>
             
             <form onSubmit={handleUpdateStrand} className="p-4 sm:p-6 space-y-4 text-xs">
@@ -619,7 +630,7 @@ export const StrandsView: React.FC = () => {
                 <h3 className="font-semibold text-sm">Add Sub-strand &amp; Outcomes</h3>
                 <p className="text-[10px] text-rose-100">Strand: {currentStrand?.title}</p>
               </div>
-              <button onClick={() => setIsAddSubStrandOpen(false)} className="text-rose-100 hover:text-white cursor-pointer"><span className="material-symbols-outlined text-[20px]">close</span></button>
+              <button aria-label="Close" title="Close" onClick={() => setIsAddSubStrandOpen(false)} className="text-rose-100 hover:text-white cursor-pointer"><span className="material-symbols-outlined text-[20px]">close</span></button>
             </div>
             <form onSubmit={handleCreateSubStrand} className="p-5 space-y-4 text-xs">
               <div className="grid grid-cols-2 gap-3">
@@ -654,7 +665,7 @@ export const StrandsView: React.FC = () => {
                 <h3 className="font-semibold text-sm">Edit Sub-strand &amp; Outcomes</h3>
                 <p className="text-[10px] text-rose-100">Strand: {currentStrand?.title}</p>
               </div>
-              <button onClick={() => setIsEditSubStrandOpen(false)} className="text-rose-100 hover:text-white cursor-pointer"><span className="material-symbols-outlined text-[20px]">close</span></button>
+              <button aria-label="Close" title="Close" onClick={() => setIsEditSubStrandOpen(false)} className="text-rose-100 hover:text-white cursor-pointer"><span className="material-symbols-outlined text-[20px]">close</span></button>
             </div>
             <form onSubmit={handleUpdateSubStrand} className="p-5 space-y-4 text-xs">
               <div className="grid grid-cols-2 gap-3">

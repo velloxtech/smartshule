@@ -112,6 +112,6 @@ export function setReceiptAutoPrint(enabled: boolean): void {
  */
 export function triggerReceiptPrint(): void {
   if (typeof window !== 'undefined') {
-    window.print();
+    void import('./documents/printSchoolDocument').then(({printSchoolDocument})=>printSchoolDocument(document.getElementById('smartshule-receipt-print')||undefined)).catch(()=>window.alert('The receipt printer could not be loaded. Refresh and try again.'));
   }
 }

@@ -326,7 +326,7 @@ export const TeacherProfileView: React.FC = () => {
             </span>
             <span>{alert.message}</span>
           </div>
-          <button onClick={() => setAlert(null)} className="text-gray-500 hover:text-black">
+          <button aria-label="Close" title="Close" onClick={() => setAlert(null)} className="text-gray-500 hover:text-black">
             <span className="material-symbols-outlined text-[16px]">close</span>
           </button>
         </div>
@@ -944,7 +944,7 @@ export const TeacherProfileView: React.FC = () => {
                 <h3 className="font-bold text-base text-on-surface">Edit Permitted Profile Details</h3>
                 <p className="text-xs text-on-surface-variant">These fields can be saved immediately without administrator review.</p>
               </div>
-              <button onClick={() => setIsEditModalOpen(false)} className="text-gray-500 hover:text-black">
+              <button aria-label="Close" title="Close" onClick={() => setIsEditModalOpen(false)} className="text-gray-500 hover:text-black">
                 <span className="material-symbols-outlined">close</span>
               </button>
             </div>
@@ -1055,7 +1055,7 @@ export const TeacherProfileView: React.FC = () => {
                   Restricted fields require justification and administrator verification.
                 </p>
               </div>
-              <button onClick={() => setIsCorrectionModalOpen(false)} className="text-gray-500 hover:text-black">
+              <button aria-label="Close" title="Close" onClick={() => setIsCorrectionModalOpen(false)} className="text-gray-500 hover:text-black">
                 <span className="material-symbols-outlined">close</span>
               </button>
             </div>

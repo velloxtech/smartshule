@@ -1,3 +1,5 @@
+import {printSchoolDocument} from '../../utils/documents/printSchoolDocument';
+import { ArchiveRetentionSettings } from '../common/ArchiveRetentionSettings';
 import React, { useState, useEffect, useMemo } from 'react';
 import { apiService } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -21,7 +23,7 @@ export const StandaloneArchivedRecordsPage: React.FC<StandaloneArchivedRecordsPa
   const { user: currentUser } = useAuth();
   const [archivedRecords, setArchivedRecords] = useState<DeletedStudentRecord[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<ArchiveSubTab>('accounts');
+  const [activeTab, setActiveTab] = useState<ArchiveSubTab>('learners');
   const [search, setSearch] = useState('');
   const [accountTypeFilter, setAccountTypeFilter] = useState<'ALL' | 'PARENT' | 'STUDENT'>('ALL');
   const [gradeFilter, setGradeFilter] = useState<string>('ALL');
@@ -84,10 +86,10 @@ export const StandaloneArchivedRecordsPage: React.FC<StandaloneArchivedRecordsPa
     try {
       const res = await apiService.restoreStudent(record.id);
       if (res.success) {
-        showToast('success', res.message || `Successfully restored ${record.fullName} and parent account(s).`);
         if (selectedRecord?.id === record.id) setSelectedRecord(null);
         await fetchArchivedRecords();
         await onRefreshStudents?.();
+        showToast('success', res.message || `Successfully restored ${record.fullName} and parent account(s).`);
       } else {
         showToast('error', res.message || 'Failed to restore student');
       }
@@ -117,7 +119,7 @@ export const StandaloneArchivedRecordsPage: React.FC<StandaloneArchivedRecordsPa
   const handlePermanentDelete = async (record: DeletedStudentRecord) => {
     if (
       !window.confirm(
-        `PERMANENT PURGE WARNING: You are attempting to permanently delete ${record.fullName} (Adm: ${record.admissionNumber}). This action cannot be undone. System retention rules require data to be kept for at least ${record.retentionPolicyYears || 7} years. Proceed with check?`
+        `PERMANENT PURGE WARNING: You are attempting to permanently delete ${record.fullName} (Adm: ${record.admissionNumber}). This action cannot be undone. This removes the archived learner dossier and its saved linked records immediately, regardless of the automatic retention date. Delete permanently?`
       )
     ) {
       return;
@@ -127,14 +129,14 @@ export const StandaloneArchivedRecordsPage: React.FC<StandaloneArchivedRecordsPa
     try {
       const res = await apiService.permanentDeleteStudent(record.id);
       if (res.success) {
-        showToast('success', res.message || 'Record permanently deleted.');
         if (selectedRecord?.id === record.id) setSelectedRecord(null);
         await fetchArchivedRecords();
+        showToast('success', res.message || 'Record permanently deleted.');
       } else {
         showToast('error', res.message || 'Failed to permanently delete record');
       }
     } catch (err: any) {
-      showToast('error', err.message || 'Deletion blocked: Retention period has not expired');
+      showToast('error', err.message || 'Unable to delete this archived dossier');
     } finally {
       setIsPermanentDeleting(false);
     }
@@ -159,7 +161,7 @@ export const StandaloneArchivedRecordsPage: React.FC<StandaloneArchivedRecordsPa
 
   // Print Report
   const handlePrint = () => {
-    window.print();
+    void printSchoolDocument();
   };
 
   // Flattened Archived Accounts List (Both Students and Archived Parents)
@@ -211,7 +213,7 @@ export const StandaloneArchivedRecordsPage: React.FC<StandaloneArchivedRecordsPa
           relationshipOrGrade: `${g.relationship || 'Guardian'} of ${rec.fullName} (${rec.admissionNumber})`,
           deletedAt: rec.deletedAt,
           reason: rec.reason,
-          parentStatus: g.willArchiveParentAccount ? 'Archived from Active Directory' : 'Retained (Other Active Children)',
+          parentStatus: g.willArchiveParentAccount ? 'Parent access suspended' : ['PARENT', 'GUARDIAN'].includes(pUser?.role) ? 'Access retained for other enrolled children' : 'Staff access retained',
           record: rec,
         });
       }
@@ -422,6 +424,8 @@ export const StandaloneArchivedRecordsPage: React.FC<StandaloneArchivedRecordsPa
 
       {/* Main Standalone Container */}
       <main className="flex-1 max-w-[1720px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        <ArchiveRetentionSettings onSaved={fetchArchivedRecords} />
+
         {/* Banner Notice */}
         <div className="bg-surface-container-lowest rounded-2xl p-6 border border-outline-variant/30 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
@@ -474,9 +478,9 @@ export const StandaloneArchivedRecordsPage: React.FC<StandaloneArchivedRecordsPa
               </span>
               <span>{feedback.message}</span>
             </div>
-            <button
+            <button aria-label="Dismiss notification" title="Dismiss notification"
               onClick={() => setFeedback(null)}
-              className="text-slate-400 hover:text-on-surface-variant p-1 cursor-pointer"
+              className="text-slate-600 hover:text-on-surface-variant p-1 cursor-pointer"
             >
               <span className="material-symbols-outlined text-[16px]">close</span>
             </button>
@@ -594,10 +598,10 @@ export const StandaloneArchivedRecordsPage: React.FC<StandaloneArchivedRecordsPa
                 className="w-full pl-9 pr-8 py-2 bg-surface border border-outline-variant/30 rounded-xl text-xs font-medium text-on-surface placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-800/30 focus:border-rose-800 transition-all"
               />
               {search && (
-                <button
+                <button aria-label="Clear search" title="Clear search"
                   type="button"
                   onClick={() => setSearch('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-on-surface-variant"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-600 hover:text-on-surface-variant"
                 >
                   <span className="material-symbols-outlined text-[16px]">close</span>
                 </button>
@@ -771,13 +775,14 @@ export const StandaloneArchivedRecordsPage: React.FC<StandaloneArchivedRecordsPa
                                 title="Inspect linked dossier details"
                                 className="p-1.5 rounded-lg hover:bg-surface-container-low text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer"
                               >
-                                <span className="material-symbols-outlined text-[18px]">visibility</span>
+                                <span className="material-symbols-outlined text-[18px]">visibility</span> View
                               </button>
 
+                              <button type="button" onClick={() => handlePermanentDelete(acc.record)} disabled={isPermanentDeleting || Boolean(restoringId)} className="ui-button text-error" title="Permanently delete archived dossier">Delete</button>
                               <button
                                 type="button"
                                 onClick={() => handleRestore(acc.record)}
-                                disabled={restoringId === acc.record.id}
+                                disabled={Boolean(restoringId) || isPermanentDeleting}
                                 title="Restore student & linked parent accounts to active system"
                                 className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-primary-fixed hover:bg-primary-fixed text-on-primary-fixed border border-primary rounded-lg text-xs font-bold transition-all cursor-pointer disabled:opacity-50"
                               >
@@ -905,12 +910,13 @@ export const StandaloneArchivedRecordsPage: React.FC<StandaloneArchivedRecordsPa
                                 title="Inspect learner dossier"
                                 className="p-1.5 rounded-lg hover:bg-surface-container-low text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer"
                               >
-                                <span className="material-symbols-outlined text-[18px]">visibility</span>
+                                <span className="material-symbols-outlined text-[18px]">visibility</span> View
                               </button>
+                              <button type="button" onClick={() => handlePermanentDelete(rec)} disabled={isPermanentDeleting || Boolean(restoringId)} className="ui-button text-error" title="Permanently delete archived dossier">Delete</button>
                               <button
                                 type="button"
                                 onClick={() => handleRestore(rec)}
-                                disabled={restoringId === rec.id}
+                                disabled={Boolean(restoringId) || isPermanentDeleting}
                                 title="Restore student"
                                 className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-primary-fixed hover:bg-primary-fixed text-on-primary-fixed border border-primary rounded-lg text-xs font-bold transition-all cursor-pointer disabled:opacity-50"
                               >
@@ -980,7 +986,7 @@ export const StandaloneArchivedRecordsPage: React.FC<StandaloneArchivedRecordsPa
                           </span>
                         </td>
                         <td className="py-3.5 px-4 text-right">
-                          <button
+                          <button aria-label="View archived record" title="View archived record"
                             type="button"
                             onClick={() => setSelectedRecord(inv.record)}
                             className="p-1.5 rounded-lg hover:bg-surface-container-low text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer"
@@ -1005,7 +1011,7 @@ export const StandaloneArchivedRecordsPage: React.FC<StandaloneArchivedRecordsPa
                 Preserved CBE Competency Marks & Term Report Cards
               </h2>
               <p className="text-xs text-on-surface-variant mt-0.5">
-                Archived assessments are retained for KNEC and MoE regulatory audits and can be restored anytime.
+                Archived assessments remain available for restoration until the dossier is permanently deleted.
               </p>
             </div>
 
@@ -1187,7 +1193,7 @@ export const StandaloneArchivedRecordsPage: React.FC<StandaloneArchivedRecordsPa
                   </span>
                 </div>
               </div>
-              <button
+              <button aria-label="Close" title="Close"
                 type="button"
                 onClick={() => setSelectedRecord(null)}
                 className="p-1.5 rounded-lg hover:bg-white/10 text-white cursor-pointer transition-colors"
@@ -1232,7 +1238,7 @@ export const StandaloneArchivedRecordsPage: React.FC<StandaloneArchivedRecordsPa
                   <div>
                     <span className="text-[10px] text-on-surface-variant block uppercase">Retention Policy</span>
                     <span className="font-bold text-on-surface">
-                      {selectedRecord.retentionPolicyYears || 7} Years (Legal Archive)
+                      {selectedRecord.retentionDays ?? Math.ceil((selectedRecord.retentionPolicyYears || 7) * 365.25)} days
                     </span>
                   </div>
                   <div>
@@ -1245,7 +1251,7 @@ export const StandaloneArchivedRecordsPage: React.FC<StandaloneArchivedRecordsPa
                   </div>
                 </div>
                 <div>
-                  <span className="text-[10px] text-on-surface-variant block uppercase">Deletion Reason</span>
+                  <span className="text-[10px] text-on-surface-variant block uppercase">Archive Reason</span>
                   <p className="text-on-surface italic mt-0.5">{selectedRecord.reason || 'None specified'}</p>
                 </div>
               </div>
@@ -1297,7 +1303,7 @@ export const StandaloneArchivedRecordsPage: React.FC<StandaloneArchivedRecordsPa
                             {g.relationship || 'Guardian'} · {g.parentUser?.email || g.emergencyContact || 'No contact'}
                           </span>
                           <span className="text-[10px] font-mono text-primary block mt-0.5">
-                            Status: {g.willArchiveParentAccount ? 'Archived (Exclusive account)' : 'Unlinked (Has other children)'}
+                            Status: {g.willArchiveParentAccount ? 'Parent access suspended' : ['PARENT', 'GUARDIAN'].includes(g.parentUser?.role) ? 'Access retained for other enrolled children' : 'Staff access retained'}
                           </span>
                         </div>
                         <span className="px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed text-[10px] font-bold">
@@ -1337,7 +1343,7 @@ export const StandaloneArchivedRecordsPage: React.FC<StandaloneArchivedRecordsPa
                     </span>
                   </div>
                   <div>
-                    <span className="text-[10px] text-emerald-700 block uppercase">Parent Accounts Purged</span>
+                    <span className="text-[10px] text-emerald-700 block uppercase">Parent Access Suspended</span>
                     <span className="font-mono font-bold text-sm">
                       {selectedRecord.pendingWorkCleared?.clearedParentAccountsCount || 0}
                     </span>
@@ -1381,21 +1387,21 @@ export const StandaloneArchivedRecordsPage: React.FC<StandaloneArchivedRecordsPa
                 <button
                   type="button"
                   onClick={() => handlePermanentDelete(selectedRecord)}
-                  disabled={isPermanentDeleting}
+                  disabled={isPermanentDeleting || Boolean(restoringId)}
                   className="inline-flex items-center gap-1.5 px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold transition-all cursor-pointer disabled:opacity-50"
-                  title="Permanently purge record (Subject to retention verification)"
+                  title="Permanently delete this archived dossier"
                 >
                   <span className={`material-symbols-outlined text-[16px] ${isPermanentDeleting ? 'animate-spin' : ''}`}>
                     {isPermanentDeleting ? 'progress_activity' : 'delete_forever'}
                   </span>
-                  <span>Permanent Purge</span>
+                  <span>Delete</span>
                 </button>
               </div>
 
               <button
                 type="button"
                 onClick={() => handleRestore(selectedRecord)}
-                disabled={restoringId === selectedRecord.id}
+                disabled={Boolean(restoringId) || isPermanentDeleting}
                 className="inline-flex items-center gap-1.5 px-4 py-2 bg-primary hover:bg-primary-container text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer disabled:opacity-50"
               >
                 <span className="material-symbols-outlined text-[17px]">settings_backup_restore</span>

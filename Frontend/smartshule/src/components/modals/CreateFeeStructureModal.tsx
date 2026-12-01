@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { apiService } from '../../services/api';
 import { AcademicYear, AcademicTerm, FeeStructure } from '../../types';
 import { resolveAcademicYearName, resolveGradeName } from '../../utils/formatters';
+import {resolveTermNumber,academicTermNumber,selectFeeTerm,getTermName} from '../../utils/feeStructureTerms';
 
 interface CreateFeeStructureModalProps {
   isOpen: boolean;
@@ -10,6 +11,7 @@ interface CreateFeeStructureModalProps {
   initialData?: FeeStructure | null;
   defaultTerm?: 'ALL' | 'TERM_1' | 'TERM_2' | 'TERM_3';
   defaultGrade?: string;
+  defaultYear?: string;
 }
 
 export interface FeeLineItemState {
@@ -35,6 +37,7 @@ export const CreateFeeStructureModal: React.FC<CreateFeeStructureModalProps> = (
   initialData,
   defaultTerm,
   defaultGrade,
+  defaultYear,
 }) => {
   const [schoolId, setSchoolId] = useState('');
   const [academicYears, setAcademicYears] = useState<AcademicYear[]>([]);
@@ -54,16 +57,8 @@ export const CreateFeeStructureModal: React.FC<CreateFeeStructureModalProps> = (
 
   const isCustomTitleEdited = useRef(false);
 
-  // Strict term number parser that will not be confused by year numbers like "2026" or "2027"
-  const parseTermNumber = (labelOrId: string): 1 | 2 | 3 | 'ALL' => {
-    const s = String(labelOrId).toLowerCase().trim();
-    if (s === 'all' || s === 'annual') return 'ALL';
-    if (/(?:term[-_\s]*3|\bt[-_\s]*3\b)/i.test(s) || s.endsWith('-3') || s.endsWith('_3')) return 3;
-    if (/(?:term[-_\s]*2|\bt[-_\s]*2\b)/i.test(s) || s.endsWith('-2') || s.endsWith('_2')) return 2;
-    if (/(?:term[-_\s]*1|\bt[-_\s]*1\b)/i.test(s) || s.endsWith('-1') || s.endsWith('_1')) return 1;
-    return 1;
-  };
-
+  const yearRequest=useRef(0);
+  const [loadingTerms,setLoadingTerms]=useState(false);
   const generateDefaultItems = (): FeeLineItemState[] => {
     return [
       { id: `tuition-${Date.now()}`, name: 'Tuition Fee', category: 'TUITION', isOptional: false, amount: '' },
@@ -76,7 +71,7 @@ export const CreateFeeStructureModal: React.FC<CreateFeeStructureModalProps> = (
   useEffect(() => {
     if (!isOpen) return;
 
-    let isMounted = true;
+    let isMounted = true;setSelectedYearId('');setSelectedTermId('');setAcademicYears([]);setTerms([]);setError(null);setLoadingTerms(true);setIsPreviewMode(false);
 
     async function initializeModal() {
       try {
@@ -96,71 +91,32 @@ export const CreateFeeStructureModal: React.FC<CreateFeeStructureModalProps> = (
         let loadedTerms: AcademicTerm[] = [];
         let activeYId = '';
         let activeTId = '';
-        let activeTName = 'Term 1';
+        let activeTName = '';
+        if(!yearsRes?.success || !Array.isArray(yearsRes.data) || !yearsRes.data.length)throw new Error('Academic years are unavailable.');
 
         if (yearsRes?.success && Array.isArray(yearsRes.data) && yearsRes.data.length > 0) {
           loadedYears = yearsRes.data;
           setAcademicYears(loadedYears);
 
           const activeYear = contextRes?.data?.currentYear || loadedYears.find((y) => y.isCurrent) || loadedYears[0];
-          activeYId = initialData?.academicYearId || activeYear.id;
+          activeYId = initialData?.academicYearId || defaultYear || activeYear.id;
           setSelectedYearId(activeYId);
 
           const termsRes = await apiService.getTerms(activeYId).catch(() => null);
-          if (termsRes?.success && Array.isArray(termsRes.data) && termsRes.data.length > 0) {
-            loadedTerms = termsRes.data;
-            setTerms(loadedTerms);
-
-            const targetTermId = initialData?.termId || (defaultTerm === 'ALL' ? 'ALL' : undefined);
-
-            if (targetTermId === 'ALL') {
-              activeTId = 'ALL';
-              activeTName = 'All Terms';
-            } else if (targetTermId) {
-              const matchedTerm = loadedTerms.find(
-                (t) => t.id === targetTermId || parseTermNumber(t.id) === parseTermNumber(targetTermId)
-              );
-              if (matchedTerm) {
-                activeTId = matchedTerm.id;
-                activeTName = matchedTerm.name || `Term ${parseTermNumber(matchedTerm.id)}`;
-              } else {
-                activeTId = targetTermId;
-                activeTName = targetTermId === 'ALL' ? 'All Terms' : `Term ${parseTermNumber(targetTermId)}`;
-              }
-            } else if (defaultTerm && defaultTerm !== 'ALL') {
-              const termNum = defaultTerm === 'TERM_1' ? 1 : defaultTerm === 'TERM_2' ? 2 : 3;
-              const matchedTerm = loadedTerms.find((t) => parseTermNumber(t.name || t.id) === termNum);
-              if (matchedTerm) {
-                activeTId = matchedTerm.id;
-                activeTName = matchedTerm.name || `Term ${termNum}`;
-              } else {
-                activeTId = defaultTerm;
-                activeTName = `Term ${termNum}`;
-              }
-            } else {
-              const matchedTerm = contextRes?.data?.currentTerm || loadedTerms.find((t) => t.isCurrent) || loadedTerms[0];
-              if (matchedTerm) {
-                activeTId = matchedTerm.id;
-                activeTName = matchedTerm.name || `Term ${parseTermNumber(matchedTerm.id)}`;
-              } else {
-                activeTId = loadedTerms[0].id;
-                activeTName = loadedTerms[0].name || 'Term 1';
-              }
-            }
-          } else {
-            if (initialData?.termId === 'ALL' || defaultTerm === 'ALL') {
-              activeTId = 'ALL';
-              activeTName = 'All Terms';
-            } else if (defaultTerm) {
-              activeTId = defaultTerm;
-              activeTName = defaultTerm === 'TERM_1' ? 'Term 1' : defaultTerm === 'TERM_2' ? 'Term 2' : 'Term 3';
-            }
-          }
+          if(!isMounted)return;
+          if(!termsRes?.success)throw new Error('Academic terms are unavailable.');
+          loadedTerms=termsRes?.success&&Array.isArray(termsRes.data)?termsRes.data:[];
+          setTerms(loadedTerms);
+          const contextTerm=loadedTerms.find(t=>t.id===contextRes?.data?.currentTerm?.id);
+          const target=initialData ? initialData.termId||'ALL' : defaultTerm || contextTerm?.id || loadedTerms.find(t=>t.isCurrent)?.id || loadedTerms[0]?.id || 'ALL';
+          activeTId=selectFeeTerm(loadedTerms,target);
+          activeTName=getTermName(activeTId,loadedTerms);
         }
 
         const g = initialData?.gradeLevel || defaultGrade || 'GRADE_1';
-        const tNum = parseTermNumber(activeTName || activeTId);
-        const resolvedTLabel = tNum === 'ALL' ? 'All Terms' : `Term ${tNum}`;
+        const activeTerm=loadedTerms.find(t=>t.id===activeTId);
+        const tNum=activeTId==='ALL'?'ALL':(activeTerm?academicTermNumber(activeTerm):resolveTermNumber(activeTId));
+        const resolvedTLabel = activeTName || 'Term not resolved';
 
         setGradeLevel(g);
         setSelectedTermId(activeTId);
@@ -192,49 +148,45 @@ export const CreateFeeStructureModal: React.FC<CreateFeeStructureModalProps> = (
           setItems(generateDefaultItems());
         }
       } catch (err) {
-        console.error('Failed to initialize fee schedule modal:', err);
+        if(isMounted)setError('Could not load the fee schedule calendar. Close and reopen to retry.');
+      } finally {
+        if(isMounted)setLoadingTerms(false);
       }
     }
 
     initializeModal();
 
     return () => {
-      isMounted = false;
+      isMounted = false;yearRequest.current++;
     };
-  }, [isOpen, initialData]);
+  }, [isOpen, initialData, defaultTerm, defaultGrade, defaultYear]);
 
   // Handle changing Academic Year: immediately reload valid terms for that year
   const handleYearChange = async (newYearId: string) => {
-    setSelectedYearId(newYearId);
+    const request=++yearRequest.current;
+    const old=terms.find(t=>t.id===selectedTermId);
+    const number=old?academicTermNumber(old):resolveTermNumber(selectedTermId);
+    const target=selectedTermId==='ALL'?'ALL':typeof number==='number'?`TERM_${number}`:undefined;
+    setSelectedYearId(newYearId);setTerms([]);setSelectedTermId('');setLoadingTerms(true);
     try {
-      const res = await apiService.getTerms(newYearId);
-      if (res?.success && Array.isArray(res.data) && res.data.length > 0) {
-        setTerms(res.data);
-        const firstTerm = res.data.find((t) => t.isCurrent) || res.data[0];
-        const tNum = parseTermNumber(firstTerm.name || firstTerm.id);
-        const newTermLabel = `Term ${tNum}`;
-
-        setSelectedTermId(firstTerm.id);
-        setTermLabel(newTermLabel);
-
-        const gradeDisplay = resolveGradeName(gradeLevel);
-        if (!isCustomTitleEdited.current) {
-          setTitle(`${gradeDisplay} ${newTermLabel} Fee Schedule`);
-        }
-      } else {
-        setTerms([]);
-      }
+      const res=await apiService.getTerms(newYearId);
+      if(request!==yearRequest.current)return;
+      if(!res.success)throw new Error('The academic terms could not be loaded.');
+      const loaded=res.data||[];setTerms(loaded);
+      const id=target==='ALL'?'ALL':target?selectFeeTerm(loaded,target):loaded.find(t=>t.isCurrent)?.id||loaded[0]?.id||'';
+      setSelectedTermId(id);const name=getTermName(id,loaded);setTermLabel(name);
+      if(!isCustomTitleEdited.current)setTitle(`${resolveGradeName(gradeLevel)} ${id==='ALL'?'Annual':name} Fee Schedule`);
     } catch {
-      setTerms([]);
-    }
+      if(request===yearRequest.current)setError('Could not load terms for the selected year. Select the year again to retry.');
+    } finally {if(request===yearRequest.current)setLoadingTerms(false);}
   };
 
   // Handle changing Academic Term: sync label and title
   const handleTermSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const newTermId = e.target.value;
-    const selectedOptionText = e.target.options[e.target.selectedIndex]?.text || '';
-    const tNum = parseTermNumber(selectedOptionText || newTermId);
-    const newTermLabel = tNum === 'ALL' ? 'All Terms' : `Term ${tNum}`;
+    const selected=terms.find(t=>t.id===newTermId);
+    const tNum=selected?academicTermNumber(selected):resolveTermNumber(newTermId);
+    const newTermLabel=getTermName(newTermId,terms);
 
     setSelectedTermId(newTermId);
     setTermLabel(newTermLabel);
@@ -288,6 +240,8 @@ export const CreateFeeStructureModal: React.FC<CreateFeeStructureModalProps> = (
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if(loadingTerms)return;
+    if(!selectedYearId || !selectedTermId){setError('Select an academic year and term before saving.');return;}
     if (!title.trim()) {
       setError('Please provide a schedule title.');
       return;
@@ -325,6 +279,7 @@ export const CreateFeeStructureModal: React.FC<CreateFeeStructureModalProps> = (
       dueDate: formattedDueDate,
       totalAmount: totalTermlyAmount,
       items: items.map((it) => ({
+        ...initialData?.items.find(original=>original.id===it.id && Number(original.amount)===Number(it.amount)),
         name: it.name.trim(),
         amount: Number(it.amount) || 0,
         isOptional: it.isOptional,
@@ -376,7 +331,7 @@ export const CreateFeeStructureModal: React.FC<CreateFeeStructureModalProps> = (
             <span className="font-mono font-bold text-sm bg-white/15 px-3 py-1 rounded-lg border border-white/20">
               KES {totalTermlyAmount.toLocaleString()}
             </span>
-            <button
+            <button aria-label="Close" title="Close"
               type="button"
               onClick={onClose}
               className="p-1 rounded-lg text-rose-200 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
@@ -401,6 +356,7 @@ export const CreateFeeStructureModal: React.FC<CreateFeeStructureModalProps> = (
             <div>
               <label className="font-bold text-on-surface-variant block mb-1">Academic Year</label>
               <select
+                disabled={loadingTerms}
                 value={selectedYearId}
                 onChange={(e) => handleYearChange(e.target.value)}
                 className="w-full bg-surface border border-outline-variant/30 rounded-lg px-2.5 py-1.5 font-semibold text-on-surface focus:outline-primary"
@@ -412,7 +368,7 @@ export const CreateFeeStructureModal: React.FC<CreateFeeStructureModalProps> = (
                     </option>
                   ))
                 ) : (
-                  <option value="2026">2026 (Active)</option>
+                  <option value="">Select an academic year</option>
                 )}
               </select>
             </div>
@@ -420,15 +376,17 @@ export const CreateFeeStructureModal: React.FC<CreateFeeStructureModalProps> = (
             <div>
               <label className="font-bold text-on-surface-variant block mb-1">Academic Term</label>
               <select
+                disabled={loadingTerms}
                 value={selectedTermId}
                 onChange={handleTermSelect}
                 className="w-full bg-surface border border-outline-variant/30 rounded-lg px-2.5 py-1.5 font-semibold text-on-surface focus:outline-primary"
               >
-                <option value="ALL">All Terms (Annual Schedule)</option>
+                {selectedTermId && selectedTermId!=='ALL' && !terms.some(t=>t.id===selectedTermId) && <option value={selectedTermId}>{getTermName(selectedTermId)} (saved term)</option>}
+                  <option value="ALL">All Terms (Annual Schedule)</option>
                 {terms.length > 0 ? (
                   terms.map((t) => (
                     <option key={t.id} value={t.id}>
-                      {t.name || `Term ${parseTermNumber(t.id)}`}
+                      {getTermName(t.id,terms)}
                     </option>
                   ))
                 ) : (
@@ -574,7 +532,7 @@ export const CreateFeeStructureModal: React.FC<CreateFeeStructureModalProps> = (
                   <button
                     type="button"
                     onClick={() => handleRemoveItem(it.id)}
-                    className="p-1 text-gray-400 hover:text-rose-600 rounded cursor-pointer"
+                    className="p-1 text-gray-600 hover:text-rose-600 rounded cursor-pointer"
                     title="Remove item"
                   >
                     <span className="material-symbols-outlined text-[16px]">delete</span>
@@ -697,7 +655,7 @@ export const CreateFeeStructureModal: React.FC<CreateFeeStructureModalProps> = (
                 <button
                   type="button"
                   onClick={handleSubmit as any}
-                  disabled={isLoading || totalTermlyAmount <= 0}
+                  disabled={isLoading || loadingTerms || !selectedTermId || totalTermlyAmount <= 0}
                   className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-primary hover:bg-primary-container text-white font-bold text-xs shadow-xs transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {isLoading ? (
@@ -721,7 +679,7 @@ export const CreateFeeStructureModal: React.FC<CreateFeeStructureModalProps> = (
                 <button
                   type="button"
                   onClick={() => setIsPreviewMode(true)}
-                  disabled={totalTermlyAmount <= 0}
+                  disabled={loadingTerms || !selectedTermId || totalTermlyAmount <= 0}
                   className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-outline-variant/30 bg-white hover:bg-surface-container-low text-on-surface font-bold text-xs cursor-pointer disabled:opacity-50"
                 >
                   <span className="material-symbols-outlined text-[16px] text-primary">visibility</span>
@@ -730,7 +688,7 @@ export const CreateFeeStructureModal: React.FC<CreateFeeStructureModalProps> = (
                 <button
                   type="button"
                   onClick={handleSubmit as any}
-                  disabled={isLoading || totalTermlyAmount <= 0}
+                  disabled={isLoading || loadingTerms || !selectedTermId || totalTermlyAmount <= 0}
                   className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-primary hover:bg-primary-container text-white font-bold text-xs shadow-xs transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {isLoading ? (

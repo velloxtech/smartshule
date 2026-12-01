@@ -79,6 +79,7 @@ export const CreateLessonPlanSchema = z.object({
   lessonNumber: z.number().int().positive().optional(),
   lessonTime: z.string().optional(),
   pcis: z.array(z.string()).optional(),
+  pciIntegrations: z.array(z.object({categoryCode:z.enum(['PCI_01','PCI_02','PCI_03','PCI_04','PCI_05','PCI_06']),reference:z.literal('GRACE_SEEDS_PCI_2027'),specificIssue:z.string().trim().min(1).max(4000),learningOutcome:z.string().trim().min(1).max(4000),learningActivity:z.string().trim().min(1).max(4000),coreCompetency:z.string().min(1),valuePromoted:z.string().min(1),assessmentMethod:z.string().trim().min(1).max(4000),evidence:z.string().trim().min(1).max(4000)})).max(20).optional(),
   otherLearningAreas: z.array(z.string().trim().min(1)).optional(),
   communityServiceActivities: z.string().optional(),
   nonFormalActivity: z.string().optional(),

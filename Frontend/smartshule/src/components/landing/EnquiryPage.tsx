@@ -81,7 +81,7 @@ export default function EnquiryPage({ onNavigateHome }: { onNavigateHome: () => 
             {sent ? (
               <div role="status" className="flex min-h-[430px] flex-col items-start justify-center py-8">
                 <span className="mb-6 flex h-16 w-16 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700"><CheckCircle2 aria-hidden="true" size={30} /></span>
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-700">Message delivered</p>
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-700">Enquiry received</p>
                 <h2 id="enquiry-heading" style={headingFont} className="mt-3 text-3xl font-semibold text-primary-container">Thank you for reaching out.</h2>
                 <p className="mt-4 text-sm leading-relaxed text-[#805865]">Your enquiry is with our admissions office. We’ll reply to <strong className="break-all font-semibold text-[#1f0a10]">{email}</strong>.</p>
                 <button type="button" onClick={() => setSent(false)} className="mt-8 inline-flex items-center gap-2 rounded-full border border-[#e5d4d8] px-5 py-3 text-sm font-bold text-primary transition-colors hover:border-primary hover:bg-[#fdfaf6] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">Send another enquiry <ArrowUpRight aria-hidden="true" size={16} /></button>

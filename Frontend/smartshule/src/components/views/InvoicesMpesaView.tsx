@@ -1,3 +1,4 @@
+import {printSchoolDocument} from '../../utils/documents/printSchoolDocument';
 import React, { useState, useEffect } from 'react';
 import { FeeTransaction, Student, StudentInvoice, FinanceSummaryData, UserRole } from '../../types';
 import { GenerateInvoicesModal } from '../modals/GenerateInvoicesModal';
@@ -452,7 +453,7 @@ export const InvoicesMpesaView: React.FC<InvoicesMpesaViewProps> = ({
                 <span className="material-symbols-outlined text-[18px] text-emerald-600">check_circle</span>
                 <span>{deleteSuccess}</span>
               </div>
-              <button onClick={() => setDeleteSuccess(null)} className="text-primary hover:text-on-primary-fixed cursor-pointer">
+              <button aria-label="Close" title="Close" onClick={() => setDeleteSuccess(null)} className="text-primary hover:text-on-primary-fixed cursor-pointer">
                 <span className="material-symbols-outlined text-[16px]">close</span>
               </button>
             </div>
@@ -463,7 +464,7 @@ export const InvoicesMpesaView: React.FC<InvoicesMpesaViewProps> = ({
                 <span className="material-symbols-outlined text-[18px] text-rose-600">error</span>
                 <span>{deleteError}</span>
               </div>
-              <button onClick={() => setDeleteError(null)} className="text-rose-700 hover:text-rose-900 cursor-pointer">
+              <button aria-label="Close" title="Close" onClick={() => setDeleteError(null)} className="text-rose-700 hover:text-rose-900 cursor-pointer">
                 <span className="material-symbols-outlined text-[16px]">close</span>
               </button>
             </div>
@@ -850,7 +851,7 @@ export const InvoicesMpesaView: React.FC<InvoicesMpesaViewProps> = ({
                 </span>
                 <span>{verifyMsg.text}</span>
               </div>
-              <button onClick={() => setVerifyMsg(null)} className="cursor-pointer">
+              <button aria-label="Close" title="Close" onClick={() => setVerifyMsg(null)} className="cursor-pointer">
                 <span className="material-symbols-outlined text-[16px]">close</span>
               </button>
             </div>
@@ -1022,7 +1023,7 @@ export const InvoicesMpesaView: React.FC<InvoicesMpesaViewProps> = ({
           <div className="bg-surface-container-lowest rounded-2xl shadow-2xl max-w-sm w-full max-h-[92vh] flex flex-col overflow-hidden border border-outline-variant/30 my-auto">
             <div className="bg-gradient-to-r from-primary to-primary-container text-white p-4 flex items-center justify-between shrink-0">
               <h3 className="font-semibold text-sm">Official School Receipt</h3>
-              <button onClick={() => setSelectedTx(null)} className="text-rose-100 hover:text-white cursor-pointer">
+              <button aria-label="Close" title="Close" onClick={() => setSelectedTx(null)} className="text-rose-100 hover:text-white cursor-pointer">
                 <span className="material-symbols-outlined text-[18px]">close</span>
               </button>
             </div>
@@ -1062,7 +1063,7 @@ export const InvoicesMpesaView: React.FC<InvoicesMpesaViewProps> = ({
               </div>
               <div className="pt-3">
                 <button
-                  onClick={() => window.print()}
+                  onClick={() => void printSchoolDocument()}
                   className="w-full py-2 bg-surface-container hover:bg-surface-container-high rounded-lg text-xs font-bold text-primary transition-colors cursor-pointer flex items-center justify-center gap-1"
                 >
                   <span className="material-symbols-outlined text-sm">print</span>
@@ -1160,7 +1161,7 @@ export const InvoicesMpesaView: React.FC<InvoicesMpesaViewProps> = ({
                 <span className="material-symbols-outlined text-[20px]">warning</span>
                 <h3 className="font-semibold text-sm">Delete Hanging Invoice</h3>
               </div>
-              <button
+              <button aria-label="Close" title="Close"
                 onClick={() => {
                   if (!isDeletingInvoice) {
                     setInvoiceToDelete(null);

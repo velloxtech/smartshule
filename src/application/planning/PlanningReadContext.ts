@@ -40,6 +40,7 @@ export function createPlanningReadContext(c: AppContainer) {
     lessonPlanRepository, teacherRepository, assignmentAccess, calendarPlanning, c.recordOfWorkRepository);
   return { academicRepository, teacherRepository, schemeOfWorkRepository, lessonPlanRepository,
     planningRepository, assignmentAccess, calendarPlanning, curriculumUseCases,
+    CBCAssessmentRepository: memoizePlanningReads(c.CBCAssessmentRepository),
     userRepository: memoizePlanningReads(c.userRepository),
     recordOfWorkRepository: memoizePlanningReads(c.recordOfWorkRepository) };
 }

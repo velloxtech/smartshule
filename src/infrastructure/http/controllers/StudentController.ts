@@ -1,3 +1,5 @@
+import { normalizeAdmissionFamily } from '../../../application/students/AdmissionFamily';
+import { ForbiddenError } from '../../../core/domain/shared/Errors';
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { StudentUseCases } from '../../../application/students/StudentUseCases';
@@ -5,12 +7,17 @@ import { StudentGender, CBCGradeLevel, StudentStatus } from '../../../core/domai
 import { GuardianRelationship } from '../../../core/domain/user/Guardian';
 
 const ParentIdentitySchema = z.object({
-  fullName: z.string().trim().min(1, 'Parent full name is required'),
-  nationalId: z.string().trim().regex(/^[A-Z0-9]{6,10}$/i, 'A valid national ID or passport number is required')
+  fullName: z.string().trim().default(''),
+  nationalId: z.string().trim().default(''),
+  phone: z.string().trim().optional()
 });
 
 export const RegisterStudentSchema = z.object({
-  parentDetails: z.object({ father: ParentIdentitySchema, mother: ParentIdentitySchema }),
+  parentDetails: z.object({
+    father: ParentIdentitySchema.optional(), mother: ParentIdentitySchema.optional(),
+    additionalEmergencyContact: z.object({ fullName: z.string().trim(), relationship: z.string().trim(), phone: z.string().trim() }).optional()
+  }).optional(),
+  primaryContact: z.enum(['MOTHER', 'FATHER', 'OTHER']).optional(),
   admissionNumber: z.string().optional(),
   upiNumber: z.string().optional(),
   firstName: z.string().min(1),
@@ -32,7 +39,7 @@ export const RegisterStudentSchema = z.object({
   guardian: z
     .object({
       firstName: z.string().min(1),
-      lastName: z.string().min(1),
+      lastName: z.string().default(''),
       email: z.string().email().optional().or(z.literal('')),
       phone: z.string().min(8),
       nationalId: z.string().optional(),
@@ -42,7 +49,10 @@ export const RegisterStudentSchema = z.object({
     })
     .passthrough()
     .optional()
-}).passthrough();
+}).passthrough().superRefine((data, ctx) => {
+  try { normalizeAdmissionFamily(data); }
+  catch (error) { ctx.addIssue({ code: 'custom', message: error instanceof Error ? error.message : 'Invalid parent or guardian details' }); }
+});
 
 export const UpdateStudentSchema = z.object({
   firstName: z.string().optional(),
@@ -156,7 +166,7 @@ export class StudentController {
         schoolId: (student as any).schoolId || (req as any).user?.schoolId,
         level: 'AUDIT',
         category: 'STUDENTS',
-        action: 'STUDENT_PROFILE_UPDATED',
+        action: student.archived ? 'STUDENT_TRANSFERRED_AND_ARCHIVED' : 'STUDENT_PROFILE_UPDATED',
         actorEmail: (req as any).user?.email,
         actorUserId: (req as any).user?.userId,
         actorRole: (req as any).user?.role,
@@ -168,7 +178,7 @@ export class StudentController {
 
       return res.status(200).json({
         success: true,
-        message: 'Student updated successfully',
+        message: student.archived ? 'Learner transferred and archived. Parent access to this learner has been removed.' : 'Student updated successfully',
         data: student
       });
     } catch (err) {
@@ -407,11 +417,30 @@ export class StudentController {
     }
   };
 
+  public getArchivePolicy = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      if (!this.studentUseCases.archiveRetention) throw new Error('Archive storage is not available.');
+      const data = await this.studentUseCases.archiveRetention.get((req as any).user);
+      return res.json({ success: true, data });
+    } catch (err) { next(err); }
+  };
+
+  public saveArchivePolicy = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const input = z.object({ retentionDays: z.number().int().min(1).max(36500), autoDeleteEnabled: z.boolean(), applyToExisting: z.boolean().optional() }).parse(req.body);
+      if (!this.studentUseCases.archiveRetention) throw new Error('Archive storage is not available.');
+      const data = await this.studentUseCases.archiveRetention.save((req as any).user, input);
+      await this.systemLogUseCases?.log({ schoolId: data.schoolId, level: 'AUDIT', category: 'STUDENTS', action: 'ARCHIVE_POLICY_UPDATED', actorUserId: (req as any).user.userId, status: 'SUCCESS', details: `Archive retention set to ${data.retentionDays} days; automatic deletion ${data.autoDeleteEnabled ? 'enabled' : 'disabled'}.`, metadata: input }).catch(() => {});
+      return res.json({ success: true, data, message: 'Archive retention policy saved.' });
+    } catch (err) { next(err); }
+  };
+
   public getDeletedStudents = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const { schoolId, gradeLevel, search } = req.query;
       const user = (req as any).user;
-      const effectiveSchoolId = (schoolId as string) || user?.schoolId;
+      if (!user?.schoolId) throw new ForbiddenError('A school-scoped account is required to view archives.');
+      const effectiveSchoolId = user.schoolId;
       const deletedStudents = await this.studentUseCases.getDeletedStudents({
         schoolId: effectiveSchoolId,
         gradeLevel: gradeLevel as string,
@@ -428,7 +457,7 @@ export class StudentController {
 
   public getDeletedStudentById = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const deleted = await this.studentUseCases.getDeletedStudentById(req.params.id as string);
+      const deleted = await this.studentUseCases.getDeletedStudentById(req.params.id as string, (req as any).user);
       if (!deleted) {
         return res.status(404).json({ success: false, message: 'Deleted student record not found' });
       }
@@ -443,7 +472,7 @@ export class StudentController {
 
   public restoreStudent = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const restored = await this.studentUseCases.restoreStudent(req.params.id as string);
+      const restored = await this.studentUseCases.restoreStudent(req.params.id as string, (req as any).user);
       return res.status(200).json({
         success: true,
         message: `Student '${restored.fullName}' restored successfully.`,
@@ -509,6 +538,7 @@ export class StudentController {
     try {
       const user = (req as any).user;
       const result = await this.studentUseCases.permanentDeleteStudent(req.params.id as string, user);
+      this.systemLogUseCases?.log({ schoolId: user.schoolId, level: 'AUDIT', category: 'STUDENTS', action: 'ARCHIVE_MANUALLY_DELETED', actorUserId: user.userId, status: 'SUCCESS', details: result.message, metadata: { archiveId: req.params.id } }).catch(() => {});
       return res.status(200).json({
         success: true,
         message: result.message,
@@ -521,7 +551,7 @@ export class StudentController {
 
   public getArchiveCompletenessReport = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const report = await this.studentUseCases.getArchiveCompletenessReport(req.params.id as string);
+      const report = await this.studentUseCases.getArchiveCompletenessReport(req.params.id as string, (req as any).user);
       return res.status(200).json({
         success: true,
         data: report

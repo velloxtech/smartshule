@@ -423,7 +423,7 @@ export const TeacherGeofenceClockInCard: React.FC<TeacherGeofenceClockInCardProp
                 className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs transition-all shadow-sm cursor-pointer disabled:cursor-not-allowed ${
                   isInsideCompound && !submitting
                     ? 'bg-primary hover:bg-primary-container text-white hover:shadow-md'
-                    : 'bg-surface-container-high text-gray-500 opacity-80'
+                    : 'bg-surface-container-high text-gray-700'
                 }`}
                 title={
                   !isInsideCompound

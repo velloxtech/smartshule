@@ -1,3 +1,5 @@
+import {downloadSchoolCSV} from '../../utils/documents/downloadSchoolCSV';
+import {printSchoolDocument} from '../../utils/documents/printSchoolDocument';
 import React, { useState, useEffect, useMemo } from 'react';
 import { apiService } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -713,14 +715,8 @@ export const LunchFeeManagementView: React.FC = () => {
       enr.status,
     ]);
 
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `Grace_Seeds_School_lunch_roster_${new Date().toISOString().split('T')[0]}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    const csvContent = [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
+    void downloadSchoolCSV(csvContent,`Grace_Seeds_School_lunch_roster_${new Date().toISOString().split('T')[0]}.csv`);
   };
 
   // Export Expenses CSV
@@ -750,14 +746,8 @@ export const LunchFeeManagementView: React.FC = () => {
       `"${(exp.notes || '').replace(/"/g, '""')}"`,
     ]);
 
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `Grace_Seeds_School_lunch_expenses_${new Date().toISOString().split('T')[0]}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    const csvContent = [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
+    void downloadSchoolCSV(csvContent,`Grace_Seeds_School_lunch_expenses_${new Date().toISOString().split('T')[0]}.csv`);
   };
 
   // Available students for single enrollment
@@ -893,7 +883,7 @@ export const LunchFeeManagementView: React.FC = () => {
               </button>
 
               <button
-                onClick={() => window.print()}
+                onClick={() => void printSchoolDocument()}
                 className="inline-flex items-center gap-1.5 px-3 py-2.5 bg-white/10 hover:bg-white/20 text-white border border-white/20 rounded-xl font-bold text-xs transition-all cursor-pointer"
                 title="Print Dining Hall Catering Roster"
               >
@@ -934,7 +924,7 @@ export const LunchFeeManagementView: React.FC = () => {
               </button>
 
               <button
-                onClick={() => window.print()}
+                onClick={() => void printSchoolDocument()}
                 className="inline-flex items-center gap-1.5 px-3 py-2.5 bg-white/10 hover:bg-white/20 text-white border border-white/20 rounded-xl font-bold text-xs transition-all cursor-pointer"
                 title="Print Kitchen Expense Ledger"
               >
@@ -2196,7 +2186,7 @@ export const LunchFeeManagementView: React.FC = () => {
                 <span className="material-symbols-outlined text-primary text-[20px]">person_add</span>
                 Enroll Learner into Lunch Program
               </h3>
-              <button
+              <button aria-label="Close" title="Close"
                 onClick={() => setIsEnrollModalOpen(false)}
                 className="p-1 text-on-surface-variant hover:bg-surface-container rounded-lg cursor-pointer"
               >
@@ -2337,7 +2327,7 @@ export const LunchFeeManagementView: React.FC = () => {
                 <span className="material-symbols-outlined text-primary text-[20px]">group_add</span>
                 Bulk Enroll Entire Class
               </h3>
-              <button
+              <button aria-label="Close" title="Close"
                 onClick={() => setIsBulkModalOpen(false)}
                 className="p-1 text-on-surface-variant hover:bg-surface-container rounded-lg cursor-pointer"
               >
@@ -2471,7 +2461,7 @@ export const LunchFeeManagementView: React.FC = () => {
                   Learner: <strong className="text-on-surface">{selectedEnrollment.studentName}</strong> ({selectedEnrollment.admissionNumber})
                 </p>
               </div>
-              <button
+              <button aria-label="Close" title="Close"
                 onClick={() => setIsPaymentModalOpen(false)}
                 className="p-1 text-on-surface-variant hover:bg-surface-container rounded-lg cursor-pointer"
               >
@@ -2578,7 +2568,7 @@ export const LunchFeeManagementView: React.FC = () => {
                   Learner: <strong className="text-on-surface">{selectedEnrollment.studentName}</strong>
                 </p>
               </div>
-              <button
+              <button aria-label="Close" title="Close"
                 onClick={() => setIsEditModalOpen(false)}
                 className="p-1 text-on-surface-variant hover:bg-surface-container rounded-lg cursor-pointer"
               >
@@ -2688,7 +2678,7 @@ export const LunchFeeManagementView: React.FC = () => {
                 <span className="material-symbols-outlined text-primary text-[20px]">add_shopping_cart</span>
                 Record Lunch / Catering Expense
               </h3>
-              <button
+              <button aria-label="Close" title="Close"
                 onClick={() => setIsRecordExpenseModalOpen(false)}
                 className="p-1 text-on-surface-variant hover:bg-surface-container rounded-lg cursor-pointer"
               >
@@ -2859,7 +2849,7 @@ export const LunchFeeManagementView: React.FC = () => {
                 <span className="material-symbols-outlined text-primary text-[20px]">edit</span>
                 Edit Lunch Expense Record
               </h3>
-              <button
+              <button aria-label="Close" title="Close"
                 onClick={() => setIsEditExpenseModalOpen(false)}
                 className="p-1 text-on-surface-variant hover:bg-surface-container rounded-lg cursor-pointer"
               >
@@ -3035,7 +3025,7 @@ export const LunchFeeManagementView: React.FC = () => {
                   Record daily lunch contribution against enrolled daily learners
                 </p>
               </div>
-              <button
+              <button aria-label="Close" title="Close"
                 onClick={() => setIsDailyPaymentModalOpen(false)}
                 className="p-1 text-on-surface-variant hover:bg-surface-container rounded-lg cursor-pointer"
               >
@@ -3308,7 +3298,7 @@ export const LunchFeeManagementView: React.FC = () => {
                   Record monthly or termly lunch payments for enrolled learners
                 </p>
               </div>
-              <button
+              <button aria-label="Close" title="Close"
                 onClick={() => setIsMonthlyPaymentModalOpen(false)}
                 className="p-1 text-on-surface-variant hover:bg-surface-container rounded-lg cursor-pointer"
               >
@@ -3596,7 +3586,7 @@ export const LunchFeeManagementView: React.FC = () => {
                 <span className="material-symbols-outlined text-rose-700 text-[20px]">undo</span>
                 Reverse Lunch Payment
               </h3>
-              <button
+              <button aria-label="Close" title="Close"
                 onClick={() => setIsReverseModalOpen(false)}
                 className="p-1 text-on-surface-variant hover:bg-surface-container rounded-lg cursor-pointer"
               >

@@ -197,10 +197,12 @@ export const EditStudentModal: React.FC<EditStudentModalProps> = ({
         }
       }
 
-      await apiService.updateStudent(student.id, updateData);
+      const response = await apiService.updateStudent(student.id, updateData);
+      if (!response.success) throw new Error(response.message || 'Could not update learner.');
 
       const updatedStudent: any = {
         ...student,
+        archived: Boolean(response.data?.archived),
         admNo: formattedAdm || student.admNo,
         admissionNumber: formattedAdm || (student as any).admissionNumber,
         name: trimmedName,
@@ -219,7 +221,7 @@ export const EditStudentModal: React.FC<EditStudentModalProps> = ({
       };
 
       onStudentUpdated(updatedStudent);
-      setSuccess('Profile updated successfully in CBC database!');
+      setSuccess(response.data?.archived ? 'Learner transferred and moved to the archive. Parent access to this learner has been removed.' : 'Profile updated successfully in CBC database!');
       setTimeout(() => {
         onClose();
       }, 1200);
@@ -263,7 +265,7 @@ export const EditStudentModal: React.FC<EditStudentModalProps> = ({
               </p>
             </div>
           </div>
-          <button
+          <button aria-label="Close" title="Close"
             onClick={onClose}
             className="p-1 rounded-lg text-rose-100 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
           >
@@ -514,10 +516,11 @@ export const EditStudentModal: React.FC<EditStudentModalProps> = ({
                     <option value="ACTIVE">ACTIVE (Enrolled)</option>
                     <option value="INACTIVE">INACTIVE (Dormant)</option>
                     <option value="WITHDRAWN">WITHDRAWN (Parent / Official Withdrawal)</option>
-                    <option value="TRANSFERRED">TRANSFERRED (Nemis Released)</option>
+                    <option value="TRANSFERRED">TRANSFERRED (Moves learner to archive)</option>
                     <option value="GRADUATED">GRADUATED (Alumni)</option>
                     <option value="SUSPENDED">SUSPENDED</option>
                   </select>
+                  {status === 'TRANSFERRED' && <p className="mt-2 text-xs text-on-surface-variant">Saving moves this learner’s records to the archive and removes parent access to this learner. Access to other enrolled children is retained.</p>}
                 </div>
 
                 <div>

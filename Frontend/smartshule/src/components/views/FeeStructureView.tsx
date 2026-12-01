@@ -2,10 +2,11 @@ import React, { useState, useEffect, useMemo } from 'react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { apiService } from '../../services/api';
-import { FeeStructure, FeeItem, SchoolInfo } from '../../types';
+import { FeeStructure, SchoolInfo, AcademicTerm, AcademicYear } from '../../types';
 import { CreateFeeStructureModal } from '../modals/CreateFeeStructureModal';
 import { StationeryRequirementsModal } from '../modals/StationeryRequirementsModal';
 import { resolveGradeName, resolveAcademicYearName } from '../../utils/formatters';
+import {resolveTermNumber, getStructureTermClassification as classifyStructure, getTermName as termName, getItemTermAmount, getStructureTermTotal as structureTotal, buildFeeTiers, filterFeeStructures, filterFeeTiers, FeeTermFilter} from '../../utils/feeStructureTerms';
 
 const OTHER_CHARGES = [
   { item: 'Admission Fee (New students on enrollment)', amount: 'Per school admission schedule', frequency: 'One-time on admission' },
@@ -14,147 +15,16 @@ const OTHER_CHARGES = [
   { item: 'School Diary & Assessment Materials', amount: 'Per termly schedule', frequency: 'Annual / Termly' },
 ];
 
-/**
- * Parses a term ID, string or label into 1 | 2 | 3 | 'ALL'
- */
-export const resolveTermNumber = (termIdOrTitle?: string): 1 | 2 | 3 | 'ALL' => {
-  if (!termIdOrTitle) return 'ALL';
-  const s = String(termIdOrTitle).toLowerCase().trim();
-  if (s === 'all' || s === 'annual' || s === 'whole_year' || s === 'whole year') return 'ALL';
-  if (/(?:term[-_\s]*1|\bt[-_\s]*1\b)/i.test(s) || s.endsWith('-1') || s.endsWith('_1')) return 1;
-  if (/(?:term[-_\s]*2|\bt[-_\s]*2\b)/i.test(s) || s.endsWith('-2') || s.endsWith('_2')) return 2;
-  if (/(?:term[-_\s]*3|\bt[-_\s]*3\b)/i.test(s) || s.endsWith('-3') || s.endsWith('_3')) return 3;
-  return 'ALL';
-};
-
-/**
- * Classifies whether a FeeStructure represents Term 1, Term 2, Term 3, or ALL terms (annual)
- */
-export const getStructureTermClassification = (s: FeeStructure): 1 | 2 | 3 | 'ALL' => {
-  const fromId = resolveTermNumber(s.termId);
-  if (fromId !== 'ALL') return fromId;
-
-  const fromTitle = resolveTermNumber(s.title);
-  if (fromTitle !== 'ALL') return fromTitle;
-
-  if (s.termBreakdown || (s.term1Total && s.term2Total)) {
-    return 'ALL';
-  }
-
-  return 'ALL';
-};
-
-/**
- * Returns a human-friendly term label
- */
-export const getTermName = (termId?: string): string => {
-  if (!termId || termId === 'ALL') return 'All Terms';
-  const s = String(termId).toLowerCase();
-  if (/(?:term[-_\s]*1|\bt[-_\s]*1\b)/i.test(s) || s.endsWith('-1') || s.endsWith('_1')) return 'Term 1';
-  if (/(?:term[-_\s]*2|\bt[-_\s]*2\b)/i.test(s) || s.endsWith('-2') || s.endsWith('_2')) return 'Term 2';
-  if (/(?:term[-_\s]*3|\bt[-_\s]*3\b)/i.test(s) || s.endsWith('-3') || s.endsWith('_3')) return 'Term 3';
-  return termId.replace(/_/g, ' ');
-};
-
-/**
- * Computes how much of an individual fee item is allocated to a specific term (1, 2, or 3)
- */
-export const getItemTermAmount = (item: FeeItem, termNum: 1 | 2 | 3, isAnnual: boolean): number => {
-  const rawAmt = Number(item.amount) || 0;
-
-  if (termNum === 1) {
-    if (item.termBreakdown?.term1 !== undefined) return Number(item.termBreakdown.term1) || 0;
-    const div = item.termDivisions?.find((d) => d.termNumber === 1);
-    if (div?.amount !== undefined) return Number(div.amount) || 0;
-    if (item.termPercentages?.term1 !== undefined) {
-      return Math.round((rawAmt * Number(item.termPercentages.term1)) / 100);
-    }
-    if (isAnnual) return Math.round(rawAmt / 3);
-    return rawAmt;
-  }
-
-  if (termNum === 2) {
-    if (item.termBreakdown?.term2 !== undefined) return Number(item.termBreakdown.term2) || 0;
-    const div = item.termDivisions?.find((d) => d.termNumber === 2);
-    if (div?.amount !== undefined) return Number(div.amount) || 0;
-    if (item.termPercentages?.term2 !== undefined) {
-      return Math.round((rawAmt * Number(item.termPercentages.term2)) / 100);
-    }
-    if (isAnnual) return Math.round(rawAmt / 3);
-    return rawAmt;
-  }
-
-  if (termNum === 3) {
-    if (item.termBreakdown?.term3 !== undefined) return Number(item.termBreakdown.term3) || 0;
-    const div = item.termDivisions?.find((d) => d.termNumber === 3);
-    if (div?.amount !== undefined) return Number(div.amount) || 0;
-    if (item.termPercentages?.term3 !== undefined) {
-      return Math.round((rawAmt * Number(item.termPercentages.term3)) / 100);
-    }
-    if (isAnnual) {
-      const t1 = getItemTermAmount(item, 1, true);
-      const t2 = getItemTermAmount(item, 2, true);
-      return Math.max(0, rawAmt - t1 - t2);
-    }
-    return rawAmt;
-  }
-
-  return rawAmt;
-};
-
-/**
- * Returns the total fee for a structure for a given term (1, 2, or 3), or full total if termNum omitted
- */
-export const getStructureTermTotal = (s?: FeeStructure, termNum?: 1 | 2 | 3): number => {
-  if (!s) return 0;
-  if (!termNum) {
-    if (s.totalAmount) return s.totalAmount;
-    if (s.items && Array.isArray(s.items)) {
-      return s.items.reduce((sum, it) => sum + (Number(it.amount) || 0), 0);
-    }
-    return 0;
-  }
-
-  // Check explicit term totals on structure
-  if (termNum === 1) {
-    if (s.term1Total !== undefined && s.term1Total !== null && s.term1Total > 0) return s.term1Total;
-    if (s.termBreakdown?.term1 !== undefined) return Number(s.termBreakdown.term1) || 0;
-  } else if (termNum === 2) {
-    if (s.term2Total !== undefined && s.term2Total !== null && s.term2Total > 0) return s.term2Total;
-    if (s.termBreakdown?.term2 !== undefined) return Number(s.termBreakdown.term2) || 0;
-  } else if (termNum === 3) {
-    if (s.term3Total !== undefined && s.term3Total !== null && s.term3Total > 0) return s.term3Total;
-    if (s.termBreakdown?.term3 !== undefined) return Number(s.termBreakdown.term3) || 0;
-  }
-
-  const classification = getStructureTermClassification(s);
-
-  // If this structure is specifically for this term
-  if (classification === termNum) {
-    return s.totalAmount || (s.items?.reduce((sum, it) => sum + (Number(it.amount) || 0), 0) || 0);
-  }
-
-  // If this structure is specifically for a different term
-  if (classification !== 'ALL' && classification !== termNum) {
-    return 0;
-  }
-
-  // If it's an annual schedule, sum the items' term portions
-  if (s.items && Array.isArray(s.items) && s.items.length > 0) {
-    return s.items.reduce((sum, it) => sum + getItemTermAmount(it, termNum, true), 0);
-  }
-
-  // Fallback if no items but totalAmount is present on annual structure
-  if (s.totalAmount && classification === 'ALL') {
-    return Math.round(s.totalAmount / 3);
-  }
-
-  return 0;
-};
-
 export const FeeStructureView: React.FC = () => {
   const [structures, setStructures] = useState<FeeStructure[]>([]);
   const [loading, setLoading] = useState(true);
+  const [termsLoading,setTermsLoading]=useState(false);
+  const [years,setYears]=useState<AcademicYear[]>([]);
+  const [selectedYear,setSelectedYear]=useState('');
+  const [terms,setTerms]=useState<AcademicTerm[]>([]);
+  const getStructureTermClassification=(s:FeeStructure)=>classifyStructure(s,terms);
+  const getStructureTermTotal=(s?:FeeStructure,n?:1|2|3)=>structureTotal(s,n,terms);
+  const getTermName=(id?:string)=>termName(id,terms);
   const [school, setSchool] = useState<SchoolInfo | null>(null);
 
   // Modals state
@@ -166,7 +36,7 @@ export const FeeStructureView: React.FC = () => {
 
   // Filters & layout state
   // Supports 'ALL', 'TERM_1', 'TERM_2', and 'TERM_3'
-  const [selectedTerm, setSelectedTerm] = useState<'ALL' | 'TERM_1' | 'TERM_2' | 'TERM_3'>('ALL');
+  const [selectedTerm, setSelectedTerm] = useState<FeeTermFilter>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useState<'matrix' | 'cards'>('matrix');
   const [feedbackMsg, setFeedbackMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -174,12 +44,16 @@ export const FeeStructureView: React.FC = () => {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [res, schoolRes] = await Promise.all([
+      const [res, schoolRes, yearsRes] = await Promise.all([
         apiService.getFeeStructures().catch(() => ({ success: false, data: [] })),
         apiService.getSchool().catch(() => null),
+        apiService.getYears().catch(()=>null),
       ]);
       if (res?.success && Array.isArray(res.data)) {
         setStructures(res.data);
+        const loadedYears=yearsRes?.success?yearsRes.data||[]:[];
+        setYears(loadedYears);
+        setSelectedYear(previous=>previous||loadedYears.find(y=>y.isCurrent)?.id||loadedYears[0]?.id||[...new Set(res.data.map(s=>s.academicYearId))].sort().reverse()[0]||'');
       } else {
         setStructures([]);
       }
@@ -228,107 +102,25 @@ export const FeeStructureView: React.FC = () => {
     }
   };
 
-  // Dynamically group database structures into grade categories with Term 1, Term 2, and Term 3 rates
-  const dynamicTiers = useMemo(() => {
-    const gradeMap = new Map<string, {
-      term1?: FeeStructure;
-      term2?: FeeStructure;
-      term3?: FeeStructure;
-      annual?: FeeStructure;
-    }>();
-
-    structures.forEach((s) => {
-      const g = s.gradeLevel || 'UNASSIGNED';
-      if (!gradeMap.has(g)) {
-        gradeMap.set(g, {});
-      }
-      const entry = gradeMap.get(g)!;
-      const termClassification = getStructureTermClassification(s);
-
-      if (termClassification === 1) {
-        entry.term1 = s;
-      } else if (termClassification === 2) {
-        entry.term2 = s;
-      } else if (termClassification === 3) {
-        entry.term3 = s;
-      } else {
-        entry.annual = s;
-        if (!entry.term1) entry.term1 = s;
-        if (!entry.term2) entry.term2 = s;
-        if (!entry.term3) entry.term3 = s;
-      }
-    });
-
-    return Array.from(gradeMap.entries()).map(([grade, terms]) => {
-      const t1 = getStructureTermTotal(terms.term1 || terms.annual, 1);
-      const t2 = getStructureTermTotal(terms.term2 || terms.annual, 2);
-      const t3 = getStructureTermTotal(terms.term3 || terms.annual, 3);
-      const annualTotal = terms.annual?.totalAmount || (t1 + t2 + t3);
-
-      return {
-        gradeLevel: grade,
-        gradeName: resolveGradeName(grade),
-        term1: terms.term1 || terms.annual,
-        term2: terms.term2 || terms.annual,
-        term3: terms.term3 || terms.annual,
-        annual: terms.annual,
-        totalT1: t1,
-        totalT2: t2,
-        totalT3: t3,
-        annualTotal,
-      };
-    });
-  }, [structures]);
-
-  // Filtered tiers for Matrix View
-  const filteredTiers = useMemo(() => {
-    return dynamicTiers.filter((tier) => {
-      const q = searchQuery.toLowerCase().trim();
-      const matchesSearch =
-        !q ||
-        tier.gradeName.toLowerCase().includes(q) ||
-        tier.gradeLevel.toLowerCase().includes(q) ||
-        tier.term1?.items?.some((it) => it.name.toLowerCase().includes(q)) ||
-        tier.term2?.items?.some((it) => it.name.toLowerCase().includes(q)) ||
-        tier.term3?.items?.some((it) => it.name.toLowerCase().includes(q)) ||
-        tier.annual?.items?.some((it) => it.name.toLowerCase().includes(q));
-
-      if (!matchesSearch) return false;
-
-      if (selectedTerm === 'TERM_1') return tier.totalT1 > 0 || !!tier.term1;
-      if (selectedTerm === 'TERM_2') return tier.totalT2 > 0 || !!tier.term2;
-      if (selectedTerm === 'TERM_3') return tier.totalT3 > 0 || !!tier.term3;
-      return true;
-    });
-  }, [dynamicTiers, searchQuery, selectedTerm]);
-
-  // Filtered structures for Detailed Cards view
-  const filteredStructures = useMemo(() => {
-    return structures.filter((s) => {
-      const q = searchQuery.toLowerCase().trim();
-      const matchesSearch =
-        !q ||
-        s.title?.toLowerCase().includes(q) ||
-        s.gradeLevel?.toLowerCase().includes(q) ||
-        s.items?.some((it) => it.name.toLowerCase().includes(q));
-
-      if (!matchesSearch) return false;
-
-      if (selectedTerm === 'ALL') return true;
-
-      const classification = getStructureTermClassification(s);
-      if (selectedTerm === 'TERM_1') {
-        return classification === 1 || classification === 'ALL';
-      }
-      if (selectedTerm === 'TERM_2') {
-        return classification === 2 || classification === 'ALL';
-      }
-      if (selectedTerm === 'TERM_3') {
-        return classification === 3 || classification === 'ALL';
-      }
-      return true;
-    });
-  }, [structures, searchQuery, selectedTerm]);
+  useEffect(()=>{
+    if(!selectedYear)return;
+    let active=true;setTerms([]);setTermsLoading(true);
+    apiService.getTerms(selectedYear).then(res=>{
+      if(!res.success)throw new Error('Could not load academic terms.');
+      if(active)setTerms(res.data||[]);
+    }).catch(()=>{if(active)setFeedbackMsg({type:'error',text:'Academic terms could not be loaded. Retry before filtering schedules with saved term IDs.'});})
+      .finally(()=>{if(active)setTermsLoading(false);});
+    return ()=>{active=false;};
+  },[selectedYear]);
+  const yearOptions=useMemo(()=>{
+    const options=new Map(years.map(year=>[year.id,year.name||String(year.year||year.id)]));
+    structures.forEach(s=>{if(!options.has(s.academicYearId))options.set(s.academicYearId,resolveAcademicYearName(s.academicYearId));});
+    return [...options].map(([id,name])=>({id,name}));
+  },[years,structures]);
+  const yearStructures=useMemo(()=>structures.filter(s=>s.academicYearId===selectedYear),[structures,selectedYear]);
+  const dynamicTiers=useMemo(()=>buildFeeTiers(yearStructures,terms),[yearStructures,terms]);
+  const filteredStructures=useMemo(()=>filterFeeStructures(yearStructures,selectedTerm,searchQuery,terms),[yearStructures,selectedTerm,searchQuery,terms]);
+  const filteredTiers=useMemo(()=>filterFeeTiers(dynamicTiers,selectedTerm,searchQuery),[dynamicTiers,selectedTerm,searchQuery]);
 
   // Quick aggregate numbers for active term filter
   const termSummaryStats = useMemo(() => {
@@ -370,8 +162,8 @@ export const FeeStructureView: React.FC = () => {
 
   // Generate comprehensive PDF showing each specific charge item line-by-line
   const downloadOfficialPDF = async () => {
-    if (structures.length === 0) {
-      alert('No fee structures found in the database to export.');
+    if (filteredStructures.length === 0) {
+      alert('No fee schedules match the selected year, term and search.');
       return;
     }
 
@@ -412,29 +204,20 @@ export const FeeStructureView: React.FC = () => {
     curY += 20;
 
     // SECTION 1: Summary Matrix by Term
-    const summaryRows = dynamicTiers.map((t) => [
-      t.gradeName,
-      t.totalT1 > 0 ? `KES ${t.totalT1.toLocaleString()}` : '-',
-      t.totalT2 > 0 ? `KES ${t.totalT2.toLocaleString()}` : '-',
-      t.totalT3 > 0 ? `KES ${t.totalT3.toLocaleString()}` : '-',
-      `KES ${t.annualTotal.toLocaleString()}`,
-    ]);
-
+    const termNum=resolveTermNumber(selectedTerm);
+    const summaryRows=filteredTiers.map(t=>typeof termNum==='number'
+      ?[t.gradeName,`KES ${(termNum===1?t.totalT1:termNum===2?t.totalT2:t.totalT3).toLocaleString()}`]
+      :[t.gradeName,`KES ${t.totalT1.toLocaleString()}`,`KES ${t.totalT2.toLocaleString()}`,`KES ${t.totalT3.toLocaleString()}`,`KES ${t.annualTotal.toLocaleString()}`]);
+    doc.setFontSize(9);doc.text(`${yearOptions.find(y=>y.id===selectedYear)?.name||selectedYear} · ${getTermName(selectedTerm)}${searchQuery.trim()?` · Search: ${searchQuery.trim()}`:''}`,14,curY);
+    curY+=5;
     autoTable(doc, {
       startY: curY,
-      head: [['Grade / Education Level', 'Term 1 Total', 'Term 2 Total', 'Term 3 Total', 'Annual Total']],
+      head: [typeof termNum==='number'?['Grade / Education Level',`${getTermName(selectedTerm)} Total`]:['Grade / Education Level', 'Term 1 Total', 'Term 2 Total', 'Term 3 Total', 'Annual Total']],
       body: summaryRows,
       theme: 'grid',
       headStyles: { fillColor: [122, 18, 40], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8.5 },
       bodyStyles: { fontSize: 8, textColor: [31, 41, 55], cellPadding: 2.5 },
       alternateRowStyles: { fillColor: [248, 250, 252] },
-      columnStyles: {
-        0: { cellWidth: 70, fontStyle: 'bold' },
-        1: { cellWidth: 28, halign: 'center' },
-        2: { cellWidth: 28, halign: 'center' },
-        3: { cellWidth: 28, halign: 'center' },
-        4: { cellWidth: 32, halign: 'center', fontStyle: 'bold' },
-      },
       margin: { left: 14, right: 14 },
     });
 
@@ -450,9 +233,11 @@ export const FeeStructureView: React.FC = () => {
 
     // Build itemized rows from all active database schedules
     const itemizedRows: (string | number)[][] = [];
-    structures.forEach((s) => {
+    filteredStructures.forEach((s) => {
       const gName = resolveGradeName(s.gradeLevel);
-      const tName = getTermName(s.termId);
+      const tName = selectedTerm==='ALL'?getTermName(s.termId):getTermName(selectedTerm);
+      const termNum=selectedTerm==='ALL'?undefined:resolveTermNumber(selectedTerm);
+      const annual=getStructureTermClassification(s)==='ALL';
       if (s.items && s.items.length > 0) {
         s.items.forEach((it, idx) => {
           itemizedRows.push([
@@ -460,11 +245,11 @@ export const FeeStructureView: React.FC = () => {
             it.name,
             it.category || 'Tuition',
             it.isOptional ? 'Optional' : 'Mandatory',
-            `KES ${(Number(it.amount) || 0).toLocaleString()}`,
+            `KES ${(typeof termNum==='number'?getItemTermAmount(it,termNum,annual):Number(it.amount)||0).toLocaleString()}`,
           ]);
         });
       } else {
-        itemizedRows.push([`${gName} (${tName})`, 'Standard Tuition Block', 'Tuition', 'Mandatory', `KES ${(s.totalAmount || 0).toLocaleString()}`]);
+        itemizedRows.push([`${gName} (${tName})`, 'Standard Tuition Block', 'Tuition', 'Mandatory', `KES ${getStructureTermTotal(s,typeof termNum==='number'?termNum:undefined).toLocaleString()}`]);
       }
     });
 
@@ -541,7 +326,8 @@ export const FeeStructureView: React.FC = () => {
     doc.text('M-PESA PAYBILL: 522533   |   ACCOUNT NUMBER: 8048859#<LEARNER NAME AND GRADE>', 18, curY + 11);
     doc.text('Official school receipts will be issued electronically upon bank confirmation.', 18, curY + 16);
 
-    doc.save('Grace_Seeds_School_Itemized_Fee_Schedule.pdf');
+    const yearLabel=yearOptions.find(year=>year.id===selectedYear)?.name||selectedYear;
+    doc.save(`Fee_Schedule_${yearLabel.replace(/[^a-z0-9]+/gi,'_')}_${selectedTerm}.pdf`);
   };
 
   return (
@@ -552,7 +338,7 @@ export const FeeStructureView: React.FC = () => {
           <h1 className="text-2xl font-bold tracking-tight text-on-surface flex items-center gap-2">
             <span>Fee Structures</span>
             <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
-              {structures.length} Invoicing Schedules Active
+              {filteredStructures.length} Invoicing Schedules Active
             </span>
           </h1>
           <p className="text-xs text-on-surface-variant mt-0.5">
@@ -570,6 +356,7 @@ export const FeeStructureView: React.FC = () => {
           </button>
 
           <button
+            disabled={loading||termsLoading||!filteredStructures.length}
             onClick={downloadOfficialPDF}
             className="inline-flex items-center gap-1.5 px-3 py-2 bg-primary hover:bg-primary-container text-white font-semibold rounded-xl text-xs shadow-2xs transition-all cursor-pointer"
             title="Export official itemized schedule as PDF"
@@ -602,7 +389,7 @@ export const FeeStructureView: React.FC = () => {
             </span>
             <span>{feedbackMsg.text}</span>
           </div>
-          <button onClick={() => setFeedbackMsg(null)} className="cursor-pointer">
+          <button aria-label="Close" title="Close" onClick={() => setFeedbackMsg(null)} className="cursor-pointer">
             <span className="material-symbols-outlined text-[16px]">close</span>
           </button>
         </div>
@@ -611,6 +398,11 @@ export const FeeStructureView: React.FC = () => {
       {/* 2. Filters & View Switcher - ALWAYS VISIBLE TERM FILTERING */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 p-3 bg-surface-container-lowest rounded-xl border border-outline-variant/30 shadow-2xs">
         <div className="flex items-center gap-3 flex-wrap">
+          <label className="text-xs font-bold text-on-surface-variant">Academic year
+            <select aria-label="Academic year" value={selectedYear} onChange={e=>setSelectedYear(e.target.value)} className="ml-2 rounded border border-outline-variant/30 bg-surface px-2 py-1">
+              {yearOptions.map(year=><option key={year.id} value={year.id}>{year.name}</option>)}
+            </select>
+          </label>
           {/* View Mode Toggle */}
           <div className="flex items-center gap-1 bg-surface-container-low p-1 rounded-xl border border-outline-variant/30">
             <span className="text-[11px] font-bold text-on-surface-variant uppercase px-2">View:</span>
@@ -684,9 +476,9 @@ export const FeeStructureView: React.FC = () => {
             className="w-full pl-8 pr-3 py-1.5 bg-surface border border-outline-variant/30 rounded-lg text-xs focus:bg-surface focus:outline-primary"
           />
           {searchQuery && (
-            <button
+            <button aria-label="Clear search" title="Clear search"
               onClick={() => setSearchQuery('')}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-600 hover:text-gray-600 cursor-pointer"
             >
               <span className="material-symbols-outlined text-[15px]">close</span>
             </button>
@@ -740,7 +532,7 @@ export const FeeStructureView: React.FC = () => {
       </div>
 
       {/* 3. Main Data Presentation */}
-      {loading ? (
+      {loading || termsLoading ? (
         <div className="p-16 text-center text-on-surface-variant text-xs flex flex-col items-center justify-center gap-3 bg-surface-container-lowest rounded-2xl border border-outline-variant/30">
           <span className="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin" />
           <span className="font-semibold">Loading fee schedules from database...</span>
@@ -827,7 +619,7 @@ export const FeeStructureView: React.FC = () => {
                         ) : (
                           <button
                             onClick={() => handleOpenCreate('TERM_1', tier.gradeLevel)}
-                            className="text-gray-400 hover:text-primary text-[11px] font-semibold underline cursor-pointer"
+                            className="text-gray-600 hover:text-primary text-[11px] font-semibold underline cursor-pointer"
                             title={`Define Term 1 fee for ${tier.gradeName}`}
                           >
                             + Set Term 1
@@ -852,7 +644,7 @@ export const FeeStructureView: React.FC = () => {
                         ) : (
                           <button
                             onClick={() => handleOpenCreate('TERM_2', tier.gradeLevel)}
-                            className="text-gray-400 hover:text-primary text-[11px] font-semibold underline cursor-pointer"
+                            className="text-gray-600 hover:text-primary text-[11px] font-semibold underline cursor-pointer"
                             title={`Define Term 2 fee for ${tier.gradeName}`}
                           >
                             + Set Term 2
@@ -877,7 +669,7 @@ export const FeeStructureView: React.FC = () => {
                         ) : (
                           <button
                             onClick={() => handleOpenCreate('TERM_3', tier.gradeLevel)}
-                            className="text-gray-400 hover:text-primary text-[11px] font-semibold underline cursor-pointer"
+                            className="text-gray-600 hover:text-primary text-[11px] font-semibold underline cursor-pointer"
                             title={`Define Term 3 fee for ${tier.gradeName}`}
                           >
                             + Set Term 3
@@ -963,7 +755,7 @@ export const FeeStructureView: React.FC = () => {
                           ) : (
                             <button
                               onClick={() => handleOpenCreate(selectedTerm, tier.gradeLevel)}
-                              className="text-gray-400 hover:text-primary text-[11px] font-semibold underline cursor-pointer"
+                              className="text-gray-600 hover:text-primary text-[11px] font-semibold underline cursor-pointer"
                               title={`Define ${getTermName(selectedTerm)} fee for ${tier.gradeName}`}
                             >
                               + Set {getTermName(selectedTerm)} Fee
@@ -1051,7 +843,7 @@ export const FeeStructureView: React.FC = () => {
                         </span>
                         <span className="text-[10px] font-bold text-on-primary-fixed bg-primary-fixed px-2 py-0.5 rounded border border-primary">
                           {selectedTerm === 'ALL'
-                            ? getTermName(s.termId)
+                            ? (typeof classification==='number'?`Term ${classification}`:classification==='ALL'?'All Terms':'Term not resolved')
                             : `${getTermName(selectedTerm)}${isAnnual ? ' (from Annual)' : ''}`}
                         </span>
                       </div>
@@ -1070,7 +862,7 @@ export const FeeStructureView: React.FC = () => {
                       </button>
                       <button
                         onClick={() => handleDelete(s.id, s.title)}
-                        className="p-1.5 rounded-lg text-gray-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                        className="p-1.5 rounded-lg text-gray-600 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
                         title="Delete schedule"
                       >
                         <span className="material-symbols-outlined text-[17px]">delete</span>
@@ -1188,6 +980,7 @@ export const FeeStructureView: React.FC = () => {
         }}
         onCreated={() => loadData()}
         initialData={editingStructure}
+        defaultYear={selectedYear}
         defaultTerm={modalTerm}
         defaultGrade={modalGrade}
       />

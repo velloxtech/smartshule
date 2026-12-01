@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ParentDetailsFields, emptyParentDetails, validateParentDetails } from '../common/ParentDetailsFields';
+import { ParentDetailsFields, emptyParentDetails, validateParentDetails, getParentEmergencyContacts } from '../common/ParentDetailsFields';
 import { Student, ClassRoom, StreamItem, UserRole } from '../../types';
-import { apiService } from '../../services/api';
+import { apiService, captureApiRequestScope } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { generateNextAdmissionNumber, formatAdmissionNumber } from '../../utils/sequenceGenerator';
 import {
@@ -61,6 +61,9 @@ export const AdmitLearnerModal: React.FC<AdmitLearnerModalProps> = ({
 
   // Section 2: CBC Academic Placement, Fee Structure & Special Needs
   const [classes, setClasses] = useState<ClassRoom[]>([]);
+  const [classesLoading, setClassesLoading] = useState(true);
+  const [classesError, setClassesError] = useState<string | null>(null);
+  const classRequest = useRef(0);
   const [streams, setStreams] = useState<StreamItem[]>([]);
   const [selectedClassId, setSelectedClassId] = useState('');
   const [streamId, setStreamId] = useState('');
@@ -73,15 +76,21 @@ export const AdmitLearnerModal: React.FC<AdmitLearnerModalProps> = ({
   const [schoolProfile, setSchoolProfile] = useState<any>(null);
   const [currentContext, setCurrentContext] = useState<any>(null);
 
-  // Section 3: Guardian Biodata & Safeguarding (Article 53(1)(d))
+  // Section 3: Parents and primary contact
   const [parentDetails, setParentDetails] = useState(emptyParentDetails);
-  const [guardianName, setGuardianName] = useState('');
-  const [guardianRelationship, setGuardianRelationship] = useState('MOTHER');
-  const [guardianNationalId, setGuardianNationalId] = useState('');
+  const [otherGuardianName, setGuardianName] = useState('');
+  const [primaryContact, setPrimaryContact] = useState<'MOTHER' | 'FATHER' | 'OTHER'>('MOTHER');
+  const [guardianRelationship, setGuardianRelationship] = useState('LEGAL_GUARDIAN');
+  const [otherGuardianNationalId, setGuardianNationalId] = useState('');
+  const primaryParent = primaryContact === 'OTHER' ? undefined : primaryContact === 'MOTHER' ? 'mother' : 'father';
+  const guardianName = primaryParent ? parentDetails[primaryParent].fullName : otherGuardianName;
+  const guardianNationalId = primaryParent ? parentDetails[primaryParent].nationalId : otherGuardianNationalId;
   const [guardianPhone, setGuardianPhone] = useState('+2547');
   const [guardianEmail, setGuardianEmail] = useState('');
   const [alternateContactName, setAlternateContactName] = useState('');
   const [alternateContactPhone, setAlternateContactPhone] = useState('');
+  const [alternateContactRelationship, setAlternateContactRelationship] = useState('');
+  const parentEmergencyContacts = getParentEmergencyContacts(parentDetails, primaryParent);
   const [createParentAccount, setCreateParentAccount] = useState(true);
   const [sendWelcomeSms, setSendWelcomeSms] = useState(true);
 
@@ -105,19 +114,35 @@ export const AdmitLearnerModal: React.FC<AdmitLearnerModalProps> = ({
     }
   }, [selectedCounty]);
 
+  const loadClassOptions = async () => {
+    const request = ++classRequest.current;
+    const currentScope = captureApiRequestScope();
+    const active = () => request === classRequest.current && currentScope();
+    setClassesLoading(true);
+    setClassesError(null);
+    setClasses([]);
+    setSelectedClassId('');
+    try {
+      const result = await apiService.getClasses();
+      if (!active()) return;
+      if (!result.success || !Array.isArray(result.data)) throw new Error(result.message || 'The school grades could not be loaded.');
+      setClasses(result.data);
+      setSelectedClassId(result.data[0]?.id || '');
+    } catch (error: any) {
+      if (active()) setClassesError(error.message || 'The school grades could not be loaded.');
+    } finally {
+      if (active()) setClassesLoading(false);
+    }
+  };
+
   useEffect(() => {
     async function loadDbClasses() {
       try {
-        const [res, schoolRes, ctxRes, feesRes] = await Promise.all([
-          apiService.getClasses(),
+        const [schoolRes, ctxRes, feesRes] = await Promise.all([
           apiService.getSchool().catch(() => null),
           apiService.getCurrentContext().catch(() => null),
           apiService.getFeeStructures().catch(() => null),
         ]);
-        if (res.success && res.data?.length) {
-          setClasses(res.data);
-          setSelectedClassId(res.data[0].id);
-        }
         if (schoolRes && schoolRes.success && schoolRes.data) {
           setSchoolProfile(schoolRes.data);
         }
@@ -132,6 +157,7 @@ export const AdmitLearnerModal: React.FC<AdmitLearnerModalProps> = ({
       }
     }
     if (isComponentActive) {
+      void loadClassOptions();
       loadDbClasses();
       setValidationError(null);
       setIsSubmitting(false);
@@ -172,9 +198,11 @@ export const AdmitLearnerModal: React.FC<AdmitLearnerModalProps> = ({
       setGuardianPhone('+2547');
       setGuardianEmail('');
       setGuardianNationalId('');
-      setGuardianRelationship('MOTHER');
+      setPrimaryContact('MOTHER');
+      setGuardianRelationship('LEGAL_GUARDIAN');
       setAlternateContactName('');
       setAlternateContactPhone('');
+      setAlternateContactRelationship('');
       setCreateParentAccount(true);
       setSendWelcomeSms(true);
       setSneCategory('NONE');
@@ -308,13 +336,13 @@ export const AdmitLearnerModal: React.FC<AdmitLearnerModalProps> = ({
     }
 
     // Section 3 Validation
-    const parentError = validateParentDetails(parentDetails);
+    const parentError = validateParentDetails(parentDetails, primaryParent);
     if (parentError) {
       setValidationError(parentError);
       return false;
     }
     if (!guardianName.trim()) {
-      setValidationError("Parent/Guardian full name is required under the Children's Act.");
+      setValidationError("Primary contact full name is required.");
       return false;
     }
     if (!guardianPhone.trim() || !isValidKenyanPhone(guardianPhone)) {
@@ -328,6 +356,18 @@ export const AdmitLearnerModal: React.FC<AdmitLearnerModalProps> = ({
         'Please enter a valid Kenyan National ID (6–9 digits) or Passport Number.'
       );
       return false;
+    }
+
+    if (alternateContactName.trim() || alternateContactPhone.trim() || alternateContactRelationship.trim()) {
+      if (!alternateContactName.trim() || !alternateContactRelationship.trim() || !isValidKenyanPhone(alternateContactPhone)) {
+        setValidationError('Add the additional emergency contact’s name, relationship and valid phone number, or leave all three blank.');
+        return false;
+      }
+      const phone = formatKenyanPhone(alternateContactPhone);
+      if ([guardianPhone, ...parentEmergencyContacts.map(contact => contact.phone)].some(existing => formatKenyanPhone(existing) === phone)) {
+        setValidationError('The additional emergency contact must have a different phone number from the parents and primary contact.');
+        return false;
+      }
     }
 
     // Section 4 Validation
@@ -362,9 +402,9 @@ export const AdmitLearnerModal: React.FC<AdmitLearnerModalProps> = ({
     const upi = nemisUpi.trim() || undefined;
     const fullName = [firstName, middleName, lastName].filter(Boolean).join(' ').trim();
 
-    const guardianParts = guardianName.trim().split(' ');
+    const guardianParts = guardianName.trim().split(/\s+/);
     const gFirst = guardianParts[0] || 'Guardian';
-    const gLast = guardianParts.slice(1).join(' ') || 'Parent';
+    const gLast = guardianParts.slice(1).join(' ');
 
     const cleanPhone = formatKenyanPhone(guardianPhone);
     const safeGuardianEmail =
@@ -378,13 +418,18 @@ export const AdmitLearnerModal: React.FC<AdmitLearnerModalProps> = ({
     const medicalPayload = [
       medicalConditions ? `Conditions: ${medicalConditions}` : '',
       emergencyClinic ? `Emergency Clinic: ${emergencyClinic}` : '',
-      alternateContactName ? `Alt Contact: ${alternateContactName} (${alternateContactPhone})` : '',
     ]
       .filter(Boolean)
       .join(' | ');
 
     const rawPayload = {
-      parentDetails,
+      parentDetails: {
+        ...parentDetails,
+        additionalEmergencyContact: alternateContactName.trim() ? {
+          fullName: alternateContactName.trim(), relationship: alternateContactRelationship.trim(), phone: formatKenyanPhone(alternateContactPhone)
+        } : undefined,
+      },
+      primaryContact,
       admissionNumber: admNo,
       upiNumber: upi,
       firstName: firstName.trim(),
@@ -417,10 +462,8 @@ export const AdmitLearnerModal: React.FC<AdmitLearnerModalProps> = ({
         email: safeGuardianEmail,
         phone: cleanPhone,
         nationalId: guardianNationalId.trim() || undefined,
-        relationship: guardianRelationship,
-        emergencyContact: alternateContactPhone
-          ? formatKenyanPhone(alternateContactPhone)
-          : cleanPhone,
+        relationship: primaryContact === 'OTHER' ? guardianRelationship : primaryContact,
+        emergencyContact: cleanPhone,
         occupation: 'Parent / Guardian',
       },
     };
@@ -803,11 +846,12 @@ export const AdmitLearnerModal: React.FC<AdmitLearnerModalProps> = ({
               </label>
               <select
                 value={selectedClassId}
+                disabled={classesLoading || Boolean(classesError) || classes.length === 0}
                 onChange={(e) => setSelectedClassId(e.target.value)}
                 className="w-full bg-surface border border-outline-variant/30 rounded-xl p-2.5 text-sm text-on-surface focus:outline-primary focus:bg-surface"
               >
                 {classes.length === 0 ? (
-                  <option value="">No classes configured</option>
+                  <option value="">{classesLoading ? 'Loading grades…' : classesError ? 'Grades could not be loaded' : 'No classes configured'}</option>
                 ) : (
                   classes.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -816,6 +860,8 @@ export const AdmitLearnerModal: React.FC<AdmitLearnerModalProps> = ({
                   ))
                 )}
               </select>
+              {classesError && <div role="alert" className="mt-2 text-xs text-rose-700"><p>{classesError}</p><button type="button" onClick={() => void loadClassOptions()} disabled={classesLoading} className="mt-1 font-bold underline">Retry loading grades</button></div>}
+              {!classesLoading && !classesError && classes.length === 0 && <p className="mt-2 text-xs text-amber-800">Create the school classes in Classes &amp; Streams before admitting a learner.</p>}
             </div>
             <div>
               <div className="flex items-center justify-between mb-1">
@@ -1093,38 +1139,40 @@ export const AdmitLearnerModal: React.FC<AdmitLearnerModalProps> = ({
               </span>
               <div>
                 <h4 className="text-sm font-bold text-on-surface">
-                  Guardian Biodata &amp; Safeguarding
+                  Parents &amp; Primary Contact
                 </h4>
                 <p className="text-[11px] text-on-surface-variant">
                   Parents/guardians, emergency contacts, and Parent Portal provisioning
                 </p>
               </div>
             </div>
-            <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-primary/10 text-primary">
-              Art. 53(1)(d)
-            </span>
           </div>
 
-          <div className="p-3 bg-primary-fixed/80 border border-primary rounded-xl text-xs text-on-primary-fixed flex items-start gap-2.5">
-            <span className="material-symbols-outlined text-[20px] text-primary shrink-0 mt-0.5">
-              family_restroom
-            </span>
-            <div>
-              <strong className="font-semibold block">
-                Child Safeguarding Mandate (Article 53(1)(d)):
-              </strong>
-              Every child has the right to be protected from neglect and exploitation. Grace Seeds
-              School records verified parent contacts and authorized emergency guardians for safe
-              child custody.
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-bold text-on-surface">Who is the learner’s primary contact?</legend>
+            <p className="text-xs text-on-surface-variant">Choose a parent to use their details below. A separate guardian is only needed when someone else is responsible for the learner.</p>
+            <div className="grid grid-cols-3 gap-3">
+              {(['MOTHER', 'FATHER', 'OTHER'] as const).map(choice => (
+                <label key={choice} className={`flex items-center gap-2 cursor-pointer rounded-xl border p-3 text-sm font-semibold ${primaryContact === choice ? 'border-primary bg-primary/10 text-primary' : 'border-outline-variant/30 text-on-surface'}`}>
+                  <input type="radio" name="admission-primary-contact" value={choice} checked={primaryContact === choice}
+                    onChange={() => {
+                      setPrimaryContact(choice);
+                      setGuardianPhone(choice === 'OTHER' ? '+2547' : parentDetails[choice === 'MOTHER' ? 'mother' : 'father'].phone || '+2547');
+                      setGuardianEmail('');
+                    }} />
+                  {choice === 'OTHER' ? 'Other guardian' : choice === 'MOTHER' ? 'Mother' : 'Father'}
+                </label>
+              ))}
             </div>
-          </div>
+          </fieldset>
 
-          <ParentDetailsFields value={parentDetails} onChange={setParentDetails} />
+          <ParentDetailsFields value={parentDetails} onChange={setParentDetails} primaryParent={primaryParent} />
 
+          {primaryContact === 'OTHER' && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-on-surface-variant mb-1">
-                Parent / Guardian Full Name <span className="text-rose-600">*</span>
+                Guardian Full Name <span className="text-rose-600">*</span>
               </label>
               <input
                 type="text"
@@ -1144,19 +1192,17 @@ export const AdmitLearnerModal: React.FC<AdmitLearnerModalProps> = ({
                 onChange={(e) => setGuardianRelationship(e.target.value)}
                 className="w-full bg-surface border border-outline-variant/30 rounded-xl p-2.5 text-sm text-on-surface focus:outline-primary focus:bg-surface"
               >
-                <option value="MOTHER">Mother</option>
-                <option value="FATHER">Father</option>
-                <option value="GUARDIAN">Legal Guardian (Court Appointed)</option>
+                <option value="LEGAL_GUARDIAN">Legal Guardian (Court Appointed)</option>
                 <option value="SPONSOR">Sponsor / Charitable Trust</option>
-                <option value="SIBLING">Elder Sibling</option>
-                <option value="FOSTER_PARENT">Foster Parent</option>
-                <option value="NEXT_OF_KIN">Next of Kin / Relative</option>
+                <option value="OTHER">Relative / other responsible adult</option>
               </select>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {primaryContact === 'OTHER' && <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-on-surface-variant mb-1">
                 National ID / Passport #
               </label>
@@ -1170,16 +1216,20 @@ export const AdmitLearnerModal: React.FC<AdmitLearnerModalProps> = ({
               <span className="text-[10px] text-on-surface-variant">
                 Kenyan National Identity Card
               </span>
-            </div>
+            </div>}
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-on-surface-variant mb-1">
-                M-Pesa Mobile # <span className="text-rose-600">*</span>
+                Primary Contact Phone <span className="text-rose-600">*</span>
               </label>
               <input
                 type="text"
                 required
                 value={guardianPhone}
-                onChange={(e) => setGuardianPhone(e.target.value)}
+                onChange={(e) => {
+                  const phone = e.target.value;
+                  setGuardianPhone(phone);
+                  if (primaryParent) setParentDetails(previous => ({ ...previous, [primaryParent]: { ...previous[primaryParent], phone } }));
+                }}
                 placeholder="+2547XXXXXXXX"
                 className="w-full bg-surface border border-outline-variant/30 rounded-xl p-2.5 text-sm text-on-surface focus:outline-primary focus:bg-surface font-mono"
               />
@@ -1201,13 +1251,20 @@ export const AdmitLearnerModal: React.FC<AdmitLearnerModalProps> = ({
             </div>
           </div>
 
-          {/* Alternate / Authorized Pickup Person */}
+          <div className="p-3.5 bg-surface rounded-xl border border-outline-variant/30 space-y-2">
+            <h5 className="text-xs font-bold uppercase text-on-surface">Emergency contact — other parent</h5>
+            {parentEmergencyContacts.length ? parentEmergencyContacts.map(contact => (
+              <p key={contact.relationship} className="text-sm text-on-surface"><strong>{contact.fullName}</strong> · {contact.relationship} · {contact.phone}</p>
+            )) : <p className="text-xs text-on-surface-variant">Add the other parent’s details and phone number above to include them automatically. If unavailable, leave them blank and add another contact below.</p>}
+          </div>
+
+          {/* One additional emergency contact */}
           <div className="p-3.5 bg-surface rounded-xl border border-outline-variant/30 space-y-2.5">
             <div className="flex items-center gap-1.5 text-xs font-bold text-on-surface-variant uppercase tracking-wider">
               <span className="material-symbols-outlined text-[16px] text-primary">security</span>
-              <span>Authorized Alternate Emergency Contact / Pickup Person</span>
+              <span>One Additional Emergency Contact (Optional)</span>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label className="block text-[11px] font-semibold text-on-surface-variant mb-1">
                   Full Name
@@ -1219,6 +1276,11 @@ export const AdmitLearnerModal: React.FC<AdmitLearnerModalProps> = ({
                   placeholder="e.g. Uncle John Kariuki"
                   className="w-full bg-surface border border-outline-variant/30 rounded-lg p-2 text-xs text-on-surface focus:outline-primary"
                 />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-on-surface-variant mb-1">Relationship to learner</label>
+                <input type="text" value={alternateContactRelationship} onChange={e => setAlternateContactRelationship(e.target.value)} placeholder="e.g. Aunt, uncle, grandparent"
+                  className="w-full bg-surface border border-outline-variant/30 rounded-lg p-2 text-xs text-on-surface focus:outline-primary" />
               </div>
               <div>
                 <label className="block text-[11px] font-semibold text-on-surface-variant mb-1">
@@ -1370,13 +1432,20 @@ export const AdmitLearnerModal: React.FC<AdmitLearnerModalProps> = ({
                   {parentDetails.mother.nationalId || '—'}
                 </p>
                 <span className="text-[10px] uppercase font-bold text-slate-400 block mt-1">
-                  Parent / Guardian
+                  Primary Contact
                 </span>
                 <span className="font-semibold text-on-surface">
                   {guardianName || '—'} ({formatKenyanPhone(guardianPhone)})
                 </span>
               </div>
             </div>
+          </div>
+
+          <div className="rounded-xl border border-outline-variant/30 p-3 space-y-1 text-xs text-on-surface">
+            <strong>Emergency contacts</strong>
+            {parentEmergencyContacts.map(contact => <p key={contact.relationship}>{contact.fullName} · {contact.relationship} · {contact.phone}</p>)}
+            {alternateContactName.trim() && <p>{alternateContactName} · {alternateContactRelationship} · {formatKenyanPhone(alternateContactPhone)}</p>}
+            {!parentEmergencyContacts.length && !alternateContactName.trim() && <p>No additional emergency contacts provided.</p>}
           </div>
 
           {/* Constitutional Rights Guarantees Card */}

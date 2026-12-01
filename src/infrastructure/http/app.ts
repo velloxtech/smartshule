@@ -1,3 +1,4 @@
+import { databaseOperationsRouter } from './routes/databaseOperations';
 import express, { Express, Request, Response } from 'express';
 import path from 'path';
 import fs from 'fs';
@@ -177,6 +178,10 @@ export function createExpressApp(container: AppContainer): Express {
       }
     });
   });
+
+  // Management authentication stays independent of the working database during an outage.
+  app.use('/api/v1/system/database', databaseOperationsRouter(container));
+  if (container.databaseOperations) app.use('/api/v1', container.databaseOperations.switchable.middleware);
 
   // Register API Routes with General API Rate Limiter
   app.use('/api/v1', requestReadCache, createOptionalAuthMiddleware(container.tokenService), generalApiLimiter, createApiRouter(container));

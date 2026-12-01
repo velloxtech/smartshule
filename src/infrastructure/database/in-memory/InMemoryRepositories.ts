@@ -1,3 +1,4 @@
+import { ArchiveRetentionPolicy } from '../../../core/domain/user/ArchiveRetentionPolicy';
 import { IUserRepository } from '../../../core/ports/repositories/IUserRepository';
 import { IFinancialApprovalRepository } from '../../../core/ports/repositories/IFinancialApprovalRepository';
 import { FinancialApprovalRequest } from '../../../core/domain/finance/FinancialApprovalRequest';
@@ -1454,6 +1455,14 @@ export class InMemoryEDiaryRepository implements IEDiaryRepository {
 }
 
 export class InMemoryDeletedStudentRepository implements IDeletedStudentRepository {
+  private retentionPolicies = new Map<string, ArchiveRetentionPolicy>();
+  public async getRetentionPolicy(schoolId: string): Promise<ArchiveRetentionPolicy | null> {
+    const policy = this.retentionPolicies.get(schoolId);
+    return policy ? { ...policy } : null;
+  }
+  public async saveRetentionPolicy(policy: ArchiveRetentionPolicy): Promise<void> {
+    this.retentionPolicies.set(policy.schoolId, { ...policy });
+  }
   private deletedStudents: Map<string, DeletedStudent> = new Map();
 
   public async save(deletedStudent: DeletedStudent): Promise<void> {

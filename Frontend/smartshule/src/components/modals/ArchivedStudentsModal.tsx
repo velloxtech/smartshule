@@ -121,7 +121,7 @@ export const ArchivedStudentsModal: React.FC<ArchivedStudentsModalProps> = ({
               </p>
             </div>
           </div>
-          <button
+          <button aria-label="Close" title="Close"
             type="button"
             onClick={onClose}
             className="p-1.5 rounded-lg text-rose-200 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
@@ -145,7 +145,7 @@ export const ArchivedStudentsModal: React.FC<ArchivedStudentsModalProps> = ({
               </span>
               <span>{actionFeedback.message}</span>
             </div>
-            <button
+            <button aria-label="Dismiss notification" title="Dismiss notification"
               type="button"
               onClick={() => setActionFeedback(null)}
               className="text-on-surface-variant hover:text-on-surface cursor-pointer"
