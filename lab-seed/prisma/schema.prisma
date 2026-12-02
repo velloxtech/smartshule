@@ -1,0 +1,18 @@
+// Metadata anchor only. Existing snake_case application tables are seeded with
+// parameterized Prisma raw queries. Never run db push or migrate reset here.
+datasource db {
+  provider = "postgresql"
+  url      = env("LAB_DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/client"
+}
+
+model LabSchool {
+  id   String @id @db.VarChar(100)
+  name String @db.VarChar(255)
+  code String @unique @db.VarChar(100)
+  @@map("schools")
+}

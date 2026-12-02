@@ -2323,7 +2323,7 @@ export class StudentUseCases {
             const entry = reg.entries.find(e => e.studentId === s.id);
             if (entry) {
               totalMarked++;
-              if (entry.status === 'PRESENT') presentCount++;
+              if (entry.status === 'PRESENT'||entry.status==='LATE') presentCount++;
               if (regDate === todayIso) {
                 todayStatus = entry.status;
               }

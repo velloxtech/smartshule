@@ -385,6 +385,7 @@ const LessonPlanSchema = new Schema({
   lessonTime: String,
   pcis: [String],
   pciIntegrations: [Schema.Types.Mixed],
+  differentiation: String,
   otherLearningAreas: [String],
   communityServiceActivities: String,
   nonFormalActivity: String,

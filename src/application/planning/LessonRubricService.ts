@@ -19,7 +19,7 @@ export class LessonRubricService {
   }
   async assess(scope:LessonCohort,rubric:LessonRubricCriterion[]|undefined,rows:LearnerRubricInput[]|undefined,actorId:string,status:string):Promise<LearnerRubricAssessment[]>{
     if(!rows?.length)return [];
-    if(!['COMPLETED','PARTIAL'].includes(status))throw new ValidationError('Assess learners only for a lesson that was taught.');
+    if(!['COMPLETED','PARTIAL','IN_PROGRESS','REQUIRES_REVISION'].includes(status))throw new ValidationError('Assess learners only for a lesson that was taught.');
     const criteria=lessonRubricCriteria(rubric);
     if(rows.length>500)throw new ValidationError('Assess at most 500 learners in one lesson report.');
     const roster=new Map((await this.roster(scope)).map(student=>[student.id,student]));

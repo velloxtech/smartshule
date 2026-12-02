@@ -479,6 +479,7 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
           UserRole.STUDENT,
         ],
       },
+      {id:'teaching-workspace',label:'My Teaching Workspace',icon:'school',allowedRoles:[UserRole.SUPER_ADMIN,UserRole.ADMIN,UserRole.SCHOOL_ADMIN,UserRole.HEAD_TEACHER,UserRole.DEPUTY_HEAD_TEACHER,UserRole.TEACHER]},
       {
         id: 'syllabus-coverage-plan',
         label: 'Syllabus Planning',

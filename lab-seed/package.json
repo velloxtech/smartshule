@@ -1,0 +1,26 @@
+{
+  "name": "smartshule-local-security-lab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Isolated fictional SmartShule PostgreSQL fixtures and safety tools",
+  "scripts": {
+    "setup": "node setup.cjs",
+    "generate": "node generate.cjs",
+    "plan": "node cli.cjs plan",
+    "init": "node cli.cjs init",
+    "seed": "node cli.cjs seed",
+    "verify": "node cli.cjs verify",
+    "start": "node cli.cjs start",
+    "test": "node tests/run.cjs",
+    "schema:check": "node build-schema.cjs --check"
+  },
+  "dependencies": {
+    "@prisma/client": "6.19.0",
+    "dotenv": "17.4.2",
+    "pg": "8.23.0",
+    "ts-node": "10.9.2",
+    "typescript": "5.9.3"
+  },
+  "devDependencies": {"prisma": "6.19.0"},
+  "engines": {"node": ">=22"}
+}

@@ -7,13 +7,15 @@ import { IUserRepository } from '../../core/ports/repositories/IUserRepository';
 import { INotificationService } from '../../core/ports/services/IExternalServices';
 import { UserContext } from '../students/StudentUseCases';
 import {
+  summarizeAttendance,
+  isAttendanceStatus,
   AttendanceRegister,
   AttendanceStatus,
   AttendanceType,
   StudentAttendanceEntry,
   AbsenceFollowUp
 } from '../../core/domain/attendance/Attendance';
-import { IdGenerator, NotFoundError, ForbiddenError } from '../../core/domain/shared/Errors';
+import { IdGenerator, NotFoundError, ForbiddenError, ValidationError } from '../../core/domain/shared/Errors';
 import { UserRole } from '../../core/domain/user/User';
 import { GuardianIdentityResolver } from '../shared/GuardianIdentityResolver';
 
@@ -118,13 +120,16 @@ export class AttendanceUseCases {
 
     let register = await this.attendanceRepository.findRegister(dto.streamId || '', dto.date, attendanceType, dto.classRoomId);
 
+    if(dto.entries.some(entry=>!isAttendanceStatus(entry.status)))throw new ValidationError('Select Present, Absent, Late, Excused or Sick for each marked learner.');
+    if(new Set(dto.entries.map(entry=>entry.studentId)).size!==dto.entries.length)throw new ValidationError('A learner can only appear once in a register.');
     const formattedEntries: StudentAttendanceEntry[] = [];
     for (const item of dto.entries) {
       const student = await this.studentRepository.findById(item.studentId);
-      let parentNotified = false;
+      const previous=register?.entries.find(entry=>entry.studentId===item.studentId);
+      let parentNotified = previous?.parentNotified||false;
 
       // SMS alert trigger for absent students if flag is on
-      if (dto.notifyGuardiansForAbsence && item.status === AttendanceStatus.ABSENT && student) {
+      if (dto.notifyGuardiansForAbsence && !parentNotified && item.status === AttendanceStatus.ABSENT && student) {
         const guardians = await this.guardianRepository.findByStudentId(student.id);
         for (const g of guardians) {
           const u = await this.userRepository.findById(g.userId);
@@ -144,7 +149,8 @@ export class AttendanceUseCases {
         admissionNumber: student ? student.admissionNumber : '',
         status: item.status,
         remarks: item.remarks,
-        parentNotified
+        parentNotified,
+        followUp:previous?.followUp
       });
     }
 
@@ -198,13 +204,7 @@ export class AttendanceUseCases {
       return {
         ...json,
         entries: filteredEntries,
-        summary: {
-          total: filteredEntries.length,
-          present: filteredEntries.filter((e: any) => e.status === 'PRESENT').length,
-          absent: filteredEntries.filter((e: any) => e.status === 'ABSENT').length,
-          late: filteredEntries.filter((e: any) => e.status === 'LATE').length,
-          excused: filteredEntries.filter((e: any) => e.status === 'EXCUSED').length,
-        }
+        summary: summarizeAttendance(filteredEntries)
       };
     }
 
@@ -223,7 +223,7 @@ export class AttendanceUseCases {
     let totalSick = 0;
 
     for (const reg of registers) {
-      totalPossibleAttendances += reg.summary.total;
+      totalPossibleAttendances += reg.summary.marked;
       totalPresent += reg.summary.present;
       totalAbsent += reg.summary.absent;
       totalLate += reg.summary.late;
@@ -238,7 +238,8 @@ export class AttendanceUseCases {
         present: totalPresent,
         absent: totalAbsent,
         late: totalLate,
-        excused: totalExcused + totalSick,
+        excused: totalExcused,
+        sick: totalSick,
         overallAttendanceRate: totalPossibleAttendances > 0
           ? Math.round(((totalPresent + totalLate) / totalPossibleAttendances) * 100)
           : 0
@@ -335,7 +336,7 @@ export class AttendanceUseCases {
         late,
         excused,
         sick,
-        attendanceRate: total > 0 ? Math.round(((present + late) / total) * 100) : 100
+        attendanceRate: total > 0 ? Math.round(((present + late) / total) * 100) : 0
       },
       history
     };

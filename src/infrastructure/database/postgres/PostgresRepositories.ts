@@ -3470,7 +3470,7 @@ export class PostgresLessonPlanRepository implements ILessonPlanRepository {
       lp.reviewRemarks || null,
       lp.createdAt,
       lp.updatedAt,
-      JSON.stringify({ weekNumber: lp.toJSON().weekNumber, lessonNumber: lp.toJSON().lessonNumber, lessonTime: lp.toJSON().lessonTime, pcis: lp.toJSON().pcis, pciIntegrations: lp.toJSON().pciIntegrations, otherLearningAreas: lp.toJSON().otherLearningAreas, communityServiceActivities: lp.toJSON().communityServiceActivities, nonFormalActivity: lp.toJSON().nonFormalActivity, assessmentRubric: lp.toJSON().assessmentRubric, learningExperiences: lp.toJSON().learningExperiences, assessmentMethods: lp.toJSON().assessmentMethods })
+      JSON.stringify({ differentiation:lp.toJSON().differentiation, weekNumber: lp.toJSON().weekNumber, lessonNumber: lp.toJSON().lessonNumber, lessonTime: lp.toJSON().lessonTime, pcis: lp.toJSON().pcis, pciIntegrations: lp.toJSON().pciIntegrations, otherLearningAreas: lp.toJSON().otherLearningAreas, communityServiceActivities: lp.toJSON().communityServiceActivities, nonFormalActivity: lp.toJSON().nonFormalActivity, assessmentRubric: lp.toJSON().assessmentRubric, learningExperiences: lp.toJSON().learningExperiences, assessmentMethods: lp.toJSON().assessmentMethods })
     ]);
   }
   public async update(lp: LessonPlan): Promise<void> { await this.save(lp); }

@@ -412,6 +412,8 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
 
   return (
     <div className="space-y-6 pb-12">
+      <section className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-rose-200 bg-rose-50 p-5"><div><h2 className="text-xl font-bold text-rose-950">My Teaching Workspace</h2><p className="mt-1 text-sm text-stone-700">Your syllabus, schemes, lesson plans and teaching progress in one place.</p></div><button type="button" className="ui-button ui-button-primary min-h-12" onClick={()=>onNavigateTab('teaching-workspace')}>Continue Teaching</button></section>
+
       {/* Teacher Welcome & Profile Banner */}
       <div className="bg-surface-container-lowest rounded-2xl p-5 sm:p-6 shadow-xs border border-outline-variant/30 flex flex-col lg:flex-row lg:items-start justify-between gap-5 sm:gap-6">
         <div className="flex-1 min-w-0">

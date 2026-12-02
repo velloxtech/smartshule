@@ -1,3 +1,4 @@
+import {MyTeachingWorkspace} from '../curriculum/MyTeachingWorkspace';
 import { SubjectCoverageProgress } from '../curriculum/SubjectCoverageProgress';
 import { SavedSyllabusPlans } from '../curriculum/SavedSyllabusPlans';
 import { canReviewCurriculum } from '../../utils/curriculumPermissions';
@@ -21,7 +22,7 @@ export function WebSyllabusCoveragePlanView({
   mode = 'coverage',
 }: {
   onNavigateTab?: (tab: string) => void;
-  mode?: 'coverage' | 'scheme-builder' | 'monitoring';
+  mode?: 'coverage' | 'scheme-builder' | 'monitoring' | 'workspace';
 }) {
   const Planner = mode === 'scheme-builder' ? SubStrandSchemePlanner : TermCoveragePlanner;
   const { user } = useAuth();
@@ -313,14 +314,14 @@ export function WebSyllabusCoveragePlanView({
               Curriculum Planning
             </p>
             <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
-              {mode === 'scheme-builder'
+              {mode === 'workspace' ? 'My Teaching Workspace' : mode === 'scheme-builder'
                 ? 'Term Scheme of Work'
                 : mode === 'monitoring'
                 ? 'Weekly Syllabus Monitoring Register'
                 : 'Syllabus Coverage Planning'}
             </h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-rose-100/90">
-              {mode === 'scheme-builder'
+              {mode === 'workspace' ? 'Plan, teach and reflect at your learners’ pace. Your selections stay with you throughout the teaching workflow.' : mode === 'scheme-builder'
                 ? 'Use saved syllabus coverage to plan sub-strands at the children’s pace, submit completed sessions for review, then create lesson plans from approved scheme lessons.'
                 : mode === 'monitoring'
                 ? 'Review reported and verified teaching, catch-up plans and leadership checks.'
@@ -394,7 +395,7 @@ export function WebSyllabusCoveragePlanView({
         </p>
       )}
 
-      {canInspectPlans && screen === 'areas' && (
+      {mode !== 'workspace' && canInspectPlans && screen === 'areas' && (
         <SavedSyllabusPlans year={year} term={term} yearName={years.find(y => y.id === year)?.name || ''}
           termName={terms.find(t => t.id === term)?.name || ''} classes={classes} refreshKey={workspace}
           monitoring={mode === 'monitoring'} onNavigateTab={onNavigateTab} />
@@ -498,6 +499,11 @@ export function WebSyllabusCoveragePlanView({
         </p>
       )}
 
+      {mode === 'workspace' && workspace && !loading && <>
+        <label className="block rounded-2xl border border-stone-200 bg-white p-5 text-sm font-semibold">Learning area<select aria-label="Workspace learning area" className="ui-field mt-2" value={areaId} onChange={event=>setAreaId(event.target.value)}>{visibleAreas.map((item:any)=><option key={item.learningAreaId} value={item.learningAreaId}>{item.name}</option>)}</select></label>
+        {area ? <MyTeachingWorkspace key={`${contextKey}:${areaId}`} scope={{academicYearId:year,termId:term,classRoomId:classId,streamId:stream||undefined,learningAreaId:areaId}} area={area} className={cls?.name||''} streamName={cls?.planningStreams?.find((item:any)=>item.id===stream)?.name||'Whole class'} termName={terms.find(t=>t.id===term)?.name||''} yearName={years.find(y=>y.id===year)?.name||''} onRefresh={load} onNavigateTab={onNavigateTab}/> : <p role="status">No learning areas are assigned for this class and period.</p>}
+      </>}
+      {mode === 'workspace' && loading && <p role="status">Loading your teaching workspace…</p>}
       {/* Monitoring View Mode Toggle */}
       {mode === 'monitoring' && screen === 'areas' && !admin && (
         <nav aria-label="Teaching responsibility" className="flex flex-wrap gap-2">
@@ -550,7 +556,7 @@ export function WebSyllabusCoveragePlanView({
       )}
 
       {/* Assigned Learning Areas — Compact 2-Per-Row Cards */}
-      {screen === 'areas' && (
+      {mode !== 'workspace' && screen === 'areas' && (
         <section
           className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-xs"
           aria-label="Assigned learning areas"

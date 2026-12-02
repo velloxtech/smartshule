@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import {attendanceLabels} from '../../utils/attendanceStatus';
+import React, { useState, useEffect, useCallback, useMemo,useRef } from 'react';
 import { apiService } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { UserRole } from '../../types';
@@ -52,6 +53,8 @@ export const DailyAttendanceOverviewCard: React.FC<DailyAttendanceOverviewCardPr
   const [selectedClassId, setSelectedClassId] = useState<string>('');
   const [availableClasses, setAvailableClasses] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadError,setLoadError]=useState('');
+  const loadGeneration=useRef(0);
 
   const [metrics, setMetrics] = useState({
     expectedLearners: 0,
@@ -59,6 +62,8 @@ export const DailyAttendanceOverviewCard: React.FC<DailyAttendanceOverviewCardPr
     late: 0,
     absent: 0,
     excused: 0,
+    sick:0,
+    totalMarked:0,
     completedRegisters: 0,
     unmarkedRegisters: 0,
     totalExpectedRegisters: 0,
@@ -66,6 +71,9 @@ export const DailyAttendanceOverviewCard: React.FC<DailyAttendanceOverviewCardPr
     presentPercentage: 0,
     absentLearnersList: [] as AbsentLearner[]
   });
+
+  const [absenceFilter,setAbsenceFilter]=useState<'ALL'|'ABSENT'|'EXCUSED'|'SICK'>('ALL');
+  const displayedAbsences=metrics.absentLearnersList.filter(learner=>absenceFilter==='ALL'||learner.status===absenceFilter);
 
   // Drill-down Modal State
   const [isDrillDownOpen, setIsDrillDownOpen] = useState(false);
@@ -98,7 +106,8 @@ export const DailyAttendanceOverviewCard: React.FC<DailyAttendanceOverviewCardPr
   };
 
   const loadData = useCallback(async () => {
-    setLoading(true);
+    const generation=++loadGeneration.current;
+    setLoading(true);setLoadError('');
     try {
       const [analyticsRes, classesRes] = await Promise.all([
         apiService.getDashboardAnalytics({
@@ -108,6 +117,8 @@ export const DailyAttendanceOverviewCard: React.FC<DailyAttendanceOverviewCardPr
         apiService.getClasses().catch(() => null)
       ]);
 
+      if(generation!==loadGeneration.current)return;
+      if(!analyticsRes?.success||!analyticsRes.data?.attendanceSummary)throw new Error('Attendance could not be loaded. The previous figures have been hidden.');
       if (classesRes?.data && Array.isArray(classesRes.data)) {
         setAvailableClasses(classesRes.data);
       }
@@ -120,6 +131,8 @@ export const DailyAttendanceOverviewCard: React.FC<DailyAttendanceOverviewCardPr
           late: att.late ?? 0,
           absent: att.absent ?? 0,
           excused: att.excused ?? 0,
+          sick:att.sick??0,
+          totalMarked:att.totalMarked??0,
           completedRegisters: att.completedRegisters ?? 0,
           unmarkedRegisters: att.unmarkedRegisters ?? 0,
           totalExpectedRegisters: att.totalExpectedRegisters ?? 0,
@@ -129,14 +142,17 @@ export const DailyAttendanceOverviewCard: React.FC<DailyAttendanceOverviewCardPr
         });
       }
     } catch (err) {
-      console.error('Error loading daily attendance figures:', err);
+      if(generation!==loadGeneration.current)return;
+      setLoadError(err instanceof Error?err.message:'Attendance could not be loaded.');
+      setMetrics({expectedLearners:0,present:0,absent:0,late:0,excused:0,sick:0,totalMarked:0,completedRegisters:0,unmarkedRegisters:0,totalExpectedRegisters:0,unmarkedLearners:0,presentPercentage:0,absentLearnersList:[]});
     } finally {
-      setLoading(false);
+      if(generation===loadGeneration.current)setLoading(false);
     }
   }, [selectedDate, selectedClassId]);
 
   useEffect(() => {
     loadData();
+    return()=>{loadGeneration.current++;};
   }, [loadData]);
 
   // Reactive listener for when teachers save registers
@@ -270,15 +286,17 @@ export const DailyAttendanceOverviewCard: React.FC<DailyAttendanceOverviewCardPr
       </div>
 
       {/* Attendance Not Yet Recorded Notification Banner */}
-      {metrics.completedRegisters === 0 && metrics.present === 0 && metrics.absent === 0 && (
+      {loadError&&<p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-900">{loadError}<button type="button" className="ui-button ml-2" onClick={()=>void loadData()}>Retry attendance</button></p>}
+      {!loading&&!loadError&&metrics.totalMarked === 0 && (
         <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-center gap-2 text-xs text-amber-800">
           <span className="material-symbols-outlined text-base text-primary">info</span>
           <span>Attendance not yet recorded for {selectedDate}. Class teachers mark roll calls through the Attendance Register portal.</span>
         </div>
       )}
 
+      <p className="text-xs text-on-surface-variant">Morning roll-call attendance = (Present + Late) ÷ marked learners. Excused and Sick are separate recorded absences. Unmarked learners are not counted as absent. Resolving a follow-up does not change the register status.</p>
       {/* Daily Figures Grid: 7 Standard Metric Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-4 gap-3">
         {/* 1. Expected Enrolled */}
         <div className="p-3.5 rounded-xl bg-surface border border-slate-200 flex flex-col justify-between">
           <span className="text-[10px] font-black text-slate-800 uppercase tracking-wider">Expected Enrolled</span>
@@ -297,18 +315,18 @@ export const DailyAttendanceOverviewCard: React.FC<DailyAttendanceOverviewCardPr
           </span>
           <div className="my-1">
             <span className="text-xl font-black font-data-mono text-emerald-800">
-              {metrics.completedRegisters > 0 ? metrics.present : '--'}
+              {metrics.totalMarked > 0 ? metrics.present : '--'}
             </span>
             <span className="text-[10px] text-emerald-800 font-bold ml-1">in school</span>
           </div>
           <span className="text-[10px] text-emerald-900 font-bold">
-            {metrics.completedRegisters > 0 ? `${metrics.presentPercentage}% attendance` : 'Not recorded'}
+            {metrics.totalMarked > 0 ? `${metrics.presentPercentage}% attending (present + late)` : 'Not recorded'}
           </span>
         </div>
 
         {/* 3. Absent Learners */}
         <div
-          onClick={() => metrics.absent > 0 && setIsDrillDownOpen(true)}
+          onClick={() => {if(metrics.absent>0){setAbsenceFilter('ABSENT');setIsDrillDownOpen(true);}}}
           className={`p-3.5 rounded-xl bg-rose-50 border border-rose-300 flex flex-col justify-between ${metrics.absent > 0 ? 'cursor-pointer hover:bg-rose-100' : ''}`}
           title={metrics.absent > 0 ? 'Click to view absent learners drill-down' : ''}
         >
@@ -321,7 +339,7 @@ export const DailyAttendanceOverviewCard: React.FC<DailyAttendanceOverviewCardPr
           </span>
           <div className="my-1">
             <span className="text-xl font-black font-data-mono text-rose-800">
-              {metrics.completedRegisters > 0 ? metrics.absent : '--'}
+              {metrics.totalMarked > 0 ? metrics.absent : '--'}
             </span>
             <span className="text-[10px] text-rose-800 font-bold ml-1">unexcused</span>
           </div>
@@ -336,7 +354,7 @@ export const DailyAttendanceOverviewCard: React.FC<DailyAttendanceOverviewCardPr
           </span>
           <div className="my-1">
             <span className="text-xl font-black font-data-mono text-amber-800">
-              {metrics.completedRegisters > 0 ? metrics.late : '--'}
+              {metrics.totalMarked > 0 ? metrics.late : '--'}
             </span>
             <span className="text-[10px] text-amber-800 font-bold ml-1">arrived late</span>
           </div>
@@ -345,7 +363,7 @@ export const DailyAttendanceOverviewCard: React.FC<DailyAttendanceOverviewCardPr
 
         {/* 5. Excused Absences */}
         <div
-          onClick={() => metrics.excused > 0 && setIsDrillDownOpen(true)}
+          onClick={() => {if(metrics.excused>0){setAbsenceFilter('EXCUSED');setIsDrillDownOpen(true);}}}
           className={`p-3.5 rounded-xl bg-primary-fixed border border-primary flex flex-col justify-between ${metrics.excused > 0 ? 'cursor-pointer hover:bg-primary-fixed' : ''}`}
           title={metrics.excused > 0 ? 'Click to view excused absences drill-down' : ''}
         >
@@ -358,13 +376,15 @@ export const DailyAttendanceOverviewCard: React.FC<DailyAttendanceOverviewCardPr
           </span>
           <div className="my-1">
             <span className="text-xl font-black font-data-mono text-on-primary-fixed">
-              {metrics.completedRegisters > 0 ? metrics.excused : '--'}
+              {metrics.totalMarked > 0 ? metrics.excused : '--'}
             </span>
             <span className="text-[10px] text-on-primary-fixed font-bold ml-1">medical / leave</span>
           </div>
           <span className="text-[10px] text-on-primary-fixed font-bold">Documented reasons</span>
         </div>
 
+        <button type="button" className="p-3.5 rounded-xl border border-blue-200 bg-blue-50 text-left" disabled={!metrics.sick} onClick={()=>{setAbsenceFilter('SICK');setIsDrillDownOpen(true);}}><span className="text-[10px] font-black uppercase">Sick</span><strong className="my-1 block text-xl">{metrics.totalMarked?metrics.sick:'--'}</strong><span className="text-[10px]">Medical absence · not present</span></button>
+        <div className="p-3.5 rounded-xl border border-amber-200 bg-amber-50"><span className="text-[10px] font-black uppercase">Not recorded</span><strong className="my-1 block text-xl">{metrics.unmarkedLearners}</strong><span className="text-[10px]">No attendance status saved</span></div>
         {/* 6. Completed Registers */}
         <div className="p-3.5 rounded-xl bg-surface border border-slate-200 flex flex-col justify-between">
           <span className="text-[10px] font-black text-slate-800 uppercase tracking-wider">Completed Registers</span>
@@ -387,7 +407,7 @@ export const DailyAttendanceOverviewCard: React.FC<DailyAttendanceOverviewCardPr
             <span className="text-[10px] text-slate-600 font-bold ml-1">classes</span>
           </div>
           <span className={`text-[10px] font-bold ${metrics.unmarkedRegisters > 0 ? 'text-amber-800' : 'text-emerald-800'}`}>
-            {metrics.unmarkedRegisters > 0 ? 'Awaiting teacher submission' : 'All classes submitted'}
+            {metrics.unmarkedRegisters > 0 ? 'Awaiting teacher submission' : 'All registers complete'}
           </span>
         </div>
       </div>
@@ -398,11 +418,11 @@ export const DailyAttendanceOverviewCard: React.FC<DailyAttendanceOverviewCardPr
           <div className="flex items-center gap-2">
             <span className="material-symbols-outlined text-rose-600 text-lg">error_outline</span>
             <span>
-              <strong>{metrics.absentLearnersList.length} total absent/excused learner(s)</strong> recorded for {selectedDate}.
+              <strong>{metrics.absentLearnersList.length} total absent, excused or sick learner(s)</strong> recorded for {selectedDate}.
             </span>
           </div>
           <button
-            onClick={() => setIsDrillDownOpen(true)}
+            onClick={() => {setAbsenceFilter('ALL');setIsDrillDownOpen(true);}}
             className="px-3 py-1 bg-surface-container-lowest border border-outline-variant/40 rounded-lg text-xs font-bold hover:bg-surface-container text-primary transition-colors cursor-pointer"
             type="button"
           >
@@ -423,7 +443,7 @@ export const DailyAttendanceOverviewCard: React.FC<DailyAttendanceOverviewCardPr
                   Daily Absentee Register & Guardian Follow-Up Roster
                 </h3>
                 <p className="text-xs text-rose-100 mt-0.5">
-                  Grace Seeds School · Date: {selectedDate} · Reviewing {metrics.absentLearnersList.length} Absent/Excused Records
+                  Grace Seeds School · Date: {selectedDate} · Reviewing {displayedAbsences.length} {absenceFilter==='ALL'?'absence':attendanceLabels[absenceFilter]} records
                 </p>
               </div>
               <button
@@ -438,12 +458,12 @@ export const DailyAttendanceOverviewCard: React.FC<DailyAttendanceOverviewCardPr
 
             {/* Modal Body: List of absentees */}
             <div className="p-6 overflow-y-auto space-y-4 flex-1">
-              {metrics.absentLearnersList.length === 0 ? (
+              {displayedAbsences.length === 0 ? (
                 <div className="py-12 text-center text-slate-500 text-sm">
                   No absentees recorded for this date.
                 </div>
               ) : (
-                metrics.absentLearnersList.map((learner) => (
+                displayedAbsences.map((learner) => (
                   <div
                     key={`${learner.registerId}-${learner.studentId}`}
                     className="p-4 rounded-xl border border-gray-200 bg-surface/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
@@ -456,7 +476,7 @@ export const DailyAttendanceOverviewCard: React.FC<DailyAttendanceOverviewCardPr
                           {learner.className} {learner.streamName ? `(${learner.streamName})` : ''}
                         </span>
                         <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${learner.status === 'ABSENT' ? 'bg-rose-100 text-rose-800' : 'bg-blue-100 text-blue-800'}`}>
-                          {learner.status === 'ABSENT' ? 'Unexcused Absence' : 'Excused / Medical'}
+                          {attendanceLabels[learner.status]}
                         </span>
                       </div>
                       <div className="text-xs text-gray-700 bg-surface-container-lowest p-2 rounded-lg border border-gray-100">
@@ -567,7 +587,7 @@ export const DailyAttendanceOverviewCard: React.FC<DailyAttendanceOverviewCardPr
                     onChange={(e: any) => setFollowUpResolution(e.target.value)}
                     className="w-full p-2 border border-gray-300 rounded-lg bg-surface"
                   >
-                    <option value="RESOLVED">Resolved (Excused)</option>
+                    <option value="RESOLVED">Follow-up resolved (attendance unchanged)</option>
                     <option value="PENDING">Pending Further Follow-up</option>
                     <option value="ESCALATED_TO_HEADTEACHER">Escalate to Head Teacher</option>
                   </select>
@@ -751,7 +771,7 @@ export const DailyAttendanceOverviewCard: React.FC<DailyAttendanceOverviewCardPr
                           <th className="p-2.5 text-center">Present</th>
                           <th className="p-2.5 text-center">Late</th>
                           <th className="p-2.5 text-center">Absent</th>
-                          <th className="p-2.5 text-center">Excused</th>
+                          <th className="p-2.5 text-center">Excused</th><th className="p-2.5 text-center">Sick</th>
                           <th className="p-2.5 text-center">Total Marked</th>
                           <th className="p-2.5 text-right">Attendance Rate</th>
                         </tr>
@@ -763,7 +783,7 @@ export const DailyAttendanceOverviewCard: React.FC<DailyAttendanceOverviewCardPr
                             <td className="p-2.5 text-center text-emerald-700 font-bold">{d.present}</td>
                             <td className="p-2.5 text-center text-amber-700 font-bold">{d.late}</td>
                             <td className="p-2.5 text-center text-rose-700 font-bold">{d.absent}</td>
-                            <td className="p-2.5 text-center text-primary font-bold">{d.excused}</td>
+                            <td className="p-2.5 text-center text-primary font-bold">{d.excused}</td><td className="p-2.5 text-center text-blue-800 font-bold">{d.sick??0}</td>
                             <td className="p-2.5 text-center font-bold text-slate-700">{d.totalMarked}</td>
                             <td className="p-2.5 text-right font-black">
                               <span className={d.attendanceRate >= 90 ? 'text-emerald-700' : d.attendanceRate >= 75 ? 'text-amber-700' : 'text-rose-700'}>

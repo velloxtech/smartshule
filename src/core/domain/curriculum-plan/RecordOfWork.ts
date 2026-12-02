@@ -8,7 +8,9 @@ export interface RecordOfWorkReflection {
   learnerRubricAssessments?: LearnerRubricAssessment[];
   lessonPlanSnapshot?: Record<string,unknown>;
   lessonPlanSnapshotHistory?: Record<string,unknown>[];
-  teachingStatus?: 'COMPLETED'|'PARTIAL'|'POSTPONED'|'CANCELLED';
+  teachingStatus?: 'COMPLETED'|'PARTIAL'|'POSTPONED'|'CANCELLED'|'IN_PROGRESS'|'REQUIRES_REVISION'|'RESCHEDULED';
+  nextTeachingDate?: string;
+  continuationOfRecordId?: string;
   outcomesCovered?: string[];
   remainingWork?: string;
   comprehensionLevel?: LearnerComprehension;

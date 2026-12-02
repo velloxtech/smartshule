@@ -24,6 +24,7 @@ export interface LessonDevelopmentStep {
 
 export interface LessonPlanProps {
   pciIntegrations?: PciIntegration[];
+  differentiation?: string;
   otherLearningAreas?: string[];
   communityServiceActivities?: string;
   nonFormalActivity?: string;
@@ -171,6 +172,7 @@ export class LessonPlan extends Entity<LessonPlanProps> {
       lessonTime: this._props.lessonTime,
       pcis: this._props.pcis,
       pciIntegrations: this._props.pciIntegrations,
+      differentiation: this._props.differentiation,
       otherLearningAreas: this._props.otherLearningAreas,
       communityServiceActivities: this._props.communityServiceActivities,
       nonFormalActivity: this._props.nonFormalActivity,

@@ -21,7 +21,7 @@ export function teachingProgressChecks({lessonPlan,record,statuses}: TeachingPro
   const teachingStatus=record?.reflectionData?.teachingStatus||lessonPlan?.afterClassReport?.teachingStatus;
   const hasEvidence=!!(record||lessonPlan?.afterClassReport)&&record?.status!=='RETURNED';
   const taught=!!statuses?.taught||(hasEvidence&&(!teachingStatus||teachingStatus==='COMPLETED'));
-  const partial=!taught&&hasEvidence&&teachingStatus==='PARTIAL';
+  const partial=!taught&&hasEvidence&&['PARTIAL','IN_PROGRESS','REQUIRES_REVISION'].includes(teachingStatus||'');
   const planned=statuses?.planned??!!lessonPlan?.id;
   const reflected=!!statuses?.reflection||[lessonPlan?.teacherSelfReflection,record?.reflection,
     record?.reflectionData?.whatWentWell,record?.reflectionData?.challengesFaced].some(hasText);
@@ -29,6 +29,7 @@ export function teachingProgressChecks({lessonPlan,record,statuses}: TeachingPro
   if(record?.status==='RETURNED'&&!statuses?.taught)teachingDetail='Returned — update the teaching record';
   else if(partial)teachingDetail='Partly taught — continue';
   else if(taught)teachingDetail=statuses?.taught||(record?.status==='APPROVED'&&record.isOfficialCoverage)?'Verified by admin':record?.status==='APPROVED'?'Teaching record approved':record?.status==='DRAFT'?'Teaching saved in draft':'Reported — awaiting review';
+  else if(teachingStatus==='RESCHEDULED')teachingDetail='Rescheduled — continue on the follow-up date';
   else if(teachingStatus==='POSTPONED')teachingDetail='Postponed — not taught';
   else if(teachingStatus==='CANCELLED')teachingDetail='Cancelled — not taught';
   return [

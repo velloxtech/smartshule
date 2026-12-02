@@ -140,6 +140,7 @@ export class AttendanceController {
         user
       );
 
+      this.analyticsUseCases?.clearDashboardCache();
       this.systemLogUseCases?.log({
         schoolId: user?.schoolId || 'school-001',
         level: 'INFO',

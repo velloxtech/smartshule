@@ -13,7 +13,7 @@ import { ForbiddenError, ValidationError, ConflictError } from '../../../core/do
 const date=z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const calendarSchema=z.object({revision:z.number().int().min(0),calendar:z.object({guidedWorkflow:z.boolean().optional(),startDate:date,endDate:date,teachingDays:z.array(z.number().int().min(0).max(6)).default([1,2,3,4,5]),extraTeachingDates:z.array(date).optional(),published:z.boolean(),exceptions:z.array(z.object({date,endDate:date.optional(),reason:z.string().min(1),kind:z.enum(['HOLIDAY','CLOSURE','ACTIVITY']),classRoomIds:z.array(z.string()).optional(),streamIds:z.array(z.string()).optional(),periodNumbers:z.array(z.number().int().positive()).optional(),startTime:z.string().regex(/^\d{2}:\d{2}$/).optional(),endTime:z.string().regex(/^\d{2}:\d{2}$/).optional()}))})});
 const learnerRubricSchema=z.array(z.object({studentId:z.string().min(1),ratings:z.array(z.object({criterionIndex:z.number().int().min(0),level:z.number().int().min(1).max(4)}).strict()).min(1).max(100),evidence:z.string().trim().min(1).max(4000),followUp:z.string().trim().max(4000).optional()}).strict()).max(500);
-const teachingReportSchema=z.object({learnerRubricAssessments:learnerRubricSchema.optional(),lessonPlanId:z.string().optional(),schemeId:z.string().optional(),schemeEntryId:z.string().optional(),notes:z.string().trim().min(3).max(10000),timetableSlotId:z.string().optional(),actualDate:date.optional(),teachingStatus:z.enum(['COMPLETED','PARTIAL','POSTPONED','CANCELLED']).default('COMPLETED'),outcomesCovered:z.array(z.string()).optional(),remainingWork:z.string().max(10000).optional(),reflection:z.string().max(10000).optional()});
+const teachingReportSchema=z.object({continuationOfRecordId:z.string().min(1).optional(),nextTeachingDate:date.optional(),comprehensionLevel:z.enum(['EXCELLENT','GOOD','AVERAGE','NEEDS_REMEDIATION']).optional(),challengesFaced:z.string().max(10000).optional(),learnerRubricAssessments:learnerRubricSchema.optional(),lessonPlanId:z.string().optional(),schemeId:z.string().optional(),schemeEntryId:z.string().optional(),notes:z.string().trim().min(3).max(10000),timetableSlotId:z.string().optional(),actualDate:date.optional(),teachingStatus:z.enum(['COMPLETED','PARTIAL','POSTPONED','CANCELLED','IN_PROGRESS','REQUIRES_REVISION','RESCHEDULED']).default('COMPLETED'),outcomesCovered:z.array(z.string()).optional(),remainingWork:z.string().max(10000).optional(),reflection:z.string().max(10000).optional()});
 export class CalendarPlanningController {
  constructor(private c:AppContainer){}
  pacing(req:Request){if(req.query.weeks===undefined&&req.query.lessonsPerWeek===undefined)return undefined;return z.object({weeks:z.coerce.number().int().min(1).max(52),lessonsPerWeek:z.coerce.number().int().min(1).max(50)}).parse(req.query);}
@@ -101,7 +101,7 @@ export class CalendarPlanningController {
   if(plan&&plan.schemeOfWorkEntryId!==entry.id)throw new ValidationError('Lesson plan and scheme entry must match.');
   const learnerCohort=lessonAssessmentCohort(a.schoolId,plan||source,source);
   const scheduled=await this.c.calendarPlanning.lessonSuggestions(a,source);
-  const slot=plan?scheduled.slots.find(s=>s.date===plan.lessonDate&&plan.lessonTime===`${s.startTime}-${s.endTime}`):body.timetableSlotId?scheduled.slots.find(s=>s.id===body.timetableSlotId):scheduled.slots.find(s=>s.id===entry.slotId)||scheduled.slots.find(s=>s.weekNumber===entry.weekNumber&&s.lessonNumber===entry.lessonNumber);
+  const slot=body.timetableSlotId?scheduled.slots.find(s=>s.id===body.timetableSlotId):plan?scheduled.slots.find(s=>s.date===plan.lessonDate&&plan.lessonTime===`${s.startTime}-${s.endTime}`):scheduled.slots.find(s=>s.id===entry.slotId)||scheduled.slots.find(s=>s.weekNumber===entry.weekNumber&&s.lessonNumber===entry.lessonNumber);
   if(body.timetableSlotId&&!slot)throw new ValidationError('The selected timetable suggestion is no longer available. Enter the actual teaching date manually.');
   const actualDate=body.actualDate||plan?.lessonDate||slot?.date;
   if(!actualDate||!Number.isFinite(new Date(actualDate+'T00:00:00Z').getTime())||new Date(actualDate+'T00:00:00Z').toISOString().slice(0,10)!==actualDate)throw new ValidationError('Enter a valid actual teaching date.');
@@ -111,12 +111,23 @@ export class CalendarPlanningController {
   if(actualDate>new Date().toISOString().slice(0,10))throw new ValidationError('Record actual teaching after it has happened, not in advance.');
   const expectedOutcomes=afterClass&&plan?plan.specificLearningOutcomes:entry.specificLearningOutcomes;
   const covered=body.outcomesCovered||(body.teachingStatus==='COMPLETED'?expectedOutcomes:[]);
-  if(['POSTPONED','CANCELLED'].includes(body.teachingStatus)&&covered.length)throw new ValidationError('Postponed or cancelled lessons cannot claim taught outcomes.');
+  if(['POSTPONED','CANCELLED','RESCHEDULED'].includes(body.teachingStatus)&&covered.length)throw new ValidationError('Postponed or cancelled lessons cannot claim taught outcomes.');
   if(covered.some((outcome:string)=>!entry.specificLearningOutcomes.includes(outcome)))throw new ValidationError('Covered outcomes must come from the approved scheme lesson.');
   if(afterClass&&covered.some((outcome:string)=>!expectedOutcomes.includes(outcome)))throw new ValidationError('Report outcomes from this daily lesson plan.');
   if(body.teachingStatus==='COMPLETED'&&expectedOutcomes.some((outcome:string)=>!covered.includes(outcome)))throw new ValidationError('Use PARTIAL when outcomes remain untaught.');
   const existing=await this.c.recordOfWorkRepository.find({schoolId:a.schoolId,academicYearId:source.academicYearId,termId:source.termId});
-  const previous=existing.find(r=>{const d=r.toJSON();return d.planningLink?.schemeId===source.id&&d.planningLink?.schemeEntryId===entry.id&&(afterClass||d.status!=='RETURNED');});
+  const linked=existing.filter(r=>{const d=r.toJSON();return d.planningLink?.schemeId===source.id&&d.planningLink?.schemeEntryId===entry.id;});
+  if(body.nextTeachingDate){
+   const parsed=new Date(body.nextTeachingDate+'T00:00:00Z');
+   if(!Number.isFinite(parsed.getTime())||parsed.toISOString().slice(0,10)!==body.nextTeachingDate||body.nextTeachingDate<=actualDate||body.nextTeachingDate>period.term.endDate)throw new ValidationError('Choose a follow-up date after this session and within the term.');
+  }
+  if(body.continuationOfRecordId){
+   const prior=linked.find(r=>r.id===body.continuationOfRecordId)?.toJSON();
+   if(!prior||!['SUBMITTED','APPROVED'].includes(prior.status)||!['COMPLETED','PARTIAL','IN_PROGRESS','REQUIRES_REVISION','POSTPONED','RESCHEDULED'].includes(prior.reflectionData?.teachingStatus||''))throw new ValidationError('Continue or repeat a submitted teaching session; its original record will be retained.');
+   if(!prior.lessonDate||actualDate<=prior.lessonDate)throw new ValidationError('Record the continuation on a later teaching date.');
+   if(linked.some(r=>r.toJSON().reflectionData?.continuationOfRecordId===prior.id&&r.status!=='RETURNED'))throw new ConflictError('This continuation already has a record. Open its saved progress.');
+  }
+  const previous=body.continuationOfRecordId?undefined:linked.find(r=>afterClass||r.status!=='RETURNED');
   if(afterClass&&previous&&['SUBMITTED','APPROVED'].includes(previous.status)){
    const old=previous.toJSON();
    if(old.planningLink?.lessonPlanId!==plan?.id||old.reflectionData?.lessonPlanSnapshot?.id!==plan?.id)throw new ConflictError('This teaching session is already linked to a submitted lesson report.');
@@ -136,10 +147,10 @@ export class CalendarPlanningController {
     if(old.reflectionData?.lessonPlanSnapshot?.id===plan?.id)return previous;
     throw new ConflictError('A teaching record is already with the administrator. View that record instead of submitting another copy.');
    }
-   await this.c.recordOfWorkUseCases.updateDiaryEntry(old.id,{lessonDate:actualDate,learningActivities:body.notes,comments:body.notes,reflection:body.reflection,reflectionData:{...old.reflectionData,learnerRubricAssessments,teachingStatus:body.teachingStatus,outcomesCovered:covered,remainingWork:body.remainingWork,lessonPlanSnapshot:snapshot}},a);
+   await this.c.recordOfWorkUseCases.updateDiaryEntry(old.id,{lessonDate:actualDate,learningActivities:body.notes,comments:body.notes,reflection:body.reflection,reflectionData:{...old.reflectionData,nextTeachingDate:body.nextTeachingDate,comprehensionLevel:body.comprehensionLevel,challengesFaced:body.challengesFaced,learnerRubricAssessments,teachingStatus:body.teachingStatus,outcomesCovered:covered,remainingWork:body.remainingWork,lessonPlanSnapshot:snapshot}},a);
    return this.c.recordOfWorkUseCases.submitDiaryEntry(old.id,a);
   }
-  return this.c.recordOfWorkUseCases.createDiaryEntry({teacherId:plan?.teacherId||source.teacherId,schoolId:a.schoolId,classRoomId:source.classRoomId,className:classroom?.name,streamId:source.streamId,learningAreaId:source.learningAreaId,subjectName:learningArea?.name,academicYearId:source.academicYearId,termId:source.termId,weekNumber:placement.weekNumber,lessonDate:actualDate,lessonPeriod:String(placement.periodNumber),strand:entry.strandTitle,subStrand:entry.subStrandTitle,subStrandId:entry.subStrandId,lessonTopic:entry.subStrandTitle,learningObjectives:entry.specificLearningOutcomes.join('; '),learningActivities:body.notes,comments:body.notes,reflection:body.reflection,reflectionData:{learnerRubricAssessments,teachingStatus:body.teachingStatus,outcomesCovered:covered,remainingWork:body.remainingWork,lessonPlanSnapshot:snapshot},status:afterClass?'SUBMITTED':'DRAFT',planningLink:{lessonPlanId:plan?.id,schemeId:source.id,schemeEntryId:entry.id,slotId:placement.id}},a);
+  return this.c.recordOfWorkUseCases.createDiaryEntry({teacherId:plan?.teacherId||source.teacherId,schoolId:a.schoolId,classRoomId:source.classRoomId,className:classroom?.name,streamId:source.streamId,learningAreaId:source.learningAreaId,subjectName:learningArea?.name,academicYearId:source.academicYearId,termId:source.termId,weekNumber:placement.weekNumber,lessonDate:actualDate,lessonPeriod:String(placement.periodNumber),strand:entry.strandTitle,subStrand:entry.subStrandTitle,subStrandId:entry.subStrandId,lessonTopic:entry.subStrandTitle,learningObjectives:entry.specificLearningOutcomes.join('; '),learningActivities:body.notes,comments:body.notes,reflection:body.reflection,reflectionData:{nextTeachingDate:body.nextTeachingDate,continuationOfRecordId:body.continuationOfRecordId,comprehensionLevel:body.comprehensionLevel,challengesFaced:body.challengesFaced,learnerRubricAssessments,teachingStatus:body.teachingStatus,outcomesCovered:covered,remainingWork:body.remainingWork,lessonPlanSnapshot:snapshot},status:afterClass?'SUBMITTED':'DRAFT',planningLink:{lessonPlanId:plan?.id,schemeId:source.id,schemeEntryId:entry.id,slotId:placement.id}},a);
  }
  archiveEntry=this.handle(async(req,a)=>this.c.curriculumUseCases.archiveCancelledEntry(String(req.params.id),String(req.params.entryId),a));
  rescheduleLesson=this.handle(async(req,a)=>this.c.curriculumUseCases.rescheduleLessonPlan(String(req.params.id),a));

@@ -531,7 +531,7 @@ export class RecordOfWorkUseCases {
           learningOutcomesTaught: existing.learningObjectives || existing.strandAndWorkCovered,
           activitiesConducted: existing.learningActivities,
           resourcesUsed: existing.resources || existing.reference,
-          status: existing.reflectionData?.teachingStatus === 'PARTIAL' ? 'PARTIALLY_TAUGHT' : ['POSTPONED','CANCELLED'].includes(existing.reflectionData?.teachingStatus || '') ? 'POSTPONED' : 'TAUGHT',
+          status: ['PARTIAL','IN_PROGRESS','REQUIRES_REVISION'].includes(existing.reflectionData?.teachingStatus || '') ? 'PARTIALLY_TAUGHT' : ['POSTPONED','CANCELLED','RESCHEDULED'].includes(existing.reflectionData?.teachingStatus || '') ? 'POSTPONED' : 'TAUGHT',
           reflection: {
             comprehensionLevel: existing.reflectionData?.comprehensionLevel || 'GOOD',
             whatWentWell: existing.reflection || existing.reflectionData?.whatWentWell || 'Covered successfully',

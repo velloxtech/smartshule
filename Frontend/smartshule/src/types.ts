@@ -52,6 +52,7 @@ export type TabType =
   | 'occurrence-records'
   | 'syllabus-coverage-plan'
   | 'curriculum-tracker'
+  | 'teaching-workspace'
   | 'scheme-of-work-builder'
   | 'fee-deadline-banner'
   | 'sponsored-students'
@@ -1056,6 +1057,7 @@ export interface LessonPlan {
   documentSerial?: string;
   documentHash?: string;
   afterClassReport?: {learnerRubricAssessments?:LearnerRubricAssessment[];className?:string;learningAreaName?:string;teachingStatus:string;outcomesCovered:string[];remainingWork?:string;notes:string;actualDate:string;submittedAt:string};
+  differentiation?: string;
   otherLearningAreas?: string[];
   communityServiceActivities?: string;
   nonFormalActivity?: string;
@@ -1102,7 +1104,9 @@ export type LearnerComprehension = 'EXCELLENT' | 'GOOD' | 'AVERAGE' | 'BELOW_AVE
 
 export interface RecordOfWorkReflection {
   learnerRubricAssessments?: LearnerRubricAssessment[];
-  teachingStatus?: 'COMPLETED'|'PARTIAL'|'POSTPONED'|'CANCELLED';
+  teachingStatus?: 'COMPLETED'|'PARTIAL'|'POSTPONED'|'CANCELLED'|'IN_PROGRESS'|'REQUIRES_REVISION'|'RESCHEDULED';
+  nextTeachingDate?: string;
+  continuationOfRecordId?: string;
   outcomesCovered?: string[];
   remainingWork?: string;
   lessonPlanSnapshot?: LessonPlan;
@@ -1230,7 +1234,7 @@ export interface AttendanceEntry {
   studentId: string;
   studentName?: string;
   admissionNumber?: string;
-  status: 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED';
+  status: 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED' | 'SICK';
   parentNotified?: boolean;
   remarks?: string;
 }
@@ -1447,6 +1451,7 @@ export interface DashboardSummary {
     absent: number;
     late: number;
     excused: number;
+    sick?: number;
     presentPercentage: number | null;
   };
   enrolmentOverview?: {

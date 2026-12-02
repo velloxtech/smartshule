@@ -1984,6 +1984,7 @@ const coreApiService = {
     startDate?: string;
     endDate?: string;
     date?: string;
+    type?: AttendanceRegister['type'];
   }): Promise<ApiResponse<any>> => {
     const q = new URLSearchParams();
     Object.entries(params).forEach(([k, v]) => {

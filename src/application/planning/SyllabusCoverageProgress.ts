@@ -10,7 +10,7 @@ export function syllabusCoverageProgress(scheme:any,catalogue:any[],records:any[
     const evidence=records.filter(record=>record.classRoomId===scheme.classRoomId&&(record.streamId||'')===(scheme.streamId||'')&&record.learningAreaId===scheme.learningAreaId&&record.planningLink?.schemeId===scheme.id&&entries.some((entry:any)=>entry.id===record.planningLink?.schemeEntryId));
     const recorded=new Set<string>(),reported=new Set<string>(),confirmed=new Set<string>();
     for(const record of evidence){
-      if(record.status==='RETURNED'||['POSTPONED','CANCELLED'].includes(record.reflectionData?.teachingStatus||''))continue;
+      if(record.status==='RETURNED'||['POSTPONED','CANCELLED','RESCHEDULED'].includes(record.reflectionData?.teachingStatus||''))continue;
       const entry=entries.find((item:any)=>item.id===record.planningLink.schemeEntryId);
       const covered=record.reflectionData?.outcomesCovered||(!record.reflectionData?.teachingStatus||record.reflectionData.teachingStatus==='COMPLETED'?entry.specificLearningOutcomes:[]);
       for(const value of covered){const key=norm(value);if(!outcomes.some(outcome=>norm(outcome)===key)||!entry.specificLearningOutcomes.some((outcome:string)=>norm(outcome)===key))continue;recorded.add(key);if(['SUBMITTED','APPROVED'].includes(record.status))reported.add(key);if(record.status==='APPROVED'&&record.isOfficialCoverage)confirmed.add(key);}

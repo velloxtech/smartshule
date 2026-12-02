@@ -1,3 +1,4 @@
+import {useFormRecovery} from '../../hooks/useFormRecovery';
 import {SyllabusTeachingProgress} from './SyllabusTeachingProgress';
 import {DeleteCurriculumPlanButton} from './DeleteCurriculumPlanButton';
 import { SchemeApprovalActions } from './SchemeApprovalActions';
@@ -102,10 +103,11 @@ export function SubStrandSchemePlanner({ scope, area, className, streamName, ter
   const leaveEditor = () => !dirty || window.confirm('Discard unsaved scheme lesson changes? Saved scheme lessons will be retained.');
   const chooseSubStrand = (id: string) => { if (leaveEditor()) { setSubStrandId(id); setReviewSubStrand(id); setEntryId(''); setContinuing(false); setDirty(false); } };
   const chooseLesson = (lesson: any) => { if (leaveEditor()) { setEntryId(lesson.entry.id); setContent(contentFrom(lesson.entry)); setDirty(false); } };
+  const recovery=useFormRecovery(entryId&&entryEditable?`scheme-draft:${user?.schoolId}:${user?.id}:${scheme.id}:${entryId}:${scheme.planningState.revision}`:undefined,{content},saved=>{if(saved.content){setContent(saved.content);setDirty(true);}});
   const saveLesson = () => request(async () => {
     const payload = Object.fromEntries(Object.keys(fields).map(key => [key, content[key as keyof Content].split('\n').map(line => line.trim()).filter(Boolean)]));
     await apiService.schemePlanning(`${scheme.id}/weekly/entries/${entryId}?${query}`, { method: 'PUT', body: JSON.stringify({ revision: scheme.planningState.revision, ...payload }) });
-    setDirty(false); await refresh(); setNotice('Teaching session saved.');
+    recovery.clear();setDirty(false); await refresh(); setNotice('Teaching session saved.');
   });
 
   return <section aria-label="Sub-strand scheme of work creation" className="space-y-5 min-w-0">
@@ -161,12 +163,13 @@ export function SubStrandSchemePlanner({ scope, area, className, streamName, ter
           </div>}
           {(scheme.entries || []).some((entry: any) => entry.archivedAt && entry.subStrandId === currentGroup?.id) && <details className="text-sm"><summary className="cursor-pointer font-semibold">Deferred session history</summary>{scheme.entries.filter((entry: any) => entry.archivedAt && entry.subStrandId === currentGroup?.id).map((entry: any) => <p className="mt-2" key={entry.id}>{entry.scheduledDate} · {entry.archivedReason}</p>)}</details>}
         </section>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{lessons.map((lesson: any, sessionIndex: number) => <button key={lesson.id} className="rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-4 text-left shadow-xs hover:border-primary disabled:opacity-60" disabled={busy || !lesson.entry} onClick={() => chooseLesson(lesson)}>
+        <div className="space-y-3">{Array.from(new Set<number>(lessons.map((lesson:any)=>lesson.weekNumber))).map(week=><details key={week} open className="rounded-xl border border-stone-200 p-4"><summary className="cursor-pointer text-base font-semibold">Week {week} · {lessons.filter((lesson:any)=>lesson.weekNumber===week).length} sessions</summary><div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{lessons.filter((lesson:any)=>lesson.weekNumber===week).map((lesson: any, sessionIndex: number) => <button key={lesson.id} className="rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-4 text-left shadow-xs hover:border-primary disabled:opacity-60" disabled={busy || !lesson.entry} onClick={() => chooseLesson(lesson)}>
           <strong className="text-primary">Teaching session {sessionIndex + 1} · {lesson.date}</strong><p className="mt-1 text-xs text-on-surface-variant">Period {lesson.periodNumber} · {lesson.startTime}–{lesson.endTime}</p>
           <p className="mt-2 text-xs font-semibold">{approvedIds.includes(lesson.entry?.id) ? 'Approved lesson' : scheme.planningState?.submittedEntryIds?.includes(lesson.entry?.id) && scheme.status === 'SUBMITTED' ? 'Submitted for review' : 'Draft lesson'}</p><p className="mt-3 font-semibold">{lesson.entry?.strandTitle || 'No saved coverage allocated'}</p><p className="text-sm text-on-surface-variant">{lesson.entry?.subStrandTitle || 'Save the syllabus allocations to continue.'}</p>
-        </button>)}</div>
+        </button>)}</div></details>)}</div>
         {selected && <div className="space-y-4 rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5">
           <div><h3 className="font-bold">{selected.entry.subStrandTitle} · Teaching session {lessons.findIndex((lesson: any) => lesson.entry?.id === entryId) + 1}</h3><p className="mt-1 text-sm">{selected.entry.strandTitle} / {selected.entry.subStrandTitle}</p></div>
+          <p role="status" className="text-sm text-on-surface-variant">{dirty?recovery.status:'Saved scheme session loaded'}</p>
           {Object.entries(fields).map(([key, label]) => <label key={key} className="block text-sm font-semibold">{label}<textarea aria-label={`Scheme ${label.toLowerCase()}`} className="ui-field mt-1 min-h-24 font-normal" disabled={!entryEditable || busy} value={content[key as keyof Content]} onChange={event => { setContent(old => ({ ...old, [key]: event.target.value })); setDirty(true); }} /></label>)}
           {entryEditable && <button className="ui-button ui-button-primary" disabled={busy || !dirty} onClick={saveLesson}>Save teaching session</button>}
           {selectedApproved && canPrepare && !selected.lessonPlan && <button className="ui-button ui-button-primary" onClick={() => onNavigateTab?.('lesson-plans')}>Continue in Lesson Plans →</button>}

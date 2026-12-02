@@ -90,22 +90,7 @@ export class AttendanceRegister extends Entity<AttendanceRegisterProps> {
   }
 
   public get summary() {
-    const total = this._props.entries.length;
-    const present = this._props.entries.filter(e => e.status === AttendanceStatus.PRESENT).length;
-    const absent = this._props.entries.filter(e => e.status === AttendanceStatus.ABSENT).length;
-    const late = this._props.entries.filter(e => e.status === AttendanceStatus.LATE).length;
-    const excused = this._props.entries.filter(e => e.status === AttendanceStatus.EXCUSED).length;
-    const sick = this._props.entries.filter(e => e.status === AttendanceStatus.SICK).length;
-
-    return {
-      total,
-      present,
-      absent,
-      late,
-      excused,
-      sick,
-      attendancePercentage: total > 0 ? Math.round(((present + late) / total) * 100) : 100
-    };
+    return summarizeAttendance(this._props.entries);
   }
 
   public markEntry(entry: StudentAttendanceEntry): void {
@@ -156,4 +141,15 @@ export class AttendanceRegister extends Entity<AttendanceRegisterProps> {
       updatedAt: this.updatedAt
     };
   }
+}
+
+/** Excused and sick are recorded non-attendance; late is attendance. */
+export function isAttendanceStatus(value: unknown): value is AttendanceStatus {
+  return Object.values(AttendanceStatus).includes(value as AttendanceStatus);
+}
+export function summarizeAttendance(entries: ReadonlyArray<{status: unknown}>) {
+  const count=(status:AttendanceStatus)=>entries.filter(e=>e.status===status).length;
+  const present=count(AttendanceStatus.PRESENT),absent=count(AttendanceStatus.ABSENT),late=count(AttendanceStatus.LATE),excused=count(AttendanceStatus.EXCUSED),sick=count(AttendanceStatus.SICK);
+  const marked=present+absent+late+excused+sick;
+  return {total:entries.length,marked,unmarked:entries.length-marked,present,absent,late,excused,sick,attending:present+late,attendancePercentage:marked?Math.round((present+late)*100/marked):0};
 }

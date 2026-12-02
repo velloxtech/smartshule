@@ -16,7 +16,7 @@ import { PerformanceLevel, SummativeAssessment } from '../../core/domain/cbc/Cbc
 import { StudentStatus, StudentGender } from '../../core/domain/user/Student';
 import { UserRole } from '../../core/domain/user/User';
 import { PaymentMethod, PaymentStatus, ExpenseStatus } from '../../core/domain/finance/Fee';
-import { AttendanceStatus } from '../../core/domain/attendance/Attendance';
+import { AttendanceStatus, AttendanceType, isAttendanceStatus } from '../../core/domain/attendance/Attendance';
 import { UserContext } from '../students/StudentUseCases';
 
 export interface DashboardFilterOptions {
@@ -169,6 +169,7 @@ export class AnalyticsUseCases {
       this.attendanceRepository.findRegisters({
         schoolId,
         date: targetDate,
+        type:AttendanceType.DAILY_MORNING,
         classRoomId: filterClassId,
         streamId: filterStreamId
       })
@@ -345,7 +346,8 @@ export class AnalyticsUseCases {
     const completedUnitKeys = new Set<string>();
     registers.forEach(reg => {
       const key = reg.streamId ? `${reg.classRoomId}-${reg.streamId}` : reg.classRoomId;
-      completedUnitKeys.add(key);
+      const roster=scopedStudents.filter(student=>student.classroomId===reg.classRoomId&&(!reg.streamId||student.streamId===reg.streamId));
+      if(roster.length&&roster.every(student=>reg.entries.some(entry=>entry.studentId===student.id&&isAttendanceStatus(entry.status))))completedUnitKeys.add(key);
     });
     scopedRegisterUnits.forEach(u => {
       const key = u.streamId ? `${u.classRoomId}-${u.streamId}` : u.classRoomId;
@@ -360,6 +362,7 @@ export class AnalyticsUseCases {
     let lateCount = 0;
     let absentCount = 0;
     let excusedCount = 0;
+    let sickCount = 0;
     const absentLearnersList: any[] = [];
     const studentMap = new Map(scopedStudents.map(s => [s.id, s]));
     const processedStudentIds = new Set<string>();
@@ -367,7 +370,7 @@ export class AnalyticsUseCases {
     registers.forEach(reg => {
       const entries = reg.entries || [];
       entries.forEach(entry => {
-        if (!entry.studentId) return;
+        if (!entry.studentId || !isAttendanceStatus(entry.status)) return;
 
         // When specific classroom/stream filter is provided, keep to that classroom's active students
         if ((filterClassId || filterStreamId || filterGrade) && scopedStudents.length > 0 && !studentMap.has(entry.studentId)) {
@@ -402,7 +405,7 @@ export class AnalyticsUseCases {
             followUp: (entry as any).followUp || null
           });
         } else if (entry.status === AttendanceStatus.EXCUSED || entry.status === AttendanceStatus.SICK) {
-          excusedCount += 1;
+          if(entry.status===AttendanceStatus.SICK)sickCount+=1;else excusedCount+=1;
           absentLearnersList.push({
             registerId: reg.id,
             studentId: entry.studentId,
@@ -412,7 +415,7 @@ export class AnalyticsUseCases {
             streamName: streamNameMap.get(reg.streamId) || '',
             date: reg.date,
             status: entry.status,
-            remarks: entry.remarks || 'Excused / Medical Absence',
+            remarks: entry.remarks || (entry.status===AttendanceStatus.SICK?'Reported sick':'Approved absence'),
             followUp: (entry as any).followUp || null
           });
         }
@@ -423,7 +426,7 @@ export class AnalyticsUseCases {
     const unmarkedLearners = Math.max(0, expectedLearners - totalMarked);
     const presentPercentage = registers.length === 0
       ? null
-      : (totalMarked > 0 ? Math.round((presentCount / totalMarked) * 100) : 0);
+      : (totalMarked > 0 ? Math.round(((presentCount+lateCount) / totalMarked) * 100) : 0);
 
     const attendanceSummary = {
       hasData: registers.length > 0,
@@ -434,6 +437,8 @@ export class AnalyticsUseCases {
       late: lateCount,
       absent: absentCount,
       excused: excusedCount,
+      sick: sickCount,
+      attending: presentCount+lateCount,
       totalMarked,
       unmarkedLearners,
       completedRegisters,
@@ -815,6 +820,7 @@ export class AnalyticsUseCases {
       academicYearId: options.academicYearId,
       termId: options.termId,
       startDate: startDateStr,
+      type:AttendanceType.DAILY_MORNING,
       endDate: endDateStr
     });
 
@@ -833,6 +839,7 @@ export class AnalyticsUseCases {
       absent: number;
       late: number;
       excused: number;
+      sick: number;
       totalMarked: number;
       attendanceRate: number;
     }>();
@@ -869,6 +876,7 @@ export class AnalyticsUseCases {
           absent: 0,
           late: 0,
           excused: 0,
+          sick: 0,
           totalMarked: 0,
           attendanceRate: 0
         });
@@ -877,13 +885,14 @@ export class AnalyticsUseCases {
       const clsName = classNameMap.get(reg.classRoomId) || 'Class';
 
       for (const entry of reg.entries) {
+        if(!isAttendanceStatus(entry.status))continue;
         dayData.totalMarked += 1;
         if (entry.status === AttendanceStatus.PRESENT) {
           dayData.present += 1;
         } else if (entry.status === AttendanceStatus.LATE) {
           dayData.late += 1;
         } else if (entry.status === AttendanceStatus.EXCUSED || entry.status === AttendanceStatus.SICK) {
-          dayData.excused += 1;
+          if(entry.status===AttendanceStatus.SICK)dayData.sick+=1;else dayData.excused+=1;
         } else if (entry.status === AttendanceStatus.ABSENT) {
           dayData.absent += 1;
 

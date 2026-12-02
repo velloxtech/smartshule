@@ -39,7 +39,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const [quickActionOpen, setQuickActionOpen] = useState(false);
   const [summaryData, setSummaryData] = useState<DashboardSummary | null>(null);
   const [availableClasses, setAvailableClasses] = useState<any[]>([]);
-  const [todayRegisterMap, setTodayRegisterMap] = useState<Record<string, 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED'>>({});
+  const [todayRegisterMap, setTodayRegisterMap] = useState<Record<string, 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED' | 'SICK'>>({});
   const [selectedYearId, setSelectedYearId] = useState<string>('');
   const [selectedTermId, setSelectedTermId] = useState<string>('');
   const [isLoading, setIsLoading] = useState(false);
@@ -73,7 +73,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       const [res, cRes, attRes] = await Promise.all([
         apiService.getDashboardAnalytics({ yearId, termId, date: effectiveDate }).catch(() => null),
         apiService.getClasses().catch(() => null),
-        apiService.getAttendanceReport({ date: effectiveDate }).catch(() => null),
+        apiService.getAttendanceReport({ date: effectiveDate,type:'DAILY_MORNING' }).catch(() => null),
       ]);
 
       setAnalyticsError(res?.success && res.data ? '' : 'Could not load assessment results. Please retry.');
@@ -90,7 +90,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         setAvailableClasses(cRes.data);
       }
 
-      const statusMap: Record<string, 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED'> = {};
+      const statusMap: Record<string, 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED' | 'SICK'> = {};
       const rawRegisters = attRes?.data?.registers || (Array.isArray(attRes?.data) ? attRes.data : []);
 
       if (Array.isArray(rawRegisters)) {
@@ -208,11 +208,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   const excusedStudentsCount = useMemo(() => {
     if (Object.keys(todayRegisterMap).length > 0) {
-      return Object.values(todayRegisterMap).filter((st) => st === 'EXCUSED' || (st as any) === 'SICK').length;
+      return Object.values(todayRegisterMap).filter((st) => st === 'EXCUSED').length;
     }
     return summaryData?.attendanceSummary?.excused ?? 0;
   }, [todayRegisterMap, summaryData]);
 
+  const sickStudentsCount=useMemo(()=>Object.keys(todayRegisterMap).length?Object.values(todayRegisterMap).filter(st=>(st as string)==='SICK').length:summaryData?.attendanceSummary?.sick??0,[todayRegisterMap,summaryData]);
   const avgAttendancePct = useMemo(() => {
     if (!hasRegisterDataToday) return 0;
     const totalMarked = Object.keys(todayRegisterMap).length;
@@ -298,11 +299,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   // Attendance by Grade Level
   const dynamicAttendanceGradeData = useMemo(() => {
     if (!students || students.length === 0) return [];
-    const map: Record<string, { present: number; total: number; marked: number; late: number; absent: number; excused: number }> = {};
+    const map: Record<string, { present: number; total: number; marked: number; late: number; absent: number; excused: number; sick:number }> = {};
 
     students.forEach((s) => {
       const g = s.grade || 'Grade 7';
-      if (!map[g]) map[g] = { present: 0, total: 0, marked: 0, late: 0, absent: 0, excused: 0 };
+      if (!map[g]) map[g] = { present: 0, total: 0, marked: 0, late: 0, absent: 0, excused: 0, sick:0 };
       map[g].total += 1;
 
       const statusToday = todayRegisterMap[s.id];
@@ -314,18 +315,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           map[g].late += 1;
         } else if (statusToday === 'ABSENT') {
           map[g].absent += 1;
-        } else if (statusToday === 'EXCUSED' || (statusToday as any) === 'SICK') {
+        } else if (statusToday === 'EXCUSED') {
           map[g].excused += 1;
-        }
+        } else if((statusToday as string)==='SICK'){map[g].sick+=1;}
       }
     });
 
     return Object.entries(map).map(([grade, d]) => {
       const isMarked = d.marked > 0;
-      const pct = isMarked ? Math.round((d.present / d.marked) * 100) : 0;
+      const pct = isMarked ? Math.round(((d.present+d.late) / d.marked) * 100) : 0;
       return {
         grade,
         present: d.present,
+        attending:d.present+d.late,
+        unmarked:Math.max(0,d.total-d.marked),
         total: d.total,
         marked: d.marked,
         isMarked,
@@ -333,6 +336,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         late: d.late,
         absent: d.absent,
         excused: d.excused,
+        sick:d.sick,
       };
     });
   }, [students, todayRegisterMap]);
@@ -769,6 +773,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     · {lateStudentsCount} Late
                   </span>
                 )}
+                {sickStudentsCount>0&&<span className="text-blue-800 font-semibold"> · {sickStudentsCount} Sick</span>}
                 {excusedStudentsCount > 0 && (
                   <span className="text-[10px] text-primary font-bold font-data-mono">
                     · {excusedStudentsCount} Excused
@@ -979,19 +984,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       {item.grade}
                     </span>
                     <span className="font-label-md text-label-md text-on-surface-variant">
-                      {item.isMarked ? `${item.present} / ${item.marked}` : `0 / ${item.total}`}
+                      {item.isMarked ? `${item.attending} / ${item.marked} attending` : `0 / ${item.total}`}
                     </span>
                   </div>
                   <div className="flex-1 flex flex-col gap-xs">
-                    <div className="w-full h-3 rounded-full bg-surface-container-high overflow-hidden flex">
-                      {item.isMarked ? (
-                        <>
-                          <div className="bg-success h-full transition-all duration-300" style={{ width: `${item.pct}%` }}></div>
-                          <div className="bg-error h-full transition-all duration-300" style={{ width: `${100 - item.pct}%` }}></div>
-                        </>
-                      ) : (
-                        <div className="bg-surface-container h-full w-full" title="Roll call pending"></div>
-                      )}
+                    <div role="img" aria-label={`${item.grade}: ${item.present} present, ${item.late} late, ${item.absent} absent, ${item.excused} excused, ${item.sick} sick, ${item.unmarked} not recorded`} className="w-full h-3 rounded-full bg-surface-container-high overflow-hidden flex">
+                      {[{count:item.present,label:'Present',color:'bg-success'},{count:item.late,label:'Late',color:'bg-amber-500'},{count:item.absent,label:'Absent',color:'bg-error'},{count:item.excused,label:'Excused',color:'bg-violet-500'},{count:item.sick,label:'Sick',color:'bg-blue-500'},{count:item.unmarked,label:'Not recorded',color:'bg-slate-300'}].map(part=><span key={part.label} title={`${part.label}: ${part.count}`} className={`${part.color} h-full`} style={{width:`${item.total?part.count*100/item.total:0}%`}}/>)}
                     </div>
                   </div>
                   <div className="w-16 text-right shrink-0">
@@ -1008,7 +1006,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         : 'bg-emerald-50 text-emerald-800 font-medium'
                     }`}
                   >
-                    {!item.isMarked ? 'Pending' : item.late > 0 ? `${item.late} Late` : 'On Time'}
+                    {!item.isMarked ? 'Pending' : item.late > 0 ? `${item.late} Late` : 'No late entries'}
                   </span>
                 </div>
               ))
@@ -1017,9 +1015,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
           {/* Attendance Footer Stats */}
           <div className="mt-md pt-sm bg-surface-container-low p-sm rounded-lg flex flex-wrap items-center justify-between gap-xs">
-            <div className="flex items-center gap-xs text-on-surface-variant font-label-md text-label-md">
-              <span className="w-3 h-3 rounded bg-success"></span> Present ({avgAttendancePct}% avg)
-              <span className="w-3 h-3 rounded bg-error ml-sm"></span> Absent ({students.length > 0 ? Math.max(0, 100 - avgAttendancePct) : 0}%)
+            <div className="flex flex-wrap items-center gap-xs text-on-surface-variant font-label-md text-label-md">
+              <span className="w-3 h-3 rounded bg-success"></span> Present ({totalPresentToday})
+              <span className="w-3 h-3 rounded bg-amber-500 ml-sm"></span> Late ({lateStudentsCount})
+              <span className="ml-sm">Attendance rate: {avgAttendancePct}% (Present + Late)</span>
+              <span className="w-3 h-3 rounded bg-error ml-sm"></span> Absent ({absentStudentsCount})
+              <span className="w-3 h-3 rounded bg-violet-500 ml-sm"></span> Excused ({excusedStudentsCount})
+              <span className="w-3 h-3 rounded bg-blue-500 ml-sm"></span> Sick ({sickStudentsCount})
+              <span className="w-3 h-3 rounded bg-slate-300 ml-sm"></span> Not recorded
             </div>
             <span className="font-label-md text-label-md text-on-surface">
               Total Absent Today: <strong className="text-error font-bold">{absentStudentsCount}</strong>

@@ -45,7 +45,8 @@ export const CreateRecordOfWorkSchema = z.object({
   reflection: z.string().optional(),
   reflectionData: z
     .object({
-      teachingStatus: z.enum(['COMPLETED','PARTIAL','POSTPONED','CANCELLED']).optional(),
+      teachingStatus: z.enum(['COMPLETED','PARTIAL','POSTPONED','CANCELLED','IN_PROGRESS','REQUIRES_REVISION','RESCHEDULED']).optional(),
+      nextTeachingDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
       outcomesCovered: z.array(z.string()).optional(),
       remainingWork: z.string().optional(),
       comprehensionLevel: z.enum(['EXCELLENT', 'GOOD', 'AVERAGE', 'BELOW_AVERAGE', 'POOR']).optional(),

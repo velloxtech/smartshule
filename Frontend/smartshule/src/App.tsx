@@ -27,6 +27,7 @@ const HeadTeacherDashboardView = lazy(() => import('./components/views/HeadTeach
 const DeputyDashboardView = lazy(() => import('./components/views/DeputyDashboardView').then(m => ({ default: m.DeputyDashboardView })));
 const AdmissionsDashboardView = lazy(() => import('./components/views/AdmissionsDashboardView').then(m => ({ default: m.AdmissionsDashboardView })));
 const BursarDashboardView = lazy(() => import('./components/views/BursarDashboardView').then(m => ({ default: m.BursarDashboardView })));
+const TeachingWorkspaceView = lazy(() => import('./components/views/WebSyllabusCoveragePlanView').then(m=>({default:(props:any)=><m.WebSyllabusCoveragePlanView {...props} mode="workspace"/>})));
 const TeacherDashboardView = lazy(() => import('./components/views/TeacherDashboardView').then(m => ({ default: m.TeacherDashboardView })));
 const ParentDashboardView = lazy(() => import('./components/views/ParentDashboardView').then(m => ({ default: m.ParentDashboardView })));
 const AdmissionsEnquiriesView = lazy(() => import('./components/views/AdmissionsEnquiriesView').then(m => ({ default: m.AdmissionsEnquiriesView })));
@@ -1579,6 +1580,7 @@ export default function App() {
           {currentTab === 'discipline' && <DisciplineClubsView />}
           {currentTab === 'inventory' && <InventoryManagementView />}
           {currentTab === 'occurrence-records' && <OccurrenceBookView />}
+          {currentTab === 'teaching-workspace' && <TeachingWorkspaceView onNavigateTab={tab=>setCurrentTab(tab as any)} />}
           {currentTab === 'syllabus-coverage-plan' && <SyllabusCoveragePlanView onNavigateTab={tab=>setCurrentTab(tab as any)} />}
           {currentTab === 'curriculum-tracker' && <CoverageTrackingView onNavigateTab={tab=>setCurrentTab(tab as any)} />}
           {currentTab === 'scheme-of-work-builder' && (

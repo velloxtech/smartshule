@@ -1,3 +1,5 @@
+import {useDialogFocus} from '../../hooks/useDialogFocus';
+import {useFormRecovery} from '../../hooks/useFormRecovery';
 import {PciIntegrationEditor} from '../curriculum/PciIntegrationEditor';
 import {isSchoolWeekday} from '../../utils/schoolCalendar';
 import React, { useState, useEffect } from 'react';
@@ -74,9 +76,10 @@ export const CreateLessonPlanModal: React.FC<CreateLessonPlanModalProps> = ({
     { stepNumber: 2, stepTitle: 'Lesson Development', durationMinutes: 20, teacherActivities: '', learnerActivities: '' },
     { stepNumber: 3, stepTitle: 'Conclusion', durationMinutes: 5, teacherActivities: '', learnerActivities: '' },
   ]);
-  const [templateDetails,setTemplateDetails]=useState<Pick<LessonPlan,'otherLearningAreas'|'communityServiceActivities'|'nonFormalActivity'|'assessmentRubric'>>({});
+  const [templateDetails,setTemplateDetails]=useState<Pick<LessonPlan,'differentiation'|'otherLearningAreas'|'communityServiceActivities'|'nonFormalActivity'|'assessmentRubric'>>({});
   const [extendedActivity, setExtendedActivity] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const dialog=useDialogFocus(isOpen,onClose,isLoading);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => { if (!isOpen) { setPickedSourceEntry(undefined); setSelectedClassRoomId(''); setSelectedLearningAreaId(''); setClasses([]); setLearningAreas([]); setStreams([]); setError(null); } }, [isOpen]);
 
@@ -140,7 +143,7 @@ export const CreateLessonPlanModal: React.FC<CreateLessonPlanModalProps> = ({
     }
     setPciIntegrations(revisionPlan?.pciIntegrations || []);
     setPciTermNumber(undefined);
-    setTemplateDetails({otherLearningAreas:revisionPlan?.otherLearningAreas||[],communityServiceActivities:revisionPlan?.communityServiceActivities||'',nonFormalActivity:revisionPlan?.nonFormalActivity||'',assessmentRubric:revisionPlan?.assessmentRubric});
+    setTemplateDetails({differentiation:revisionPlan?.differentiation||'',otherLearningAreas:revisionPlan?.otherLearningAreas||[],communityServiceActivities:revisionPlan?.communityServiceActivities||'',nonFormalActivity:revisionPlan?.nonFormalActivity||'',assessmentRubric:revisionPlan?.assessmentRubric});
     setError(null);
     if(sourceEntry){setLearningExperiences((revisionPlan?.learningExperiences ?? sourceEntry.learningExperiences ?? []).join('\n'));setAssessmentMethods((revisionPlan?.assessmentMethods ?? sourceEntry.assessmentMethods ?? []).join('\n'));setOutcomes(revisionPlan?.specificLearningOutcomes?.join('\n')||sourceEntry.specificLearningOutcomes?.join('\n')||'');setInquiryQuestion(revisionPlan?.keyInquiryQuestions?.join('\n')||sourceEntry.keyInquiryQuestions?.join('\n')||'');setResources(revisionPlan?.learningResources?.join('\n')||sourceEntry.learningResources?.join('\n')||'');setLessonDate(sourceEntry.lessonDate);setLessonTime(sourceEntry.lessonTime);setWeekNumber(String(sourceEntry.weekNumber));setLessonNumber(String(sourceEntry.lessonNumber));if(revisionPlan){setDurationMinutes(revisionPlan.durationMinutes||30);setRollBoys(String(revisionPlan.rollBoys||0));setRollGirls(String(revisionPlan.rollGirls||0));setPcis((revisionPlan.pcis||[]).join('\n'));setCompetencies(revisionPlan.coreCompetenciesAddressed||[]);setValues(revisionPlan.valuesAddressed||[]);setSteps(revisionPlan.steps?.length?revisionPlan.steps:steps);setExtendedActivity(revisionPlan.extendedActivity||'');}}
     loadOptions();
@@ -278,6 +281,7 @@ export const CreateLessonPlanModal: React.FC<CreateLessonPlanModalProps> = ({
 
   if (!isOpen) return null;
 
+  const recovery=useFormRecovery(isOpen&&sourceEntry?`lesson-draft:${user?.schoolId}:${user?.id}:${sourceEntry.academicYearId}:${sourceEntry.termId}:${sourceEntry.schemeOfWorkEntryId}:${revisionPlan?.id||'new'}`:undefined,{lessonDate,durationMinutes,rollBoys,rollGirls,outcomes,inquiryQuestion,resources,learningExperiences,assessmentMethods,weekNumber,lessonNumber,lessonTime,pcis,pciIntegrations,competencies,values,steps,templateDetails,extendedActivity},saved=>{if(saved.lessonDate!==undefined)setLessonDate(saved.lessonDate);if(saved.durationMinutes!==undefined)setDurationMinutes(saved.durationMinutes);if(saved.rollBoys!==undefined)setRollBoys(saved.rollBoys);if(saved.rollGirls!==undefined)setRollGirls(saved.rollGirls);if(saved.outcomes!==undefined)setOutcomes(saved.outcomes);if(saved.inquiryQuestion!==undefined)setInquiryQuestion(saved.inquiryQuestion);if(saved.resources!==undefined)setResources(saved.resources);if(saved.learningExperiences!==undefined)setLearningExperiences(saved.learningExperiences);if(saved.assessmentMethods!==undefined)setAssessmentMethods(saved.assessmentMethods);if(saved.weekNumber!==undefined)setWeekNumber(saved.weekNumber);if(saved.lessonNumber!==undefined)setLessonNumber(saved.lessonNumber);if(saved.lessonTime!==undefined)setLessonTime(saved.lessonTime);if(saved.pcis!==undefined)setPcis(saved.pcis);if(saved.pciIntegrations!==undefined)setPciIntegrations(saved.pciIntegrations);if(saved.competencies!==undefined)setCompetencies(saved.competencies);if(saved.values!==undefined)setValues(saved.values);if(saved.steps!==undefined)setSteps(saved.steps);if(saved.templateDetails!==undefined)setTemplateDetails(saved.templateDetails);if(saved.extendedActivity!==undefined)setExtendedActivity(saved.extendedActivity)});
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
@@ -364,6 +368,7 @@ export const CreateLessonPlanModal: React.FC<CreateLessonPlanModalProps> = ({
       });
 
       if (res.success && res.data) {
+        recovery.clear();
         onPlanCreated(res.data);
         onClose();
       } else {
@@ -378,7 +383,7 @@ export const CreateLessonPlanModal: React.FC<CreateLessonPlanModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-2 backdrop-blur-sm sm:p-5" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div role="dialog" aria-modal="true" aria-labelledby="create-lesson-plan-title" className="my-auto flex max-h-[96dvh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-white/60 bg-surface-container-lowest shadow-2xl sm:rounded-3xl">
+      <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="create-lesson-plan-title" className="my-auto flex max-h-[96dvh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-white/60 bg-surface-container-lowest shadow-2xl sm:rounded-3xl">
         <header className="relative shrink-0 overflow-hidden bg-gradient-to-r from-[#651020] via-primary to-[#9c2942] px-5 py-5 text-white sm:px-7">
           <div className="absolute -right-8 -top-16 h-48 w-48 rounded-full border-[24px] border-white/5" />
           <div className="relative flex items-start justify-between gap-4">
@@ -392,7 +397,7 @@ export const CreateLessonPlanModal: React.FC<CreateLessonPlanModalProps> = ({
         </header>
 
         {!sourceEntry ? <div className="min-h-0 flex-1 overflow-y-auto bg-surface p-4 sm:p-6"><ApprovedSchemePicker onSelect={setPickedSourceEntry} onOpenSchemes={onNavigateTab ? () => { onClose(); onNavigateTab('scheme-of-work-builder'); } : undefined} /></div> : <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col bg-surface">
-          <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:space-y-5 sm:p-6">
+          <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:space-y-5 sm:p-6"><p role="status" className="text-sm text-on-surface-variant">{recovery.status}</p>
             {!providedSourceEntry && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-3 text-sm"><p>From <strong>{sourceEntry.schemeTitle || 'approved scheme'}</strong> · {sourceEntry.subStrandTitle}</p><button type="button" className="ui-button" disabled={isLoading} onClick={() => { if (window.confirm('Choose another approved session? Unsaved lesson-plan details will be cleared.')) { setPickedSourceEntry(undefined); setSelectedClassRoomId(''); setSelectedLearningAreaId(''); setClasses([]); setLearningAreas([]); setStreams([]); setError(null); } }}>Choose another scheme or session</button></div>}
             <section className="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-4 shadow-sm sm:p-5">
               <div className="mb-4 flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 text-primary"><span className="material-symbols-outlined">event</span></span><div><h3 className="font-bold text-on-surface">Lesson & class</h3><p className="text-xs text-on-surface-variant">Set the lesson timing and teaching group.</p></div></div>
@@ -419,6 +424,7 @@ export const CreateLessonPlanModal: React.FC<CreateLessonPlanModalProps> = ({
                 </div>
                 <label className="text-xs font-semibold text-on-surface-variant sm:col-span-2">Specific learning outcomes <span className="text-primary">*</span><textarea required rows={3} value={outcomes} onChange={e => setOutcomes(e.target.value)} className={fieldClass} placeholder="By the end of the lesson, learners should be able to:&#10;1. …&#10;2. …" /></label>
                 <label className="text-xs font-semibold text-on-surface-variant">Key inquiry questions <span className="text-primary">*</span><textarea required rows={3} value={inquiryQuestion} onChange={e => setInquiryQuestion(e.target.value)} className={fieldClass} placeholder="List the questions that will guide learners’ inquiry." /></label>
+                <label className="text-sm font-semibold sm:col-span-2">Learner differentiation (optional)<textarea aria-label="Learner differentiation" rows={3} value={templateDetails.differentiation||''} onChange={e=>setTemplateDetails(old=>({...old,differentiation:e.target.value}))} className={fieldClass} placeholder="Support, extra practice or extension activities for different learners"/></label>
                 <label className="text-xs font-semibold text-on-surface-variant sm:col-span-2">Link to other learning areas<textarea aria-label="Link to other learning areas" rows={2} value={(templateDetails.otherLearningAreas||[]).join('\n')} onChange={e=>setTemplateDetails(old=>({...old,otherLearningAreas:e.target.value.split('\n')}))} className={fieldClass}/></label>
                 <label className="text-xs font-semibold text-on-surface-variant">Learning experiences<textarea aria-label="Learning experiences" rows={3} value={learningExperiences} onChange={e => setLearningExperiences(e.target.value)} className={fieldClass} placeholder="One learning experience per line" /></label>
                 <label className="text-xs font-semibold text-on-surface-variant">Assessment methods<textarea aria-label="Assessment methods" rows={3} value={assessmentMethods} onChange={e => setAssessmentMethods(e.target.value)} className={fieldClass} placeholder="One assessment method per line" /></label>

@@ -19,7 +19,12 @@ export class PlanningWorkflowService {
   const rows=allPriorRows.filter(r=>(!s.classRoomId||r.classRoomId===s.classRoomId)&&(!s.learningAreaId||r.learningAreaId===s.learningAreaId)&&(!s.classRoomId||(r.streamId||'')===(s.streamId||'')));
   const approved=rows.filter(r=>r.status==='APPROVED'||r.planningState?.approvedEntryIds?.length);
   const work=prior?await this.c.recordOfWorkRepository.find({schoolId:a.schoolId,academicYearId:prior.academicYearId}):[];
-  const unfinished=approved.flatMap(r=>r.entries.filter(e=>!e.archivedAt&&(!r.planningState?.approvedEntryIds||r.planningState.approvedEntryIds.includes(e.id))).filter(e=>!work.some(w=>{const d=w.toJSON();return d.status==='APPROVED'&&d.isOfficialCoverage&&(!d.reflectionData?.teachingStatus||d.reflectionData.teachingStatus==='COMPLETED')&&d.planningLink?.schemeId===r.id&&d.planningLink?.schemeEntryId===e.id;})).map(e=>({sourceSchemeId:r.id,sourceEntryId:e.id,subStrandId:e.subStrandId,strandTitle:e.strandTitle,subStrandTitle:e.subStrandTitle,specificLearningOutcomes:e.specificLearningOutcomes})));
+  const unfinished=approved.flatMap(r=>r.entries.filter(e=>!e.archivedAt&&(!r.planningState?.approvedEntryIds||r.planningState.approvedEntryIds.includes(e.id))).filter(e=>{
+   const sessions=work.map(w=>w.toJSON()).filter(d=>d.planningLink?.schemeId===r.id&&d.planningLink?.schemeEntryId===e.id).sort((a,b)=>(b.lessonDate||'').localeCompare(a.lessonDate||'')||String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
+   const latest=sessions[0];
+   if(latest?.reflectionData?.teachingStatus&&latest.reflectionData.teachingStatus!=='COMPLETED')return true;
+   return !sessions.some(d=>d.status==='APPROVED'&&d.isOfficialCoverage&&(!d.reflectionData?.teachingStatus||d.reflectionData.teachingStatus==='COMPLETED'));
+  }).map(e=>({sourceSchemeId:r.id,sourceEntryId:e.id,subStrandId:e.subStrandId,strandTitle:e.strandTitle,subStrandTitle:e.subStrandTitle,specificLearningOutcomes:e.specificLearningOutcomes})));
   const first=Boolean(start?.data.academicYearId===year.id&&sameTerm(start.data.termId,term.id));
   const resolution=await this.c.planningRepository.get(this.c.calendarPlanning.key('prior-resolution',a,s)+`:${s.classRoomId||'*'}:${s.streamId||'*'}:${s.learningAreaId||'*'}`);
   const priorPending=Boolean(prior&&prior.endDate>=new Date().toISOString().slice(0,10)&&term.startDate>new Date().toISOString().slice(0,10)&&(start||schoolHasPrior));

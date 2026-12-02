@@ -1,3 +1,4 @@
+import {ATTENDANCE_STATUSES,attendanceLabels,attendanceMeaning,registerCounts,RegisterStatus} from '../../utils/attendanceStatus';
 import React, { useState, useEffect } from 'react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -29,9 +30,11 @@ export const AttendanceRegisterView: React.FC<AttendanceRegisterViewProps> = ({
   const [streamId, setStreamId] = useState('');
   const [registerDate, setRegisterDate] = useState(getLocalDateIso());
   const [students, setStudents] = useState<any[]>([]);
-  const [attendanceEntries, setAttendanceEntries] = useState<Record<string, 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED'>>({});
+  const [attendanceEntries, setAttendanceEntries] = useState<Record<string, RegisterStatus>>({});
   const [attendanceRemarks, setAttendanceRemarks] = useState<Record<string, string>>({});
   const [notifyGuardians, setNotifyGuardians] = useState(true);
+  const [registerLoading,setRegisterLoading]=useState(false);
+  const [registerError,setRegisterError]=useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
 
@@ -92,7 +95,8 @@ export const AttendanceRegisterView: React.FC<AttendanceRegisterViewProps> = ({
                     absent: child.attendance.absentDays ?? (child.attendance.todayStatus === 'ABSENT' ? 1 : 0),
                     late: child.attendance.lateDays ?? (child.attendance.todayStatus === 'LATE' ? 1 : 0),
                     excused: child.attendance.excusedDays ?? 0,
-                    overallAttendanceRate: child.attendance.attendanceRate ?? 100,
+                    sick:child.attendance.sickDays??0,
+                    overallAttendanceRate: child.attendance.attendanceRate ?? 0,
                   },
                   history: child.attendance.history || [],
                 }
@@ -175,6 +179,8 @@ export const AttendanceRegisterView: React.FC<AttendanceRegisterViewProps> = ({
       return;
     }
 
+    let cancelled=false;
+    setAttendanceEntries({});setAttendanceRemarks({});setStudents([]);setRegisterError('');setRegisterLoading(true);
     async function loadStudentsAndRegister() {
       try {
         const matchedStream = availableStreams.find((s) => s.id === streamId);
@@ -182,37 +188,37 @@ export const AttendanceRegisterView: React.FC<AttendanceRegisterViewProps> = ({
         const targetStreamId = matchedStream ? matchedStream.id : undefined;
 
         const [stRes, regRes] = await Promise.all([
-          apiService.getStudents(targetStreamId ? { streamId: targetStreamId } : { classroomId: targetClassId }).catch(() => null),
-          apiService.getDailyRegister(targetStreamId || '', registerDate, 'DAILY_MORNING', targetClassId).catch(() => null),
+          apiService.getStudents(targetStreamId ? { streamId: targetStreamId } : { classroomId: targetClassId }),
+          apiService.getDailyRegister(targetStreamId || '', registerDate, 'DAILY_MORNING', targetClassId),
         ]);
 
+        if(cancelled)return;
+        if(!stRes?.success||!regRes?.success)throw new Error('The saved register could not be loaded. Reload before marking attendance.');
         const studentList = (stRes?.data && Array.isArray(stRes.data)) ? stRes.data : [];
         setStudents(studentList);
 
-        const initialStatusMap: Record<string, 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED'> = {};
+        const initialStatusMap: Record<string, RegisterStatus> = {};
         const initialRemarksMap: Record<string, string> = {};
         if (regRes?.success && regRes.data?.entries?.length) {
           regRes.data.entries.forEach((e: AttendanceEntry) => {
             initialStatusMap[e.studentId] = e.status;
             if (e.remarks) initialRemarksMap[e.studentId] = e.remarks;
           });
-        } else {
-          studentList.forEach((s: any) => {
-            initialStatusMap[s.id] = 'PRESENT';
-          });
         }
         setAttendanceEntries(initialStatusMap);
         setAttendanceRemarks(initialRemarksMap);
       } catch (err) {
-        console.error('Error loading attendance register:', err);
-        setStudents([]);
-        setAttendanceEntries({});
-      }
+        if(cancelled)return;
+        setRegisterError(err instanceof Error?err.message:'Could not load attendance.');
+        setStudents([]);setAttendanceEntries({});
+      }finally{if(!cancelled)setRegisterLoading(false);}
     }
     loadStudentsAndRegister();
+    return()=>{cancelled=true;};
   }, [streamId, registerDate, availableStreams]);
 
-  const handleStatusChange = (studentId: string, status: 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED') => {
+  const handleStatusChange = (studentId: string, status: RegisterStatus) => {
+    setRegisterError('');
     setAttendanceEntries((prev) => ({
       ...prev,
       [studentId]: status,
@@ -220,7 +226,7 @@ export const AttendanceRegisterView: React.FC<AttendanceRegisterViewProps> = ({
   };
 
   const handleSaveRegister = async () => {
-    if (students.length === 0) return;
+    if (students.length === 0||registerLoading||registerError) return;
     setIsSaving(true);
     setSaveMessage(null);
 
@@ -246,12 +252,13 @@ export const AttendanceRegisterView: React.FC<AttendanceRegisterViewProps> = ({
       } catch {}
     }
 
-    const entries = students.map((s) => ({
+    const entries = students.filter(s=>ATTENDANCE_STATUSES.includes(attendanceEntries[s.id])).map((s) => ({
       studentId: s.id,
-      status: attendanceEntries[s.id] || 'PRESENT',
-      remarks: attendanceRemarks[s.id] || (attendanceEntries[s.id] === 'ABSENT' ? 'Unexcused Absence' : (attendanceEntries[s.id] === 'EXCUSED' ? 'Excused / Medical Absence' : 'Daily morning roll-call record')),
+      status: attendanceEntries[s.id],
+      remarks: attendanceRemarks[s.id] || undefined,
     }));
 
+    if(!entries.length){setRegisterError('Choose a status for at least one learner before saving.');setIsSaving(false);return;}
     try {
       const res = await apiService.markAttendance({
         schoolId: activeSchoolId,
@@ -280,9 +287,8 @@ export const AttendanceRegisterView: React.FC<AttendanceRegisterViewProps> = ({
     }
   };
 
-  const presentCount = Object.values(attendanceEntries).filter((st) => st === 'PRESENT').length;
-  const absentCount = Object.values(attendanceEntries).filter((st) => st === 'ABSENT').length;
-  const lateCount = Object.values(attendanceEntries).filter((st) => st === 'LATE').length;
+  const counts=registerCounts(students,attendanceEntries);
+  const {present:presentCount,absent:absentCount,late:lateCount}=counts;
 
   const getAssignedDisplayName = () => {
     const foundStream = availableStreams.find((s) => s.id === streamId);
@@ -353,13 +359,13 @@ export const AttendanceRegisterView: React.FC<AttendanceRegisterViewProps> = ({
 
     curY += 19;
     doc.setFillColor(248, 250, 252);
-    doc.rect(14, curY, 182, 16, 'F');
+    doc.rect(14, curY, 182, 22, 'F');
     doc.setDrawColor(226, 232, 240);
-    doc.rect(14, curY, 182, 16, 'S');
+    doc.rect(14, curY, 182, 22, 'S');
 
     const assignedClassName = getAssignedDisplayName();
     const totalRoll = students.length;
-    const rate = totalRoll > 0 ? Math.round(((presentCount + lateCount) / totalRoll) * 100) : 0;
+    const rate=counts.rate;
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
@@ -378,12 +384,13 @@ export const AttendanceRegisterView: React.FC<AttendanceRegisterViewProps> = ({
     doc.setTextColor(217, 119, 6);
     doc.text(`Late: ${lateCount}`, 115, curY + 11);
     doc.setTextColor(30, 41, 59);
-    doc.text(`Rate: ${rate}%`, 145, curY + 11);
+    doc.text(`Rate: ${rate===null?'Not recorded':rate+'%'}`, 145, curY + 11);
 
-    curY += 20;
+    doc.text(`Excused: ${counts.excused}    Sick: ${counts.sick}    Not recorded: ${counts.unmarked}`,18,curY+17);
+    curY += 26;
 
     const rows = students.map((s, idx) => {
-      const st = attendanceEntries[s.id] || 'PRESENT';
+      const st = attendanceEntries[s.id] || 'NOT_RECORDED';
       const phone = s.guardian?.phone || s.guardianPhone || '--';
       return [
         String(idx + 1),
@@ -392,7 +399,7 @@ export const AttendanceRegisterView: React.FC<AttendanceRegisterViewProps> = ({
         s.gender === 'FEMALE' || s.gender === 'Girl' ? 'F' : 'M',
         st,
         phone,
-        st === 'ABSENT' ? 'SMS Notification Sent' : st === 'LATE' ? 'Late Arrival Noted' : 'Normal attendance',
+        attendanceRemarks[s.id] || (st==='NOT_RECORDED'?'Not recorded':attendanceMeaning[st as RegisterStatus]),
       ];
     });
 
@@ -469,7 +476,8 @@ export const AttendanceRegisterView: React.FC<AttendanceRegisterViewProps> = ({
       absent: activeChild?.attendance?.absentDays ?? (activeChild?.attendance?.todayStatus === 'ABSENT' ? 1 : 0),
       late: activeChild?.attendance?.lateDays ?? (activeChild?.attendance?.todayStatus === 'LATE' ? 1 : 0),
       excused: activeChild?.attendance?.excusedDays ?? 0,
-      overallAttendanceRate: activeChild?.attendance?.attendanceRate ?? 100,
+      sick:activeChild?.attendance?.sickDays??0,
+      overallAttendanceRate: activeChild?.attendance?.attendanceRate ?? 0,
     };
     const history = parentAttendanceSummary?.history || [];
 
@@ -534,9 +542,7 @@ export const AttendanceRegisterView: React.FC<AttendanceRegisterViewProps> = ({
       h.type === 'DAILY_MORNING' ? 'Morning Roll' : (h.type || 'Session'),
       h.status,
       h.remarks || 'Normal attendance logged',
-    ]) : [
-      ['1', new Date().toISOString().split('T')[0], 'Morning Roll', 'PRESENT', 'Normal check-in logged']
-    ];
+    ]) : [];
 
     autoTable(doc, {
       startY: curY,
@@ -607,7 +613,8 @@ export const AttendanceRegisterView: React.FC<AttendanceRegisterViewProps> = ({
       absent: activeChild?.attendance?.absentDays ?? (activeChild?.attendance?.todayStatus === 'ABSENT' ? 1 : 0),
       late: activeChild?.attendance?.lateDays ?? (activeChild?.attendance?.todayStatus === 'LATE' ? 1 : 0),
       excused: activeChild?.attendance?.excusedDays ?? 0,
-      overallAttendanceRate: activeChild?.attendance?.attendanceRate ?? 100,
+      sick:activeChild?.attendance?.sickDays??0,
+      overallAttendanceRate: activeChild?.attendance?.attendanceRate ?? 0,
     };
     const history = parentAttendanceSummary?.history || [];
 
@@ -681,7 +688,7 @@ export const AttendanceRegisterView: React.FC<AttendanceRegisterViewProps> = ({
             <div className="flex items-center gap-3">
               <span className="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold flex items-center gap-1.5">
                 <span className="material-symbols-outlined text-[16px] text-emerald-600">check_circle</span>
-                Status: {activeChild.attendance?.todayStatus || 'PRESENT'} Today
+                Status: {activeChild.attendance?.todayStatus || 'NOT_RECORDED'} Today
               </span>
             </div>
           </div>
@@ -703,12 +710,12 @@ export const AttendanceRegisterView: React.FC<AttendanceRegisterViewProps> = ({
           <div className="p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-xs">
             <div className="text-xs font-bold text-on-surface-variant uppercase">Days Absent</div>
             <div className="text-2xl font-black text-rose-600 mt-1">{stats.absent}</div>
-            <div className="text-[11px] text-on-surface-variant mt-0.5">SMS notifications triggered</div>
+            <div className="text-[11px] text-on-surface-variant mt-0.5">Recorded absences</div>
           </div>
 
           <div className="p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-xs">
-            <div className="text-xs font-bold text-on-surface-variant uppercase">Late / Excused</div>
-            <div className="text-2xl font-black text-amber-600 mt-1">{stats.late + (stats.excused || 0)}</div>
+            <div className="text-xs font-bold text-on-surface-variant uppercase">Late, Excused and Sick</div>
+            <div className="text-2xl font-black text-amber-600 mt-1">{stats.late} / {stats.excused||0} / {stats.sick||0}</div>
             <div className="text-[11px] text-on-surface-variant mt-0.5">Documented reasons</div>
           </div>
         </div>
@@ -880,11 +887,11 @@ export const AttendanceRegisterView: React.FC<AttendanceRegisterViewProps> = ({
           </div>
           <button
             onClick={handleSaveRegister}
-            disabled={isSaving || students.length === 0}
+            disabled={isSaving || registerLoading || Boolean(registerError) || students.length === 0 || !counts.marked}
             className="px-4 py-2 bg-primary text-white font-bold rounded-lg hover:bg-primary-container text-xs shadow-xs transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             <span className="material-symbols-outlined text-[16px]">save</span>
-            <span>{isSaving ? 'Saving...' : 'Save Register'}</span>
+            <span>{isSaving ? 'Saving...' : 'Save marked attendance'}</span>
           </button>
         </div>
       </div>
@@ -896,6 +903,9 @@ export const AttendanceRegisterView: React.FC<AttendanceRegisterViewProps> = ({
         </div>
       )}
 
+      {registerError&&<p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-900">{registerError}</p>}
+      {registerLoading&&<p role="status">Loading the saved register…</p>}
+      <section className="rounded-xl border border-outline-variant/30 p-4 text-sm space-y-2" aria-label="Attendance status guide"><p>Present and Late count as attending. Excused is approved absence; Sick is medical absence. Neither counts as present. Unmarked learners are not assumed present or absent.</p><p>Excused: <strong>{counts.excused}</strong> · Sick: <strong>{counts.sick}</strong> · Not recorded: <strong>{counts.unmarked}</strong> · Attendance: <strong>{counts.rate===null?'Not recorded':counts.rate+'% of marked learners'}</strong></p><button type="button" className="ui-button" disabled={registerLoading||isSaving||!counts.unmarked} onClick={()=>setAttendanceEntries(old=>{const next={...old};for(const student of students)if(!ATTENDANCE_STATUSES.includes(next[student.id]))next[student.id]='PRESENT';return next;})}>Mark remaining learners Present</button><p className="text-xs">Save marked attendance to update school reports. Unmarked learners remain unrecorded.</p></section>
       {/* Summary KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
         <div className="p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/30 flex justify-between items-center">
@@ -936,14 +946,14 @@ export const AttendanceRegisterView: React.FC<AttendanceRegisterViewProps> = ({
             <p className="text-xs text-on-surface-variant">{teacherDisplayName} · {getAssignedDisplayName()}</p>
           </div>
           <span className="px-3 py-1 rounded bg-success-container text-on-success-container text-xs font-bold">
-            Live Register Active
+            {registerLoading?'Loading register':!students.length?'No learners':counts.unmarked?'Partially marked':'All learners marked'}
           </span>
         </div>
 
         {students.length > 0 ? (
           <div className="space-y-2">
             {students.map((st) => {
-              const currentStatus = attendanceEntries[st.id] || 'PRESENT';
+              const currentStatus = attendanceEntries[st.id] || 'NOT_RECORDED';
               const displayName = st.fullName || `${st.firstName || ''} ${st.lastName || ''}`.trim() || st.name || 'Learner';
               return (
                 <div
@@ -961,22 +971,27 @@ export const AttendanceRegisterView: React.FC<AttendanceRegisterViewProps> = ({
                   </div>
 
                   <div className="flex flex-col sm:flex-row items-end sm:items-center gap-2 self-end sm:self-auto">
-                    {(currentStatus === 'ABSENT' || currentStatus === 'EXCUSED') && (
+                    {(['ABSENT','EXCUSED','SICK'].includes(currentStatus)) && (
                       <input
                         type="text"
-                        placeholder={currentStatus === 'ABSENT' ? 'Reason for absence (e.g. fever, travel)' : 'Excused reason / note'}
+                        placeholder={currentStatus === 'ABSENT' ? 'Absence note (optional)' : currentStatus==='SICK'?'Sickness note (optional)':'Approved absence note (optional)'}
                         value={attendanceRemarks[st.id] || ''}
                         onChange={(e) => setAttendanceRemarks((prev) => ({ ...prev, [st.id]: e.target.value }))}
                         className="px-2.5 py-1 text-xs border border-outline-variant/60 rounded-lg bg-surface-container-lowest text-on-surface w-48 focus:w-64 transition-all"
                       />
                     )}
-                    <div className="flex items-center gap-1.5">
-                      {(['PRESENT', 'ABSENT', 'LATE', 'EXCUSED'] as const).map((status) => {
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {currentStatus==='NOT_RECORDED'&&<span className="text-xs font-semibold text-amber-800">Not recorded</span>}
+                      {ATTENDANCE_STATUSES.map((status) => {
                         const isSelected = currentStatus === status;
                         return (
                           <button
                             key={status}
                             type="button"
+                            aria-pressed={isSelected}
+                            aria-label={`${displayName}: ${attendanceLabels[status]}`}
+                            title={attendanceMeaning[status]}
+                            disabled={isSaving||registerLoading}
                             onClick={() => handleStatusChange(st.id, status)}
                             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                               isSelected
@@ -990,7 +1005,7 @@ export const AttendanceRegisterView: React.FC<AttendanceRegisterViewProps> = ({
                                 : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high'
                             }`}
                           >
-                            {status}
+                            {attendanceLabels[status]}
                           </button>
                         );
                       })}

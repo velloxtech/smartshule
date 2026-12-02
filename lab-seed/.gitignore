@@ -1,0 +1,6 @@
+.env
+.local/
+generated/
+node_modules/
+*.dump
+*.backup

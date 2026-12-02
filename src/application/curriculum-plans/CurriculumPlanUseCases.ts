@@ -30,6 +30,7 @@ export interface CreateSchemeDTO {
 
 export interface CreateLessonPlanDTO {
   pciIntegrations?: PciIntegration[];
+  differentiation?: string;
   otherLearningAreas?: string[];
   communityServiceActivities?: string;
   nonFormalActivity?: string;
@@ -290,6 +291,7 @@ export class CurriculumPlanUseCases {
         lessonTime: dto.lessonTime,
         pcis: dto.pcis,
         pciIntegrations: dto.pciIntegrations,
+        differentiation: dto.differentiation,
         otherLearningAreas: dto.otherLearningAreas,
         communityServiceActivities: dto.communityServiceActivities,
         nonFormalActivity: dto.nonFormalActivity,
