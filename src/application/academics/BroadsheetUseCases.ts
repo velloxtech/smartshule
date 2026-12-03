@@ -956,9 +956,12 @@ export class BroadsheetUseCases {
     };
   }
 
-  private belongsToClass(student: Student, classRoom: any): boolean {
+  private belongsToClass(student: Student, classRoom: any, streamId?: string): boolean {
     if (student.schoolId !== classRoom?.schoolId) return false;
     if (student.classroomId) return student.classroomId === classRoom.id;
+    // A registered stream establishes class membership for legacy learner rows
+    // that have no classroom ID, even if their grade label has not been updated.
+    if (streamId && student.streamId === streamId) return true;
     const normalize = (value: string) => (value || '').toUpperCase().replace(/[\s_-]/g, '');
     return Boolean(classRoom?.gradeLevel && normalize(student.gradeLevel) === normalize(classRoom.gradeLevel));
   }
@@ -980,11 +983,10 @@ export class BroadsheetUseCases {
         : [];
       const clsStudents = ctx.allStudents.filter(s => {
         if (s.schoolId !== classRoom?.schoolId) return false;
-        const belongsToClass = this.belongsToClass(s, classRoom);
+        const belongsToClass = this.belongsToClass(s, classRoom, stream?.id);
         if (stream.id === `${classRoom.id}:unassigned`) return belongsToClass && !s.streamId;
         if (stream && stream.id !== classRoom?.id) {
-          const matchesStream = s.streamId === stream.id && (!s.classroomId || s.classroomId === classRoom.id);
-          return matchesStream || (!s.streamId && classStreams.length <= 1 && belongsToClass);
+          return (belongsToClass && s.streamId === stream.id) || (!s.streamId && classStreams.length <= 1 && belongsToClass);
         }
         return belongsToClass;
       });
