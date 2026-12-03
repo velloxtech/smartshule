@@ -1,10 +1,11 @@
+import { reportCardClassStanding } from '../../utils/reportCardStanding';
 import {printHTMLDocument,runDocumentOutput} from '../../utils/documents/reportOutput';
 import { ReportCardSignatory } from '../common/ReportCardSignatory';
 import { getReportCardSignatures, reportSignatureDate, reportSignatoryHTML } from '../../utils/reportCardSignatures';
 import { SchoolStamp } from '../common/SchoolStamp';
 import { drawSchoolStamp, schoolStampHTML } from '../../utils/schoolStamp';
 import {resolveReportDocumentSerial} from '../../utils/reportDocumentSerial';
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { Student, CBCReportCardData, UserRole, BroadsheetResult } from '../../types';
@@ -240,9 +241,15 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
   const isChargeExempt = Boolean(matchedPortalChild?.isChargeExempt || (student as any)?.isChargeExempt);
   const isFeeCleared = !isParent || isChargeExempt || currentFeeBalance <= 0;
 
+  const reportRequest = useRef(0);
+
   // Load report card & corresponding broadsheet data
   const loadReportCard = async (stdId: string, termId?: string, yearId?: string) => {
-    if (!stdId) return;
+    const requestId = ++reportRequest.current;
+    setLoading(false);
+    setReportCardData(null);
+    setBroadsheetData(null);
+    if (!stdId) { setLoading(false); return; }
     if (isParent && !isFeeCleared) {
       setReportCardData(null);
       setBroadsheetData(null);
@@ -269,6 +276,7 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
         ).catch(() => null)
       ]);
 
+      if (requestId !== reportRequest.current) return;
       if (rcRes?.success && rcRes.data) {
         setReportCardData(rcRes.data);
       } else {
@@ -281,10 +289,11 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
         setBroadsheetData(null);
       }
     } catch {
+      if (requestId !== reportRequest.current) return;
       setReportCardData(null);
       setBroadsheetData(null);
     } finally {
-      setLoading(false);
+      if (requestId === reportRequest.current) setLoading(false);
     }
   };
 
@@ -297,9 +306,11 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
     }
     const activeTermId = selectedTermId || currentTerm?.id;
     if (student?.id && activeTermId && currentYear?.id) {
-      loadReportCard(student.id, activeTermId, currentYear.id);
+      const termYearId = availableTerms.find(t => t.id === activeTermId)?.academicYearId || currentYear.id;
+      loadReportCard(student.id, activeTermId, termYearId);
     }
-  }, [student?.id, selectedTermId, currentTerm?.id, currentYear?.id, isParent, isFeeCleared, checkingClearance]);
+    return () => { reportRequest.current++; };
+  }, [student?.id, selectedTermId, currentTerm?.id, currentYear?.id, availableTerms, student?.streamId, student?.classroomId, student?.grade, isParent, isFeeCleared, checkingClearance]);
 
   const activeTerm = availableTerms.find(t => t.id === selectedTermId) || currentTerm;
 
@@ -488,12 +499,14 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
       alert('Academic year or term is not configured in the database.');
       return;
     }
+    const requestId = ++reportRequest.current;
+    setLoading(false);
     setIsGenerating(true);
     try {
       const res = await apiService.generateReportCard({
         studentId: student.id,
         termId: activeTerm.id,
-        academicYearId: currentYear.id,
+        academicYearId: activeTerm.academicYearId || currentYear.id,
         classTeacherRemarks: `${student.name} demonstrates commendable diligence, discipline, and active participation in continuous CBC strand learning outcomes.`,
         headTeacherRemarks: 'Commendable performance throughout the term. Demonstrates steady growth in core competencies and moral values.',
         closingDate: activeTerm.endDate ? new Date(activeTerm.endDate).toISOString().split('T')[0] : undefined,
@@ -501,7 +514,7 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
           ? new Date(new Date(activeTerm.endDate).getTime() + (Number(activeTerm.termNumber) === 3 ? 56 : 21) * 86400000).toISOString().split('T')[0]
           : undefined),
       });
-      if (res.success && res.data) {
+      if (requestId === reportRequest.current && res.success && res.data) {
         setReportCardData(res.data);
       }
     } catch (err: any) {
@@ -685,52 +698,8 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
     return getMeanGradeFromPoints(Number(meanSubjectPoints));
   }, [broadsheetStudentRow, reportCardData, meanSubjectPoints]);
 
-  // STRICT CALCULATION: Total number of STUDENTS in stream, NOT streams count!
-  const classTotal = useMemo(() => {
-    // 1. If broadsheet provides stream sections, count students in student's specific stream
-    if (broadsheetData?.streamSections && broadsheetStudentRow?.streamId) {
-      const sec = broadsheetData.streamSections.find(s => s.streamId === broadsheetStudentRow.streamId);
-      if (sec && sec.totalStudents > 0) return sec.totalStudents;
-    }
-    // 2. Count students in that specific stream from rows
-    if (broadsheetData?.rows && broadsheetData.rows.length > 0 && student?.stream) {
-      const streamLearners = broadsheetData.rows.filter(r => r.streamName === student.stream);
-      if (streamLearners.length > 0) return streamLearners.length;
-    }
-    // 3. Fallback to stream totalStudents from broadsheetData
-    if (broadsheetData?.totalStudents && broadsheetData.totalStudents > 0) {
-      return broadsheetData.totalStudents;
-    }
-    // 4. Fallback to stream population from backend report card data
-    const repPop = Number((reportCardData as any)?.streamPopulation || (reportCardData as any)?.classPopulation);
-    if (repPop && repPop > 0) return repPop;
-
-    return 1;
-  }, [broadsheetData, broadsheetStudentRow, student, reportCardData]);
-
-  // Exact Rank derived directly from Broadsheet / ReportCard
-  const classRankNum = useMemo(() => {
-    if (broadsheetStudentRow) {
-      const rank = broadsheetStudentRow.streamRank || broadsheetStudentRow.rank;
-      if (rank && rank > 0) return rank;
-      if (broadsheetStudentRow.totalScore === 0 && (broadsheetStudentRow as any).evaluatedCount === 0) {
-        return null;
-      }
-    }
-    if ((reportCardData as any)?.streamPosition && Number((reportCardData as any).streamPosition) > 0) {
-      return Number((reportCardData as any).streamPosition);
-    }
-    if ((reportCardData as any)?.classPosition && Number((reportCardData as any).classPosition) > 0) {
-      return Number((reportCardData as any).classPosition);
-    }
-    return null;
-  }, [broadsheetStudentRow, reportCardData]);
-
-  const hasEvaluatedMarks = evaluatedSubjectsList.length > 0 || (broadsheetStudentRow && broadsheetStudentRow.totalScore > 0);
-  const isRanked = hasEvaluatedMarks && classRankNum !== null && classRankNum > 0;
-  const classPositionText = isRanked
-    ? `${classRankNum} out of ${classTotal}`
-    : 'Not ranked';
+  const classStanding = reportCardClassStanding(reportCardData, broadsheetData, broadsheetStudentRow);
+  const classPositionText = classStanding.text;
 
   const isBoardingSchool = schoolInfo?.schoolType === 'BOARDING' || (schoolInfo as any)?.schoolType === 'BOARDING_SCHOOL';
   const studentHouse = (student as any)?.house || (student as any)?.dormitory || (isBoardingSchool ? 'Taifa' : '-');
@@ -1063,7 +1032,7 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
         </div>
 
         <div class="bio-row pos-row dotted-top">
-          <div><span class="label">Class Position:</span> <span class="val">${classPositionText}</span></div>
+          <div><span class="label">Class Position:</span> <span class="val">${classPositionText}</span> <span class="label">(Class population: ${classStanding.population ?? 'Unavailable'})</span></div>
           <div><span class="label">MEAN GRADE:</span> <span class="val-badge">${meanGrade}</span></div>
         </div>
 
@@ -1112,7 +1081,7 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
             <td style="text-align: center; font-weight: 800;">${meanSubjectMark}%</td>
             <td style="text-align: center; font-weight: 900;">${meanGrade}</td>
             <td style="text-align: center; font-weight: 800;">${totalSubjectPoints}</td>
-            <td style="text-align: center; font-weight: 800;">${classRankNum} / ${classTotal}</td>
+            <td style="text-align: center; font-weight: 800;">${classStanding.fraction}</td>
             <td style="font-weight: 700;">Mean Points: ${meanSubjectPoints}</td>
             <td></td>
           </tr>
@@ -1295,6 +1264,9 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
 
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(100, 116, 139);
+    doc.setFontSize(7);
+    doc.text(`Class population: ${classStanding.population ?? 'Unavailable'}`, 69, curY + 11);
+    doc.setFontSize(8);
     doc.text('MEAN GRADE:', 116, curY + 11);
     doc.setTextColor(122, 18, 40);
     doc.text(meanGrade, 140, curY + 11);
@@ -1350,7 +1322,7 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
       `${meanSubjectMark}%`,
       meanGrade,
       totalSubjectPoints.toString(),
-      `${classRankNum} / ${classTotal}`,
+      classStanding.fraction,
       `Mean Points: ${meanSubjectPoints}`,
       '',
     ];
@@ -1811,7 +1783,6 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
                 setSelectedTermId(newTermId);
                 const matchedTerm = availableTerms.find(t => t.id === newTermId);
                 if (matchedTerm) setCurrentTerm(matchedTerm);
-                if (student?.id) loadReportCard(student.id, newTermId, currentYear?.id);
               }}
               className="bg-surface-container-low border border-outline-variant/40 rounded-lg py-2 px-3 text-xs font-semibold text-on-surface shadow-xs"
             >
@@ -1938,6 +1909,7 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
               <div>
                 <span className="text-gray-500 font-bold uppercase text-[10px] print:text-[7pt] mr-1.5">Class Position:</span>
                 <span className="font-bold text-gray-900">{classPositionText}</span>
+                <span className="ml-3 text-gray-600">Class population: {classStanding.population ?? 'Unavailable'}</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-gray-500 font-bold uppercase text-[10px] print:text-[7pt]">MEAN GRADE:</span>
@@ -2038,7 +2010,7 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
                     {totalSubjectPoints}
                   </td>
                   <td className="py-1.5 px-1 text-center font-mono font-bold border border-gray-300">
-                    {classRankNum} / {classTotal}
+                    {classStanding.fraction}
                   </td>
                   <td className="py-1.5 px-2 font-bold text-gray-800 border border-gray-300">
                     Mean Points: {meanSubjectPoints}

@@ -587,19 +587,28 @@ export class BroadsheetUseCases {
       }
     }
 
+    // Keep learners awaiting stream allocation in the class roster. In a single
+    // stream class evaluateSingleStream already includes these learners.
+    const unassignedStreamId = `${classRoom?.id}:unassigned`;
+    if (streamsToCompare.length > 1 && prefetchedAllStudents.some(s =>
+      !s.streamId && this.belongsToClass(s, classRoom)
+    )) {
+      streamsToCompare.push(Stream.create({ classRoomId: classRoom.id, name: 'Unassigned stream', capacity: 0 }, unassignedStreamId));
+    }
+
     if(teacherAccess){
       const allowed=[];
-      for(const candidate of streamsToCompare){if(stream&&candidate.id!==stream.id)continue;if((await visibleAreas(classRoom.id,candidate.id===classRoom.id?undefined:candidate.id,learningAreas)).length)allowed.push(candidate);}
+      for(const candidate of streamsToCompare){if(stream&&candidate.id!==stream.id)continue;if((await visibleAreas(classRoom.id,candidate.id===classRoom.id||candidate.id===unassignedStreamId?undefined:candidate.id,learningAreas)).length)allowed.push(candidate);}
       streamsToCompare=allowed;
       const visibleIds=new Set<string>();
-      for(const candidate of streamsToCompare)for(const area of await visibleAreas(classRoom.id,candidate.id===classRoom.id?undefined:candidate.id,learningAreas))visibleIds.add(area.id);
+      for(const candidate of streamsToCompare)for(const area of await visibleAreas(classRoom.id,candidate.id===classRoom.id||candidate.id===unassignedStreamId?undefined:candidate.id,learningAreas))visibleIds.add(area.id);
       learningAreas=learningAreas.filter(area=>visibleIds.has(area.id));
       if(!streamsToCompare.length)throw new ForbiddenError('No active assignment permits this broadsheet.');
     }
 
     // Evaluate target class streams (parallel, using shared pre-fetched context)
     const allStreamResults: StreamSection[] = await Promise.all(
-      streamsToCompare.map(async s => this.evaluateSingleStream(s, classRoom, termId, academicYearId, await visibleAreas(classRoom.id,s.id===classRoom.id?undefined:s.id,learningAreas), sharedCtx))
+      streamsToCompare.map(async s => this.evaluateSingleStream(s, classRoom, termId, academicYearId, await visibleAreas(classRoom.id,s.id===classRoom.id||s.id===unassignedStreamId?undefined:s.id,learningAreas), sharedCtx))
     );
 
     const allClassRows: BroadsheetRow[] = [];
@@ -720,6 +729,9 @@ export class BroadsheetUseCases {
         let clsStreams = await this.academicRepository.findStreamsByClass(cls.id);
         if (!clsStreams || clsStreams.length === 0) {
           clsStreams = [Stream.create({ classRoomId: cls.id, name: cls.name, capacity: 50 }, cls.id)];
+        }
+        if (clsStreams.length > 1 && prefetchedAllStudents.some(s => !s.streamId && this.belongsToClass(s, cls))) {
+          clsStreams.push(Stream.create({ classRoomId: cls.id, name: 'Unassigned stream', capacity: 0 }, `${cls.id}:unassigned`));
         }
         return { cls, clsStreams };
       })
@@ -944,6 +956,13 @@ export class BroadsheetUseCases {
     };
   }
 
+  private belongsToClass(student: Student, classRoom: any): boolean {
+    if (student.schoolId !== classRoom?.schoolId) return false;
+    if (student.classroomId) return student.classroomId === classRoom.id;
+    const normalize = (value: string) => (value || '').toUpperCase().replace(/[\s_-]/g, '');
+    return Boolean(classRoom?.gradeLevel && normalize(student.gradeLevel) === normalize(classRoom.gradeLevel));
+  }
+
   private async evaluateSingleStream(
     stream: any,
     classRoom: any,
@@ -960,11 +979,12 @@ export class BroadsheetUseCases {
         ? await this.academicRepository.findStreamsByClass(classRoom.id)
         : [];
       const clsStudents = ctx.allStudents.filter(s => {
-        const belongsToClass = s.classroomId
-          ? s.classroomId === classRoom?.id
-          : Boolean(classRoom?.gradeLevel && (s.gradeLevel || '').toUpperCase().replace(/[\s-]/g, '_') === String(classRoom.gradeLevel).toUpperCase().replace(/[\s-]/g, '_'));
+        if (s.schoolId !== classRoom?.schoolId) return false;
+        const belongsToClass = this.belongsToClass(s, classRoom);
+        if (stream.id === `${classRoom.id}:unassigned`) return belongsToClass && !s.streamId;
         if (stream && stream.id !== classRoom?.id) {
-          return s.streamId === stream.id || (!s.streamId && classStreams.length <= 1 && belongsToClass);
+          const matchesStream = s.streamId === stream.id && (!s.classroomId || s.classroomId === classRoom.id);
+          return matchesStream || (!s.streamId && classStreams.length <= 1 && belongsToClass);
         }
         return belongsToClass;
       });

@@ -2781,6 +2781,7 @@ export interface BroadsheetRow {
   rank: number;
   streamRank?: number;
   classRank?: number;
+  evaluatedCount?: number;
   remarks?: string;
 }
 

@@ -1,3 +1,5 @@
+import { TeacherAssignmentAccess } from '../../src/application/shared/TeacherAssignmentAccess';
+import { UserRole } from '../../src/core/domain/user/User';
 import { AppContainer } from '../../src/infrastructure/container';
 import { setupTestFixtures } from '../helpers/testFixtures';
 import { Student, StudentGender, CBCGradeLevel, StudentStatus } from '../../src/core/domain/user/Student';
@@ -639,4 +641,51 @@ describe('Phase 4: Report Card Class Position and Ranking Regression Tests (Test
     expect(t2Rc2.streamPosition).toBe(1);
     expect(t2Rc1.streamPosition).toBe(2);
   });
+  test('class population includes unassessed and unassigned learners across streams, excluding inactive and other schools', async () => {
+    const add = async (id: string, overrides: any = {}) => {
+      const learner = Student.create({
+        admissionNumber: `POP-${id}`, firstName: 'Fictional', lastName: id,
+        gender: StudentGender.FEMALE, dateOfBirth: '2018-01-01',
+        gradeLevel: CBCGradeLevel.GRADE_2, classroomId: g2Class.id,
+        streamId: g2StreamEast.id, schoolId, academicYearId,
+        guardianIds: [], status: StudentStatus.ACTIVE, ...overrides,
+      }, `population-${id}`);
+      await container.studentRepository.save(learner);
+      return learner;
+    };
+    const assessed = await add('assessed');
+    // A valid stream assignment remains authoritative when the legacy class field is missing.
+    await add('pending', { classroomId: undefined, gradeLevel: CBCGradeLevel.GRADE_1 });
+    await add('west', { streamId: g2StreamWest.id });
+    const unassigned = await add('unassigned', { streamId: undefined });
+    await add('inactive', { status: StudentStatus.TRANSFERRED });
+    await add('other-school', { schoolId: 'another-school' });
+    await add('other-class', { classroomId: g1Class.id });
+    await createSummative(assessed.id, mathLA.id, 70);
+    await createSummative(unassigned.id, mathLA.id, 90);
+
+    const sheet = await container.broadsheetUseCases.getStreamBroadsheet({
+      streamId: 'all', classId: g2Class.id, termId, academicYearId,
+    });
+    expect(sheet.totalClassStudents).toBe(4);
+    expect(new Set(sheet.rows.map(row => row.studentId)).size).toBe(4);
+    expect(sheet.rows.find(row => row.studentId === unassigned.id)?.classRank).toBe(1);
+    const report = await container.CBCUseCases.getReportCard(assessed.id, termId, academicYearId);
+    expect(report.classPopulation).toBe(4);
+    expect(report.classPosition).toBe(2);
+    expect(report.streamPopulation).toBe(2);
+    expect(report.streamPosition).toBe(1);
+    const pending = await container.CBCUseCases.getReportCard('population-pending', termId, academicYearId);
+    expect(pending.classPopulation).toBe(4);
+    expect(pending.classPosition).toBeUndefined();
+
+    // An unassigned section must not widen a stream teacher's access.
+    jest.spyOn(TeacherAssignmentAccess.prototype, 'can').mockImplementation(async (_actor, scope) => scope.streamId === g2StreamEast.id);
+    const restricted = await container.broadsheetUseCases.getStreamBroadsheet({
+      streamId: 'all', classId: g2Class.id, termId, academicYearId,
+    }, { userId: 'test-teacher', email: 'teacher@example.invalid', schoolId, role: UserRole.TEACHER });
+    expect(restricted.rows.map(row => row.studentId).sort()).toEqual(['population-assessed', 'population-pending']);
+
+  });
+
 });
