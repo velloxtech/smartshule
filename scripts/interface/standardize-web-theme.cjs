@@ -5,11 +5,13 @@ const root='Frontend/smartshule/src',write=process.argv.includes('--write');
 const out='/tmp/smartshule-interface-consistency-20261117';fs.mkdirSync(out,{recursive:true});
 const files=[];function walk(dir){for(const entry of fs.readdirSync(dir,{withFileTypes:true})){const file=path.join(dir,entry.name);if(entry.isDirectory())walk(file);else if(file.endsWith('.tsx'))files.push(file);}}walk(root);
 const skip=/AppSyllabusCoveragePlanView|landing\/(InteractiveLearningLab|CloudSky)/;
-const cool='blue|sky|indigo|violet|purple|fuchsia|cyan|teal';
-const all=cool+'|emerald|green|lime|amber|orange|yellow|pink';
+const cool='blue|sky|indigo|violet|purple|fuchsia|cyan';
+// Maroon is the primary brand for navigation and actions.
+// Green/emerald/teal remain accents for progress and semantic success states.
+const all=cool+'|amber|orange|yellow|pink';
 const hues=new RegExp(`(?<![\\w-])(bg|text|border|ring|outline|accent|decoration|from|via|to)-(${all})-(950|900|800|700|600|500|400|300|200|100|50)(/[\\d.]+)?(?![\\w-])`,'g');
 const neutral=/(?<![\w-])bg-(?:slate|gray|zinc)-(50|100|200|300)(\/[\d.]+)?/g;
-const brandHex=/(?<![\w-])(bg|text|border|ring|outline|from|via|to)-\[#(7a1228|800000|7b1c35|7b1230|961a35|9b1d36|9e2644|5a1226|5e0d1e|651022|450a15|4a0010|550000|660000|600000|330000|075e54|128c7e|25d366|004d47|006a63|f9eef1|f0d8df|901530|961732|5c0a1a|600e1f|630d1f|5f0d1e|500b1a|103b2b|600e20|006a40|005a36)\]/gi;
+const brandHex=/(?<![\w-])(bg|text|border|ring|outline|from|via|to)-\[#(7a1228|800000|7b1c35|7b1230|961a35|9b1d36|9e2644|5a1226|5e0d1e|651022|450a15|4a0010|550000|660000|600000|330000|f9eef1|f0d8df|901530|961732|5c0a1a|600e1f|630d1f|5f0d1e|500b1a|600e20)\]/gi;
 const semantic=/\b(status|isPending|isPaid|isFeeCleared|isClockedIn|isConnected|isVerified|hasRegisterToday|severity|priority|risk|performance|rating|rubric|gradeLevel|achievement|score)\b/i;
 const rubric=/\b(?:performance|rating|rubric|gradeLevel|achievement|score)\b|(?:performance|rating|rubric)(?:Level|Color|Colour|Style|Badge)|\b(?:EE|ME|AE|BE)\b/;
 const directStatus=/\b(?:success|failed|failure|error|warning|pending|approved|rejected|overdue|paid|received|offline|online|connected|disconnected|verified|exceeding|meeting|approaching|ending|ended|draft|submitted|completed|closed|exempt)\b/i;

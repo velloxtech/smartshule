@@ -467,7 +467,7 @@ export class TimetableUseCases {
       const key=JSON.stringify([slot.timetableId,slot.id||[slot.dayOfWeek,slot.periodNumber]]);if(seen.has(key))continue;seen.add(key);
       const classroom = await this.academicRepository.findClassById(table.classRoomId);
       const stream = table.streamId ? await this.academicRepository.findStreamById(table.streamId) : null;
-      slots.push({...slot, teacherId: table.slots.find(s => s.id === slot.id)?.teacherId, className: classroom?.name, streamName: stream?.name});
+      slots.push({...slot, teacherId: table.slots.find(s => s.id === slot.id)?.teacherId, classRoomId: table.classRoomId, streamId: table.streamId, timetableActive: table.isActive, dayEnabled: table.days?.find(day => String(day.dayOfWeek || day.key).toUpperCase() === String(slot.dayOfWeek).toUpperCase())?.isEnabled !== false, className: classroom?.name, streamName: stream?.name});
     }
     return slots;
   }

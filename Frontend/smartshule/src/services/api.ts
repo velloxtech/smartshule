@@ -4893,6 +4893,8 @@ export const parentConsentApi = {
 
 // Unified apiService containing core and extended domain endpoints
 export const apiService = {
+  learnerSupport: <T=any>(path='',options:RequestInit={}):Promise<ApiResponse<T>> => apiFetch(`/learner-support${path}`,options),
+
   downloadWeeklyMonitoring: async(id:string,format:'pdf'|'doc',context:any):Promise<void>=>{
     const query=new URLSearchParams({...Object.fromEntries(Object.entries(context).filter(([,value])=>value!==undefined&&value!=='').map(([key,value])=>[key,String(value)])),format,view:'monitoring'});
     const response=await fetch(`${API_BASE_URL}/curriculum/schemes/${encodeURIComponent(id)}/weekly/export?${query}`,{headers:getHeaders()});

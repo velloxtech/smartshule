@@ -12,6 +12,8 @@ import { filterLearnerDirectory, hasPrimaryContact, learnerDirectoryPage } from 
 
 interface StudentsViewProps {
   students: Student[];
+  loading?: boolean;
+  loadError?: string;
   onOpenMpesaWithStudent: (student: Student) => void;
   onOpenCBCWithStudent: (student: Student) => void;
   onOpenAdmitModal: () => void;
@@ -25,6 +27,8 @@ interface StudentsViewProps {
 
 export const StudentsView: React.FC<StudentsViewProps> = ({
   students,
+  loading = false,
+  loadError = '',
   onOpenMpesaWithStudent,
   onOpenCBCWithStudent,
   onOpenAdmitModal,
@@ -273,7 +277,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
           </div>
           {!isTeacher && <div className="flex flex-wrap items-center gap-2">
             <button type="button" onClick={() => openParents()} className="inline-flex items-center gap-2 rounded-xl border border-outline-variant/40 px-4 py-2.5 text-sm font-semibold text-on-surface hover:bg-surface-container-low cursor-pointer"><span className="material-symbols-outlined text-[18px]">family_restroom</span>Parents &amp; guardians</button>
-            <button type="button" onClick={onOpenAdmitModal} className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-container cursor-pointer"><span className="material-symbols-outlined text-[18px]">person_add</span>Admit learner</button>
+            <button type="button" onClick={onOpenAdmitModal} className="ui-button ui-button-primary"><span className="material-symbols-outlined text-[18px]">person_add</span>Admit learner</button>
           </div>}
         </div>
         <div className="mt-6 grid grid-cols-2 xl:grid-cols-4 gap-3">
@@ -406,11 +410,11 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
           <div className="flex gap-4"><button type="button" onClick={() => setIsBulkPromoteOpen(true)} className="font-bold hover:underline cursor-pointer">Promote selected</button><button type="button" onClick={() => setSelectedStudentIds([])} className="hover:underline cursor-pointer">Clear selection</button></div>
         </div>}
 
-        {!filtered.length ? <div className="rounded-2xl border border-dashed border-outline-variant/50 bg-surface-container-lowest px-6 py-16 text-center">
+        {!students.length && (loading || loadError) ? <div role="status" className="rounded-2xl border border-outline-variant bg-white px-6 py-12 text-center"><span className="material-symbols-outlined text-4xl text-success" aria-hidden="true">{loading ? 'progress_activity' : 'cloud_off'}</span><h3 className="mt-3 text-lg font-bold">{loading ? 'Loading your learner register…' : 'Learner records are unavailable'}</h3><p className="mt-2 text-sm text-on-surface-variant">{loading ? 'Retrieving the learners you have permission to view.' : 'Use Retry learners above to reconnect. Existing school records have not been removed.'}</p></div> : !filtered.length ? <div className="rounded-2xl border border-dashed border-outline-variant/50 bg-surface-container-lowest px-6 py-16 text-center">
           <span className="material-symbols-outlined text-4xl text-primary/60" aria-hidden="true">person_search</span>
           <h3 className="mt-3 text-lg font-bold text-on-surface">{students.length ? 'No learners match your filters' : 'Your learner directory is empty'}</h3>
           <p className="mt-2 text-sm text-on-surface-variant">{students.length ? 'Try another name, grade or contact filter.' : isTeacher ? 'Learners assigned to your classes will appear here.' : 'Admit your first learner to start building the school directory.'}</p>
-          <button type="button" onClick={students.length ? resetFilters : isTeacher ? onRefreshStudents : onOpenAdmitModal} className="mt-5 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white cursor-pointer">{students.length ? 'Clear filters' : isTeacher ? 'Refresh directory' : 'Admit learner'}</button>
+          <button type="button" onClick={students.length ? resetFilters : isTeacher ? onRefreshStudents : onOpenAdmitModal} className="ui-button ui-button-primary mt-5">{students.length ? 'Clear filters' : isTeacher ? 'Refresh directory' : 'Admit learner'}</button>
         </div> : <>
           <div className="hidden lg:block rounded-2xl border border-outline-variant/30 bg-surface-container-lowest overflow-hidden">
             <div className="overflow-x-auto">

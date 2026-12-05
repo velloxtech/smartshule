@@ -4,8 +4,8 @@ import {TermClosingDateEditor} from '../common/TermClosingDateEditor';
 import {CalendarActivity, calendarDate, dateKey, isSchoolWeekday, formatCalendarDate, weekdayDates, calendarSummary, validateCalendarActivity} from '../../utils/schoolCalendar';
 
 type Props={calendar:any;setCalendar:React.Dispatch<React.SetStateAction<any>>;user:any;terms:any[];term:string;setTerms:React.Dispatch<React.SetStateAction<any[]>>;load:()=>Promise<void>;classes?:Array<{id:string;name:string}>;busy:boolean;hasChanges?:boolean;onDraftChange?:(pending:boolean)=>void;saveCalendar:(published:boolean)=>void;onTimetable?:()=>void};
-const field='mt-1.5 block w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm text-stone-900 outline-none focus:border-rose-800 focus:ring-2 focus:ring-rose-800/15 disabled:bg-stone-100';
-const label='block text-xs font-semibold text-stone-600';
+const field='ui-field mt-1.5';
+const label='block text-sm font-semibold text-on-surface';
 const kinds={HOLIDAY:{name:'Holiday / half-term',color:'bg-rose-100 text-rose-900',dot:'bg-rose-600'},CLOSURE:{name:'School closure',color:'bg-stone-200 text-stone-800',dot:'bg-stone-600'},ACTIVITY:{name:'School activity',color:'bg-amber-100 text-amber-900',dot:'bg-amber-500'}};
 const fresh=(date:string):CalendarActivity=>({date,kind:'ACTIVITY',reason:''});
 const monthKey=(date:string)=>date.slice(0,7);
@@ -97,7 +97,7 @@ export function SchoolCalendarEditor({calendar,setCalendar,user,terms,term,setTe
             <p className="text-[11px] leading-relaxed text-stone-500">{timing==='day'?'Lessons are excluded for the selected weekday dates.':'Only the selected times or periods are excluded.'} Weekends are always skipped.</p>
             {error&&<p role="alert" className="rounded-lg bg-rose-50 p-3 text-xs text-rose-800">{error}</p>}
             {notice&&<p role="status" className="rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800">{notice}</p>}
-            <div className="flex gap-2"><button type="submit" className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-rose-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-950 disabled:opacity-50"><Check size={16}/>{editing===null?'Add to calendar':'Update activity'}</button>{editing!==null&&<button type="button" onClick={reset} className="rounded-xl border border-stone-200 p-2.5 text-stone-600" aria-label="Cancel editing"><X size={18}/></button>}</div>
+            <div className="flex gap-2"><button type="submit" className="ui-button ui-button-primary flex-1"><Check size={16}/>{editing===null?'Add to calendar':'Update activity'}</button>{editing!==null&&<button type="button" onClick={reset} className="rounded-xl border border-stone-200 p-2.5 text-stone-600" aria-label="Cancel editing"><X size={18}/></button>}</div>
           </div>
         </fieldset>
       </form>
@@ -112,7 +112,7 @@ export function SchoolCalendarEditor({calendar,setCalendar,user,terms,term,setTe
 
     <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-white/95 px-5 py-4 shadow-lg backdrop-blur sm:px-6">
       <div><p className="text-sm font-semibold text-stone-800">{hasChanges?'Your changes are ready to save':calendar.published?'Calendar available to staff':'Publish when the term activities are ready'}</p><p className="mt-1 text-xs text-stone-500">{pendingActivity?'Add or update the activity in the form before saving the calendar.':invalid||'Publishing updates lesson-date suggestions. Saved teacher plans stay in place.'}</p></div>
-      <div className="flex flex-wrap gap-2">{calendar.published&&onTimetable&&<button type="button" disabled={busy} onClick={onTimetable} className="rounded-xl border border-stone-200 bg-white px-4 py-2.5 text-xs font-semibold text-stone-700 hover:bg-stone-50">View timetable</button>}{!calendar.published&&<button type="button" disabled={busy||Boolean(invalid)||pendingActivity} onClick={()=>saveCalendar(false)} className="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-50">Save draft</button>}<button type="button" disabled={busy||Boolean(invalid)||pendingActivity} onClick={()=>saveCalendar(true)} className="rounded-xl bg-rose-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-rose-950 disabled:opacity-50">{busy?'Saving…':calendar.published?'Publish changes':'Publish calendar'}</button></div>
+      <div className="flex flex-wrap gap-2">{calendar.published&&onTimetable&&<button type="button" disabled={busy} onClick={onTimetable} className="rounded-xl border border-stone-200 bg-white px-4 py-2.5 text-xs font-semibold text-stone-700 hover:bg-stone-50">View timetable</button>}{!calendar.published&&<button type="button" disabled={busy||Boolean(invalid)||pendingActivity} onClick={()=>saveCalendar(false)} className="ui-button">Save draft</button>}<button type="button" disabled={busy||Boolean(invalid)||pendingActivity} onClick={()=>saveCalendar(true)} className="ui-button ui-button-primary">{busy?'Saving…':calendar.published?'Publish changes':'Publish calendar'}</button></div>
     </div>
   </div>;
 }

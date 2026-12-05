@@ -13,6 +13,7 @@ export type TabType =
   | 'competencies-strands'
   | 'report-cards'
   | 'learner-profiles'
+  | 'learner-support'
   | 'CBC-analytics'
   | 'schemes-lesson-plans'
   | 'lesson-plans'

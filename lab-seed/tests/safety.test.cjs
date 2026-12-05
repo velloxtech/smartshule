@@ -37,3 +37,29 @@ test('a browser launcher refuses a normal backend or the wrong lab dataset',asyn
  await assert.rejects(assertLabBackend(settings,async()=>({ok:true,headers:{get:()=> 'different'}})),/guarded fictional/);
  await assertLabBackend(settings,async()=>({ok:true,headers:{get:()=>settings.dataset}}));
 });
+
+test('server attestation strips PostgreSQL inet network suffixes for local TCP connections',async()=>{
+ for(const address of ['127.0.0.1','::1']){
+  const seen=[];
+  const db={async $queryRawUnsafe(sql){
+   seen.push(sql);
+   // PostgreSQL inet::text includes /32 or /128; host(inet) returns only the IP.
+   if(sql.includes('current_database'))return[{name:'smartshule_lab',address:sql.includes('host(inet_server_addr())')?address:address+(address==='::1'?'/128':'/32'),recovery:false}];
+   return[];
+  }};
+  await attestDatabase(db,validateConfig(config()),{empty:true});
+  assert.equal(seen.length,2);
+ }
+});
+test('server attestation reports identity mismatches and standby mode without reading business tables',async()=>{
+ for(const [identity,reason] of [
+  [{name:'smartshule',address:'127.0.0.1',recovery:false},/database name/],
+  [{name:'smartshule_lab',address:'127.0.0.1',recovery:true},/standby/],
+  [{name:'smartshule_lab',address:'192.168.56.2',recovery:false},/not loopback/],
+ ]){
+  let calls=0;
+  const db={async $queryRawUnsafe(){calls++;return[identity];}};
+  await assert.rejects(attestDatabase(db,validateConfig(config()),{empty:true}),reason);
+  assert.equal(calls,1);
+ }
+});

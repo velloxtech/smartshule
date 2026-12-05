@@ -9,12 +9,13 @@ import { CBC_GRADE_LEVELS } from '../../utils/gradeLevels';
 export const StrandsView: React.FC = () => {
   const { user } = useAuth();
   const [editableAreaIds, setEditableAreaIds] = useState<string[]>([]);
+  const [proposalVersion,setProposalVersion]=useState(0);
   const [learningAreas, setLearningAreas] = useState<BackendLearningArea[]>([]);
   const [selectedGrade, setSelectedGrade] = useState<string>('GRADE_1');
   const [selectedAreaId, setSelectedAreaId] = useState<string>('');
   const isAdmin = ['SUPER_ADMIN', 'ADMIN', 'SCHOOL_ADMIN', 'HEAD_TEACHER', 'DEPUTY_HEAD_TEACHER'].includes(user?.role || '');
   const canEdit = isAdmin || (user?.role === 'TEACHER' && editableAreaIds.includes(selectedAreaId));
-  
+
   const strandRequest = useRef(0);
   const [strands, setStrands] = useState<BackendStrand[]>([]);
   const [subStrandsMap, setSubStrandsMap] = useState<Record<string, BackendSubStrand[]>>({});
@@ -116,7 +117,7 @@ export const StrandsView: React.FC = () => {
       if (request !== strandRequest.current) return;
       if (res.success && res.data) {
         const effectiveStrands = res.data.filter(s => s.learningAreaId === areaId && (!s.gradeLevel || matchGradeLevels(s.gradeLevel, grade)));
-        
+
         // Deduplicate strands by title so no duplicates are ever displayed
         const seen = new Set<string>();
         const uniqueStrands: BackendStrand[] = [];
@@ -127,7 +128,7 @@ export const StrandsView: React.FC = () => {
           uniqueStrands.push(s);
         }
         setStrands(uniqueStrands);
-        
+
         const subMap: Record<string, BackendSubStrand[]> = {};
         for (const st of uniqueStrands) {
           const subRes = await apiService.getSubStrandsByStrand(st.id);
@@ -169,7 +170,7 @@ export const StrandsView: React.FC = () => {
       try {
         const res = await apiService.deleteStrand(strandId);
         if (res.success) {
-        if ((res.data as any)?.reviewStatus==='SUBMITTED') alert('Proposal submitted for leadership approval. Published curriculum remains unchanged until approved.');
+        if ((res.data as any)?.reviewStatus==='SUBMITTED') {setProposalVersion(value=>value+1);alert('Proposal submitted for leadership approval. Published curriculum remains unchanged until approved.');}
           setStrands((prev) => prev.filter((s) => s.id !== strandId));
           const updated = { ...subStrandsMap };
           delete updated[strandId];
@@ -187,7 +188,7 @@ export const StrandsView: React.FC = () => {
       try {
         const res = await apiService.deleteSubStrand(subStrandId);
         if (res.success) {
-        if ((res.data as any)?.reviewStatus==='SUBMITTED') alert('Proposal submitted for leadership approval. Published curriculum remains unchanged until approved.');
+        if ((res.data as any)?.reviewStatus==='SUBMITTED') {setProposalVersion(value=>value+1);alert('Proposal submitted for leadership approval. Published curriculum remains unchanged until approved.');}
           setSubStrandsMap((prev) => ({
             ...prev,
             [strandId]: (prev[strandId] || []).filter((sub) => sub.id !== subStrandId),
@@ -234,7 +235,7 @@ export const StrandsView: React.FC = () => {
         description: editStrandDesc,
       });
       if (res.success) {
-        if ((res.data as any)?.reviewStatus==='SUBMITTED') alert('Proposal submitted for leadership approval. Published curriculum remains unchanged until approved.');
+        if ((res.data as any)?.reviewStatus==='SUBMITTED') {setProposalVersion(value=>value+1);alert('Proposal submitted for leadership approval. Published curriculum remains unchanged until approved.');}
         setIsEditStrandOpen(false);
         setEditingStrand(null);
         loadStrands(selectedAreaId, selectedGrade);
@@ -259,7 +260,7 @@ export const StrandsView: React.FC = () => {
         description: strandDesc,
       });
       if (res.success) {
-        if ((res.data as any)?.reviewStatus==='SUBMITTED') alert('Proposal submitted for leadership approval. Published curriculum remains unchanged until approved.');
+        if ((res.data as any)?.reviewStatus==='SUBMITTED') {setProposalVersion(value=>value+1);alert('Proposal submitted for leadership approval. Published curriculum remains unchanged until approved.');}
         setIsAddStrandOpen(false);
         setSelectedGrade(strandGradeLevel);
         loadStrands(selectedAreaId, strandGradeLevel);
@@ -311,7 +312,7 @@ export const StrandsView: React.FC = () => {
         specificLearningOutcomes: outcomesArray,
       });
       if (res.success) {
-        if ((res.data as any)?.reviewStatus==='SUBMITTED') alert('Proposal submitted for leadership approval. Published curriculum remains unchanged until approved.');
+        if ((res.data as any)?.reviewStatus==='SUBMITTED') {setProposalVersion(value=>value+1);alert('Proposal submitted for leadership approval. Published curriculum remains unchanged until approved.');}
         setIsEditSubStrandOpen(false);
         setEditingSubStrand(null);
         loadStrands(selectedAreaId, selectedGrade);
@@ -327,7 +328,7 @@ export const StrandsView: React.FC = () => {
     e.preventDefault();
     if (!canEdit) return;
     setIsSubmitting(true);
-    
+
     const outcomesArray = outcomesText.split('\n').map(o => o.trim()).filter(o => o.length > 0);
     if (outcomesArray.length === 0) {
       alert('Please enter at least one learning outcome.');
@@ -343,7 +344,7 @@ export const StrandsView: React.FC = () => {
         specificLearningOutcomes: outcomesArray,
       });
       if (res.success) {
-        if ((res.data as any)?.reviewStatus==='SUBMITTED') alert('Proposal submitted for leadership approval. Published curriculum remains unchanged until approved.');
+        if ((res.data as any)?.reviewStatus==='SUBMITTED') {setProposalVersion(value=>value+1);alert('Proposal submitted for leadership approval. Published curriculum remains unchanged until approved.');}
         setIsAddSubStrandOpen(false);
         loadStrands(selectedAreaId, selectedGrade);
       }
@@ -356,75 +357,22 @@ export const StrandsView: React.FC = () => {
 
   return (
     <div className="space-y-6 pb-12">
-      {(isAdmin||canEdit)&&<CurriculumProposalReview areaId={selectedAreaId} admin={isAdmin} onPublished={()=>loadStrands(selectedAreaId,selectedGrade)}/>}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 font-label-md text-label-md text-on-surface-variant">
-            <span>Home</span>
-            <span>/</span>
-            <span>CBC Competencies</span>
-            <span>/</span>
-            <span className="text-primary font-semibold">Strands &amp; Sub-strands</span>
-          </div>
-          <h1 className="font-headline-lg text-headline-lg text-on-surface mt-1">
-            Official CBC Strands &amp; Sub-Strands Dictionary
-          </h1>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            onClick={handleOpenAddStrand}
-            disabled={!selectedAreaId || !canEdit}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-primary text-white rounded-xl hover:bg-primary-container text-xs font-bold shadow-md transition-all cursor-pointer disabled:opacity-50"
-          >
-            <span className="material-symbols-outlined text-[18px]">add_circle</span>
-            <span>Add New Strand</span>
-          </button>
-        </div>
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold tracking-tight text-on-surface">Strands &amp; Outcomes</h1>
+        {canEdit&&<button type="button" onClick={handleOpenAddStrand} disabled={!selectedAreaId} className="ui-button ui-button-primary"><span className="material-symbols-outlined text-lg" aria-hidden="true">add</span>Add strand</button>}
+      </header>
+      <div className="grid items-end gap-3 rounded-xl border border-outline-variant bg-white p-4 sm:grid-cols-[minmax(0,12rem)_minmax(0,24rem)_1fr]">
+        <label className="text-sm font-semibold">Grade<select aria-label="Curriculum grade" value={selectedGrade} onChange={event=>setSelectedGrade(event.target.value)} className="ui-field mt-1">
+          {[...new Set([...CBC_GRADE_LEVELS,...learningAreas.map(area=>area.gradeLevel).filter(Boolean)])].map(grade=><option key={grade} value={grade}>{String(grade).replace(/_/g,' ')}</option>)}
+        </select></label>
+        <label className="text-sm font-semibold">Learning area<select aria-label="Curriculum learning area" value={selectedAreaId} onChange={event=>setSelectedAreaId(event.target.value)} disabled={!availableAreas.length} className="ui-field mt-1">
+          {!availableAreas.length&&<option value="">No learning areas available</option>}{availableAreas.map(area=><option key={area.id} value={area.id}>{area.name}</option>)}
+        </select></label>
+        {selectedAreaId&&!canEdit&&<span className="justify-self-start rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-on-surface-variant">View only</span>}
       </div>
-
-      {selectedAreaId && !canEdit && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">View only. Only a teacher explicitly assigned this subject can propose additions or edits. Leadership publishes changes and controls removal. Being the class teacher does not grant editing access.</p>}
-
-      {/* Grade Selector */}
-      <div className="flex items-center gap-3 bg-surface-container-low p-3 rounded-xl border border-outline-variant/30">
-        <label className="text-xs font-bold text-on-surface-variant uppercase">Filter Scope Grade:</label>
-        <select
-          value={selectedGrade}
-          onChange={(e) => setSelectedGrade(e.target.value)}
-          className="bg-surface border border-outline-variant/40 rounded-lg p-2 text-xs font-bold text-primary focus:outline-primary cursor-pointer"
-        >
-          {[...new Set([...CBC_GRADE_LEVELS,...learningAreas.map(a=>a.gradeLevel).filter(Boolean)])].map(grade=><option key={grade} value={grade}>{String(grade).replace(/_/g," ")}</option>)}
-        </select>
-        <span className="text-[11px] text-on-surface-variant font-medium">
-          Showing all {availableAreas.length} verified global school subjects
-        </span>
-      </div>
-
-      {areasError && <div role="alert" className="rounded-lg bg-rose-50 p-3 text-xs text-rose-800"><p>{areasError}</p><button type="button" onClick={() => setAreasAttempt(value => value + 1)} className="mt-1 font-bold underline">Retry loading learning areas</button></div>}
-
-      {/* Global Learning Areas Chips */}
-      {availableAreas.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-2 border-b border-outline-variant/30 pb-3">
-          {availableAreas.map((la) => (
-            <button
-              key={la.id}
-              onClick={() => setSelectedAreaId(la.id)}
-              className={`px-4 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer flex items-center gap-2 ${
-                selectedAreaId === la.id
-                  ? 'bg-primary text-white shadow-xs'
-                  : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container'
-              }`}
-            >
-              <span className="font-data-mono text-[10px] opacity-80">{la.code}</span>
-              <span>{la.name}</span>
-            </button>
-          ))}
-        </div>
-      ) : !areasError ? (
-        <div className="text-xs text-error font-medium p-3 bg-error/10 rounded-lg">
-          No learning areas are available for {selectedGrade.replace(/_/g, ' ')}. {isAdmin ? 'Add the subjects for this grade in Learning Areas first.' : 'Ask a school administrator to check the subjects and your teaching assignments for this grade.'}
-        </div>
-      ) : null}
+      {areasError&&<div role="alert" className="rounded-xl bg-error-container p-3 text-sm text-on-error-container"><p>{areasError}</p><button type="button" onClick={()=>setAreasAttempt(value=>value+1)} className="ui-button mt-2">Retry loading learning areas</button></div>}
+      {!availableAreas.length&&!areasError&&<p className="text-sm text-on-surface-variant">No learning areas are available for {selectedGrade.replace(/_/g,' ')}.</p>}
+      {(isAdmin||canEdit)&&<CurriculumProposalReview areaId={selectedAreaId} admin={isAdmin} refreshToken={proposalVersion} onPublished={()=>loadStrands(selectedAreaId,selectedGrade)}/>}
 
       {/* Main Content Area */}
       {loading ? (
@@ -439,10 +387,10 @@ export const StrandsView: React.FC = () => {
                   <div className="flex items-start justify-between gap-2 border-b border-outline-variant/20 pb-2">
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold font-data-mono bg-primary/10 text-primary">{st.code}</span>
+
                         <h3 className="font-bold text-sm text-on-surface">{st.title}</h3>
                       </div>
-                      {st.description && <p className="text-xs text-on-surface-variant mt-1">{st.description}</p>}
+                      {(st.description||st.code)&&<details className="mt-1 text-xs text-on-surface-variant"><summary className="cursor-pointer">Strand details</summary><p className="mt-2">{st.code}{st.description?` · ${st.description}`:''}</p></details>}
                     </div>
                     <button
                       disabled={!canEdit}
@@ -456,7 +404,7 @@ export const StrandsView: React.FC = () => {
 
                   <div className="pt-2">
                     <span className="text-[10px] uppercase font-bold text-outline tracking-wider block mb-1.5">
-                      Sub-strands &amp; Specific Learning Outcomes ({subs.length})
+                      {subs.length} {subs.length===1?'sub-strand':'sub-strands'}
                     </span>
                     {subs.length > 0 ? (
                       <ul className="space-y-2">
@@ -464,8 +412,8 @@ export const StrandsView: React.FC = () => {
                           <li key={sub.id} className="p-2.5 rounded bg-surface-container-low space-y-1">
                             <div className="flex items-center justify-between">
                               <div className="flex items-center gap-2">
-                                <span className="font-bold text-primary font-data-mono text-[11px]">{sub.code}</span>
-                                <span className="font-semibold text-on-surface text-xs">{sub.title}</span>
+
+                                <span className="font-semibold text-on-surface text-sm">{sub.title}</span>
                               </div>
                               <div className="flex items-center gap-1">
                                 <button
@@ -476,19 +424,19 @@ export const StrandsView: React.FC = () => {
                                 >
                                   <span className="material-symbols-outlined text-[14px]">edit</span>
                                 </button>
-                                <button
+                                {isAdmin&&<button
                                   disabled={!isAdmin}
                                   onClick={() => handleDeleteSubStrand(sub.id, sub.title, st.id)}
                                   className="p-1 rounded text-outline hover:text-error hover:bg-error/10 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                                   title="Delete sub-strand"
                                 >
                                   <span className="material-symbols-outlined text-[14px]">delete</span>
-                                </button>
+                                </button>}
                               </div>
                             </div>
                             {sub.specificLearningOutcomes?.map((outcome, idx) => (
-                              <div key={idx} className="text-[11px] text-on-surface-variant flex items-start gap-1.5 pl-1 mt-1 border-t border-outline-variant/10 pt-1">
-                                <span className="material-symbols-outlined text-success text-[14px] shrink-0 mt-0.5">check_circle</span>
+                              <div key={idx} className="mt-2 flex items-start gap-2 text-sm leading-relaxed text-on-surface-variant">
+                                <span aria-hidden="true" className="mt-2 h-1 w-1 shrink-0 rounded-full bg-success"/>
                                 <span>{outcome}</span>
                               </div>
                             ))}
@@ -511,14 +459,14 @@ export const StrandsView: React.FC = () => {
                     <span className="material-symbols-outlined text-[14px]">edit</span>
                     <span>Edit Strand</span>
                   </button>
-                  <button
+                  {isAdmin&&<button
                     disabled={!isAdmin}
                     onClick={() => handleDeleteStrand(st.id, st.title)}
                     className="text-xs text-error hover:underline flex items-center gap-1 cursor-pointer font-sans disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <span className="material-symbols-outlined text-[14px]">delete</span>
                     <span>Delete Strand</span>
-                  </button>
+                  </button>}
                 </div>
               </div>
             );
@@ -528,49 +476,49 @@ export const StrandsView: React.FC = () => {
         <div className="bg-surface-container-lowest p-8 rounded-xl border border-outline-variant/30 text-center space-y-2">
           <span className="material-symbols-outlined text-outline text-[32px]">folder_open</span>
           <div className="font-bold text-sm text-on-surface">No Strands Found For {currentArea?.name || 'Selected Subject'}</div>
-          <p className="text-xs text-on-surface-variant">{canEdit ? 'Click "Add New Strand" to populate curriculum content for this learning area.' : 'No curriculum content has been recorded for this learning area yet.'}</p>
+          <p className="text-xs text-on-surface-variant">{canEdit ? 'Add a strand to begin.' : 'No curriculum content has been recorded for this learning area yet.'}</p>
         </div>
       )}
 
       {/* Add Strand Modal */}
       {isAddStrandOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 md:p-6 bg-black/60 backdrop-blur-sm overflow-y-auto animate-in fade-in duration-150">
-          <div className="bg-surface-container-lowest rounded-2xl shadow-2xl max-w-md w-full flex flex-col overflow-hidden border border-outline-variant/30 my-auto">
-            <div className="bg-primary text-white p-4 sm:p-5 flex items-center justify-between">
+        <div className="ui-dialog-backdrop z-50">
+          <div role="dialog" aria-modal="true" aria-label="Create curriculum strand" className="ui-dialog max-w-2xl">
+            <div className="ui-dialog-header">
               <div>
-                <h3 className="font-semibold text-base leading-tight">Create Curriculum Strand</h3>
-                <p className="text-xs text-rose-100">Learning Area: {currentArea?.name}</p>
+                <h3 className="text-lg font-bold">Create Curriculum Strand</h3>
+                <p className="text-xs text-on-surface-variant">Learning Area: {currentArea?.name}</p>
               </div>
-              <button aria-label="Close" title="Close" onClick={() => setIsAddStrandOpen(false)} className="p-1 rounded-lg text-rose-100 hover:text-white cursor-pointer"><span className="material-symbols-outlined text-[20px]">close</span></button>
+              <button aria-label="Close" title="Close" onClick={() => setIsAddStrandOpen(false)} className="ui-button"><span className="material-symbols-outlined text-[20px]">close</span></button>
             </div>
-            
-            <form onSubmit={handleCreateStrand} className="p-4 sm:p-6 space-y-4 text-xs">
+
+            <form onSubmit={handleCreateStrand} className="ui-dialog-body text-sm">
               <div>
-                <label className="block font-bold text-on-surface-variant uppercase mb-1">Target Grade Level *</label>
-                <select value={strandGradeLevel} onChange={(e) => setStrandGradeLevel(e.target.value)} className="w-full bg-surface-container-low border border-outline-variant/40 rounded-lg p-2.5 font-bold text-on-surface focus:outline-primary cursor-pointer">
+                <label className="mb-1 block text-sm font-semibold text-on-surface">Target Grade Level *</label>
+                <select value={strandGradeLevel} onChange={(e) => setStrandGradeLevel(e.target.value)} className="ui-field">
                   {[...new Set(learningAreas.map(a=>a.gradeLevel))].map(grade=><option key={grade} value={grade}>{String(grade).replace(/_/g," ")}</option>)}
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="ui-editor-grid">
                 <div>
-                  <label className="block font-bold text-on-surface-variant uppercase mb-1">Strand Code</label>
-                  <input type="text" required value={strandCode} onChange={(e) => setStrandCode(e.target.value.toUpperCase())} className="w-full bg-surface-container-low border border-outline-variant/40 rounded-lg p-2.5 font-data-mono uppercase focus:outline-primary" />
+                  <label className="mb-1 block text-sm font-semibold text-on-surface">Strand Code</label>
+                  <input type="text" required value={strandCode} onChange={(e) => setStrandCode(e.target.value.toUpperCase())} className="ui-field" />
                 </div>
                 <div>
-                  <label className="block font-bold text-on-surface-variant uppercase mb-1">Strand Title</label>
-                  <input type="text" required value={strandTitle} onChange={(e) => setStrandTitle(e.target.value)} placeholder="e.g. Algebra" className="w-full bg-surface-container-low border border-outline-variant/40 rounded-lg p-2.5 focus:outline-primary" />
+                  <label className="mb-1 block text-sm font-semibold text-on-surface">Strand Title</label>
+                  <input type="text" required value={strandTitle} onChange={(e) => setStrandTitle(e.target.value)} placeholder="e.g. Algebra" className="ui-field" />
                 </div>
               </div>
 
               <div>
-                <label className="block font-bold text-on-surface-variant uppercase mb-1">Description (Optional)</label>
-                <textarea rows={2} value={strandDesc} onChange={(e) => setStrandDesc(e.target.value)} placeholder="Overview of the strand content..." className="w-full bg-surface-container-low border border-outline-variant/40 rounded-lg p-2.5 focus:outline-primary" />
+                <label className="mb-1 block text-sm font-semibold text-on-surface">Description (Optional)</label>
+                <textarea rows={2} value={strandDesc} onChange={(e) => setStrandDesc(e.target.value)} placeholder="Overview of the strand content..." className="ui-field" />
               </div>
-              
+
               <div className="pt-3 flex items-center justify-end gap-2 border-t border-outline-variant/20 mt-2">
-                <button type="button" onClick={() => setIsAddStrandOpen(false)} className="px-4 py-2.5 text-sm font-medium hover:bg-surface-container rounded-lg cursor-pointer">Cancel</button>
-                <button type="submit" disabled={isSubmitting || !canEdit} className="px-5 py-2.5 bg-primary text-white text-sm font-semibold rounded-lg hover:bg-primary-container shadow-md transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50">
+                <button type="button" onClick={() => setIsAddStrandOpen(false)} className="ui-button">Cancel</button>
+                <button type="submit" disabled={isSubmitting || !canEdit} className="ui-button ui-button-primary">
                   <span className="material-symbols-outlined text-[18px]">save</span>
                   <span>Create Strand</span>
                 </button>
@@ -582,36 +530,36 @@ export const StrandsView: React.FC = () => {
 
       {/* Edit Strand Modal */}
       {isEditStrandOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 md:p-6 bg-black/60 backdrop-blur-sm overflow-y-auto animate-in fade-in duration-150">
-          <div className="bg-surface-container-lowest rounded-2xl shadow-2xl max-w-md w-full flex flex-col overflow-hidden border border-outline-variant/30 my-auto">
-            <div className="bg-primary text-white p-4 sm:p-5 flex items-center justify-between">
+        <div className="ui-dialog-backdrop z-50">
+          <div role="dialog" aria-modal="true" aria-label="Edit curriculum strand" className="ui-dialog max-w-2xl">
+            <div className="ui-dialog-header">
               <div>
-                <h3 className="font-semibold text-base leading-tight">Edit Curriculum Strand</h3>
-                <p className="text-xs text-rose-100">Learning Area: {currentArea?.name}</p>
+                <h3 className="text-lg font-bold">Edit Curriculum Strand</h3>
+                <p className="text-xs text-on-surface-variant">Learning Area: {currentArea?.name}</p>
               </div>
-              <button aria-label="Close" title="Close" onClick={() => setIsEditStrandOpen(false)} className="p-1 rounded-lg text-rose-100 hover:text-white cursor-pointer"><span className="material-symbols-outlined text-[20px]">close</span></button>
+              <button aria-label="Close" title="Close" onClick={() => setIsEditStrandOpen(false)} className="ui-button"><span className="material-symbols-outlined text-[20px]">close</span></button>
             </div>
-            
-            <form onSubmit={handleUpdateStrand} className="p-4 sm:p-6 space-y-4 text-xs">
-              <div className="grid grid-cols-2 gap-3">
+
+            <form onSubmit={handleUpdateStrand} className="ui-dialog-body text-sm">
+              <div className="ui-editor-grid">
                 <div>
-                  <label className="block font-bold text-on-surface-variant uppercase mb-1">Strand Code</label>
-                  <input type="text" required value={editStrandCode} onChange={(e) => setEditStrandCode(e.target.value.toUpperCase())} className="w-full bg-surface-container-low border border-outline-variant/40 rounded-lg p-2.5 font-data-mono uppercase focus:outline-primary" />
+                  <label className="mb-1 block text-sm font-semibold text-on-surface">Strand Code</label>
+                  <input type="text" required value={editStrandCode} onChange={(e) => setEditStrandCode(e.target.value.toUpperCase())} className="ui-field" />
                 </div>
                 <div>
-                  <label className="block font-bold text-on-surface-variant uppercase mb-1">Strand Title</label>
-                  <input type="text" required value={editStrandTitle} onChange={(e) => setEditStrandTitle(e.target.value)} className="w-full bg-surface-container-low border border-outline-variant/40 rounded-lg p-2.5 focus:outline-primary" />
+                  <label className="mb-1 block text-sm font-semibold text-on-surface">Strand Title</label>
+                  <input type="text" required value={editStrandTitle} onChange={(e) => setEditStrandTitle(e.target.value)} className="ui-field" />
                 </div>
               </div>
 
               <div>
-                <label className="block font-bold text-on-surface-variant uppercase mb-1">Description (Optional)</label>
-                <textarea rows={2} value={editStrandDesc} onChange={(e) => setEditStrandDesc(e.target.value)} className="w-full bg-surface-container-low border border-outline-variant/40 rounded-lg p-2.5 focus:outline-primary" />
+                <label className="mb-1 block text-sm font-semibold text-on-surface">Description (Optional)</label>
+                <textarea rows={2} value={editStrandDesc} onChange={(e) => setEditStrandDesc(e.target.value)} className="ui-field" />
               </div>
-              
+
               <div className="pt-3 flex items-center justify-end gap-2 border-t border-outline-variant/20 mt-2">
-                <button type="button" onClick={() => setIsEditStrandOpen(false)} className="px-4 py-2.5 text-sm font-medium hover:bg-surface-container rounded-lg cursor-pointer">Cancel</button>
-                <button type="submit" disabled={isSubmitting || !canEdit} className="px-5 py-2.5 bg-primary text-white text-sm font-semibold rounded-lg hover:bg-primary-container shadow-md transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50">
+                <button type="button" onClick={() => setIsEditStrandOpen(false)} className="ui-button">Cancel</button>
+                <button type="submit" disabled={isSubmitting || !canEdit} className="ui-button ui-button-primary">
                   <span className="material-symbols-outlined text-[18px]">save</span>
                   <span>Save Changes</span>
                 </button>
@@ -623,33 +571,33 @@ export const StrandsView: React.FC = () => {
 
       {/* Add Sub-strand Modal */}
       {isAddSubStrandOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/60 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-surface-container-lowest rounded-2xl shadow-2xl max-w-md w-full flex flex-col border border-outline-variant/30">
-            <div className="bg-primary text-white p-4 flex items-center justify-between">
+        <div className="ui-dialog-backdrop z-50">
+          <div role="dialog" aria-modal="true" aria-label="Add sub-strand and outcomes" className="ui-dialog max-w-2xl">
+            <div className="ui-dialog-header">
               <div>
-                <h3 className="font-semibold text-sm">Add Sub-strand &amp; Outcomes</h3>
-                <p className="text-[10px] text-rose-100">Strand: {currentStrand?.title}</p>
+                <h3 className="text-lg font-bold">Add Sub-strand &amp; Outcomes</h3>
+                <p className="text-[10px] text-on-surface-variant">Strand: {currentStrand?.title}</p>
               </div>
-              <button aria-label="Close" title="Close" onClick={() => setIsAddSubStrandOpen(false)} className="text-rose-100 hover:text-white cursor-pointer"><span className="material-symbols-outlined text-[20px]">close</span></button>
+              <button aria-label="Close" title="Close" onClick={() => setIsAddSubStrandOpen(false)} className="ui-button"><span className="material-symbols-outlined text-[20px]">close</span></button>
             </div>
-            <form onSubmit={handleCreateSubStrand} className="p-5 space-y-4 text-xs">
-              <div className="grid grid-cols-2 gap-3">
+            <form onSubmit={handleCreateSubStrand} className="ui-dialog-body text-sm">
+              <div className="ui-editor-grid">
                 <div>
-                  <label className="block font-bold text-on-surface-variant uppercase mb-1">Code</label>
-                  <input type="text" required value={subCode} onChange={(e) => setSubCode(e.target.value.toUpperCase())} className="w-full bg-surface-container-low border border-outline-variant/40 rounded-lg p-2.5 font-data-mono uppercase focus:outline-primary" />
+                  <label className="mb-1 block text-sm font-semibold text-on-surface">Code</label>
+                  <input type="text" required value={subCode} onChange={(e) => setSubCode(e.target.value.toUpperCase())} className="ui-field" />
                 </div>
                 <div>
-                  <label className="block font-bold text-on-surface-variant uppercase mb-1">Title</label>
-                  <input type="text" required value={subTitle} onChange={(e) => setSubTitle(e.target.value)} className="w-full bg-surface-container-low border border-outline-variant/40 rounded-lg p-2.5 focus:outline-primary" />
+                  <label className="mb-1 block text-sm font-semibold text-on-surface">Title</label>
+                  <input type="text" required value={subTitle} onChange={(e) => setSubTitle(e.target.value)} className="ui-field" />
                 </div>
               </div>
               <div>
-                <label className="block font-bold text-on-surface-variant uppercase mb-1">Specific Learning Outcomes (One per line)</label>
-                <textarea rows={4} required value={outcomesText} onChange={(e) => setOutcomesText(e.target.value)} placeholder="e.g. Count whole numbers up to 100&#10;Identify place value of digits" className="w-full bg-surface-container-low border border-outline-variant/40 rounded-lg p-2.5 leading-relaxed focus:outline-primary" />
+                <label className="mb-1 block text-sm font-semibold text-on-surface">Specific Learning Outcomes (One per line)</label>
+                <textarea rows={4} required value={outcomesText} onChange={(e) => setOutcomesText(e.target.value)} placeholder="e.g. Count whole numbers up to 100&#10;Identify place value of digits" className="ui-field" />
               </div>
               <div className="pt-2 flex items-center justify-end gap-2 border-t border-outline-variant/20">
                 <button type="button" onClick={() => setIsAddSubStrandOpen(false)} className="px-4 py-2 font-medium hover:bg-surface-container rounded-lg cursor-pointer">Cancel</button>
-                <button type="submit" disabled={isSubmitting || !canEdit} className="px-5 py-2 bg-primary text-white font-semibold rounded-lg hover:bg-primary-container shadow-md cursor-pointer disabled:opacity-50">Save Sub-strand</button>
+                <button type="submit" disabled={isSubmitting || !canEdit} className="ui-button ui-button-primary">Save Sub-strand</button>
               </div>
             </form>
           </div>
@@ -658,33 +606,33 @@ export const StrandsView: React.FC = () => {
 
       {/* Edit Sub-strand Modal */}
       {isEditSubStrandOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/60 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-surface-container-lowest rounded-2xl shadow-2xl max-w-md w-full flex flex-col border border-outline-variant/30">
-            <div className="bg-primary text-white p-4 flex items-center justify-between">
+        <div className="ui-dialog-backdrop z-50">
+          <div role="dialog" aria-modal="true" aria-label="Edit sub-strand and outcomes" className="ui-dialog max-w-2xl">
+            <div className="ui-dialog-header">
               <div>
-                <h3 className="font-semibold text-sm">Edit Sub-strand &amp; Outcomes</h3>
-                <p className="text-[10px] text-rose-100">Strand: {currentStrand?.title}</p>
+                <h3 className="text-lg font-bold">Edit Sub-strand &amp; Outcomes</h3>
+                <p className="text-[10px] text-on-surface-variant">Strand: {currentStrand?.title}</p>
               </div>
-              <button aria-label="Close" title="Close" onClick={() => setIsEditSubStrandOpen(false)} className="text-rose-100 hover:text-white cursor-pointer"><span className="material-symbols-outlined text-[20px]">close</span></button>
+              <button aria-label="Close" title="Close" onClick={() => setIsEditSubStrandOpen(false)} className="ui-button"><span className="material-symbols-outlined text-[20px]">close</span></button>
             </div>
-            <form onSubmit={handleUpdateSubStrand} className="p-5 space-y-4 text-xs">
-              <div className="grid grid-cols-2 gap-3">
+            <form onSubmit={handleUpdateSubStrand} className="ui-dialog-body text-sm">
+              <div className="ui-editor-grid">
                 <div>
-                  <label className="block font-bold text-on-surface-variant uppercase mb-1">Code</label>
-                  <input type="text" required value={editSubCode} onChange={(e) => setEditSubCode(e.target.value.toUpperCase())} className="w-full bg-surface-container-low border border-outline-variant/40 rounded-lg p-2.5 font-data-mono uppercase focus:outline-primary" />
+                  <label className="mb-1 block text-sm font-semibold text-on-surface">Code</label>
+                  <input type="text" required value={editSubCode} onChange={(e) => setEditSubCode(e.target.value.toUpperCase())} className="ui-field" />
                 </div>
                 <div>
-                  <label className="block font-bold text-on-surface-variant uppercase mb-1">Title</label>
-                  <input type="text" required value={editSubTitle} onChange={(e) => setEditSubTitle(e.target.value)} className="w-full bg-surface-container-low border border-outline-variant/40 rounded-lg p-2.5 focus:outline-primary" />
+                  <label className="mb-1 block text-sm font-semibold text-on-surface">Title</label>
+                  <input type="text" required value={editSubTitle} onChange={(e) => setEditSubTitle(e.target.value)} className="ui-field" />
                 </div>
               </div>
               <div>
-                <label className="block font-bold text-on-surface-variant uppercase mb-1">Specific Learning Outcomes (One per line)</label>
-                <textarea rows={4} required value={editOutcomesText} onChange={(e) => setEditOutcomesText(e.target.value)} className="w-full bg-surface-container-low border border-outline-variant/40 rounded-lg p-2.5 leading-relaxed focus:outline-primary" />
+                <label className="mb-1 block text-sm font-semibold text-on-surface">Specific Learning Outcomes (One per line)</label>
+                <textarea rows={4} required value={editOutcomesText} onChange={(e) => setEditOutcomesText(e.target.value)} className="ui-field" />
               </div>
               <div className="pt-2 flex items-center justify-end gap-2 border-t border-outline-variant/20">
                 <button type="button" onClick={() => setIsEditSubStrandOpen(false)} className="px-4 py-2 font-medium hover:bg-surface-container rounded-lg cursor-pointer">Cancel</button>
-                <button type="submit" disabled={isSubmitting || !canEdit} className="px-5 py-2 bg-primary text-white font-semibold rounded-lg hover:bg-primary-container shadow-md cursor-pointer disabled:opacity-50">Save Changes</button>
+                <button type="submit" disabled={isSubmitting || !canEdit} className="ui-button ui-button-primary">Save Changes</button>
               </div>
             </form>
           </div>

@@ -2210,7 +2210,7 @@ export const UploadMarksModal: React.FC<UploadMarksModalProps> = ({
 
                     {/* Table */}
                     <div className="border border-slate-200 rounded-xl overflow-hidden bg-surface-container-lowest shadow-xs max-h-[48vh] overflow-y-auto">
-                      <table className="w-full text-left border-collapse text-xs">
+                      <div className="ui-table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}><table className="w-full text-left border-collapse text-xs">
                         <thead className="bg-surface-container-low border-b border-slate-200 text-slate-600 font-bold uppercase text-[10px] tracking-wider sticky top-0 z-10 shadow-xs">
                           <tr>
                             <th className="p-2.5 w-10 text-center">#</th>
@@ -2319,7 +2319,7 @@ export const UploadMarksModal: React.FC<UploadMarksModalProps> = ({
                             );
                           })}
                         </tbody>
-                      </table>
+                      </table></div>
                     </div>
                   </div>
                 )}
@@ -2629,7 +2629,7 @@ export const UploadMarksModal: React.FC<UploadMarksModalProps> = ({
                 )}
 
                 <div className="border border-outline-variant/30 rounded-xl overflow-hidden max-h-56 overflow-y-auto">
-                  <table className="w-full text-left border-collapse text-[11px]">
+                  <div className="ui-table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}><table className="w-full text-left border-collapse text-[11px]">
                     <thead className="bg-surface-container sticky top-0 border-b border-outline-variant/30 text-on-surface-variant uppercase text-[10px]">
                       <tr>
                         <th className="p-2">Row</th>
@@ -2695,7 +2695,7 @@ export const UploadMarksModal: React.FC<UploadMarksModalProps> = ({
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                  </table></div>
                 </div>
               </div>
             )}

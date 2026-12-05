@@ -86,6 +86,15 @@ describe('Assigned class teachers editing timetables', () => {
   const schedule = await c.timetableUseCases.getTeacherTimetable('teacher','term',actor,'year');
   expect(schedule[0]).toMatchObject({id:'personal',timetableId:'west-table',teacherId:'teacher'});
  });
+ it('returns calendar context without exposing another teacher and marks disabled days accurately', async () => {
+  const table = (await c.timetableRepository.findById('table'))!;
+  table.updateGrid(undefined,[{dayOfWeek:'MONDAY',label:'Monday',isEnabled:false}],table.slots);
+  await c.timetableRepository.update(table);
+  const schedule = await c.timetableUseCases.getTeacherTimetable('teacher','term',actor,'year');
+  expect(schedule).toHaveLength(1);
+  expect(schedule[0]).toMatchObject({id:'one',classRoomId:'class',streamId:'alpha',dayEnabled:false,timetableActive:true});
+  expect(schedule.some(slot=>slot.id==='two')).toBe(false);
+ });
  it('refuses personal edits to someone else’s lesson or reassignment to another teacher', async () => {
   const table = (await c.timetableRepository.findById('west-table'))!;
   table.updateGrid(undefined,undefined,[{...lesson('personal'),learningAreaId:'science'},{...lesson('someone-else','other',2,'10:00','10:40'),learningAreaId:'science'}]);await c.timetableRepository.update(table);

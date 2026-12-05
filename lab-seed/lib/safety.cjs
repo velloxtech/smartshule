@@ -62,9 +62,13 @@ function installNetworkFence(settings){
   global.fetch=async()=>{throw new Error('External HTTP disabled in the SmartShule lab.');};
 }
 async function attestDatabase(db,settings,{empty=false}={}){
-  const rows=await db.$queryRawUnsafe('SELECT current_database() AS name, inet_server_addr()::text AS address, current_user AS login, pg_is_in_recovery() AS recovery');
+  // inet::text includes a /32 or /128 prefix; host(inet) yields the exact IP.
+  const rows=await db.$queryRawUnsafe('SELECT current_database() AS name, host(inet_server_addr()) AS address, current_user AS login, pg_is_in_recovery() AS recovery');
   const server=rows[0];
-  if(server.name!==settings.database||server.recovery||(server.address&&!['127.0.0.1','::1'].includes(server.address)))throw new Error('Connected server is not the authorized writable local lab database.');
+  if(!server)throw new Error('Connected server is not the authorized writable local lab database: server identity was not returned.');
+  if(server.name!==settings.database)throw new Error('Connected server is not the authorized writable local lab database: database name does not match LAB_DATABASE_NAME.');
+  if(server.recovery)throw new Error('Connected server is not the authorized writable local lab database: PostgreSQL is in recovery/read-only standby mode.');
+  if(server.address&&!['127.0.0.1','::1'].includes(server.address))throw new Error('Connected server is not the authorized writable local lab database: server address is not loopback.');
   const tables=await db.$queryRawUnsafe("SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'");
   if(empty&&tables.length)throw new Error('Initialization requires an empty lab database. Existing tables were not changed.');
   if(!empty){

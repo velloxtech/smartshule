@@ -46,7 +46,7 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
   const [viewingRecord, setViewingRecord] = useState<RecordOfWork | null>(null);
   const [records, setRecords] = useState<RecordOfWork[]>([]);
   const [summary, setSummary] = useState<RecordOfWorkSummary | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [weekFilter, setWeekFilter] = useState<string>('ALL');
   const [activeTab, setActiveTab] = useState<StatusFilterTab>('ALL');
@@ -323,7 +323,7 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
 
   const [outputBusy,setOutputBusy]=useState(false);
   const exportRecords=async(format:'print'|'pdf')=>{
-    if(outputBusy||loading)return;setOutputBusy(true);setActionError(null);
+    if(outputBusy||loading||loadError)return;setOutputBusy(true);setActionError(null);
     try{await outputReport(async()=>recordsReport(await registeredDocuments(filteredRecords,apiService.getRecordOfWorkById),documentSchool?.name||'School name not recorded'),format);}
     catch(error:any){setActionError(error.message);}finally{setOutputBusy(false);}
   };
@@ -404,7 +404,7 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <button
-            disabled={outputBusy||loading} onClick={downloadRecordsOfWorkPDF}
+            disabled={outputBusy||loading||Boolean(loadError)} onClick={downloadRecordsOfWorkPDF}
             className="px-3 py-2 bg-rose-950/5 border border-rose-900/20 text-rose-900 rounded-xl hover:bg-rose-950/10 transition-colors font-semibold text-xs flex items-center gap-1.5 cursor-pointer"
             title="Download official records as PDF"
           >
@@ -412,7 +412,7 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
             Export PDF
           </button>
           <button
-            disabled={outputBusy||loading} onClick={() => exportRecords('print')}
+            disabled={outputBusy||loading||Boolean(loadError)} onClick={() => exportRecords('print')}
             className="px-3 py-2 bg-white border border-stone-200 text-stone-700 rounded-xl hover:bg-stone-50 transition-colors font-semibold text-xs flex items-center gap-1.5 cursor-pointer"
           >
             <span className="material-symbols-outlined text-[16px]">print</span>
@@ -488,7 +488,7 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
             <h3 className="text-2xl font-extrabold text-stone-900">
               {summary
                 ? summary.submittedCount
-                : records.filter((r) => r.status === 'SUBMITTED').length}
+                : loading||loadError?'—':records.filter((r) => r.status === 'SUBMITTED').length}
             </h3>
             {summary && summary.submittedCount > 0 && isSupervisor && (
               <span className="text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md">
@@ -505,7 +505,7 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
           <h3 className="text-2xl font-extrabold text-rose-950 mt-1">
             {summary
               ? summary.returnedCount
-              : records.filter((r) => r.status === 'RETURNED').length}
+              : loading||loadError?'—':records.filter((r) => r.status === 'RETURNED').length}
           </h3>
         </div>
       </div>
@@ -586,7 +586,7 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
           </span>
           Loading diary records...
         </div>
-      ) : loadError ? <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-900">{loadError}<button type="button" className="ml-3 font-semibold underline" onClick={()=>void loadData()}>Retry records</button></div> : filteredRecords.length > 0 ? (
+      ) : loadError ? null : filteredRecords.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {filteredRecords.map((record) => {
             const isRecordTeacher = currentUserId && record.teacherId === currentUserId;
@@ -812,12 +812,13 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
           <div className="w-14 h-14 bg-rose-950/5 rounded-full flex items-center justify-center mb-3 border border-rose-900/15">
             <span className="material-symbols-outlined text-2xl text-rose-900">history_edu</span>
           </div>
-          <h3 className="text-sm font-bold text-stone-900 mb-0.5">No diary records found</h3>
+          <h3 className="text-sm font-bold text-stone-900 mb-0.5">{searchTerm||weekFilter!=='ALL'?'No records match these filters':'No records in this view'}</h3>
           <p className="text-xs text-stone-500 max-w-sm">
             {searchTerm || weekFilter !== 'ALL' || activeTab !== 'ALL'
               ? 'Try adjusting your search criteria or switching status tabs.'
-              : 'Click "New Diary Entry" to start recording lesson coverage.'}
+              : 'Use Record Work from Lesson to record teaching.'}
           </p>
+          {(searchTerm||weekFilter!=='ALL')&&<button type="button" className="ui-button mt-3" onClick={()=>{setSearchTerm('');setWeekFilter('ALL');}}>Clear filters</button>}
         </div>
       )}
 

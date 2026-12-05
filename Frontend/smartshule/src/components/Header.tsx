@@ -1,8 +1,9 @@
 import {apiService} from '../services/api';
+import {LearnerSupportNotification,useLearnerSupportNotifications} from './common/LearnerSupportNotifications';
 import React, { useState, useRef, useEffect } from 'react';
 import { Student, Teacher, AcademicContext, AcademicTerm, UserRole } from '../types';
 import { useAuth } from '../context/AuthContext';
-import { getRoleDisplayName, getRoleBadgeStyle } from '../utils/rbac';
+import { getRoleDisplayName, getRoleBadgeStyle, isTabPermitted } from '../utils/rbac';
 
 
 
@@ -50,17 +51,35 @@ export const Header: React.FC<HeaderProps> = ({
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [showSearchResults, setShowSearchResults] = useState(false);
+  const [showMobileSearch,setShowMobileSearch]=useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   const [notificationsRead, setNotificationsRead] = useState(false);
+  const supportNotifications=useLearnerSupportNotifications();
+  useEffect(()=>{setNotificationsRead(false);setShowNotifications(false);},[user?.id,user?.schoolId,activeViewMode]);
+  useEffect(()=>{setNotificationsRead(false);},[supportNotifications.attention]);
+  const notificationRef=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    const close=(event:MouseEvent)=>{if(notificationRef.current&&!notificationRef.current.contains(event.target as Node))setShowNotifications(false);};
+    const escape=(event:KeyboardEvent)=>{if(event.key==='Escape'){setShowNotifications(false);notificationRef.current?.querySelector<HTMLButtonElement>('button')?.focus();}};
+    if(!showNotifications)return;
+    document.addEventListener('mousedown',close);document.addEventListener('keydown',escape);
+    return()=>{document.removeEventListener('mousedown',close);document.removeEventListener('keydown',escape);};
+  },[showNotifications]);
 
   const searchRef = useRef<HTMLDivElement>(null);
   const termRef = useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    if(!showMobileSearch)return;
+    searchRef.current?.querySelector<HTMLInputElement>('input')?.focus();
+    const escape=(event:KeyboardEvent)=>{if(event.key==='Escape'){setShowMobileSearch(false);setShowSearchResults(false);document.querySelector<HTMLButtonElement>('.portal-profile-toggle')?.focus();}};
+    document.addEventListener('keydown',escape);return()=>document.removeEventListener('keydown',escape);
+  },[showMobileSearch]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (searchRef.current && !searchRef.current.contains(event.target as Node)) {
-        setShowSearchResults(false);
+        setShowSearchResults(false);setShowMobileSearch(false);
       }
       if (termRef.current && !termRef.current.contains(event.target as Node)) {
         setTermDropdownOpen(false);
@@ -93,6 +112,8 @@ export const Header: React.FC<HeaderProps> = ({
     user?.role === UserRole.PARENT ||
     user?.role === UserRole.GUARDIAN ||
     (isStaffWithChildren && activeViewMode === 'PARENT');
+
+  const canOpenTeachingWorkspace=!isParent&&!!onNavigateTab&&isTabPermitted('teaching-workspace',user?.role);
 
   const filteredStudents = searchQuery.trim()
     ? students.filter(
@@ -129,13 +150,13 @@ export const Header: React.FC<HeaderProps> = ({
   },[canUseStaffMessages,user?.id]);
 
   return (
-    <header className="no-print sticky top-0 z-30 w-full h-16 bg-[#791329] text-white border-b border-[#5F0D20] shadow-sm shrink-0">
+    <header className="portal-header no-print sticky top-0 z-30 w-full h-16 bg-[#791329] text-white border-b border-[#5F0D20] shadow-sm shrink-0">
       <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 h-full flex items-center justify-between gap-3">
         {/* Mobile Toggle & Search Group */}
-        <div className="flex items-center gap-2 md:gap-3 flex-1 min-w-0 max-w-xl">
+        <div className="portal-header-left flex items-center gap-2 md:gap-3 flex-1 min-w-0 max-w-xl">
           <button
             onClick={onToggleMobile}
-            className="lg:hidden p-2 rounded-xl text-white hover:bg-primary-container transition-colors cursor-pointer"
+            className="portal-nav-toggle xl:hidden p-2 rounded-xl text-white hover:bg-primary-container transition-colors cursor-pointer"
             aria-label="Open sidebar"
           >
             <span className="material-symbols-outlined text-[22px]">menu</span>
@@ -145,25 +166,25 @@ export const Header: React.FC<HeaderProps> = ({
           <div className="relative shrink-0" ref={termRef}>
             <button
               onClick={() => setTermDropdownOpen(!termDropdownOpen)}
-              className="flex items-center gap-2 bg-primary-container hover:bg-primary-container text-white px-3 py-1.5 rounded-xl transition-colors cursor-pointer border border-white/20 shadow-xs"
+              className="portal-term-toggle flex items-center gap-2 bg-primary-container hover:bg-primary-container text-white px-3 py-1.5 rounded-xl transition-colors cursor-pointer border border-white/20 shadow-xs"
               type="button"
               title="Academic Term Session"
             >
-              <span className="material-symbols-outlined text-[18px] text-white">event</span>
+              <span className="portal-term-icon material-symbols-outlined text-[18px] text-white">event</span>
               <span className="font-semibold text-xs text-white hidden sm:inline truncate max-w-[130px]">
                 {currentTermObj?.name || currentTerm}
               </span>
               <span className="font-semibold text-xs text-white sm:hidden">
-                {currentTermObj?.name ? currentTermObj.name.substring(0, 2) : 'T3'}
+                {currentTermObj?.termNumber?`T${currentTermObj.termNumber}`:currentTermObj?.name||currentTerm||'Term'}
               </span>
 
               {/* Key Detail Indicator: Green for active, Amber for ending soon, Red for ended */}
               {isTermEnded ? (
-                <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-rose-500 text-white uppercase">
+                <span className="portal-term-status text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-rose-500 text-white uppercase">
                   Ended
                 </span>
               ) : isTermEndingSoon ? (
-                <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-amber-400 text-amber-950 uppercase animate-pulse">
+                <span className="portal-term-status text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-amber-400 text-amber-950 uppercase animate-pulse">
                   Ending
                 </span>
               ) : (
@@ -174,7 +195,7 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
 
             {termDropdownOpen && (
-              <div className="absolute left-0 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-2xl bg-surface-container-lowest p-3 shadow-2xl z-50 border border-outline-variant/30 text-on-surface flex flex-col gap-2 animate-in fade-in slide-in-from-top-1">
+              <div data-header-popover className="absolute left-0 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-2xl bg-surface-container-lowest p-3 shadow-2xl z-50 border border-outline-variant/30 text-on-surface flex flex-col gap-2 animate-in fade-in slide-in-from-top-1">
                 <div className="flex items-center justify-between px-2 py-1 border-b border-outline-variant/30">
                   <span className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">
                     Academic Sessions
@@ -260,7 +281,7 @@ export const Header: React.FC<HeaderProps> = ({
 
           {/* Global Search with instant popover */}
           <div
-            className="relative flex-1 min-w-0 hidden md:flex items-center bg-primary-container rounded-xl px-3 border border-white/20 focus-within:border-white/40 focus-within:bg-primary-container transition-all"
+            className={`relative flex-1 min-w-0 ${showMobileSearch?'portal-mobile-search flex':'hidden md:flex'} items-center bg-primary-container rounded-xl px-3 border border-white/20 focus-within:border-white/40 focus-within:bg-primary-container transition-all`}
             ref={searchRef}
           >
             <span className="material-symbols-outlined text-white/70 text-[18px] mr-2 shrink-0">
@@ -270,6 +291,7 @@ export const Header: React.FC<HeaderProps> = ({
               className="w-full min-w-0 bg-transparent py-1.5 text-xs text-white placeholder:text-white/60 focus:outline-none"
               placeholder={isParent ? 'Search your child by name or Adm No...' : 'Search students, teachers, CBE strands...'}
               type="text"
+              aria-label="Search school"
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
@@ -277,7 +299,7 @@ export const Header: React.FC<HeaderProps> = ({
               }}
               onFocus={() => setShowSearchResults(true)}
             />
-            {searchQuery && (
+            {searchQuery && !showMobileSearch && (
               <button aria-label="Clear search" title="Clear search"
                 onClick={() => setSearchQuery('')}
                 className="text-white/70 hover:text-white p-0.5 cursor-pointer"
@@ -285,10 +307,20 @@ export const Header: React.FC<HeaderProps> = ({
                 <span className="material-symbols-outlined text-[16px]">close</span>
               </button>
             )}
+            {showMobileSearch && (
+              <button type="button" aria-label="Close search" className="md:hidden shrink-0 text-white p-1"
+                onClick={() => {
+                  setShowMobileSearch(false);
+                  setShowSearchResults(false);
+                  document.querySelector<HTMLButtonElement>('.portal-profile-toggle')?.focus();
+                }}>
+                <span className="material-symbols-outlined text-[20px]">close</span>
+              </button>
+            )}
 
             {/* Search Results Dropdown */}
             {showSearchResults && searchQuery.trim().length > 0 && (
-              <div className="absolute left-0 right-0 top-full mt-2 bg-surface-container-lowest text-on-surface rounded-2xl shadow-2xl border border-outline-variant/30 max-h-96 overflow-y-auto z-50 p-2">
+              <div data-header-popover data-header-search-results className="absolute left-0 right-0 top-full mt-2 bg-surface-container-lowest text-on-surface rounded-2xl shadow-2xl border border-outline-variant/30 max-h-96 overflow-y-auto z-50 p-2">
                 <div className="text-[11px] font-bold text-on-surface-variant uppercase px-2 py-1">
                   Matching Results ({filteredStudents.length + filteredTeachers.length})
                 </div>
@@ -352,10 +384,10 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         {/* Right Actions: Dual-View Switcher, System Pulse, Alerts, Help, Profile */}
-        <div className="flex shrink-0 items-center gap-1 md:gap-3">
+        <div className="portal-header-actions flex shrink-0 items-center gap-1 md:gap-3">
           {/* Dual-View Toggle for Staff/Teachers with Children in School */}
           {isStaffWithChildren && (
-            <div className="hidden xl:flex items-center p-0.5 rounded-xl bg-[#590000] border border-white/20 shadow-xs">
+            <div className="hidden 2xl:flex items-center p-0.5 rounded-xl bg-[#590000] border border-white/20 shadow-xs">
               <button
                 type="button"
                 onClick={() => {
@@ -405,7 +437,7 @@ export const Header: React.FC<HeaderProps> = ({
           )}
 
           {/* Live system pulse key detail */}
-          <div className="hidden xl:flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-primary-container border border-white/10 text-xs">
+          <div className="hidden 2xl:flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-primary-container border border-white/10 text-xs">
             <span
               className={`w-2 h-2 rounded-full ${
                 backendConnected ? 'bg-emerald-400 animate-pulse' : 'bg-rose-400'
@@ -417,7 +449,7 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
 
           {/* Notifications */}
-          <div className="relative">
+          <div className="relative" ref={notificationRef}>
             <button
               onClick={() => {
                 setShowNotifications(!showNotifications);
@@ -426,23 +458,29 @@ export const Header: React.FC<HeaderProps> = ({
               className="p-2 rounded-xl text-white hover:bg-primary-container transition-colors relative cursor-pointer border border-white/10"
               type="button"
               title="System Notifications"
+              aria-label={`Notifications${!notificationsRead&&supportNotifications.attention>0?', learning support needs attention':''}`}
+              aria-expanded={showNotifications}
+              aria-controls="header-notifications"
             >
               <span className="material-symbols-outlined text-[20px]">notifications</span>
-              {!notificationsRead && (
+              {!notificationsRead && supportNotifications.attention>0 && (
                 <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
               )}
             </button>
 
             {showNotifications && (
-              <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl bg-surface-container-lowest p-3 shadow-2xl border border-outline-variant/30 text-on-surface z-50 animate-in fade-in">
+              <div data-header-popover id="header-notifications" className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl bg-surface-container-lowest p-3 shadow-2xl border border-outline-variant/30 text-on-surface z-50 animate-in fade-in">
                 <div className="flex items-center justify-between pb-2 border-b border-outline-variant/30">
                   <span className="text-xs font-bold text-on-surface">Notifications & Alerts</span>
                   <span className="text-[10px] font-bold text-primary uppercase">Grace Seeds School</span>
                 </div>
-                <div className="py-4 text-center text-xs text-on-surface-variant flex flex-col items-center gap-1">
-                  <span className="material-symbols-outlined text-slate-400 text-[24px]">notifications_active</span>
-                  <span>{currentTermObj?.name ? `${currentTermObj.name} in session` : 'No new unread alerts'}</span>
-                </div>
+                <LearnerSupportNotification state={supportNotifications} onOpen={()=>{setShowNotifications(false);onNavigateTab?.('learner-support');}} />
+                {canOpenTeachingWorkspace&&<div className="border-t border-outline-variant/30 py-3">
+                  <button type="button" className="ui-button w-full justify-between" onClick={()=>{setShowNotifications(false);onNavigateTab?.('teaching-workspace');}}>
+                    <span>My Teaching Workspace</span><span className="material-symbols-outlined text-lg" aria-hidden="true">arrow_forward</span>
+                  </button>
+                </div>}
+                {!supportNotifications.allowed&&!canOpenTeachingWorkspace&&<p className="py-4 text-sm text-on-surface-variant">No new alerts.</p>}
               </div>
             )}
           </div>
@@ -453,7 +491,7 @@ export const Header: React.FC<HeaderProps> = ({
           <div className="relative">
             <button
               onClick={() => setShowHelp(!showHelp)}
-              className="p-2 rounded-xl text-white hover:bg-primary-container transition-colors cursor-pointer border border-white/10"
+              className="hidden sm:inline-flex p-2 rounded-xl text-white hover:bg-primary-container transition-colors cursor-pointer border border-white/10"
               type="button"
               title="CBE Guidelines & Rubrics"
             >
@@ -461,7 +499,7 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
 
             {showHelp && (
-              <div className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-2xl bg-surface-container-lowest p-4 shadow-2xl border border-outline-variant/30 text-on-surface z-50">
+              <div data-header-popover className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-2xl bg-surface-container-lowest p-4 shadow-2xl border border-outline-variant/30 text-on-surface z-50">
                 <div className="flex items-center gap-1.5 font-bold text-xs text-primary mb-2">
                   <span className="material-symbols-outlined text-[18px]">info</span>
                   <span>KICD CBE Rating Guide</span>
@@ -491,14 +529,15 @@ export const Header: React.FC<HeaderProps> = ({
           <div className="relative">
             <button
               onClick={() => setUserMenuOpen(!userMenuOpen)}
-              className="flex items-center gap-2 py-1 px-2.5 rounded-xl bg-primary-container hover:bg-primary-container transition-colors cursor-pointer border border-white/20 text-white"
+              className="portal-profile-toggle flex items-center gap-2 py-1 px-2.5 rounded-xl bg-primary-container hover:bg-primary-container transition-colors cursor-pointer border border-white/20 text-white"
+              aria-label="User account and session"
               title="User Account & Session"
               type="button"
             >
               <div className="w-8 h-8 rounded-full bg-surface-container-lowest text-primary flex items-center justify-center shrink-0 shadow-xs font-bold text-xs border border-white">
                 {user ? `${user.firstName[0]}${user.lastName[0]}` : <span className="material-symbols-outlined text-[18px]">person</span>}
               </div>
-              <div className="hidden lg:flex flex-col text-left leading-tight">
+              <div className="hidden 2xl:flex flex-col text-left leading-tight">
                 <span className="font-bold text-xs text-white truncate max-w-[110px]">
                   {user?.fullName || 'Authorized'}
                 </span>
@@ -506,11 +545,11 @@ export const Header: React.FC<HeaderProps> = ({
                   {getRoleDisplayName(user?.role)}
                 </span>
               </div>
-              <span className="material-symbols-outlined text-[16px] text-white/80">expand_more</span>
+              <span className="hidden sm:inline material-symbols-outlined text-[16px] text-white/80">expand_more</span>
             </button>
 
             {userMenuOpen && (
-              <div className="absolute right-0 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-2xl bg-surface-container-lowest p-3 shadow-2xl border border-outline-variant/30 text-on-surface z-50 animate-in fade-in">
+              <div data-header-popover className="absolute right-0 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-2xl bg-surface-container-lowest p-3 shadow-2xl border border-outline-variant/30 text-on-surface z-50 animate-in fade-in">
                 <div className="p-2 border-b border-outline-variant/30">
                   <div className="font-bold text-sm text-on-surface">{user?.fullName || 'Current User'}</div>
                   <div className="text-xs text-on-surface-variant font-mono truncate">{user?.email || 'Email not available'}</div>
@@ -522,6 +561,8 @@ export const Header: React.FC<HeaderProps> = ({
                 </div>
 
                 <div className="py-2 space-y-1">
+                  <button type="button" className="md:hidden ui-button w-full justify-start" onClick={()=>{setUserMenuOpen(false);setShowMobileSearch(true);}}>Search school</button>
+                  <button type="button" className="sm:hidden ui-button w-full justify-start" onClick={()=>{setUserMenuOpen(false);setShowHelp(true);}}>CBE guidelines</button>
                   {isStaffWithChildren && (
                     <div className="p-2 mb-2 rounded-xl bg-rose-50 border border-primary/20">
                       <div className="text-[11px] font-bold text-primary flex items-center justify-between">

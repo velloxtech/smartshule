@@ -1,3 +1,4 @@
+import {TimetableDayAgenda} from '../common/TimetableDayAgenda';
 import {printSchoolDocument} from '../../utils/documents/printSchoolDocument';
 import { SchoolStamp } from '../common/SchoolStamp';
 import {selectPlanningTerm,rememberedPlanningScope,rememberPlanningScope} from '../../utils/planningPeriod';
@@ -80,6 +81,7 @@ export const TimetableView: React.FC = () => {
   const isParent = effectiveRole === UserRole.PARENT || effectiveRole === UserRole.GUARDIAN;
   const canManageTimetable = !isParent && (effectiveRole === UserRole.SUPER_ADMIN || effectiveRole === UserRole.SCHOOL_ADMIN || effectiveRole === UserRole.HEAD_TEACHER || effectiveRole === UserRole.TEACHER|| effectiveRole === UserRole.ADMIN || effectiveRole === UserRole.DEPUTY_HEAD_TEACHER);
 
+  const [mobileLayout,setMobileLayout]=useState<'day'|'week'>('day');
   const [viewMode, setViewMode] = useState<'class' | 'teacher'>(isTeacher ? 'teacher' : 'class');
   
   // Selection state
@@ -1329,7 +1331,7 @@ export const TimetableView: React.FC = () => {
       {/* Top Header & Action Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 no-print bg-white rounded-lg shadow-md p-4">
         <div>
-          <div className="flex items-center gap-2 font-label-md text-label-md text-on-surface-variant">
+          <div className="hidden sm:flex items-center gap-2 font-label-md text-label-md text-on-surface-variant">
             <span>Home</span>
             <span>/</span>
             <span>Operations</span>
@@ -1337,7 +1339,7 @@ export const TimetableView: React.FC = () => {
             <span className="text-primary font-semibold">Master Timetable</span>
           </div>
           <h1 className="font-headline-lg text-headline-lg text-on-surface mt-1">
-            Grace Seeds School Timetable Engine
+            Timetable
           </h1>
           <p className="text-xs text-on-surface-variant mt-0.5">
 
@@ -1434,7 +1436,7 @@ export const TimetableView: React.FC = () => {
       <div className="printable-card bg-surface-container-lowest rounded-2xl shadow-xs border border-outline-variant/30 p-4 sm:p-6 print:p-0 space-y-4 print:space-y-0 print:border-none print:shadow-none print:w-full print:max-w-none print:m-0 print:rounded-none">
         
         {/* School Letterhead Header - Logo and Class or Teacher prominently displayed WITHOUT term ribbon */}
-        <div className="printable-header flex flex-col items-center justify-center text-center pb-4 print:pb-1 border-b-2 border-primary print:flex-row print:justify-between print:items-center print:text-left">
+        <div className="printable-header hidden md:flex print:flex flex-col items-center justify-center text-center pb-4 print:pb-1 border-b-2 border-primary print:flex-row print:justify-between print:items-center print:text-left">
           {/* Brand Left (Logo + School Info) */}
           <div className="flex flex-col items-center sm:flex-row print:flex-row print:items-center gap-3">
             <div className="school-logo-wrapper w-20 h-20 sm:w-24 sm:h-24 print:w-11 print:h-11 rounded-2xl print:rounded-md border-2 print:border border-primary p-1 print:p-0.5 bg-white flex items-center justify-center shadow-md print:shadow-none mx-auto mb-1 sm:mb-0 print:mb-0 shrink-0">
@@ -1512,7 +1514,7 @@ export const TimetableView: React.FC = () => {
 
       {!isParent&&<section className="no-print flex flex-wrap gap-4 rounded-xl border bg-surface-container-lowest p-4"><label>Planning academic year<select aria-label="Timetable academic year" className="ui-field" value={planningYear} onChange={e=>{if(!isGridDirty||window.confirm('Discard unsaved timetable edits before changing the period?')){setTimetable(null);setIsGridDirty(false);setCurrentContext((old:any)=>({...old,currentYear:planningYears.find(y=>y.id===e.target.value),currentTerm:undefined}));setPlanningYear(e.target.value);}}}>{planningYears.map(y=><option key={y.id} value={y.id}>{y.name}{y.isCurrent?' · Operational':''}</option>)}</select></label><label>Planning term<select aria-label="Timetable term" className="ui-field" value={currentContext?.currentTerm?.id||''} onChange={e=>{if(!isGridDirty||window.confirm('Discard unsaved timetable edits before changing the period?')){setCurrentContext((old:any)=>({...old,currentTerm:planningTerms.find(t=>t.id===e.target.value)}));rememberPlanningScope(user,{academicYearId:planningYear,termId:e.target.value,classRoomId:selectedClassId,streamId:selectedStreamId});}}}>{planningTerms.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label><p className="text-sm">This selects the timetable you are preparing. It does not activate a future school year.</p></section>}
       {/* Control Filters (Class, Stream, Teacher Selection) */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-surface-container-low border border-outline-variant/30 no-print">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-3 rounded-xl bg-surface-container-low border border-outline-variant/30 no-print">
         {isParent ? (
           <div className="flex items-center gap-2">
             <span className="px-3 py-1.5 rounded-lg text-xs font-bold bg-primary text-white shadow-xs flex items-center gap-1.5">
@@ -1521,7 +1523,7 @@ export const TimetableView: React.FC = () => {
             </span>
           </div>
         ) : (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => setViewMode('class')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
@@ -1653,8 +1655,13 @@ export const TimetableView: React.FC = () => {
       {isTeacher&&<p role="status" className="no-print rounded-xl bg-surface-container-low p-3 text-sm">{accessMessage||'Click Edit lesson in My Teaching Timetable to change a lesson time or swap periods. My Class Timetable lets you manage your assigned class timetable.'}{!accessMessage&&teacherAccessPeriod&&!classesList.length&&' You have no class-teacher assignment for this period. You can still edit your own assigned teaching lessons.'}</p>}
 
         {/* Timetable Grid Table Container */}
-        <div className="timetable-table-wrapper overflow-x-auto flex-1">
-          <table className="timetable-grid-table w-full text-left text-xs border-collapse">
+        <div className="md:hidden no-print flex flex-wrap gap-2" role="group" aria-label="Timetable layout">
+          <button type="button" aria-pressed={mobileLayout==='day'} className={`ui-button ${mobileLayout==='day'?'ui-button-primary':'ui-button-secondary'}`} onClick={()=>setMobileLayout('day')}>Day view</button>
+          <button type="button" aria-pressed={mobileLayout==='week'} className={`ui-button ${mobileLayout==='week'?'ui-button-primary':'ui-button-secondary'}`} onClick={()=>setMobileLayout('week')}>Week view</button>
+        </div>
+        {mobileLayout==='day'&&<div className="md:hidden no-print"><TimetableDayAgenda days={days} periods={periods} slots={activeSlots} includeEmpty={viewMode==='class'} canEditGrid={canEditGrid} canEditPersonalLessons={canEditPersonalLessons} busy={loading} onEdit={handleCellClick}/></div>}
+        <div className={`timetable-table-wrapper overflow-x-auto flex-1 ${mobileLayout==='day'?'hidden md:block':'block'} print:block`} role="region" aria-label="Weekly timetable, scroll horizontally for more periods" tabIndex={0}>
+          <table className="timetable-grid-table w-full min-w-[960px] print:min-w-0 text-left text-xs border-collapse [overflow-wrap:normal]">
             <thead className="bg-surface-container-low text-on-surface-variant uppercase font-semibold border-b border-outline-variant/30 print:bg-rose-50">
               <tr>
                 <th className="py-2.5 px-3 print:py-1 print:px-1.5 w-28 print:w-[75px] border-r border-surface-container print:border-gray-400 text-xs print:text-[8.5px]">

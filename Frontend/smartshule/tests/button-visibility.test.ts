@@ -9,6 +9,7 @@ assert.ok(contrast(color('#ffffff'), color('#ffffff')) < 1.01);
 assert.ok(contrast(color('#94a3b8'), color('#ffffff')) < 3);
 for (const [classes, background] of [
   ['ui-button', '#ffffff'], ['ui-button ui-button-primary', '#ffffff'],
+  ['ui-button ui-button-success', '#ffffff'],
   ['ui-button ui-button-secondary', '#ffffff'], ['ui-button ui-button-danger', '#ffffff'],
   ['ui-button ui-button-on-dark', '#791329'],
 ]) {

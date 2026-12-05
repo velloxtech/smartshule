@@ -42,3 +42,9 @@ const paged = render(many);
 assert.ok(paged.includes('Showing 1–20 of 45 learners'));
 assert.ok(render([]).includes('Your learner directory is empty'));
 console.log('Learner directory filtering, pagination, legacy data and rendered layout checks passed.');
+
+const renderState = (state: {loading?: boolean; loadError?: string}) => renderToStaticMarkup(<AuthProvider><StudentsView students={[]} {...state} onOpenMpesaWithStudent={noop} onOpenCBCWithStudent={noop} onOpenAdmitModal={noop} onViewReportCard={noop} /></AuthProvider>);
+assert.ok(renderState({loading: true}).includes('Loading your learner register'));
+assert.ok(!renderState({loading: true}).includes('Your learner directory is empty'));
+assert.ok(renderState({loadError: 'Connection failed'}).includes('Learner records are unavailable'));
+assert.ok(!renderState({loadError: 'Connection failed'}).includes('Your learner directory is empty'));

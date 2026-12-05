@@ -457,15 +457,15 @@ export const LearningAreasView: React.FC<{onNavigateTab?:(tab:string)=>void}> = 
 
       {/* CREATE SUBJECT MODAL */}
       {isAddSubjectOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-[#F8F5F5] rounded-2xl shadow-2xl max-w-md w-full border border-outline-variant/30 overflow-hidden flex flex-col">
-            <div className="bg-primary text-white p-4 flex items-center justify-between">
-              <h3 className="font-bold text-sm">Create Subject Offering</h3>
-              <button aria-label="Close" title="Close" onClick={() => setIsAddSubjectOpen(false)} className="text-rose-100 hover:text-white cursor-pointer"><span className="material-symbols-outlined">close</span></button>
+        <div className="ui-dialog-backdrop z-50">
+          <div role="dialog" aria-modal="true" aria-label="Create learning area" className="ui-dialog max-w-lg">
+            <div className="ui-dialog-header">
+              <h3 className="text-lg font-bold">Create learning area</h3>
+              <button aria-label="Close" title="Close" onClick={() => setIsAddSubjectOpen(false)} className="ui-button"><span className="material-symbols-outlined">close</span></button>
             </div>
-            <form onSubmit={handleCreateSubject} className="p-5 space-y-3.5 text-xs">
+            <form onSubmit={handleCreateSubject} className="ui-dialog-body text-sm">
               <div>
-                <label className="block font-bold text-on-surface-variant mb-1 uppercase tracking-wider">Canonical Global Subject</label>
+                <label className="mb-1 block text-sm font-semibold text-on-surface">Learning area template</label>
                 <select
                   value={selectedGlobalSubjectId}
                   onChange={(e) => {
@@ -477,9 +477,9 @@ export const LearningAreasView: React.FC<{onNavigateTab?:(tab:string)=>void}> = 
                       if (!subjectCode) setSubjectCode(matched.code);
                     }
                   }}
-                  className="w-full bg-surface border border-outline-variant/30 rounded-xl p-2.5 focus:outline-primary"
+                  className="ui-field"
                 >
-                  <option value="">-- Custom / Not Linked --</option>
+                  <option value="">Custom learning area</option>
                   {globalSubjects.map((g) => (
                     <option key={g.id} value={g.id}>
                       {g.name} ({g.code})
@@ -490,11 +490,11 @@ export const LearningAreasView: React.FC<{onNavigateTab?:(tab:string)=>void}> = 
               </div>
 
               <div>
-                <label className="block font-bold text-on-surface-variant mb-1 uppercase tracking-wider">Target Grade Level *</label>
+                <label className="mb-1 block text-sm font-semibold text-on-surface">Target Grade Level *</label>
                 <select
                   value={subjectGradeLevel}
                   onChange={(e) => setSubjectGradeLevel(e.target.value)}
-                  className="w-full bg-surface border border-outline-variant/30 rounded-xl p-2.5 focus:outline-primary"
+                  className="ui-field"
                 >
                   <option value="PLAYGROUP">Playgroup</option>
                   <option value="PP1">Pre-Primary 1 (PP1)</option>
@@ -512,16 +512,16 @@ export const LearningAreasView: React.FC<{onNavigateTab?:(tab:string)=>void}> = 
               </div>
 
               <div>
-                <label className="block font-bold text-on-surface-variant mb-1 uppercase tracking-wider">Subject Title *</label>
-                <input type="text" required value={subjectName} onChange={(e) => setSubjectName(e.target.value)} placeholder="e.g. Mathematical Activities" className="w-full bg-surface border border-outline-variant/30 rounded-xl p-2.5 focus:outline-primary" />
+                <label className="mb-1 block text-sm font-semibold text-on-surface">Subject Title *</label>
+                <input type="text" required value={subjectName} onChange={(e) => setSubjectName(e.target.value)} placeholder="e.g. Mathematical Activities" className="ui-field" />
               </div>
               <div>
-                <label className="block font-bold text-on-surface-variant mb-1 uppercase tracking-wider">Subject Code *</label>
-                <input type="text" required value={subjectCode} onChange={(e) => setSubjectCode(e.target.value.toUpperCase())} placeholder="e.g. MAT" className="w-full bg-surface border border-outline-variant/30 rounded-xl p-2.5 font-mono uppercase focus:outline-primary" />
+                <label className="mb-1 block text-sm font-semibold text-on-surface">Subject Code *</label>
+                <input type="text" required value={subjectCode} onChange={(e) => setSubjectCode(e.target.value.toUpperCase())} placeholder="e.g. MAT" className="ui-field" />
               </div>
               <div>
-                <label className="block font-bold text-on-surface-variant mb-1 uppercase tracking-wider">Assign Lead Educator (Optional)</label>
-                <select value={assignedTeacherId} onChange={(e) => setAssignedTeacherId(e.target.value)} className="w-full bg-surface border border-outline-variant/30 rounded-xl p-2.5 focus:outline-primary">
+                <label className="mb-1 block text-sm font-semibold text-on-surface">Assign Lead Educator (Optional)</label>
+                <select value={assignedTeacherId} onChange={(e) => setAssignedTeacherId(e.target.value)} className="ui-field">
                   <option value="">-- Select Teacher --</option>
                   {teachers.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
                 </select>
@@ -531,8 +531,8 @@ export const LearningAreasView: React.FC<{onNavigateTab?:(tab:string)=>void}> = 
                 <label htmlFor="electiveCheck" className="font-semibold text-on-surface cursor-pointer">Elective Subject</label>
               </div>
               <div className="pt-3 flex items-center gap-2">
-                <button type="button" onClick={() => setIsAddSubjectOpen(false)} className="flex-1 py-2.5 bg-surface-container-low font-bold rounded-xl cursor-pointer">Cancel</button>
-                <button type="submit" className="flex-1 py-2.5 bg-primary text-white font-bold rounded-xl cursor-pointer">Save Subject</button>
+                <button type="button" onClick={() => setIsAddSubjectOpen(false)} className="ui-button">Cancel</button>
+                <button type="submit" className="ui-button ui-button-primary">Save Subject</button>
               </div>
             </form>
           </div>
@@ -541,23 +541,23 @@ export const LearningAreasView: React.FC<{onNavigateTab?:(tab:string)=>void}> = 
 
       {/* Assign Subject Lead Educator Modal */}
       {isAssignLeadOpen && assigningLeadTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-[#F8F5F5] rounded-2xl shadow-2xl max-w-md w-full max-h-[90vh] border border-outline-variant/30 overflow-hidden flex flex-col">
-            <div className="bg-primary text-white p-4 flex items-center justify-between">
+        <div className="ui-dialog-backdrop z-50">
+          <div role="dialog" aria-modal="true" aria-label="Assign subject teacher" className="ui-dialog max-w-lg">
+            <div className="ui-dialog-header">
               <div>
-                <h3 className="font-bold text-sm">Assign Subject Teacher</h3>
-                <p className="text-rose-100 text-[11px] mt-0.5">
+                <h3 className="text-lg font-bold">Assign Subject Teacher</h3>
+                <p className="text-on-surface-variant text-[11px] mt-0.5">
                   {assigningLeadTarget.learningAreaName} ({assigningLeadTarget.learningAreaCode})
                 </p>
               </div>
               <button aria-label="Close" title="Close"
                 onClick={() => setIsAssignLeadOpen(false)}
-                className="text-rose-100 hover:text-white cursor-pointer"
+                className="ui-button"
               >
                 <span className="material-symbols-outlined text-[18px]">close</span>
               </button>
             </div>
-            <form onSubmit={handleAssignLead} className="p-5 space-y-3.5 text-xs overflow-y-auto">
+            <form onSubmit={handleAssignLead} className="ui-dialog-body text-sm">
               <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px] space-y-1">
                 <div className="font-bold flex items-center gap-1 text-amber-950">
                   <span className="material-symbols-outlined text-[15px]">verified_user</span>
@@ -570,7 +570,7 @@ export const LearningAreasView: React.FC<{onNavigateTab?:(tab:string)=>void}> = 
               {assignmentError && <p role="alert" className="rounded-lg bg-red-50 border border-red-200 p-3 text-red-800">{assignmentError}</p>}
               <div>
                 <label htmlFor="subject-assignment-class" className="block font-bold text-on-surface-variant mb-1 uppercase">Class *</label>
-                <select id="subject-assignment-class" required value={leadClassId} onChange={e => { setLeadClassId(e.target.value); setLeadStreamId(''); }} className="w-full bg-surface border border-outline-variant/30 rounded-xl p-2.5 text-on-surface">
+                <select id="subject-assignment-class" required value={leadClassId} onChange={e => { setLeadClassId(e.target.value); setLeadStreamId(''); }} className="ui-field">
                   <option value="">Choose class</option>
                   {classes.filter(c => c.gradeLevel === learningAreas.find(a => a.id === assigningLeadTarget.learningAreaId)?.gradeLevel).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
@@ -578,7 +578,7 @@ export const LearningAreasView: React.FC<{onNavigateTab?:(tab:string)=>void}> = 
               </div>
               <div>
                 <label htmlFor="subject-assignment-stream" className="block font-bold text-on-surface-variant mb-1 uppercase">Stream</label>
-                <select id="subject-assignment-stream" disabled={!leadClassId} value={leadStreamId} onChange={e => setLeadStreamId(e.target.value)} className="w-full bg-surface border border-outline-variant/30 rounded-xl p-2.5 text-on-surface">
+                <select id="subject-assignment-stream" disabled={!leadClassId} value={leadStreamId} onChange={e => setLeadStreamId(e.target.value)} className="ui-field">
                   <option value="">All streams in this class</option>
                   {(streamsMap[leadClassId] || []).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
                 </select>
@@ -591,7 +591,7 @@ export const LearningAreasView: React.FC<{onNavigateTab?:(tab:string)=>void}> = 
                   required
                   value={leadTeacherId}
                   onChange={(e) => setLeadTeacherId(e.target.value)}
-                  className="w-full bg-surface border border-outline-variant/30 rounded-xl p-2.5 text-on-surface font-semibold focus:outline-primary"
+                  className="ui-field"
                 >
                   <option value="">-- Choose Educator --</option>
                   {teachers.map((t) => (
@@ -602,14 +602,14 @@ export const LearningAreasView: React.FC<{onNavigateTab?:(tab:string)=>void}> = 
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="ui-editor-grid">
                 <div>
                   <label htmlFor="subject-assignment-role" className="block font-bold text-on-surface-variant mb-1 uppercase">Assignment Role</label>
                   <select
                     id="subject-assignment-role"
                     value={leadRole}
                     onChange={(e) => setLeadRole(e.target.value as any)}
-                    className="w-full bg-surface border border-outline-variant/30 rounded-xl p-2.5 text-on-surface font-semibold focus:outline-primary"
+                    className="ui-field"
                   >
                     <option value="SUBJECT_LEAD">Subject Lead (HOD)</option>
                     <option value="SUBJECT_TEACHER">Subject Teacher</option>
@@ -623,7 +623,7 @@ export const LearningAreasView: React.FC<{onNavigateTab?:(tab:string)=>void}> = 
                     required
                     value={leadEffectiveFrom}
                     onChange={(e) => setLeadEffectiveFrom(e.target.value)}
-                    className="w-full bg-surface border border-outline-variant/30 rounded-xl p-2.5 text-on-surface focus:outline-primary"
+                    className="ui-field"
                   />
                 </div>
               </div>
@@ -639,7 +639,7 @@ export const LearningAreasView: React.FC<{onNavigateTab?:(tab:string)=>void}> = 
                 <button
                   type="submit"
                   disabled={isSubmittingLead || !leadTeacherId || !leadClassId || !selectedYearId}
-                  className="flex-1 py-2.5 bg-primary hover:bg-primary-container text-white font-bold rounded-xl shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+                  className="ui-button ui-button-primary"
                 >
                   {isSubmittingLead ? 'Saving...' : 'Confirm Assignment'}
                 </button>
@@ -649,25 +649,25 @@ export const LearningAreasView: React.FC<{onNavigateTab?:(tab:string)=>void}> = 
         </div>
       )}
 
-      {/* Subject Leadership History Modal */}
+      {/* Assignment history Modal */}
       {isSubjectHistoryOpen && subjectHistoryTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-[#F8F5F5] rounded-2xl shadow-2xl max-w-lg w-full border border-outline-variant/30 overflow-hidden flex flex-col">
-            <div className="bg-slate-900 text-white p-4 flex items-center justify-between">
+        <div className="ui-dialog-backdrop z-50">
+          <div role="dialog" aria-modal="true" aria-label="Subject leadership history" className="ui-dialog max-w-lg">
+            <div className="ui-dialog-header">
               <div>
-                <h3 className="font-bold text-sm">Subject Leadership History</h3>
-                <p className="text-slate-300 text-[11px] mt-0.5">
+                <h3 className="text-lg font-bold">Assignment history</h3>
+                <p className="text-on-surface-variant text-[11px] mt-0.5">
                   {subjectHistoryTarget.learningAreaName}
                 </p>
               </div>
               <button aria-label="Close" title="Close"
                 onClick={() => setIsSubjectHistoryOpen(false)}
-                className="text-slate-300 hover:text-white cursor-pointer"
+                className="ui-button"
               >
                 <span className="material-symbols-outlined text-[18px]">close</span>
               </button>
             </div>
-            <div className="p-4 space-y-2.5 max-h-[60vh] overflow-y-auto text-xs">
+            <div className="ui-dialog-body text-sm">
               {(() => {
                 const history = subjectAssignments.filter(
                   (a) => a.learningAreaId === subjectHistoryTarget.learningAreaId
@@ -730,7 +730,7 @@ export const LearningAreasView: React.FC<{onNavigateTab?:(tab:string)=>void}> = 
               <button
                 type="button"
                 onClick={() => setIsSubjectHistoryOpen(false)}
-                className="px-4 py-1.5 bg-primary text-white rounded-xl font-bold hover:bg-black cursor-pointer text-xs"
+                className="ui-button ui-button-primary"
               >
                 Close
               </button>

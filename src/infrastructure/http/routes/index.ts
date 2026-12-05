@@ -1,3 +1,5 @@
+import {canReadLearnerSupportDocument} from '../../../core/domain/learner-support/LearnerSupport';
+import {LearnerSupportController,CreateSupportSchema,SupportEntrySchema,HomeActivitySchema,SupportFeedbackSchema,SupportReviewSchema} from '../controllers/LearnerSupportController';
 import { createOnboardingRouter } from './onboarding';
 import {LEAVE_STAFF_ROLES,LEAVE_REVIEW_ROLES,LEAVE_POLICY_ROLES,canReadLeaveReport} from '../../../core/domain/payroll/StaffLeavePolicy';
 import rateLimit from 'express-rate-limit';
@@ -263,7 +265,10 @@ import { ParentConsentController } from '../controllers/ParentConsentController'
 
 export function createApiRouter(container: AppContainer): Router {
   const router = Router();
+
+
   const authMiddleware = createAuthMiddleware(container.tokenService,container.userRepository);
+
   const optionalAuthMiddleware = createOptionalAuthMiddleware(container.tokenService,container.userRepository);
   router.use((req,res,next)=>{
     if(/^\/finance\/(kcb-buni\/(callback|validate|confirm)|mpesa\/callback)\/?$/i.test(req.path)){delete (req as any).user;return next();}
@@ -274,7 +279,20 @@ export function createApiRouter(container: AppContainer): Router {
 
   // Generated reports and payment receipts share the permanent issuance register.
   router.use(documentSerialization(container.documentRegistry));
-  const canReadSerialType=(role:UserRole,type:string,userId:string,snapshot:any)=>type==='STAFF_LEAVE_REPORT'?canReadLeaveReport(role,userId,snapshot?.issuedForUserId):['SCHEME_OF_WORK','LESSON_PLAN','RECORD_OF_WORK','WEEKLY_SCHEME','WEEKLY_MONITORING'].includes(type)||[UserRole.SUPER_ADMIN,UserRole.ADMIN,UserRole.SCHOOL_ADMIN,UserRole.HEAD_TEACHER,UserRole.DEPUTY_HEAD_TEACHER,UserRole.BURSAR,UserRole.ACCOUNTANT].includes(role);
+  const support = new LearnerSupportController(container.learnerSupportUseCases, container.documentRegistry);
+  const supportRouter = Router();
+  supportRouter.use(authMiddleware);
+  supportRouter.get('/',support.list);
+  supportRouter.get('/summary',support.summary);
+  supportRouter.post('/',validateBody(CreateSupportSchema),support.create);
+  supportRouter.get('/:id/print',support.print);
+  supportRouter.get('/:id',support.get);
+  supportRouter.post('/:id/entries',validateBody(SupportEntrySchema),support.addEntry);
+  supportRouter.post('/:id/home-activities',validateBody(HomeActivitySchema),support.home);
+  supportRouter.post('/:id/parent-feedback',validateBody(SupportFeedbackSchema),support.feedback);
+  supportRouter.post('/:id/reviews',validateBody(SupportReviewSchema),support.review);
+  router.use('/learner-support',supportRouter);
+  const canReadSerialType=(role:UserRole,type:string,userId:string,snapshot:any)=>type==='LEARNER_SUPPORT_REGISTER'?canReadLearnerSupportDocument(role):type==='STAFF_LEAVE_REPORT'?canReadLeaveReport(role,userId,snapshot?.issuedForUserId):['SCHEME_OF_WORK','LESSON_PLAN','RECORD_OF_WORK','WEEKLY_SCHEME','WEEKLY_MONITORING'].includes(type)||[UserRole.SUPER_ADMIN,UserRole.ADMIN,UserRole.SCHOOL_ADMIN,UserRole.HEAD_TEACHER,UserRole.DEPUTY_HEAD_TEACHER,UserRole.BURSAR,UserRole.ACCOUNTANT].includes(role);
   router.get('/documents/registry',authMiddleware,requireRoles(UserRole.ADMIN,UserRole.SCHOOL_ADMIN,UserRole.HEAD_TEACHER,UserRole.DEPUTY_HEAD_TEACHER,UserRole.CURRICULUM_TEACHER,UserRole.BURSAR,UserRole.ACCOUNTANT),async(req:AuthenticatedRequest,res,next)=>{
     try { if(!req.user?.schoolId)throw new ForbiddenError('A school-scoped account is required.');
       res.setHeader('Cache-Control','private, no-store');
@@ -285,7 +303,8 @@ export function createApiRouter(container: AppContainer): Router {
   router.get('/documents/verify/:serial',authMiddleware,async(req:AuthenticatedRequest,res,next)=>{
     try { if(!req.user?.schoolId)throw new ForbiddenError('A school-scoped account is required.');
       const row=await container.documentRegistry.find(req.user.schoolId,String(req.params.serial).trim().toUpperCase());
-      if(row&&row.documentType!=='STAFF_LEAVE_REPORT'&&req.user.role===UserRole.TEACHER&&canReadSerialType(req.user.role,row.documentType,req.user.userId,row.snapshot)){
+      if(row?.documentType==='LEARNER_SUPPORT_REGISTER'&&canReadSerialType(req.user.role,row.documentType,req.user.userId,row.snapshot))await container.learnerSupportUseCases.get(req.user,row.snapshot.id);
+      if(row&&!['STAFF_LEAVE_REPORT','LEARNER_SUPPORT_REGISTER'].includes(row.documentType)&&req.user.role===UserRole.TEACHER&&canReadSerialType(req.user.role,row.documentType,req.user.userId,row.snapshot)){
         const scope=row.snapshot.scheme||row.snapshot;
         await container.assignmentAccess.assert(req.user,scope,true);
       }

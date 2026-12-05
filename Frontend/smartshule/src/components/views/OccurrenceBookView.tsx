@@ -1304,7 +1304,7 @@ export const OccurrenceBookView: React.FC = () => {
               </div>
 
               {/* Table of Entries */}
-              <table className="w-full border-collapse border border-black text-left text-[11px]">
+              <div className="ui-table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}><table className="w-full border-collapse border border-black text-left text-[11px]">
                 <thead>
                   <tr className="bg-surface-container-low border-b border-black">
                     <th className="border border-black p-1.5 font-bold">OB No.</th>
@@ -1355,7 +1355,7 @@ export const OccurrenceBookView: React.FC = () => {
                     ))
                   )}
                 </tbody>
-              </table>
+              </table></div>
 
               {/* Signatures Footer */}
               <div className="grid grid-cols-2 gap-8 pt-8 text-xs border-t border-black">

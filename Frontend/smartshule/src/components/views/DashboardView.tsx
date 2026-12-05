@@ -1,7 +1,9 @@
+import { createRequestGate } from '../../utils/pageData';
+import { DataLoadNotice } from '../common/DataLoadNotice';
 import { AssessmentRubricsCard } from '../common/AssessmentRubricsCard';
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { Student, Teacher, SystemActivity, DashboardSummary, UserRole } from '../../types';
-import { apiService } from '../../services/api';
+import { apiService, captureApiRequestScope } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { FacultyAttendanceRosterCard } from './FacultyAttendanceRosterCard';
 import { DailyAttendanceOverviewCard } from '../common/DailyAttendanceOverviewCard';
@@ -44,6 +46,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const [selectedTermId, setSelectedTermId] = useState<string>('');
   const [isLoading, setIsLoading] = useState(false);
   const [analyticsError, setAnalyticsError] = useState('');
+  const [attendanceError, setAttendanceError] = useState('');
+  const [classesError, setClassesError] = useState('');
+  const [availablePeriods, setAvailablePeriods] = useState<DashboardSummary['availablePeriods']>();
+  const dashboardRequests = useRef(createRequestGate());
   const quickActionRef = useRef<HTMLDivElement>(null);
 
   const todayIso = useMemo(() => {
@@ -68,7 +74,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   const loadDashboardStats = useCallback(async (yearId?: string, termId?: string, targetDate?: string) => {
     const effectiveDate = targetDate || selectedAttendanceDate || todayIso;
+    const latest = dashboardRequests.current.begin();
+    const currentScope = captureApiRequestScope();
+    const current = () => latest() && currentScope();
     setIsLoading(true);
+    setSummaryData(null);
+    setTodayRegisterMap({});
+    setAnalyticsError('');
+    setAttendanceError('');
+    setClassesError('');
     try {
       const [res, cRes, attRes] = await Promise.all([
         apiService.getDashboardAnalytics({ yearId, termId, date: effectiveDate }).catch(() => null),
@@ -76,9 +90,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         apiService.getAttendanceReport({ date: effectiveDate,type:'DAILY_MORNING' }).catch(() => null),
       ]);
 
+      if (!current()) return;
+      setAttendanceError(attRes?.success && attRes.data ? '' : 'Daily attendance could not be loaded.');
+      setClassesError(cRes?.success && Array.isArray(cRes.data) ? '' : 'The class list could not be loaded.');
       setAnalyticsError(res?.success && res.data ? '' : 'Could not load assessment results. Please retry.');
       if (res?.success && res.data) {
         setSummaryData(res.data);
+        setAvailablePeriods(res.data.availablePeriods);
         if (res.data.academicPeriod?.academicYearId && !yearId) {
           setSelectedYearId(res.data.academicPeriod.academicYearId);
         }
@@ -108,20 +126,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       }
       setTodayRegisterMap(statusMap);
     } catch {
-      // Keep existing data gracefully
+      if (current()) setAnalyticsError('Dashboard records could not be loaded. Please retry.');
     } finally {
-      setIsLoading(false);
+      if (current()) setIsLoading(false);
     }
   }, [selectedAttendanceDate, todayIso]);
 
   useEffect(() => {
     loadDashboardStats(selectedYearId, selectedTermId, selectedAttendanceDate);
+    return () => dashboardRequests.current.invalidate();
   }, [loadDashboardStats, selectedYearId, selectedTermId, selectedAttendanceDate]);
 
   useEffect(() => {
     const handleAttendanceSync = (event?: any) => {
-      const syncDate = event?.detail?.date || selectedAttendanceDate;
-      loadDashboardStats(selectedYearId, selectedTermId, syncDate);
+      if (event?.detail?.date && event.detail.date !== selectedAttendanceDate) return;
+      loadDashboardStats(selectedYearId, selectedTermId, selectedAttendanceDate);
     };
 
     window.addEventListener('smartshule:attendance-updated', handleAttendanceSync);
@@ -133,12 +152,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const handleYearChange = (yearId: string) => {
     setSelectedYearId(yearId);
     setSelectedTermId('');
-    loadDashboardStats(yearId, undefined);
   };
 
   const handleTermChange = (termId: string) => {
     setSelectedTermId(termId);
-    loadDashboardStats(selectedYearId || undefined, termId);
   };
 
   // Demographics & Counts
@@ -391,6 +408,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   return (
     <div className="flex flex-col w-full pb-xl space-y-4">
+      <DataLoadNotice label="Dashboard" loading={isLoading} error={analyticsError || attendanceError || classesError} onRetry={() => void loadDashboardStats(selectedYearId, selectedTermId, selectedAttendanceDate)} />
       {/* 1. Page Header & Reporting Period Selector */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-md py-md bg-surface-container-lowest p-md rounded-2xl shadow-xs border border-outline-variant/30">
         <div className="flex flex-col gap-xs">
@@ -425,7 +443,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {/* Header Reporting Period Filter Bar */}
         <div className="flex items-center gap-xs flex-wrap">
           {/* Academic Year Filter */}
-          {summaryData?.availablePeriods?.years && summaryData.availablePeriods.years.length > 0 && (
+          {availablePeriods?.years && availablePeriods.years.length > 0 && (
             <div className="flex items-center gap-1 bg-surface-container-low px-2 py-1 rounded-lg border border-outline-variant/40">
               <span className="material-symbols-outlined text-slate-500 text-[18px]">calendar_today</span>
               <select
@@ -434,7 +452,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 onChange={(e) => handleYearChange(e.target.value)}
                 className="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer"
               >
-                {summaryData.availablePeriods.years.map((y) => (
+                {availablePeriods.years.map((y) => (
                   <option key={y.id} value={y.id}>
                     {y.name} {y.isCurrent ? '(Active Year)' : ''}
                   </option>
@@ -444,7 +462,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           )}
 
           {/* Academic Term Filter */}
-          {summaryData?.availablePeriods?.terms && summaryData.availablePeriods.terms.length > 0 && (
+          {availablePeriods?.terms && availablePeriods.terms.length > 0 && (
             <div className="flex items-center gap-1 bg-surface-container-low px-2 py-1 rounded-lg border border-outline-variant/40">
               <span className="material-symbols-outlined text-slate-500 text-[18px]">timelapse</span>
               <select
@@ -453,7 +471,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 onChange={(e) => handleTermChange(e.target.value)}
                 className="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer"
               >
-                {summaryData.availablePeriods.terms.map((t) => (
+                {availablePeriods.terms.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name} {t.isCurrent ? '(Current Term)' : ''}
                   </option>
@@ -939,7 +957,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       {/* 6. Primary Analytic Row: Attendance Breakdown & CBC Rubrics */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-md my-sm">
         {/* Attendance Breakdown */}
-        <div className="lg:col-span-7 rounded-xl bg-surface-container-lowest p-lg shadow-xs flex flex-col justify-between border border-outline-variant/30">
+        {attendanceError ? <div className="lg:col-span-7 rounded-xl border border-outline-variant bg-white p-6"><h2 className="text-lg font-bold">Daily attendance by grade</h2><p className="mt-3 text-sm text-on-surface-variant">Attendance figures are unavailable. Retry the dashboard to load the saved registers.</p></div> : <div className="lg:col-span-7 rounded-xl bg-surface-container-lowest p-lg shadow-xs flex flex-col justify-between border border-outline-variant/30">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-sm pb-md">
             <div>
               <div className="flex items-center gap-xs">
@@ -1028,7 +1046,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               Total Absent Today: <strong className="text-error font-bold">{absentStudentsCount}</strong>
             </span>
           </div>
-        </div>
+        </div>}
 
         <div className="lg:col-span-5 [&>*]:h-full">
           <AssessmentRubricsCard summaryData={summaryData} loading={isLoading} error={analyticsError} onRetry={() => loadDashboardStats(selectedYearId, selectedTermId, selectedAttendanceDate)} />

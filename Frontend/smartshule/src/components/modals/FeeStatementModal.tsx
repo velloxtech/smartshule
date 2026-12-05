@@ -134,7 +134,7 @@ export const FeeStatementModal: React.FC<FeeStatementModalProps> = ({
               <div className="space-y-3">
                 <h4 className="font-bold text-sm text-primary uppercase tracking-wider">Billed Invoices</h4>
                 <div className="border border-outline-variant/30 rounded-xl overflow-hidden bg-surface-container-low">
-                  <table className="w-full text-left text-xs">
+                  <div className="ui-table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}><table className="w-full text-left text-xs">
                     <thead className="bg-surface-container border-b border-outline-variant/30 text-on-surface-variant font-semibold">
                       <tr>
                         <th className="p-2.5">Invoice #</th>
@@ -169,7 +169,7 @@ export const FeeStatementModal: React.FC<FeeStatementModalProps> = ({
                         </tr>
                       )}
                     </tbody>
-                  </table>
+                  </table></div>
                 </div>
               </div>
 
@@ -177,7 +177,7 @@ export const FeeStatementModal: React.FC<FeeStatementModalProps> = ({
               <div className="space-y-3">
                 <h4 className="font-bold text-sm text-primary uppercase tracking-wider">Payment Receipts</h4>
                 <div className="border border-outline-variant/30 rounded-xl overflow-hidden bg-surface-container-low">
-                  <table className="w-full text-left text-xs">
+                  <div className="ui-table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}><table className="w-full text-left text-xs">
                     <thead className="bg-surface-container border-b border-outline-variant/30 text-on-surface-variant font-semibold">
                       <tr>
                         <th className="p-2.5">Receipt #</th>
@@ -208,7 +208,7 @@ export const FeeStatementModal: React.FC<FeeStatementModalProps> = ({
                         </tr>
                       )}
                     </tbody>
-                  </table>
+                  </table></div>
                 </div>
               </div>
             </>

@@ -1,3 +1,6 @@
+import {ILearnerSupportRepository} from '../core/ports/repositories/ILearnerSupportRepository';
+import {InMemoryLearnerSupportRepository} from './database/in-memory/InMemoryLearnerSupportRepository';
+import {LearnerSupportUseCases} from '../application/learner-support/LearnerSupportUseCases';
 import { IEnquiryRepository } from '../core/ports/repositories/IEnquiryRepository';
 import { InMemoryEnquiryRepository } from './database/in-memory/InMemoryEnquiryRepository';
 import { DatabaseOperations } from './database/operations/DatabaseOperations';
@@ -172,6 +175,9 @@ export class AppContainer {
   public parentConsentRepository: IParentConsentRepository;
   public biometricCredentialRepository: IBiometricCredentialRepository;
 
+  public learnerSupportRepository: ILearnerSupportRepository;
+  public learnerSupportUseCases!: LearnerSupportUseCases;
+
   // Services
   public readonly tokenService = new JwtAuthTokenService();
   public readonly passwordHasher = new BcryptPasswordHasher();
@@ -217,6 +223,7 @@ export class AppContainer {
   public parentConsentUseCases!: ParentConsentUseCases;
 
   constructor(customRepositories?: Partial<RepositoryBundle>) {
+    this.learnerSupportRepository = customRepositories?.learnerSupportRepository || new InMemoryLearnerSupportRepository();
     this.enquiryRepository = customRepositories?.enquiryRepository || new InMemoryEnquiryRepository();
     this.staffMessageRepository = customRepositories?.staffMessageRepository || new InMemoryStaffMessageRepository();
     this.planningRepository = customRepositories?.planningRepository || new MemoryPlanningRepository();
@@ -538,6 +545,14 @@ export class AppContainer {
       this.userRepository,
       this.systemLogRepository
     );
+    this.learnerSupportUseCases = new LearnerSupportUseCases({
+      cases: this.learnerSupportRepository, students: this.studentRepository, archivedStudents: this.deletedStudentRepository,
+      academic: this.academicRepository, teachers: this.teacherRepository,
+      assessments: this.CBCAssessmentRepository, records: this.recordOfWorkRepository,
+      users: this.userRepository, logs: this.systemLogRepository,
+      linkedStudents: userId => this.feeUseCases.getLinkedStudentIdsForUser(userId, 'academics'),
+    });
+
   }
 
   public async ensureAdminAccounts(): Promise<void> {

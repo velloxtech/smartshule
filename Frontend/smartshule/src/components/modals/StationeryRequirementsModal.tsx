@@ -596,7 +596,7 @@ export const StationeryRequirementsModal: React.FC<StationeryRequirementsModalPr
             </div>
 
             <div className="rounded-xl border border-gray-200 overflow-hidden shadow-xs">
-              <table className="w-full text-left text-xs border-collapse">
+              <div className="ui-table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}><table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="bg-surface-container-low/80 text-gray-700 uppercase text-[11px] font-bold border-b border-gray-200">
                     <th className="py-2.5 px-3">Learning Area</th>
@@ -619,7 +619,7 @@ export const StationeryRequirementsModal: React.FC<StationeryRequirementsModalPr
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             </div>
           </div>
 
@@ -636,7 +636,7 @@ export const StationeryRequirementsModal: React.FC<StationeryRequirementsModalPr
             </div>
 
             <div className="rounded-xl border border-gray-200 overflow-hidden shadow-xs">
-              <table className="w-full text-left text-xs border-collapse">
+              <div className="ui-table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}><table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="bg-surface-container-low/80 text-gray-700 uppercase text-[11px] font-bold border-b border-gray-200">
                     <th className="py-2.5 px-3">Stationery Item</th>
@@ -657,7 +657,7 @@ export const StationeryRequirementsModal: React.FC<StationeryRequirementsModalPr
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             </div>
           </div>
 

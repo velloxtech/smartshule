@@ -57,6 +57,11 @@ export function createAccessBoundary(c:AppContainer) {
         throw new ForbiddenError('This function is restricted to authorized staff or guardians.');
       }
       if(actor.role===UserRole.CURRICULUM_TEACHER){
+        if(/^\/learner-support(?:\/|$)/.test(path)){
+          if(req.method==='GET'||req.method==='POST'&&/^\/learner-support\/[^/]+\/reviews$/.test(path))return next();
+          throw new ForbiddenError('Curriculum reviewers may monitor learner support and add monitoring notes.');
+        }
+
         const read=req.method==='GET';
         const allowed=(read&&path==='/staff-leave') || (req.method==='POST'&&path==='/staff-leave/apply') || (req.method==='PATCH'&&/^\/staff-leave\/[^/]+\/withdraw$/.test(path)) || (read&&/^\/(curriculum(?:\/|$)|documents(?:\/|$)|academics\/(school|context|years|terms|classes|streams|learning-areas)(?:\/|$)|cbc\/(strands|sub-strands)(?:\/|$)|auth\/profile$)/.test(path)) ||
           (req.method==='POST'&&/^\/curriculum\/(schemes\/[^/]+\/(review|weekly\/review)|records-of-work\/[^/]+\/(approve|return))$/.test(path)) ||
@@ -67,6 +72,8 @@ export function createAccessBoundary(c:AppContainer) {
       if(!parentRoles.includes(actor.role))return next();
       const read=req.method==='GET';
       const allowed =
+        (read&&/^\/learner-support(?:\/(?:summary|[^/]+))?$/.test(path)) ||
+        (req.method==='POST'&&/^\/learner-support\/[^/]+\/parent-feedback$/.test(path)) ||
         /^\/auth\/(profile|change-password|webauthn\/credentials(?:\/[^/]+)?|webauthn\/register\/(options|verify))$/.test(path) ||
         (read&&/^\/academics\/(school|context|years|terms(?:\/by-year\/[^/]+)?|classes|streams\/by-class\/[^/]+|learning-areas)$/.test(path)) ||
         /^\/finance(?:\/|$)/.test(path) ||
@@ -84,7 +91,7 @@ export function createAccessBoundary(c:AppContainer) {
         /^\/(concerns|complaints)(?:\/|$)/.test(path) ||
         /^\/parent-consents\/(my-consents|respond)$/.test(path);
       if(!allowed)throw new ForbiddenError('This function is not available in the parent portal.');
-      const academicScope=/^\/(cbc|attendance|ediary|timetables|media)(?:\/|$)/.test(path);
+      const academicScope=/^\/(cbc|attendance|ediary|timetables|media|learner-support)(?:\/|$)/.test(path);
       const children = await c.feeUseCases.getLinkedStudentIdsForUser(actor.userId,academicScope?'academics':undefined);
       const deniedFinance=new Set((await c.studentRepository.findParentPermissions?.(actor.userId)||[]).filter(p=>!p.canViewFinances).map(p=>p.studentId));
       if(deniedFinance.size){

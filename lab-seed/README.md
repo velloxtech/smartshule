@@ -56,6 +56,20 @@ If local script execution policy prevents running a PowerShell script, use `node
 
 `seed` inserts the full dataset in one transaction, obtains an advisory lock, and verifies it before committing. Reruns use stable IDs and `ON CONFLICT DO NOTHING`; they do not overwrite edits made during lab exercises. Invalid financial changes are reported rather than silently repaired. If dataset parameters change, use another empty lab database instead of merging incompatible datasets.
 
+## Local connection troubleshooting
+
+If `init` or `seed` previously aborted with “Connected server is not the authorized
+writable local lab database”, update to the corrected `lib/safety.cjs`. PostgreSQL
+casts an IPv4 `inet` address to text as `127.0.0.1/32` (IPv6 as `::1/128`). Server
+attestation now uses `host(inet_server_addr())` to compare the exact address while
+retaining all loopback, database identity and standby checks. Rejections now state
+which identity check failed without disclosing credentials.
+
+From `lab-seed`, retry `node cli.cjs init`, `node cli.cjs seed`, then
+`node cli.cjs verify`. Skip `init` if the lab schema was already successfully
+initialized. The command is `verify`, with a final `y`. The `plan` command only
+validates generated fixtures; its counts do not mean the database was seeded.
+
 ## Launch the local application
 
 From one PowerShell terminal in `lab-seed`:
@@ -79,6 +93,20 @@ Real email delivery is disabled through the existing email test mode. SMS is sim
 Clinic visits, announcements, discipline/clubs and visual learning/help modules currently use in-memory repositories in the application. Their deterministic fixtures are stored in `.local/runtime.json` and hydrated through the actual domain/repository classes on every lab restart. Changes to those memory modules disappear on restart; PostgreSQL changes persist. Notifications have no standalone database table: seeded suppressed notification events appear in system logs and a local runtime outbox captures new messages. Local illustrations contain no real child photographs.
 
 Use `.local/credentials.json` to select accounts. Passwords are never printed to the terminal. `.local/targets.json` contains known assigned/unassigned classes, subjects, parents, learners and the second school's boundary records. See [ACCOUNT_MATRIX.md](ACCOUNT_MATRIX.md) for scenarios and supported-role behavior.
+
+## Learning support in the local lab
+
+Restart the lab backend after installing the learner-support feature. The guarded
+launcher creates its additive `learner_support_cases` table in the already
+attested local lab. Existing records are retained; do not rerun `init` or reset
+the database. Open **Learning Support → Learner support**.
+
+Recent seeded BE/AE assessments can generate review flags automatically for the
+selected term and the teacher's assigned learning areas. Support sessions are
+created only when a teacher confirms the observation. The baseline therefore has
+zero intervention cases, rather than fictional completed interventions. Teacher
+records and shared home activities persist in PostgreSQL across lab restarts.
+The parent account must be linked to the learner with academic access enabled.
 
 ## Dataset and performance settings
 

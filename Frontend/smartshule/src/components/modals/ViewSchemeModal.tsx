@@ -84,16 +84,16 @@ export const ViewSchemeModal: React.FC<ViewSchemeModalProps> = ({
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 md:p-6 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
-      <div className="bg-surface-container-lowest rounded-2xl shadow-2xl w-full max-w-6xl max-h-[92vh] flex flex-col overflow-hidden border border-slate-200">
+    <div className="ui-dialog-backdrop z-50">
+      <div role="dialog" aria-modal="true" aria-label="Scheme of work" className="ui-dialog max-w-6xl">
         {/* Top Header */}
-        <div className="bg-primary text-white px-6 py-4 flex items-center justify-between shrink-0">
+        <div className="ui-dialog-header">
           <div className="flex items-center gap-3">
-            <span className="material-symbols-outlined text-2xl">calendar_month</span>
+            <span className="material-symbols-outlined rounded-xl bg-primary/10 p-2 text-primary">calendar_month</span>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-black uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded">
-                  Scheme of Work Dossier
+                <span className="text-xs font-semibold text-on-surface-variant">
+                  Scheme of Work
                 </span>
                 <span
                   className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${
@@ -101,43 +101,43 @@ export const ViewSchemeModal: React.FC<ViewSchemeModalProps> = ({
                       ? 'bg-emerald-400 text-emerald-950 font-bold'
                       : scheme.status === 'SUBMITTED'
                       ? 'bg-amber-300 text-amber-950 font-bold'
-                      : 'bg-white/20 text-white'
+                      : 'bg-slate-100 text-slate-700'
                   }`}
                 >
                   {scheme.status}
                 </span>
               </div>
-              <h2 className="text-base md:text-lg font-black text-white mt-0.5 truncate max-w-2xl">
+              <h2 className="mt-1 max-w-2xl break-words text-lg font-bold text-on-surface">
                 {scheme.title}
               </h2>
             </div>
           </div>
           <button aria-label="Close" title="Close"
             onClick={close}
-            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-all cursor-pointer"
+            className="ui-button"
           >
             <span className="material-symbols-outlined text-sm">close</span>
           </button>
         </div>
 
         {/* Metadata & Controls Bar */}
-        <div className="bg-surface border-b border-slate-200 p-4 shrink-0 flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-between text-xs">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-slate-700">
+        <div className="shrink-0 border-b border-outline-variant bg-slate-50 p-4 text-sm">
+          <div className="grid grid-cols-2 gap-3 text-on-surface sm:grid-cols-4">
             <div>
-              <span className="text-[10px] text-slate-400 font-bold uppercase block">Academic Term</span>
-              <span className="font-black text-slate-900">{termLabel}</span>
+              <span className="block text-xs font-medium text-on-surface-variant">Academic Term</span>
+              <span className="font-semibold text-on-surface">{termLabel}</span>
             </div>
             <div>
-              <span className="text-[10px] text-slate-400 font-bold uppercase block">{allocationDraft ? 'Initial estimate' : 'Teaching sessions'}</span>
-              <span className="font-black text-slate-900">{allocationDraft ? allocatedLessons : (scheme.totalLessons || activeEntries.length)} {allocationDraft ? 'estimated' : 'planned'}</span>
+              <span className="block text-xs font-medium text-on-surface-variant">{allocationDraft ? 'Initial estimate' : 'Teaching sessions'}</span>
+              <span className="font-semibold text-on-surface">{allocationDraft ? allocatedLessons : (scheme.totalLessons || activeEntries.length)} {allocationDraft ? 'estimated' : 'planned'}</span>
             </div>
             <div>
-              <span className="text-[10px] text-slate-400 font-bold uppercase block">Curriculum Standard</span>
-              <span className="font-black text-slate-900">KICD / CBC Framework</span>
+              <span className="block text-xs font-medium text-on-surface-variant">Curriculum Standard</span>
+              <span className="font-semibold text-on-surface">KICD / CBC Framework</span>
             </div>
             <div>
-              <span className="text-[10px] text-slate-400 font-bold uppercase block">Entries Loaded</span>
-              <span className="font-black text-slate-900">{activeEntries.length} Lesson Units</span>
+              <span className="block text-xs font-medium text-on-surface-variant">Entries Loaded</span>
+              <span className="font-semibold text-on-surface">{activeEntries.length} Lesson Units</span>
             </div>
           </div>
 
@@ -183,7 +183,7 @@ export const ViewSchemeModal: React.FC<ViewSchemeModalProps> = ({
 
         {authorizedReviewer && <div className="shrink-0 max-h-[42vh] overflow-y-auto border-b border-outline-variant/30 p-4"><SchemeApprovalActions scheme={scheme} onReviewed={async () => { await onRefresh(); setReviewVersion(value => value + 1); }} /></div>}
         {/* Modal Body: Full Interactive Scheme Matrix */}
-        <div className="flex-1 overflow-y-auto p-4 md:p-6 text-xs">
+        <div className="ui-dialog-body text-sm">
           {!editing ? <SchemeOfWorkDocument scheme={scheme} school={context?.school} schoolName={context?.school?.name} className={context?.classes?.find(c=>c.id===scheme.classRoomId)?.name} areaName={context?.areas?.find(a=>a.id===scheme.learningAreaId)?.name} termName={period.term || (termNumber ? `Term ${termNumber}` : undefined)} yearName={period.year || scheme.academicYearId?.match(/\d{4}/)?.[0]} /> : inlinePlanner ? <div key={`${scheme.id}:${reviewVersion}`}><SubStrandSchemePlanner showReviewActions={false} embedded onDirtyChange={setWeeklyDirty} scope={{ academicYearId: scheme.academicYearId, termId: scheme.termId, classRoomId: scheme.classRoomId, streamId: scheme.streamId, learningAreaId: scheme.learningAreaId }} area={{ name: scheme.title, schemeId: scheme.id, scheme }} className="Selected class" streamName={scheme.streamId || 'Whole class'} termName={termLabel} yearName={yearLabel} onRefresh={onRefresh} onNavigateTab={onNavigateTab} /></div> : filteredEntries.length === 0 && allocationDraft ? (
             <div className="mx-auto max-w-2xl rounded-2xl border border-amber-200 bg-amber-50 p-8 text-center text-amber-950">
               <span className="material-symbols-outlined text-4xl mb-2">edit_calendar</span>
@@ -296,18 +296,18 @@ export const ViewSchemeModal: React.FC<ViewSchemeModalProps> = ({
         </div>
 
         {/* Modal Bottom Actions Footer */}
-        <div className="bg-surface border-t border-slate-200 px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="ui-dialog-footer justify-between">
           <div className="text-[11px] text-slate-500">
             Scheme of Work · {context?.school?.name || 'School'}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {canEditScheme && <button type="button" className="ui-button" onClick={()=>{if(weeklyDirty&&!window.confirm('Discard unsaved lesson details?'))return;setWeeklyDirty(false);setEditing(!editing);}}>{editing?'View document':'Edit scheme'}</button>}
             {onDownloadPDF && activeEntries.length > 0 && (
               <button
                 type="button"
                 onClick={() => onDownloadPDF(scheme)}
-                className="px-4 py-2 bg-primary text-white rounded-xl text-xs font-bold hover:bg-primary-container shadow-xs flex items-center gap-1.5 transition-all cursor-pointer"
+                className="ui-button ui-button-primary"
               >
                 <span className="material-symbols-outlined text-sm">download</span>
                 <span>Download Official PDF</span>
@@ -321,7 +321,7 @@ export const ViewSchemeModal: React.FC<ViewSchemeModalProps> = ({
                   onSubmitForReview(scheme.id);
                   onClose();
                 }}
-                className="px-4 py-2 bg-primary text-white rounded-xl text-xs font-bold hover:bg-primary-container shadow-xs flex items-center gap-1.5 transition-all cursor-pointer"
+                className="ui-button ui-button-primary"
               >
                 <span className="material-symbols-outlined text-sm">send</span>
                 <span>Submit for Review</span>
@@ -333,7 +333,7 @@ export const ViewSchemeModal: React.FC<ViewSchemeModalProps> = ({
             <button
               type="button"
               onClick={close}
-              className="px-4 py-2 bg-white text-slate-700 border border-slate-200 rounded-xl text-xs font-bold hover:bg-surface-container-low transition-all cursor-pointer"
+              className="ui-button"
             >
               Close
             </button>
@@ -342,26 +342,26 @@ export const ViewSchemeModal: React.FC<ViewSchemeModalProps> = ({
 
         {/* Focused Single Scheme Entry Modal */}
         {focusedEntry && (
-          <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
-            <div className="bg-surface-container-lowest rounded-2xl shadow-2xl max-w-xl w-full max-h-[85vh] flex flex-col overflow-hidden border border-slate-200">
-              <div className="bg-primary text-white px-5 py-4 flex items-center justify-between">
+          <div className="ui-dialog-backdrop z-60">
+            <div role="dialog" aria-modal="true" aria-label="Scheme lesson details" className="ui-dialog max-w-2xl">
+              <div className="ui-dialog-header">
                 <div>
-                  <span className="text-[10px] font-black uppercase bg-white/20 px-2 py-0.5 rounded">
+                  <span className="text-xs font-semibold text-on-surface-variant">
                     Week {focusedEntry.weekNumber} · Lesson {focusedEntry.lessonNumber}
                   </span>
-                  <h3 className="text-sm font-black text-white mt-1">
-                    {focusedEntry.strandTitle} &mdash; <span className="font-semibold text-rose-100">{focusedEntry.subStrandTitle}</span>
+                  <h3 className="mt-1 text-lg font-bold text-on-surface">
+                    {focusedEntry.strandTitle} &mdash; <span className="font-semibold text-on-surface-variant">{focusedEntry.subStrandTitle}</span>
                   </h3>
                 </div>
                 <button aria-label="Close" title="Close"
                   onClick={() => setFocusedEntry(null)}
-                  className="text-rose-200 hover:text-white p-1 rounded-lg cursor-pointer"
+                  className="ui-button"
                 >
                   <span className="material-symbols-outlined text-lg">close</span>
                 </button>
               </div>
 
-              <div className="p-5 space-y-3.5 overflow-y-auto text-xs text-slate-700">
+              <div className="ui-dialog-body text-sm">
                 <div>
                   <span className="font-black text-slate-900 uppercase text-[11px] block mb-1">Specific Learning Outcomes:</span>
                   <ul className="list-disc list-inside space-y-1 p-3 bg-rose-50/40 border border-rose-100 rounded-xl">
@@ -416,11 +416,11 @@ export const ViewSchemeModal: React.FC<ViewSchemeModalProps> = ({
                 )}
               </div>
 
-              <div className="px-5 py-3 bg-surface border-t border-slate-200 text-right">
+              <div className="ui-dialog-footer">
                 <button
                   type="button"
                   onClick={() => setFocusedEntry(null)}
-                  className="px-4 py-1.5 bg-primary text-white rounded-xl text-xs font-bold hover:bg-primary-container cursor-pointer"
+                  className="ui-button"
                 >
                   Done
                 </button>

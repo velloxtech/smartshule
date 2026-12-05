@@ -346,7 +346,7 @@ export const InvoiceDetailsModal: React.FC<InvoiceDetailsModalProps> = ({
               <span className="text-xs text-slate-500">{invoice.items?.length || 0} line item(s)</span>
             </div>
             <div className="border border-slate-200 rounded-xl overflow-hidden shadow-xs">
-              <table className="w-full text-xs text-left">
+              <div className="ui-table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}><table className="w-full text-xs text-left">
                 <thead className="bg-surface-container-low text-slate-700 font-bold border-b border-slate-200">
                   <tr>
                     <th className="py-2.5 px-3 w-10 text-center">#</th>
@@ -385,7 +385,7 @@ export const InvoiceDetailsModal: React.FC<InvoiceDetailsModalProps> = ({
                     </tr>
                   )}
                 </tbody>
-              </table>
+              </table></div>
             </div>
           </div>
 

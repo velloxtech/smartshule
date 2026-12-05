@@ -1,4 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import {useDialogFocus} from '../../hooks/useDialogFocus';
+import {matchGradeLevels} from '../../utils/formatters';
+import {timetablePeriodOptions,timetableSlotDefaults,validateSlotTiming,teacherSlotConflict} from '../../utils/timetableSlotEditor';
 import { apiService } from '../../services/api';
 import { sortAndGroupClasses, sortClassesInCBCSequence } from '../../utils/classCategorization';
 
@@ -47,6 +50,8 @@ export const AddTimetableSlotModal: React.FC<AddTimetableSlotModalProps> = ({
   ],
   onDeleteSlot,
 }) => {
+  const defaults=timetableSlotDefaults(initialSlot,periods);
+  const periodOptions=timetablePeriodOptions(periods,initialSlot);
   const [classesList, setClassesList] = useState<any[]>(propClasses);
   const [selectedClassRoomId, setSelectedClassRoomId] = useState<string>(classRoomId || '');
   const [streamsList, setStreamsList] = useState<any[]>(propStreams);
@@ -56,55 +61,35 @@ export const AddTimetableSlotModal: React.FC<AddTimetableSlotModalProps> = ({
   const [teachers, setTeachers] = useState<any[]>(propTeachers);
 
   const [dayOfWeek, setDayOfWeek] = useState<string>(
-    initialSlot?.dayOfWeek || availableDays[0]?.key || 'MONDAY'
+    initialSlot?.dayOfWeek || availableDays[0]?.key || defaults.dayOfWeek
   );
   const [periodNumber, setPeriodNumber] = useState<string>(
-    initialSlot?.periodNumber ? String(initialSlot.periodNumber) : '1'
+    defaults.periodNumber
   );
-  const [startTime, setStartTime] = useState<string>(initialSlot?.startTime || '08:00');
-  const [endTime, setEndTime] = useState<string>(initialSlot?.endTime || '08:45');
+  const [startTime, setStartTime] = useState<string>(defaults.startTime);
+  const [endTime, setEndTime] = useState<string>(defaults.endTime);
   const [learningAreaId, setLearningAreaId] = useState<string>(initialSlot?.learningAreaId || '');
   const [teacherId, setTeacherId] = useState<string>(initialSlot?.teacherId || '');
   const [roomName, setRoomName] = useState<string>(initialSlot?.roomName || '');
   const [isCustomRoom, setIsCustomRoom] = useState<boolean>(false);
   const [customRoomValue, setCustomRoomValue] = useState<string>(initialSlot?.roomName || '');
-  const [isBreak, setIsBreak] = useState<boolean>(initialSlot?.isBreak || false);
-  const [breakLabel, setBreakLabel] = useState<string>(initialSlot?.label || '');
+  const [isBreak, setIsBreak] = useState<boolean>(defaults.isBreak);
+  const [breakLabel, setBreakLabel] = useState<string>(defaults.breakLabel);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [optionsError,setOptionsError]=useState('');
+  const [availabilityError,setAvailabilityError]=useState('');
+  const dialog=useDialogFocus(isOpen,onClose,isLoading);
 
   // Real-time Teacher Clash Detection State
   const [clashWarning, setClashWarning] = useState<string | null>(null);
   const [isCheckingClash, setIsCheckingClash] = useState<boolean>(false);
   const [isClashBlocked, setIsClashBlocked] = useState<boolean>(false);
 
-  const PERIOD_TIME_PRESETS: Record<string, { start: string; end: string; isBreak?: boolean; label?: string }> = {
-    '1': { start: '08:00', end: '08:45', isBreak: false },
-    '2': { start: '08:45', end: '09:30', isBreak: false },
-    '3': { start: '09:30', end: '10:00', isBreak: true, label: 'Mid-Morning Break & Snack' },
-    '4': { start: '10:00', end: '10:45', isBreak: false },
-    '5': { start: '10:45', end: '11:30', isBreak: false },
-    '6': { start: '11:30', end: '12:15', isBreak: false },
-    '7': { start: '12:15', end: '13:00', isBreak: false },
-    '8': { start: '13:00', end: '14:00', isBreak: true, label: 'Lunch Break & Relaxation' },
-    '9': { start: '14:00', end: '14:45', isBreak: false },
-  };
-
-  const handlePeriodChange = (val: string) => {
-    setPeriodNumber(val);
-    const period = periods.find(p => p.periodNumber === Number(val));
-    const preset = period ? {start: period.startTime, end: period.endTime, isBreak: period.isBreak, label: period.name} : PERIOD_TIME_PRESETS[val];
-    if (preset) {
-      setStartTime(preset.start);
-      setEndTime(preset.end);
-      if (preset.isBreak) {
-        setIsBreak(true);
-        setBreakLabel(preset.label || 'Break');
-      } else {
-        setIsBreak(false);
-        setBreakLabel('');
-      }
-    }
+  const handlePeriodChange = (value:string) => {
+    setPeriodNumber(value);
+    const period=periodOptions.find(item=>item.periodNumber===Number(value));
+    if(period){setStartTime(period.startTime);setEndTime(period.endTime);setIsBreak(Boolean(period.isBreak));setBreakLabel(period.isBreak?period.name||'Break':'');}
   };
 
   const handleBreakToggle = (checked: boolean) => {
@@ -114,137 +99,76 @@ export const AddTimetableSlotModal: React.FC<AddTimetableSlotModalProps> = ({
     }
   };
 
-  // Sync initialSlot and props when opened
+  // Reset every editable field between sessions; empty values must clear prior slots.
   useEffect(() => {
-    if (classRoomId) setSelectedClassRoomId(classRoomId);
-    if (streamId !== undefined) setSelectedStreamId(streamId);
-    if (initialSlot) {
-      if (initialSlot.dayOfWeek) setDayOfWeek(initialSlot.dayOfWeek);
-      if (initialSlot.periodNumber) setPeriodNumber(String(initialSlot.periodNumber));
-      if (initialSlot.startTime) setStartTime(initialSlot.startTime);
-      if (initialSlot.endTime) setEndTime(initialSlot.endTime);
-      if (initialSlot.learningAreaId) setLearningAreaId(initialSlot.learningAreaId);
-      if (initialSlot.teacherId) setTeacherId(initialSlot.teacherId);
-      if (initialSlot.roomName) {
-        setRoomName(initialSlot.roomName);
-        setCustomRoomValue(initialSlot.roomName);
-      } else {
-        setIsCustomRoom(false);
-      }
-      if (initialSlot.isBreak !== undefined) setIsBreak(initialSlot.isBreak);
-      if (initialSlot.label) setBreakLabel(initialSlot.label);
-    }
-    setError(null);
-    setClashWarning(null);
-    setIsClashBlocked(false);
+    if(!isOpen)return;
+    const value=timetableSlotDefaults(initialSlot,periods);
+    setSelectedClassRoomId(classRoomId||initialSlot?.classRoomId||'');
+    setSelectedStreamId(streamId??initialSlot?.streamId??'');
+    setDayOfWeek(initialSlot?.dayOfWeek||availableDays[0]?.key||value.dayOfWeek);
+    setPeriodNumber(value.periodNumber);setStartTime(value.startTime);setEndTime(value.endTime);
+    setLearningAreaId(value.learningAreaId);setTeacherId(value.teacherId);
+    setRoomName(value.roomName);setCustomRoomValue(value.roomName);setIsCustomRoom(false);
+    setIsBreak(value.isBreak);setBreakLabel(value.breakLabel);
+    setError(null);setClashWarning(null);setIsClashBlocked(false);setAvailabilityError('');
   }, [initialSlot, classRoomId, streamId, isOpen]);
 
-  // Load real options from database if not supplied
+  // Load actual school options without assigning an arbitrary subject or teacher.
   useEffect(() => {
-    if (!isOpen) return;
+    if(!isOpen)return;
+    let live=true;
+    setOptionsError('');
+    setLearningAreas(propLearningAreas);setTeachers(propTeachers);setClassesList(sortClassesInCBCSequence(propClasses));
+    Promise.all([
+      propLearningAreas.length?Promise.resolve({success:true,data:propLearningAreas}):apiService.getLearningAreas(),
+      propTeachers.length?Promise.resolve({success:true,data:propTeachers}):apiService.getTeachers(),
+      propClasses.length?Promise.resolve({success:true,data:propClasses}):apiService.getClasses()
+    ]).then(([areas,staff,classes])=>{
+      if(!live)return;
+      if(!areas.success||!staff.success||!classes.success)throw Error('Class, subject or teacher options could not be loaded. Close and reopen this form to retry.');
+      setLearningAreas(areas.data||[]);setTeachers(staff.data||[]);setClassesList(sortClassesInCBCSequence(classes.data||[]));
+    }).catch(reason=>{if(live)setOptionsError(reason.message||'Timetable options could not be loaded.');});
+    return()=>{live=false;};
+  },[isOpen]);
 
-    async function loadOptions() {
-      try {
-        const promises: Promise<any>[] = [
-          apiService.getLearningAreas().catch(() => null),
-          apiService.getTeachers().catch(() => null),
-        ];
-
-        if (!propClasses || propClasses.length === 0) {
-          promises.push(apiService.getClasses().catch(() => null));
-        }
-
-        const [laRes, tRes, cRes] = await Promise.all(promises);
-
-        if (laRes?.data && Array.isArray(laRes.data) && laRes.data.length > 0) {
-          setLearningAreas(laRes.data);
-          if (!initialSlot?.learningAreaId && !learningAreaId) {
-            setLearningAreaId(laRes.data[0].id);
-          }
-        }
-        if (tRes?.data && Array.isArray(tRes.data) && tRes.data.length > 0) {
-          setTeachers(tRes.data);
-          if (!initialSlot?.teacherId && !teacherId) {
-            setTeacherId(tRes.data[0].id);
-          }
-        }
-        if (cRes?.data && Array.isArray(cRes.data) && cRes.data.length > 0) {
-          const sorted = sortClassesInCBCSequence(cRes.data);
-          setClassesList(sorted);
-          if (!selectedClassRoomId && !classRoomId) {
-            setSelectedClassRoomId(sorted[0].id);
-          }
-        } else if (propClasses && propClasses.length > 0) {
-          const sorted = sortClassesInCBCSequence(propClasses);
-          setClassesList(sorted);
-          if (!selectedClassRoomId && !classRoomId) {
-            setSelectedClassRoomId(sorted[0].id);
-          }
-        }
-      } catch (err) {
-        console.error('Error loading options for timetable slot:', err);
-      }
-    }
-
-    loadOptions();
-  }, [isOpen]);
-
-  // Load streams when selectedClassRoomId changes
   useEffect(() => {
-    if (!selectedClassRoomId) return;
-    apiService.getStreamsByClass(selectedClassRoomId)
-      .then((res) => {
-        if (res?.data && Array.isArray(res.data)) {
-          setStreamsList(res.data);
-        } else {
-          setStreamsList([]);
-        }
-      })
-      .catch(() => setStreamsList([]));
-  }, [selectedClassRoomId]);
+    if(!isOpen||!selectedClassRoomId){setStreamsList([]);return;}
+    let live=true;setStreamsList(propStreams.filter(stream=>!stream.classRoomId||stream.classRoomId===selectedClassRoomId));
+    apiService.getStreamsByClass(selectedClassRoomId).then(response=>{if(live&&response.success)setStreamsList(response.data||[]);}).catch(()=>{/* Preserve supplied or saved stream context; never substitute another stream. */});
+    return()=>{live=false;};
+  },[isOpen,selectedClassRoomId]);
 
   // Real-time Teacher Clash Detection
   // Checks if the selected teacher already has another class scheduled on the same day and period
   useEffect(() => {
     if (!isOpen) return;
 
-    if (!teacherId || isBreak) {
+    if (!teacherId || isBreak || !startTime || !endTime) {
+      setIsCheckingClash(false);setAvailabilityError('');
       setClashWarning(null);
       setIsClashBlocked(false);
       return;
     }
 
     let isMounted = true;
-    setIsCheckingClash(true);
+    setIsCheckingClash(true);setClashWarning(null);setIsClashBlocked(false);setAvailabilityError('');
 
     apiService.getTeacherTimetable(teacherId, termId || '', academicYearId)
       .then((res) => {
         if (!isMounted) return;
         setIsCheckingClash(false);
-        const slots = res?.data || [];
+        if(!res.success||!Array.isArray(res.data))throw Error('Availability unavailable');
+        const slots = res.data;
 
-        const conflict = slots.find((s: any) => {
-          const isSameDay = String(s.dayOfWeek).trim().toUpperCase() === String(dayOfWeek).trim().toUpperCase();
-          const isSamePeriod = s.startTime && s.endTime
-            ? s.startTime < endTime && startTime < s.endTime
-            : Number(s.periodNumber) === Number(periodNumber);
-          if (!isSameDay || !isSamePeriod) return false;
-
-          // Slot in the exact same class & stream (or same timetable)?
-          const isSameTimetable = (timetableId && s.timetableId && s.timetableId === timetableId) ||
-            (s.classRoomId === selectedClassRoomId && (s.streamId || '') === (selectedStreamId || ''));
-
-          return !isSameTimetable;
-        });
+        const conflict=teacherSlotConflict(slots,{teacherId,slotId:initialSlot?.id,timetableId,classRoomId:selectedClassRoomId,streamId:selectedStreamId,dayOfWeek,periodNumber,startTime,endTime});
 
         if (conflict) {
           const teacherObj = teachers.find((t) => t.id === teacherId);
           const teacherName = teacherObj?.name || teacherObj?.user?.fullName || 'This teacher';
           const confClassName = classesList.find((c) => c.id === conflict.classRoomId)?.name || 'another class';
-          const confStream = conflict.streamId ? ` (Stream: ${conflict.streamId})` : '';
 
           setClashWarning(
-            `CLASH DETECTED: ${teacherName} is already scheduled in ${confClassName}${confStream} on ${dayOfWeek}, Period ${periodNumber}. A teacher cannot have two classes simultaneously!`
+            `${teacherName} already has a lesson in ${confClassName} at this time. Choose another teacher or time.`
           );
           setIsClashBlocked(true);
         } else {
@@ -254,15 +178,16 @@ export const AddTimetableSlotModal: React.FC<AddTimetableSlotModalProps> = ({
       })
       .catch(() => {
         if (!isMounted) return;
-        setIsCheckingClash(false);
+        setIsCheckingClash(false);setAvailabilityError('Availability could not be checked. Saving will validate the timetable.');setIsClashBlocked(false);
       });
 
     return () => {
       isMounted = false;
     };
-  }, [isOpen, teacherId, dayOfWeek, periodNumber, startTime, endTime, selectedClassRoomId, selectedStreamId, isBreak, timetableId, termId, academicYearId, classesList, teachers]);
+  }, [isOpen, teacherId, dayOfWeek, periodNumber, startTime, endTime, selectedClassRoomId, selectedStreamId, isBreak, timetableId, termId, academicYearId, classesList, teachers, initialSlot?.id]);
 
   const currentClassObj = classesList.find((c) => c.id === selectedClassRoomId);
+  const availableAreas=learningAreas.filter(area=>!currentClassObj?.gradeLevel||!area.gradeLevel||matchGradeLevels(area.gradeLevel,currentClassObj.gradeLevel));
   const currentStreamObj = streamsList.find((s) => s.id === selectedStreamId);
   const activeClassRoomLabel = currentClassObj
     ? (currentStreamObj ? `${currentClassObj.name} ${currentStreamObj.name}` : `${currentClassObj.name} Room`)
@@ -305,6 +230,13 @@ export const AddTimetableSlotModal: React.FC<AddTimetableSlotModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    const timingError=validateSlotTiming(dayOfWeek,periodNumber,startTime,endTime);
+    if(timingError){setError(timingError);return;}
+    if(!selectedClassRoomId){setError('Choose a class.');return;}
+    if(!isBreak&&(!teacherId||!availableAreas.some(area=>area.id===learningAreaId))){setError('Choose a learning area for this class and its teacher.');return;}
+    if(isBreak&&!breakLabel.trim()){setError('Enter a name for the break.');return;}
+    if(!isBreak&&isCustomRoom&&!customRoomValue.trim()){setError('Enter the room name.');return;}
+    if(isCheckingClash){setError('Wait for the teacher availability check to finish.');return;}
     if (isClashBlocked) {
       setError(clashWarning || 'Scheduling clash: teacher is already booked in another class at this time.');
       return;
@@ -349,61 +281,63 @@ export const AddTimetableSlotModal: React.FC<AddTimetableSlotModalProps> = ({
         onSlotAdded(res.data);
         onClose();
       } else {
-        setError(res.message || 'Slot addition failed due to conflict');
+        setError(res.message || 'The timetable slot could not be saved.');
       }
     } catch (err: any) {
-      setError(err.message || 'Timetable clash detected! The teacher or room is already booked.');
+      setError(err.message || 'The timetable slot could not be saved. Please retry.');
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 md:p-6 bg-black/60 backdrop-blur-sm overflow-y-auto">
-      <div className="bg-surface-container-lowest rounded-2xl shadow-2xl max-w-md w-full max-h-[92vh] sm:max-h-[88vh] flex flex-col overflow-hidden border border-outline-variant/30 my-auto">
-        <div className="bg-primary text-white p-4 sm:p-5 flex items-center justify-between shrink-0">
+    <div className="ui-dialog-backdrop z-50">
+      <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="timetable-slot-title" aria-busy={isLoading} className="ui-dialog max-w-2xl">
+        <div className="ui-dialog-header">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-xl bg-white/10 text-white flex items-center justify-center font-bold shrink-0">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
               <span className="material-symbols-outlined text-[24px]">calendar_add_on</span>
             </div>
             <div>
-              <h3 className="font-semibold text-base leading-tight">
+              <h3 id="timetable-slot-title" className="text-xl font-bold leading-tight">
                 {initialSlot?.id ? 'Edit Timetable Slot' : 'Assign Timetable Slot'}
               </h3>
-              <p className="text-xs text-rose-100">With automated teacher clash revocation</p>
+
             </div>
           </div>
           <button aria-label="Close" title="Close"
             onClick={onClose}
-            className="p-1 rounded-lg text-rose-100 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+            type="button" disabled={isLoading} className="ui-button"
           >
             <span className="material-symbols-outlined text-[20px]">close</span>
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-3.5 overflow-y-auto flex-1 overscroll-contain">
-          {initialSlot?.id && <p className="text-sm text-on-surface-variant">Change the day or period to move this lesson. If the destination already has a lesson, the two lessons will swap when you save.</p>}
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col"><div className="ui-dialog-body"><fieldset disabled={isLoading} className="min-w-0 space-y-4">
+          {initialSlot?.id && <p className="text-sm text-on-surface-variant">Change the day or period to move this lesson. Occupied periods swap when saved.</p>}
           {error && (
-            <div className="p-3 rounded-lg bg-error/10 border border-error/20 text-error text-xs font-semibold">
+            <div role="alert" className="rounded-xl bg-error-container p-3 text-sm text-on-error-container">
               {error}
             </div>
           )}
 
+          {optionsError&&<p role="alert" className="rounded-xl bg-error-container p-3 text-sm text-on-error-container">{optionsError}</p>}
           {/* Target Class & Stream Selectors */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pb-2 border-b border-outline-variant/20">
             <div>
-              <label className="block text-xs font-semibold uppercase text-on-surface-variant mb-1">
-                Class / Grade
+              <label htmlFor="timetable-class" className="mb-1 block text-sm font-semibold text-on-surface">
+                Class
               </label>
-              <select
+              <select id="timetable-class"
                 disabled={lockScope}
                 value={selectedClassRoomId}
                 onChange={(e) => {
                   setSelectedClassRoomId(e.target.value);
-                  setSelectedStreamId('');
+                  setSelectedStreamId('');setLearningAreaId('');setRoomName('');setCustomRoomValue('');setIsCustomRoom(false);
                 }}
-                className="w-full bg-surface-container-low border border-outline-variant/40 rounded-lg p-2 text-xs font-semibold text-on-surface focus:ring-1 focus:ring-primary"
+                className="ui-field"
               >
+                {!lockScope&&<option value="">Choose class</option>}
                 {lockScope && !classesList.some(c => c.id === selectedClassRoomId) && <option value={selectedClassRoomId}>{initialSlot?.className || 'Assigned class'}</option>}
                 {classesList.length === 0 ? (
                   <option value="">No classes configured</option>
@@ -422,17 +356,17 @@ export const AddTimetableSlotModal: React.FC<AddTimetableSlotModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase text-on-surface-variant mb-1">
+              <label htmlFor="timetable-stream" className="mb-1 block text-sm font-semibold text-on-surface">
                 Stream (Optional)
               </label>
-              <select
+              <select id="timetable-stream"
                 disabled={lockScope}
                 value={selectedStreamId}
                 onChange={(e) => setSelectedStreamId(e.target.value)}
-                className="w-full bg-surface-container-low border border-outline-variant/40 rounded-lg p-2 text-xs font-semibold text-on-surface focus:ring-1 focus:ring-primary"
+                className="ui-field"
               >
-                <option value="">Main Cohort (No Stream)</option>
-                {lockScope && selectedStreamId && !streamsList.some(s => s.id === selectedStreamId) && <option value={selectedStreamId}>{initialSlot?.streamName || 'Assigned stream'}</option>}
+                <option value="">Whole class (no stream)</option>
+                {selectedStreamId && !streamsList.some(s => s.id === selectedStreamId) && <option value={selectedStreamId}>{initialSlot?.streamName || 'Saved stream'}</option>}
                 {streamsList.map((st) => (
                   <option key={st.id} value={st.id}>
                     {st.name}
@@ -444,13 +378,13 @@ export const AddTimetableSlotModal: React.FC<AddTimetableSlotModalProps> = ({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold uppercase text-on-surface-variant mb-1">
-                Day of Week
+              <label htmlFor="timetable-day" className="mb-1 block text-sm font-semibold text-on-surface">
+                Day
               </label>
-              <select
+              <select id="timetable-day"
                 value={dayOfWeek}
                 onChange={(e) => setDayOfWeek(e.target.value)}
-                className="w-full bg-surface-container-low border border-outline-variant/40 rounded-lg p-2 text-xs font-semibold text-on-surface"
+                className="ui-field"
               >
                 {availableDays.filter(day => ['MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY'].includes(day.key.toUpperCase())).map((d) => (
                   <option key={d.key} value={d.key}>
@@ -461,50 +395,38 @@ export const AddTimetableSlotModal: React.FC<AddTimetableSlotModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase text-on-surface-variant mb-1">
-                Period Number
+              <label htmlFor="timetable-period" className="mb-1 block text-sm font-semibold text-on-surface">
+                Period
               </label>
-              <select
-                value={periodNumber}
-                onChange={(e) => handlePeriodChange(e.target.value)}
-                className="w-full bg-surface-container-low border border-outline-variant/40 rounded-lg p-2 text-xs font-semibold text-on-surface"
-              >
-                <option value="1">Period 1 (08:00 - 08:45)</option>
-                <option value="2">Period 2 (08:45 - 09:30)</option>
-                <option value="3">Period 3 (Break: 09:30 - 10:00)</option>
-                <option value="4">Period 4 (10:00 - 10:45)</option>
-                <option value="5">Period 5 (10:45 - 11:30)</option>
-                <option value="6">Period 6 (11:30 - 12:15)</option>
-                <option value="7">Period 7 (12:15 - 13:00)</option>
-                <option value="8">Period 8 (Lunch: 13:00 - 14:00)</option>
-                <option value="9">Period 9 (14:00 - 14:45)</option>
-              </select>
+              {periodOptions.length?<select id="timetable-period" aria-label="Period" value={periodNumber} onChange={event=>handlePeriodChange(event.target.value)} className="ui-field">
+                {periodOptions.map(period=><option key={period.periodNumber} value={String(period.periodNumber)}>Period {period.periodNumber}{period.isBreak?' · Break':''}{(Number(periodNumber)===period.periodNumber?startTime:period.startTime)?` · ${Number(periodNumber)===period.periodNumber?startTime:period.startTime}–${Number(periodNumber)===period.periodNumber?endTime:period.endTime}`:''}</option>)}
+              </select>:<input id="timetable-period" aria-label="Period" type="number" min="1" step="1" required value={periodNumber} onChange={event=>setPeriodNumber(event.target.value)} className="ui-field"/>}
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold uppercase text-on-surface-variant mb-1">
+              <label htmlFor="timetable-start" className="mb-1 block text-sm font-semibold text-on-surface">
                 Start Time
               </label>
-              <input
+              <input id="timetable-start"
                 type="time"
                 value={startTime}
                 onChange={(e) => setStartTime(e.target.value)}
                 required
-                className="w-full bg-surface-container-low border border-outline-variant/40 rounded-lg p-2 text-xs font-data-mono font-semibold text-on-surface"
+                className="ui-field"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold uppercase text-on-surface-variant mb-1">
+              <label htmlFor="timetable-end" className="mb-1 block text-sm font-semibold text-on-surface">
                 End Time
               </label>
-              <input
+              <input id="timetable-end"
                 type="time"
                 value={endTime}
                 onChange={(e) => setEndTime(e.target.value)}
                 required
-                className="w-full bg-surface-container-low border border-outline-variant/40 rounded-lg p-2 text-xs font-data-mono font-semibold text-on-surface"
+                className="ui-field"
               />
             </div>
           </div>
@@ -518,41 +440,42 @@ export const AddTimetableSlotModal: React.FC<AddTimetableSlotModalProps> = ({
               className="w-4 h-4 text-primary rounded"
             />
             <label htmlFor="isBreak" className="text-xs font-semibold text-on-surface">
-              Is Break / Interval / Lunch Slot
+              Break or lunch period
             </label>
           </div>
 
           {isBreak ? (
             <div>
-              <label className="block text-xs font-semibold uppercase text-on-surface-variant mb-1">
+              <label htmlFor="timetable-break-label" className="mb-1 block text-sm font-semibold text-on-surface">
                 Break Label
               </label>
-              <input
+              <input id="timetable-break-label"
                 type="text"
                 placeholder="e.g. Morning Tea & Milk, Lunch Break"
                 value={breakLabel}
                 onChange={(e) => setBreakLabel(e.target.value)}
                 required
-                className="w-full bg-surface-container-low border border-outline-variant/40 rounded-lg p-2 text-xs text-on-surface font-semibold"
+                className="ui-field"
               />
             </div>
           ) : (
             <>
               <div>
-                <label className="block text-xs font-semibold uppercase text-on-surface-variant mb-1">
-                  Learning Area / Subject
+                <label htmlFor="timetable-area" className="mb-1 block text-sm font-semibold text-on-surface">
+                  Learning area
                 </label>
-                <select
+                <select id="timetable-area"
                   value={learningAreaId}
                   onChange={(e) => setLearningAreaId(e.target.value)}
-                  className="w-full bg-surface-container-low border border-outline-variant/40 rounded-lg p-2 text-xs font-semibold text-on-surface"
+                  className="ui-field"
                 >
-                  {learningAreas.length === 0 ? (
+                  <option value="">Choose learning area</option>
+                  {availableAreas.length === 0 ? (
                     <option value="">No learning areas found</option>
                   ) : (
-                    learningAreas.map((la) => (
+                    availableAreas.map((la) => (
                       <option key={la.id} value={la.id}>
-                        {la.name} ({la.code})
+                        {la.name}
                       </option>
                     ))
                   )}
@@ -561,8 +484,8 @@ export const AddTimetableSlotModal: React.FC<AddTimetableSlotModalProps> = ({
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-semibold uppercase text-on-surface-variant">
-                    Instructional Teacher
+                  <label htmlFor="timetable-teacher" className="block text-sm font-semibold text-on-surface">
+                    Teacher
                   </label>
                   {isCheckingClash && (
                     <span className="text-[10px] text-primary animate-pulse font-semibold">
@@ -572,13 +495,14 @@ export const AddTimetableSlotModal: React.FC<AddTimetableSlotModalProps> = ({
                 </div>
                 <select
                   disabled={lockScope}
-                  value={teacherId}
+                  id="timetable-teacher" value={teacherId}
                   onChange={(e) => setTeacherId(e.target.value)}
-                  className={`w-full bg-surface-container-low border rounded-lg p-2 text-xs font-semibold text-on-surface ${
+                  className={`ui-field ${
                     isClashBlocked ? 'border-error ring-1 ring-error' : 'border-outline-variant/40'
                   }`}
                 >
-                  {lockScope && !teachers.some(t => t.id === teacherId) && <option value={teacherId}>{initialSlot?.teacherName || 'You'}</option>}
+                  <option value="">Choose teacher</option>
+                  {teacherId && !teachers.some(t => t.id === teacherId) && <option value={teacherId}>{initialSlot?.teacherName || 'Assigned teacher'}</option>}
                   {teachers.length === 0 ? (
                     <option value="">No teachers found</option>
                   ) : (
@@ -591,23 +515,22 @@ export const AddTimetableSlotModal: React.FC<AddTimetableSlotModalProps> = ({
                 </select>
               </div>
 
+              {availabilityError&&<p role="status" className="text-sm text-on-surface-variant">{availabilityError}</p>}
               {/* Real-time Clash Warning Banner */}
               {clashWarning && (
                 <div className="p-3 rounded-xl bg-error/15 border border-error/40 text-error flex items-start gap-2.5">
                   <span className="material-symbols-outlined text-[18px] text-error shrink-0 mt-0.5">block</span>
                   <div className="flex-1">
                     <p className="text-xs font-bold leading-tight">{clashWarning}</p>
-                    <p className="text-[11px] text-error/80 mt-1">
-                      Double-booking is forbidden. Please reassign to an available teacher or pick an open period.
-                    </p>
+
                   </div>
                 </div>
               )}
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-semibold uppercase text-on-surface-variant">
-                    Classroom / Lab
+                  <label htmlFor="timetable-room" className="block text-sm font-semibold text-on-surface">
+                    Room
                   </label>
                   {!isCustomRoom ? (
                     <button
@@ -638,7 +561,7 @@ export const AddTimetableSlotModal: React.FC<AddTimetableSlotModalProps> = ({
 
                 {!isCustomRoom ? (
                   <select
-                    value={roomName || activeClassRoomLabel}
+                    id="timetable-room" value={roomName || activeClassRoomLabel}
                     onChange={(e) => {
                       if (e.target.value === '__CUSTOM__') {
                         setIsCustomRoom(true);
@@ -648,7 +571,7 @@ export const AddTimetableSlotModal: React.FC<AddTimetableSlotModalProps> = ({
                       }
                     }}
                     required
-                    className="w-full bg-surface-container-low border border-outline-variant/40 rounded-lg p-2 text-xs text-on-surface font-semibold focus:outline-primary cursor-pointer"
+                    className="ui-field"
                   >
                     <optgroup label="Assigned Class Room">
                       <option value={activeClassRoomLabel}>
@@ -696,7 +619,7 @@ export const AddTimetableSlotModal: React.FC<AddTimetableSlotModalProps> = ({
                   <div className="space-y-1.5">
                     <input
                       type="text"
-                      value={customRoomValue}
+                      id="timetable-room" value={customRoomValue}
                       onChange={(e) => {
                         setCustomRoomValue(e.target.value);
                         setRoomName(e.target.value);
@@ -704,7 +627,7 @@ export const AddTimetableSlotModal: React.FC<AddTimetableSlotModalProps> = ({
                       placeholder="e.g. Science Lab 1, Grade 7 East, Pavilion 2"
                       required
                       autoFocus
-                      className="w-full bg-surface-container-low border border-outline-variant/40 rounded-lg p-2 text-xs text-on-surface font-semibold focus:outline-primary"
+                      className="ui-field"
                     />
                     <p className="text-[10px] text-on-surface-variant">
                       Type specific facility or room designation.
@@ -715,11 +638,11 @@ export const AddTimetableSlotModal: React.FC<AddTimetableSlotModalProps> = ({
             </>
           )}
 
-          <div className="pt-3 flex items-center gap-2">
+          </fieldset></div><footer className="ui-dialog-footer">
             <button
               type="button"
               onClick={onClose}
-              className="py-2.5 px-4 bg-surface-container hover:bg-surface-container-high text-on-surface-variant font-bold rounded-lg transition-all text-xs cursor-pointer"
+              disabled={isLoading} className="ui-button"
             >
               Cancel
             </button>
@@ -732,7 +655,7 @@ export const AddTimetableSlotModal: React.FC<AddTimetableSlotModalProps> = ({
                     onClose();
                   }
                 }}
-                className="py-2.5 px-3 bg-error/10 hover:bg-error/20 text-on-error-container font-bold rounded-lg transition-all flex items-center justify-center gap-1 text-xs cursor-pointer"
+                disabled={isLoading} className="ui-button ui-button-danger"
               >
                 <span className="material-symbols-outlined text-[16px]">delete</span>
                 <span>Delete</span>
@@ -740,25 +663,21 @@ export const AddTimetableSlotModal: React.FC<AddTimetableSlotModalProps> = ({
             )}
             <button
               type="submit"
-              disabled={isLoading || isClashBlocked}
-              className={`flex-1 py-2.5 text-white font-bold rounded-lg shadow-md transition-all flex items-center justify-center gap-1.5 text-xs ${
-                isClashBlocked
-                  ? 'bg-slate-600 cursor-not-allowed'
-                  : 'bg-primary hover:bg-primary-container cursor-pointer'
-              } disabled:opacity-100`}
+              disabled={isLoading || isClashBlocked || isCheckingClash || Boolean(optionsError)}
+              className="ui-button ui-button-primary"
             >
               <span className="material-symbols-outlined text-[16px]">
                 {isClashBlocked ? 'block' : 'save'}
               </span>
               <span>
                 {isLoading
-                  ? 'Validating & Saving...'
+                  ? 'Saving…'
                   : isClashBlocked
-                  ? 'Blocked: Teacher Double-Booked'
-                  : 'Save Timetable Slot'}
+                  ? 'Teacher unavailable'
+                  : isCheckingClash?'Checking availability…':'Save slot'}
               </span>
             </button>
-          </div>
+          </footer>
         </form>
       </div>
     </div>

@@ -1,61 +1,87 @@
-import React,{useEffect,useState} from 'react';
+import React,{useEffect,useState,useRef,useCallback} from 'react';
 import {apiService,captureApiRequestScope} from '../../services/api';
-import {TermCoveragePlanner} from './TermCoveragePlanner';
-import {SubStrandSchemePlanner} from './SubStrandSchemePlanner';
-import {WeeklyMonitoringRegister} from './WeeklyMonitoringRegister';
+import {useAuth} from '../../context/AuthContext';
+import {createRequestGate} from '../../utils/pageData';
+import {rememberPlanningScope} from '../../utils/planningPeriod';
+import {workspaceLessonState} from '../../utils/workspaceLessons';
+import {nairobiToday,lessonCalendarDates,teachingCalendarDay} from '../../utils/teachingCalendar';
+import {calendarDate,formatCalendarDate,isSchoolWeekday} from '../../utils/schoolCalendar';
+import {TeachingMonthCalendar} from './TeachingMonthCalendar';
 import {RecordTeachingSessionModal} from '../modals/RecordTeachingSessionModal';
 import {CreateLessonPlanModal} from '../modals/CreateLessonPlanModal';
 import {LessonPlanDocument} from './LessonPlanDocument';
-import {workspaceLessonState} from '../../utils/workspaceLessons';
 
-const stages=[['today','Teaching overview'],['coverage','Syllabus Coverage Plan'],['scheme','Schemes of Work'],['plans','Lesson Plans'],['records','Records of Work'],['progress','Strands & Progress']];
 export function MyTeachingWorkspace(props:any){
-  const {scope,area}=props;
-  const [stage,setStage]=useState('today'),[data,setData]=useState<any>(),[error,setError]=useState(''),[loading,setLoading]=useState(false);
-  const [recordLesson,setRecordLesson]=useState<any>(),[source,setSource]=useState<any>(),[viewPlan,setViewPlan]=useState<any>();
-  const [filter,setFilter]=useState('attention');
-  const query=new URLSearchParams(Object.entries(scope).filter(([,v])=>v) as [string,string][]).toString();
-  const load=async()=>{
-    if(!area.schemeId){setData(undefined);return;}
-    const result=await apiService.schemePlanning(`${area.schemeId}/weekly?${query}`);setData(result.data);
-  };
-  useEffect(()=>{
-    let live=true;const current=captureApiRequestScope();setData(undefined);setError('');setLoading(true);
-    if(!area.schemeId){setLoading(false);return;}
-    apiService.schemePlanning(`${area.schemeId}/weekly?${query}`).then(result=>{if(live&&current())setData(result.data);}).catch(e=>{if(live&&current())setError(e.message);}).finally(()=>{if(live&&current())setLoading(false);});
-    return()=>{live=false;};
-  },[area.schemeId,query]);
-  const lessons=(data?.weeks||[]).flatMap((week:any)=>week.lessons).filter((lesson:any)=>lesson.entry).map((lesson:any)=>({...lesson,...workspaceLessonState(lesson)}));
-  const today=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Nairobi'});
-  const unfinished=lessons.filter((l:any)=>['IN_PROGRESS','PARTIAL','RESCHEDULED','POSTPONED'].includes(l.status));
-  const revisions=lessons.filter((l:any)=>l.status==='REQUIRES_REVISION');
-  const approved=(l:any)=>data?.scheme.planningState?.approvedEntryIds?data.scheme.planningState.approvedEntryIds.includes(l.entry.id):data?.scheme.status==='APPROVED';
-  const next=[...revisions,...unfinished,...lessons.filter((l:any)=>l.status==='NOT_STARTED').sort((a:any,b:any)=>a.date.localeCompare(b.date))].find(approved);
-  const showRecord=(lesson:any)=>setRecordLesson({...lesson,recordsOfWork:lesson.records,continuationOf:lesson.canContinue?lesson.latest:undefined});
-  const createPlan=(lesson:any)=>{
-    const period=data.timetableSlots?.find((p:any)=>p.date===lesson.date)||data.timetableSlots?.[0];
-    setSource({...lesson.entry,schemeOfWorkId:data.scheme.id,schemeOfWorkEntryId:lesson.entry.id,...scope,lessonDate:period?.date||data.termStartDate,lessonTime:period?`${period.startTime}-${period.endTime}`:'',weekNumber:lesson.weekNumber,lessonNumber:lesson.lessonNumber,className:data.className,streamName:data.streamName,learningAreaName:data.learningAreaName,schemeTitle:data.scheme.title});
-  };
-  const navigate=(tab:string)=>{const target:Record<string,string>={'syllabus-coverage-plan':'coverage','scheme-of-work-builder':'scheme','schemes-lesson-plans':'scheme','lesson-plans':'plans','records-of-work':'records','curriculum-tracker':'progress','competencies-strands':'progress'};if(target[tab])setStage(target[tab]);else props.onNavigateTab?.(tab);};
-  const refresh=async()=>{await load();await props.onRefresh();};
-  const visible=stage==='plans'?lessons:stage==='records'?lessons.filter((l:any)=>l.records.length):filter==='today'?lessons.filter((l:any)=>l.date===today):filter==='upcoming'?lessons.filter((l:any)=>l.date>today&&l.status!=='COMPLETED'):filter==='revision'?revisions:filter==='all'?lessons:lessons.filter((l:any)=>l.status!=='COMPLETED');
-  return <section className="space-y-5" aria-label="My Teaching Workspace">
-    <nav aria-label="Teaching workspace sections" className="flex flex-wrap gap-2">{stages.map(([id,label])=><button type="button" key={id} aria-pressed={stage===id} className={`min-h-12 rounded-xl border px-4 py-3 text-sm font-semibold ${stage===id?'border-rose-900 bg-rose-900 text-white':'border-stone-300 bg-white text-stone-800 hover:bg-stone-50'}`} onClick={()=>setStage(id)}>{label}</button>)}</nav>
-    <p className="text-sm text-stone-600">Plan → Prepare → Teach → Record → Review progress. Your selected class, learning area and term apply throughout this workspace.</p>
-    {stage==='coverage'?<TermCoveragePlanner {...props} presentation="web" onNavigateTab={navigate}/>:stage==='scheme'?<SubStrandSchemePlanner {...props} onNavigateTab={navigate}/>:stage==='progress'?<>
-      <div className="space-y-3">{data?.coverageSummary?.subStrands.map((sub:any)=>{
-        const sessions=lessons.filter((l:any)=>l.entry.subStrandId===sub.subStrandId);const completed=sessions.filter((l:any)=>l.status==='COMPLETED').length;
-        return <details key={sub.subStrandId} className="rounded-2xl border border-stone-200 bg-white p-5"><summary className="cursor-pointer text-base font-semibold">{sub.strandTitle} / {sub.title}<span className="mt-2 block text-sm font-normal">{sub.plannedLessons} planned · {completed} completed · {Math.max(0,sub.plannedLessons-completed)} remaining · {sessions.filter((l:any)=>l.status==='REQUIRES_REVISION').length} requiring revision</span></summary><div className="mt-4 space-y-3"><label className="block text-sm">Verified outcomes: {sub.confirmedOutcomes} of {sub.totalOutcomes}<progress className="mt-2 block h-3 w-full accent-rose-900" max={sub.totalOutcomes||1} value={sub.confirmedOutcomes}/></label><p className="text-sm">{sub.recordedOutcomes} outcomes recorded by the teacher. Partial coverage is retained; repeated practice does not count twice.</p>{sub.remainingOutcomes.map((outcome:string)=><p key={outcome} className="text-sm text-stone-600">Still to verify: {outcome}</p>)}</div></details>;
-      })}</div><WeeklyMonitoringRegister schemeId={area.schemeId} scope={scope} onNavigateTab={props.onNavigateTab}/>
-    </>:<>
-      {stage==='today'&&<><div className="grid gap-3 sm:grid-cols-3">{[[lessons.filter((l:any)=>l.date===today).length,"Today's lessons"],[unfinished.length,'Unfinished lessons'],[revisions.length,'Requires revision']].map(([count,label])=><div key={label} className="rounded-2xl border border-stone-200 bg-white p-5"><strong className="text-2xl text-rose-900">{count}</strong><p className="mt-1 text-sm text-stone-600">{label}</p></div>)}</div>
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-rose-50 p-5"><div><h2 className="text-lg font-bold">At your learners’ pace</h2><p className="mt-1 text-sm">{next?`${next.entry.subStrandTitle} · ${next.label}`:'Save your syllabus, prepare a scheme and submit its lessons for approval to begin.'}</p><p className="mt-2 text-sm">{lessons.filter((l:any)=>!approved(l)).length} scheme lessons awaiting preparation or approval · {lessons.filter((l:any)=>approved(l)&&!l.lessonPlan).length} lesson plans to prepare</p></div><button type="button" disabled={!next} className="ui-button ui-button-primary min-h-12" onClick={()=>next.lessonPlan?showRecord(next):createPlan(next)}>Continue Teaching</button></div>
-      {data?.coverageSummary&&<div className="rounded-2xl border border-stone-200 bg-white p-5"><h3 className="font-semibold">Curriculum coverage</h3><p className="mt-2 text-sm">{data.coverageSummary.recordedOutcomes} of {data.coverageSummary.totalOutcomes} outcomes recorded · {data.coverageSummary.confirmedOutcomes} verified by leadership</p><progress aria-label="Verified curriculum coverage" className="mt-3 h-3 w-full accent-rose-900" max={data.coverageSummary.totalOutcomes||1} value={data.coverageSummary.confirmedOutcomes}/><p className="mt-2 text-sm text-stone-600">Coverage follows saved teaching evidence. Dates never complete lessons.</p></div>}
-      <label className="block text-sm font-semibold">Show lessons<select className="ui-field mt-2 sm:max-w-sm" value={filter} onChange={e=>setFilter(e.target.value)}>{[['attention','Requiring attention'],['today',"Today’s lessons"],['upcoming','Upcoming lessons'],['revision','Requires revision'],['all','All lessons']].map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label></>}
-      {loading?<p role="status">Loading teaching records…</p>:error?<p role="alert" className="rounded-xl bg-red-50 p-4 text-red-900">{error}<button className="ui-button ml-3" onClick={()=>void load().catch(e=>setError(e.message))}>Retry</button></p>:!visible.length?<div className="rounded-2xl border border-stone-200 bg-white p-6"><p>No {stage==='records'?'teaching records':stage==='plans'?'scheme lessons':'lessons matching this view'} yet.</p><button className="ui-button mt-3" onClick={()=>setStage(data?'scheme':'coverage')}>{data?'Prepare your scheme':'Start Syllabus Coverage Plan'}</button></div>:<div className="space-y-3">{visible.map((lesson:any)=><article key={lesson.entry.id} className="rounded-2xl border border-stone-200 bg-white p-5"><div className="flex flex-wrap justify-between gap-3"><div><h3 className="text-base font-bold">{lesson.entry.subStrandTitle}</h3><p className="mt-1 text-sm text-stone-600">{lesson.entry.strandTitle} · Planned {lesson.plannedDate||'date not set'}</p></div><span className="text-sm font-semibold text-rose-900">{lesson.label}</span></div><div className="mt-4 flex flex-wrap gap-2">{lesson.lessonPlan?<button className="ui-button min-h-11" onClick={()=>setViewPlan(lesson.lessonPlan)}>Open lesson plan</button>:<button className="ui-button min-h-11" disabled={!approved(lesson)} onClick={()=>createPlan(lesson)}>Prepare lesson plan</button>}{approved(lesson)&&(!lesson.latest||['DRAFT','RETURNED'].includes(lesson.latest.status)||lesson.canContinue)&&<button className="ui-button ui-button-primary min-h-11" onClick={()=>showRecord(lesson)}>{lesson.status==='COMPLETED'?'Repeat / remedial lesson':lesson.canContinue?'Continue / repeat lesson':lesson.latest?'Update teaching record':'Record classroom teaching'}</button>}</div>{lesson.records.length>0&&<details className="mt-4"><summary className="cursor-pointer text-sm font-semibold">Teaching history ({lesson.records.length} sessions)</summary>{lesson.records.map((r:any)=><div key={r.id} className="mt-3 border-t border-stone-200 pt-3 text-sm"><p className="font-semibold">{r.lessonDate} · {workspaceLessonState({recordsOfWork:[r]}).label} · {r.status}</p><p className="mt-1 whitespace-pre-wrap">{r.learningActivities}</p>{r.reflectionData?.remainingWork&&<p className="mt-1">Follow-up: {r.reflectionData.remainingWork}</p>}{r.reflectionData?.nextTeachingDate&&<p>Continue on {r.reflectionData.nextTeachingDate}</p>}</div>)}</details>}</article>)}</div>}
-    </>}
-    {recordLesson&&<React.Fragment key={`${recordLesson.entry.id}:${recordLesson.continuationOf?.id||''}`}><RecordTeachingSessionModal data={data} lesson={recordLesson} onClose={()=>setRecordLesson(undefined)} onSaved={refresh}/></React.Fragment>}
-    {source&&<CreateLessonPlanModal isOpen sourceEntry={source} onClose={()=>setSource(undefined)} onPlanCreated={()=>{setSource(undefined);void refresh();}}/>}
-    {viewPlan&&<section className="rounded-2xl border border-stone-200 bg-white p-5"><button className="ui-button mb-4" onClick={()=>setViewPlan(undefined)}>Close lesson plan</button><LessonPlanDocument plan={viewPlan} context={{}}/></section>}
-  </section>;
+ const {scope,areas=[],term}=props;const {user}=useAuth();const today=nairobiToday();
+ const start=String(term?.startDate||'').slice(0,10),end=String(term?.endDate||'').slice(0,10);
+ const initial=today>=start&&today<=end?today:start||today;
+ const [selected,setSelected]=useState(initial),[month,setMonth]=useState(initial.slice(0,7)),[filter,setFilter]=useState('');
+ const [data,setData]=useState<any>(),[loading,setLoading]=useState(true),[issues,setIssues]=useState<string[]>([]);
+ const [record,setRecord]=useState<any>(),[source,setSource]=useState<any>(),[viewPlan,setViewPlan]=useState<any>();
+ const requests=useRef(createRequestGate());
+ const query=new URLSearchParams(Object.entries(scope).filter(([,value])=>Boolean(value)) as [string,string][]).toString();
+ const areaKey=JSON.stringify(areas.map((area:any)=>[area.learningAreaId,area.schemeId,area.canPlan]));
+ const load=useCallback(async()=>{
+  const latest=requests.current.begin(),auth=captureApiRequestScope();setLoading(true);
+  const planAreas=areas.filter((area:any)=>area.schemeId&&(area.canPlan||user?.role!=='TEACHER'));
+  const jobs=[apiService.planning(`calendar?${query}`),user?.role==='TEACHER'?apiService.getTeacherTimetable(user.id,scope.termId,scope.academicYearId):apiService.getStreamTimetable(scope.streamId,scope.termId,scope.classRoomId,scope.academicYearId),...planAreas.map((area:any)=>apiService.schemePlanning(`${area.schemeId}/weekly?${query}`))];
+  const responses=await Promise.allSettled(jobs);
+  if(!latest()||!auth())return;
+  const warnings:string[]=[];
+  const get=(index:number,label:string)=>{const result=responses[index];if(result.status==='fulfilled'&&result.value.success)return result.value.data;warnings.push(`${label} could not be loaded.`);return undefined;};
+  const config=get(0,'School calendar'),table=get(1,'Teaching timetable');
+  const schedules=planAreas.map((area:any,index:number)=>{const weekly=get(index+2,`${area.name} lesson details`);return weekly?{area,weekly}:undefined;}).filter(Boolean);
+  const slots=user?.role==='TEACHER'?(Array.isArray(table)?table:[]):(table?.slots||[]).map((slot:any)=>({...slot,timetableActive:table.isActive,dayEnabled:table.days?.find((day:any)=>String(day.dayOfWeek||day.key).toUpperCase()===String(slot.dayOfWeek).toUpperCase())?.isEnabled!==false}));
+  const ownClassSlots=slots.filter((slot:any)=>(!slot.classRoomId||slot.classRoomId===scope.classRoomId)&&(!slot.streamId||slot.streamId===scope.streamId));
+  setData({calendar:config?.data,published:Boolean(config?.data?.published),calendarAvailable:responses[0].status==='fulfilled'&&responses[0].value.success,slots:ownClassSlots,schedules,timetableAvailable:table!==undefined});
+  setIssues(warnings);setLoading(false);
+ },[query,areaKey,user?.id,user?.role]);
+ useEffect(()=>{setData(undefined);setIssues([]);void load();return()=>requests.current.invalidate();},[load]);
+ useEffect(()=>{const refresh=()=>{if(!document.hidden&&!record&&!source)void load();};window.addEventListener('focus',refresh);const timer=window.setInterval(refresh,300000);return()=>{window.removeEventListener('focus',refresh);window.clearInterval(timer);};},[load,record,source]);
+ const lessons=(data?.schedules||[]).flatMap(({area,weekly}:any)=>(weekly.weeks||[]).flatMap((week:any)=>week.lessons).filter((lesson:any)=>lesson.entry).map((lesson:any)=>({...lesson,...workspaceLessonState(lesson),area,weekly})));
+ const filtered=lessons.filter((lesson:any)=>!filter||lesson.area.learningAreaId===filter);
+ const slots=(data?.calendarAvailable?data?.slots||[]:[]).filter((slot:any)=>!filter||slot.learningAreaId===filter);
+ const activities=data?.published?data.calendar.exceptions||[]:[];
+ const day=teachingCalendarDay(selected,scope,start,end,slots,activities);
+ const recordedDates=filtered.flatMap((lesson:any)=>(lesson.records||[]).filter((entry:any)=>['SUBMITTED','APPROVED'].includes(entry.status)&&!['RESCHEDULED','POSTPONED','CANCELLED'].includes(entry.reflectionData?.teachingStatus)).map((entry:any)=>entry.lessonDate));
+ const selectedLessons=filtered.filter((lesson:any)=>lessonCalendarDates(lesson).includes(selected));
+ const agendaSlots=day.teaching.filter((slot:any)=>!selectedLessons.some((lesson:any)=>lesson.date===selected&&lesson.area.learningAreaId===slot.learningAreaId&&lesson.startTime===slot.startTime&&lesson.endTime===slot.endTime));
+ const followUp=filtered.filter((lesson:any)=>!lessonCalendarDates(lesson).length||['IN_PROGRESS','PARTIAL','REQUIRES_REVISION','RESCHEDULED','POSTPONED'].includes(lesson.status));
+ const approved=(lesson:any)=>lesson.weekly.scheme.planningState?.approvedEntryIds?lesson.weekly.scheme.planningState.approvedEntryIds.includes(lesson.entry.id):lesson.weekly.scheme.status==='APPROVED';
+ const openPage=(tab:string,learningAreaId?:string)=>{rememberPlanningScope(user,{...scope,learningAreaId:learningAreaId||filter||areas[0]?.learningAreaId||''});props.onNavigateTab?.(tab);};
+ const createPlan=(lesson:any)=>{
+  const weekly=lesson.weekly;const date=lesson.date||selected;
+  const period=weekly.timetableSlots?.find((slot:any)=>slot.id===lesson.timetableSlotId)||weekly.timetableSlots?.find((slot:any)=>slot.date===date);
+  setSource({...lesson.entry,schemeOfWorkId:weekly.scheme.id,schemeOfWorkEntryId:lesson.entry.id,...scope,learningAreaId:lesson.area.learningAreaId,lessonDate:date,lessonTime:lesson.lessonPlan?.lessonTime||(period?`${period.startTime}-${period.endTime}`:''),weekNumber:lesson.weekNumber,lessonNumber:lesson.lessonNumber,className:weekly.className,streamName:weekly.streamName,learningAreaName:weekly.learningAreaName,schemeTitle:weekly.scheme.title});
+ };
+ const selectDate=(date:string)=>{setSelected(date);setMonth(date.slice(0,7));};
+ const changeMonth=(value:string)=>{setMonth(value);setSelected(value===initial.slice(0,7)?initial:value+'-01'<start?start:value+'-01');};
+ const afterSave=async()=>{await load();};
+ const lessonCard=(lesson:any)=><article key={`${lesson.weekly.scheme.id}:${lesson.entry.id}`} className="rounded-xl border border-outline-variant bg-white p-3">
+  <p className="text-xs font-semibold text-primary">{lesson.area.name}</p><h3 className="mt-1 text-sm font-semibold">{lesson.entry.subStrandTitle}</h3><p className="mt-1 text-xs text-on-surface-variant">{lesson.startTime&&lesson.endTime?`${lesson.startTime}–${lesson.endTime} · `:''}{lesson.label}</p>
+  <div className="mt-3 flex flex-wrap gap-2">{lesson.lessonPlan?<button type="button" className="ui-button" onClick={()=>setViewPlan(lesson.lessonPlan)}>Lesson plan</button>:approved(lesson)&&isSchoolWeekday(lesson.date||selected)?<button type="button" className="ui-button" onClick={()=>createPlan(lesson)}>Prepare lesson plan</button>:<span className="text-xs text-on-surface-variant">Scheme approval needed</span>}
+  {approved(lesson)&&selected<=today&&isSchoolWeekday(selected)&&(!lesson.latest||['DRAFT','RETURNED'].includes(lesson.latest.status)||lesson.canContinue)&&<button type="button" className="ui-button ui-button-primary" onClick={()=>setRecord({weekly:lesson.weekly,lesson:{...lesson,actualDate:selected,recordsOfWork:lesson.records,continuationOf:lesson.canContinue?lesson.latest:undefined}})}>{lesson.canContinue?'Continue / repeat':'Record teaching'}</button>}</div>
+  {lesson.records.length>0&&<details className="mt-3 text-sm"><summary className="cursor-pointer font-semibold">Teaching history ({lesson.records.length})</summary>{lesson.records.map((entry:any)=><p key={entry.id} className="mt-2 whitespace-pre-wrap text-xs text-on-surface-variant">{formatCalendarDate(entry.lessonDate)} · {entry.learningActivities}</p>)}</details>}
+ </article>;
+ return <section aria-label="Teaching calendar workspace" className="space-y-3">
+  <div className="flex flex-wrap items-center justify-between gap-3"><label className="flex flex-wrap items-center gap-2 text-sm font-semibold">Learning area<select aria-label="Calendar learning area" className="ui-field w-auto max-w-full" value={filter} onChange={event=>setFilter(event.target.value)}><option value="">All learning areas</option>{areas.map((area:any)=><option key={area.learningAreaId} value={area.learningAreaId}>{area.name}</option>)}</select></label><button type="button" className="ui-button" disabled={loading} onClick={()=>void load()}>{loading?'Refreshing…':'Refresh calendar'}</button></div>
+  {issues.length>0&&<div role="alert" className="rounded-xl border border-error/20 bg-error-container p-3 text-sm text-on-error-container">{issues.join(' ')} Use Refresh calendar to retry.</div>}
+  {loading&&!data?<p role="status" className="p-4 text-sm">Loading teaching days and school activities…</p>:<>
+   {data&&!data.published&&data.calendarAvailable&&<p role="status" className="text-sm text-on-surface-variant">The school calendar has not been published. Teaching days follow the saved timetable; activities will appear after publication.</p>}
+   <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_21rem]">
+    <TeachingMonthCalendar month={month} onMonth={changeMonth} selected={selected} onSelect={selectDate} today={today} start={start} end={end} scope={scope} slots={slots} activities={activities} recordedDates={recordedDates}/>
+    <aside aria-label="Selected day agenda" className="min-w-0 space-y-3 rounded-2xl border border-outline-variant bg-white p-4">
+     <header className="flex items-center justify-between gap-2"><h2 className="text-base font-bold text-primary">{calendarDate(selected).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'})}</h2>{selected===today&&<span className="rounded-lg bg-primary/10 px-2 py-1 text-xs font-semibold text-primary">Today</span>}</header>
+     {day.events.map((event:any,index:number)=><article key={index} className={`rounded-xl border p-3 ${!event.classRoomIds?.length&&!event.streamIds?.length?'border-orange-200 bg-orange-50 text-orange-950':'border-yellow-300 bg-yellow-50 text-yellow-950'}`}><p className="text-xs font-semibold">{!event.classRoomIds?.length&&!event.streamIds?.length?'Whole school':'Your class'}{event.kind==='HOLIDAY'?' · Holiday':event.kind==='CLOSURE'?' · Closure':''}</p><h3 className="mt-1 text-sm font-semibold">{event.reason}</h3><p className="mt-1 text-xs">{event.startTime?`${event.startTime}–${event.endTime}`:event.periodNumbers?.length?`Periods ${event.periodNumbers.join(', ')}`:'All day'}{event.endDate&&event.endDate!==event.date?` · Until ${formatCalendarDate(event.endDate)}`:''}</p></article>)}
+     {agendaSlots.map((slot:any,index:number)=><div key={slot.id||index} className="flex items-start gap-3 rounded-xl border border-green-200 bg-green-50 p-3"><span aria-hidden="true" className="mt-1 h-2 w-2 shrink-0 rounded-full bg-green-700"/><div className="min-w-0"><h3 className="text-sm font-semibold text-green-950">{slot.learningAreaName||areas.find((area:any)=>area.learningAreaId===slot.learningAreaId)?.name||'Teaching period'}</h3><p className="mt-1 text-xs text-green-900">{slot.startTime}–{slot.endTime}{slot.roomName?` · ${slot.roomName}`:''}</p><button type="button" className="ui-button mt-3" onClick={()=>openPage('lesson-plans',slot.learningAreaId)}>Lesson plans</button></div></div>)}
+     {selectedLessons.map(lessonCard)}
+     {!day.events.length&&!day.teaching.length&&!selectedLessons.length&&<p className="py-4 text-sm text-on-surface-variant">{day.weekend?'Weekend — no regular teaching.':data?.timetableAvailable?'No teaching or activities for this date.':'Teaching details are unavailable for this date.'}</p>}
+    </aside>
+   </div>
+   {followUp.length>0&&<details className="ui-disclosure"><summary>Unfinished or unscheduled lessons ({followUp.length})</summary><div className="mt-3 grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">{followUp.map(lessonCard)}</div></details>}
+  </>}
+  {record&&<React.Fragment key={`${record.lesson.entry.id}:${record.lesson.continuationOf?.id||''}`}><RecordTeachingSessionModal data={record.weekly} lesson={record.lesson} onClose={()=>setRecord(undefined)} onSaved={afterSave}/></React.Fragment>}
+  {source&&<CreateLessonPlanModal isOpen sourceEntry={source} onClose={()=>setSource(undefined)} onPlanCreated={()=>{setSource(undefined);void load();}}/>}
+  {viewPlan&&<section className="ui-editor-panel"><button type="button" className="ui-button" onClick={()=>setViewPlan(undefined)}>Close lesson plan</button><LessonPlanDocument plan={viewPlan} context={{}}/></section>}
+ </section>;
 }

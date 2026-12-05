@@ -33,7 +33,10 @@ export function documentSerialization(registry:DocumentRegistry) {
     const json=res.json.bind(res);
     res.json=((body:any)=>{
       if(res.statusCode>=400||!body?.success)return json(body);
-      const enrich=async(row:any)=>{
+      const enrich=async(value:any)=>{
+        // Domain entities expose public IDs and fields through toJSON/getters.
+        // Spreading an entity instead returns its internal _id/_props storage.
+        const row=value&&typeof value.toJSON==='function'?value.toJSON():value;
         if(receipt&&row?.receipt){const issued=await registry.issue(schoolId,type,{...row.receipt,id:receipt[1],title:`Payment receipt ${row.receipt.receiptNumber||receipt[1]}`});return {...row,receipt:{...row.receipt,documentSerial:issued.serial,documentHash:issued.contentHash}};}
         if(administrative&&row&&typeof row==='object'&&!Array.isArray(row)) {
           const issued=await registry.issue(schoolId,type,{...row,id:administrative.id,title:administrative.title});

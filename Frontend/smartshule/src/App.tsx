@@ -1,3 +1,5 @@
+import { createRequestGate, requireListData } from './utils/pageData';
+import { DataLoadNotice } from './components/common/DataLoadNotice';
 import {SchoolPrintLetterhead} from './components/common/SchoolPrintLetterhead';
 import {DocumentSerializationView} from './components/views/DocumentSerializationView';
 import {AppErrorBoundary} from './components/common/AppErrorBoundary';
@@ -19,6 +21,7 @@ const LandingPage=lazy(()=>import('./components/landing/LandingPage').then(modul
 import { LoginPage } from './components/auth/LoginPage';
 import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
+const LearnerSupportView=lazy(()=>import('./components/views/LearnerSupportView').then(module=>({default:module.LearnerSupportView})));
 const DashboardView=lazy(()=>import('./components/views/DashboardView').then(module=>({default:module.DashboardView})));
 
 // Route-Level Code Splitting (Lazy loaded views)
@@ -154,6 +157,8 @@ export default function App() {
 
   // Core Dynamic Data (Live from backend or user actions - initialized empty)
   const [students, setStudents] = useState<Student[]>([]);
+  const studentRequests = useRef(createRequestGate());
+  const [rosterStatus, setRosterStatus] = useState({ scope: dataScopeKey, loading: true, error: '' });
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [activities, setActivities] = useState<SystemActivity[]>([]);
   const [assessments, setAssessments] = useState<AssessmentRecord[]>([]);
@@ -318,12 +323,16 @@ export default function App() {
   const refreshStudentsAndFees = useCallback(async () => {
     const isCurrentScope = captureApiRequestScope();
     const requestScope=activeDataScope.current;
-    const commitStudents: typeof setStudents = value => {if(isCurrentScope()&&activeDataScope.current===requestScope)setStudents(value);};
+    const latest = studentRequests.current.begin();
+    const canCommit = () => latest() && isCurrentScope() && activeDataScope.current === requestScope;
+    const commitStudents: typeof setStudents = value => {if(canCommit())setStudents(value);};
+    if (canCommit()) setRosterStatus({scope: requestScope, loading: true, error: ''});
 
     try {
       const isParentOnly = effectiveRole === UserRole.PARENT || effectiveRole === UserRole.GUARDIAN;
       if (isParentOnly) {
         const portalRes = await apiService.getGuardianPortalData().catch(() => null);
+        if (portalRes?.success === false || !Array.isArray(portalRes?.data?.children)) throw new Error('Could not load your linked learners.');
         if (portalRes?.data?.children && Array.isArray(portalRes.data.children)) {
           const mappedChildren: Student[] = portalRes.data.children.map((c: any) => ({
             id: c.id,
@@ -338,13 +347,13 @@ export default function App() {
             totalFee: c.fee?.totalBilled ?? 0,
             isChargeExempt: Boolean(c.isChargeExempt),
             fee: c.fee,
-            attendanceRate: c.attendance?.attendanceRate ?? 100,
+            attendanceRate: c.attendance?.attendanceRate ?? 0,
             guardianName: portalRes.data.guardian?.user
               ? `${portalRes.data.guardian.user.firstName} ${portalRes.data.guardian.user.lastName}`
               : (user?.name || 'Parent'),
-            guardianPhone: user?.phone || '+254777000777',
+            guardianPhone: portalRes.data.guardian?.user?.phone || user?.phone || '',
             medicalConditions: c.medicalConditions || 'None',
-            emergencyContact: portalRes.data.guardian?.emergencyContact || user?.phone || '+254777000777',
+            emergencyContact: portalRes.data.guardian?.emergencyContact || user?.phone || '',
             streamId: c.streamId,
             classroomId: c.classroomId,
             academicYearId: c.academicYearId,
@@ -373,6 +382,8 @@ export default function App() {
         canAccessFinance ? apiService.getDefaulters().catch(() => null) : Promise.resolve(null),
         canAccessFinance ? apiService.getInvoices().catch(() => null) : Promise.resolve(null),
       ]);
+
+      requireListData(studentData, 'Could not load learner records.');
 
       const feeMap = new Map<string, { balance: number; billed: number; hasInvoices: boolean }>();
 
@@ -460,8 +471,10 @@ export default function App() {
       } else {
         commitStudents([]);
       }
-    } catch {
-      commitStudents([]);
+    } catch (error) {
+      if (canCommit()) setRosterStatus({scope: requestScope, loading: false, error: error instanceof Error ? error.message : 'Could not load learner records.'});
+    } finally {
+      if (canCommit()) setRosterStatus(previous => ({...previous, loading: false}));
     }
   }, [user,effectiveRole]);
 
@@ -476,7 +489,6 @@ export default function App() {
     const safeSetCurrentContext = guarded(setCurrentContext);
     const safeSetCurrentTerm = guarded(setCurrentTerm);
     const safeSetSchool = guarded(setSchool);
-    const safeSetStudents = guarded(setStudents);
     const safeSetTeachers = guarded(setTeachers);
     const safeSetTotalCollectedFee = guarded(setTotalCollectedFee);
     const safeSetTransactions = guarded(setTransactions);
@@ -485,6 +497,7 @@ export default function App() {
       const isUp = await apiService.checkHealth();
       if (isStale()) return;
       safeSetBackendConnected(isUp);
+      if (!isUp) setRosterStatus({scope: dataScopeKey, loading: false, error: 'The server could not be reached. Check your connection and retry.'});
       if (isUp && isAuthenticated) {
         const isFinanceOnly = effectiveRole === UserRole.BURSAR || effectiveRole === UserRole.ACCOUNTANT;
         const isParentOnly = effectiveRole === UserRole.PARENT || effectiveRole === UserRole.GUARDIAN;
@@ -502,45 +515,14 @@ export default function App() {
             }
           }
           if (schRes?.data) safeSetSchool(schRes.data);
-          if (effectiveRole === UserRole.CURRICULUM_TEACHER) return;
-
-          if (isParentOnly) {
-            try {
-              const portalRes = await apiService.getGuardianPortalData().catch(() => null);
-              if (portalRes?.data?.children && Array.isArray(portalRes.data.children)) {
-                const mappedChildren: Student[] = portalRes.data.children.map((c: any) => ({
-                  id: c.id,
-                  name: `${c.firstName} ${c.lastName}`,
-                  admNo: c.admissionNumber,
-                  upi: c.upiNumber || '',
-                  grade: c.gradeLevel ? c.gradeLevel.replace('_', ' ') : 'Grade 7',
-                  stream: c.streamId || 'Stream A',
-                  gender: c.gender || 'Other',
-                  feeBalance: c.fee?.balance ?? 0,
-                  totalFee: c.fee?.totalBilled ?? 0,
-                  isChargeExempt: Boolean(c.isChargeExempt),
-                  fee: c.fee,
-                  attendanceRate: c.attendance?.attendanceRate ?? 100,
-                  guardianName: portalRes.data.guardian?.user ? `${portalRes.data.guardian.user.firstName} ${portalRes.data.guardian.user.lastName}` : (user?.name || 'Parent'),
-                  guardianPhone: user?.phone || '+254777000777',
-                  medicalConditions: c.medicalConditions || 'None',
-                  emergencyContact: portalRes.data.guardian?.emergencyContact || user?.phone || '+254777000777',
-                  streamId: c.streamId,
-                  classroomId: c.classroomId,
-                  academicYearId: c.academicYearId,
-                }));
-                safeSetStudents(mappedChildren);
-              } else {
-                safeSetStudents([]);
-              }
-            } catch {
-              safeSetStudents([]);
-            }
-          } else {
-            await refreshStudentsAndFees();
+          if (effectiveRole === UserRole.CURRICULUM_TEACHER) {
+            if (!isStale()) setRosterStatus({scope: dataScopeKey, loading: false, error: ''});
+            return;
           }
+
+          await refreshStudentsAndFees();
         } catch {
-          safeSetStudents([]);
+          if (!isStale()) setRosterStatus({scope: dataScopeKey, loading: false, error: 'Could not load school records. Please retry.'});
         }
 
         if (isStale()) return;
@@ -1017,7 +999,7 @@ export default function App() {
       window.scrollTo({top:0,behavior:'smooth'});
     };
     return (
-      <div className="min-h-screen bg-surface text-on-surface">
+      <div className="school-portal min-h-screen bg-surface text-on-surface">
         <SchoolPrintLetterhead scope={user?.id}/>
         <div className="relative z-50 print:hidden"><Sidebar
           currentTab="archived-records"
@@ -1029,7 +1011,7 @@ export default function App() {
           isCompact={isSidebarCompact}
           onToggleCompact={handleToggleSidebarCompact}
         /></div>
-        <div className={`min-w-0 transition-all duration-200 print:pl-0 ${isSidebarCompact ? 'lg:pl-20' : 'lg:pl-64'}`}>
+        <div className={`min-w-0 transition-all duration-200 print:pl-0 ${isSidebarCompact ? 'xl:pl-20' : 'xl:pl-64'}`}>
           <StandaloneArchivedRecordsPage
             onBackToPortal={() => navigateFromArchive('dashboard')}
             onRefreshStudents={refreshStudentsAndFees}
@@ -1062,7 +1044,8 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-surface flex flex-col antialiased text-on-surface">
+    <div className="school-portal min-h-screen bg-surface flex flex-col antialiased text-on-surface">
+      <a href="#portal-main" className="portal-skip-link no-print">Skip to main content</a>
       <SchoolPrintLetterhead scope={user?.id}/>
       {/* Fixed Left Navigation Sidebar */}
       <Sidebar
@@ -1093,7 +1076,7 @@ export default function App() {
 
       {/* Main Content Viewport (offset by sidebar width on desktop) */}
       <div className={`print:pl-0 print:m-0 print:w-full flex flex-col flex-1 min-w-0 bg-surface transition-all duration-200 ${
-        isSidebarCompact ? 'lg:pl-20' : 'lg:pl-64'
+        isSidebarCompact ? 'xl:pl-20' : 'xl:pl-64'
       }`}>
         {/* Top Operational Header: Pure Maroon (#800000) */}
         <Header
@@ -1123,7 +1106,8 @@ export default function App() {
 
 
         {/* Dynamic Route Content with Suspense Loading Skeleton */}
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 pt-4 pb-12 max-w-7xl w-full mx-auto print:p-0 print:m-0 print:max-w-none print:w-full">
+        <main id="portal-main" tabIndex={-1} className="portal-content flex-1 px-4 sm:px-6 lg:px-8 pt-4 pb-12 max-w-7xl w-full mx-auto print:p-0 print:m-0 print:max-w-none print:w-full">
+          <div className="mb-4"><DataLoadNotice label="Learners" loading={rosterStatus.scope === dataScopeKey && rosterStatus.loading} error={rosterStatus.scope === dataScopeKey ? rosterStatus.error : ''} hasData={loadedDataScope === dataScopeKey && students.length > 0} onRetry={() => void refreshStudentsAndFees()} /></div>
           <AppErrorBoundary resetKey={`${user?.id}:${effectiveRole}:${currentTab}`} onHome={()=>setCurrentTab('dashboard')}><Suspense key={`${user?.id}:${effectiveRole}:${currentTab}`} fallback={<ViewLoadingSkeleton />}>
           {isTabPermitted(currentTab,effectiveRole) && <>
           {currentTab === 'dashboard' && (
@@ -1262,6 +1246,8 @@ export default function App() {
               </div>
             ) : (
               <StudentsView
+                loading={rosterStatus.scope !== dataScopeKey || rosterStatus.loading}
+                loadError={rosterStatus.scope === dataScopeKey ? rosterStatus.error : ''}
                 students={loadedDataScope===dataScopeKey?students:[]}
                 onOpenMpesaWithStudent={handleOpenMpesa}
                 onOpenCBCWithStudent={handleOpenCBC}
@@ -1404,6 +1390,7 @@ export default function App() {
           {currentTab === 'competencies-strands' && <StrandsView />}
 
           {currentTab === 'learner-profiles' && <LearnerProfilesView />}
+          {currentTab === 'learner-support' && <LearnerSupportView />}
 
           {currentTab === 'report-cards' && (
             <ReportCardsView
@@ -1591,7 +1578,7 @@ export default function App() {
         </main>
 
         {/* Global Portal Footer: Pure Maroon (#800000) & Vellox Tech Watermark */}
-        <footer className="mt-auto py-3.5 px-6 bg-primary border-t border-primary-container text-center text-xs text-white flex flex-wrap items-center justify-between gap-3 shrink-0 shadow-lg">
+        <footer className="portal-footer mt-auto py-3.5 px-6 bg-primary border-t border-primary-container text-center text-xs text-white flex flex-wrap items-center justify-between gap-3 shrink-0 shadow-lg">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" title="System Live"></span>
             <span className="font-semibold text-white">

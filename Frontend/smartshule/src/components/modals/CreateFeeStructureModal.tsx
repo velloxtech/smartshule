@@ -590,7 +590,7 @@ export const CreateFeeStructureModal: React.FC<CreateFeeStructureModalProps> = (
               <div className="px-3.5 py-2 bg-surface-container-low border-b border-outline-variant/30 font-bold text-on-surface">
                 Vote Head Component Breakdown
               </div>
-              <table className="w-full text-left text-xs">
+              <div className="ui-table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}><table className="w-full text-left text-xs">
                 <thead className="bg-surface text-on-surface-variant font-bold uppercase text-[10px] border-b border-outline-variant/30">
                   <tr>
                     <th className="px-3 py-2">#</th>
@@ -625,7 +625,7 @@ export const CreateFeeStructureModal: React.FC<CreateFeeStructureModalProps> = (
                     <td className="px-3 py-2 text-right text-base text-primary">KES {totalTermlyAmount.toLocaleString()}</td>
                   </tr>
                 </tbody>
-              </table>
+              </table></div>
             </div>
           </div>
         )}

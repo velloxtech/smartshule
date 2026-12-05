@@ -43,6 +43,7 @@ The main school has 300 learners, 250 guardians, 20 teachers and 10 support staf
 | inventory_purchase_requests | 12 |
 | inventory_stock_movements | 16 |
 | inventory_supplier_invoices | 8 |
+| learner_support_cases | 0 |
 | learning_areas | 16 |
 | lesson_plans | 48 |
 | lunch_enrollments | 30 |

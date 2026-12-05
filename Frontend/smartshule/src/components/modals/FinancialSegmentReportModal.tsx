@@ -74,7 +74,7 @@ export const FinancialSegmentReportModal: React.FC<FinancialSegmentReportModalPr
             <>
               {/* Income Segment Table */}
               <h4 className="text-lg font-bold mb-2">Income Segments</h4>
-              <table className="w-full mb-6 border border-outline-variant/30 rounded-lg">
+              <div className="ui-table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}><table className="w-full mb-6 border border-outline-variant/30 rounded-lg">
                 <thead className="bg-surface-container">
                   <tr>
                     <th className="p-2 text-left">Category</th>
@@ -95,11 +95,11 @@ export const FinancialSegmentReportModal: React.FC<FinancialSegmentReportModalPr
                     </tr>
                   )}
                 </tbody>
-              </table>
+              </table></div>
 
               {/* Expenditure Segment Table */}
               <h4 className="text-lg font-bold mb-2">Expenditure Segments</h4>
-              <table className="w-full border border-outline-variant/30 rounded-lg">
+              <div className="ui-table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}><table className="w-full border border-outline-variant/30 rounded-lg">
                 <thead className="bg-surface-container">
                   <tr>
                     <th className="p-2 text-left">Category</th>
@@ -120,7 +120,7 @@ export const FinancialSegmentReportModal: React.FC<FinancialSegmentReportModalPr
                     </tr>
                   )}
                 </tbody>
-              </table>
+              </table></div>
             </>
           )}
         </div>

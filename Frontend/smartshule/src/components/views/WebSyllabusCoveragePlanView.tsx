@@ -4,7 +4,6 @@ import { SavedSyllabusPlans } from '../curriculum/SavedSyllabusPlans';
 import { canReviewCurriculum } from '../../utils/curriculumPermissions';
 import { DeleteCurriculumPlanButton } from '../curriculum/DeleteCurriculumPlanButton';
 import { WeeklyMonitoringRegister } from '../curriculum/WeeklyMonitoringRegister';
-import { PlanningRoadmap } from '../curriculum/PlanningRoadmap';
 import {
   selectPlanningTerm,
   rememberPlanningScope,
@@ -303,25 +302,23 @@ export function WebSyllabusCoveragePlanView({
 
   return (
     <div
-      className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 min-w-0 text-stone-900"
+      className="mx-auto max-w-7xl space-y-4 min-w-0 text-stone-900"
       data-presentation="web"
     >
       {/* Maroon Hero Header */}
-      <header className="overflow-hidden rounded-2xl bg-gradient-to-br from-rose-950 via-rose-900 to-red-950 p-6 text-white shadow-md sm:p-8">
+      {mode === 'workspace' && <header className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-bold tracking-tight text-primary">My Teaching Workspace</h1></header>}
+      {(screen === 'areas' && mode !== 'workspace') && <header className="rounded-2xl bg-primary p-4 text-white shadow-xs sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-5">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[.18em] text-rose-200">
-              Curriculum Planning
-            </p>
-            <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
-              {mode === 'workspace' ? 'My Teaching Workspace' : mode === 'scheme-builder'
+            <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
+              {mode === 'scheme-builder'
                 ? 'Term Scheme of Work'
                 : mode === 'monitoring'
                 ? 'Weekly Syllabus Monitoring Register'
-                : 'Syllabus Coverage Planning'}
+                : 'Syllabus Coverage Plan'}
             </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-rose-100/90">
-              {mode === 'workspace' ? 'Plan, teach and reflect at your learners’ pace. Your selections stay with you throughout the teaching workflow.' : mode === 'scheme-builder'
+            <p className="mt-1 max-w-2xl text-sm text-white/90">
+              {mode === 'scheme-builder'
                 ? 'Use saved syllabus coverage to plan sub-strands at the children’s pace, submit completed sessions for review, then create lesson plans from approved scheme lessons.'
                 : mode === 'monitoring'
                 ? 'Review reported and verified teaching, catch-up plans and leadership checks.'
@@ -344,7 +341,9 @@ export function WebSyllabusCoveragePlanView({
             )}
           </div>
         </div>
-      </header>
+      </header>}
+
+      {screen !== 'areas' && mode !== 'workspace' && <h1 className="sr-only">{mode === 'coverage' ? 'Syllabus Coverage Plan' : mode === 'monitoring' ? 'Weekly Syllabus Monitoring Register' : 'Term Scheme of Work'}</h1>}
 
       {/* Alerts & Status Banners */}
       {!admin && optionsLoaded && !classes.length && (
@@ -395,28 +394,14 @@ export function WebSyllabusCoveragePlanView({
         </p>
       )}
 
-      {mode !== 'workspace' && canInspectPlans && screen === 'areas' && (
-        <SavedSyllabusPlans year={year} term={term} yearName={years.find(y => y.id === year)?.name || ''}
-          termName={terms.find(t => t.id === term)?.name || ''} classes={classes} refreshKey={workspace}
-          monitoring={mode === 'monitoring'} onNavigateTab={onNavigateTab} />
-      )}
-
       {/* Step 1: Teaching Context Card */}
       {screen === 'areas' && (
         <section
-          className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs sm:p-6"
+          className="rounded-xl border border-stone-200 bg-white p-4"
           aria-label="Planning context"
         >
-          <div className="mb-4 border-b border-stone-100 pb-3">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-rose-900">Step 1</p>
-            <h2 className="mt-0.5 text-lg font-bold text-stone-900">
-              Choose your teaching context
-            </h2>
-            <p className="mt-0.5 text-xs text-stone-500">
-              Select the term and class you are planning for. Only active assignments are available.
-            </p>
-          </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {mode!=='workspace'&&<h2 className="mb-3 text-base font-semibold text-stone-900">Term and class</h2>}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <label className="text-xs font-semibold uppercase tracking-wider text-stone-500">
               Academic year
               <select
@@ -499,10 +484,7 @@ export function WebSyllabusCoveragePlanView({
         </p>
       )}
 
-      {mode === 'workspace' && workspace && !loading && <>
-        <label className="block rounded-2xl border border-stone-200 bg-white p-5 text-sm font-semibold">Learning area<select aria-label="Workspace learning area" className="ui-field mt-2" value={areaId} onChange={event=>setAreaId(event.target.value)}>{visibleAreas.map((item:any)=><option key={item.learningAreaId} value={item.learningAreaId}>{item.name}</option>)}</select></label>
-        {area ? <MyTeachingWorkspace key={`${contextKey}:${areaId}`} scope={{academicYearId:year,termId:term,classRoomId:classId,streamId:stream||undefined,learningAreaId:areaId}} area={area} className={cls?.name||''} streamName={cls?.planningStreams?.find((item:any)=>item.id===stream)?.name||'Whole class'} termName={terms.find(t=>t.id===term)?.name||''} yearName={years.find(y=>y.id===year)?.name||''} onRefresh={load} onNavigateTab={onNavigateTab}/> : <p role="status">No learning areas are assigned for this class and period.</p>}
-      </>}
+      {mode === 'workspace' && workspace && !loading && <MyTeachingWorkspace key={contextKey} scope={{academicYearId:year,termId:term,classRoomId:classId,streamId:stream||undefined}} areas={workspace.areas||[]} term={terms.find(item=>item.id===term)} className={cls?.name||''} streamName={cls?.planningStreams?.find((item:any)=>item.id===stream)?.name||'Whole class'} onRefresh={load} onNavigateTab={onNavigateTab}/>}
       {mode === 'workspace' && loading && <p role="status">Loading your teaching workspace…</p>}
       {/* Monitoring View Mode Toggle */}
       {mode === 'monitoring' && screen === 'areas' && !admin && (
@@ -532,27 +514,6 @@ export function WebSyllabusCoveragePlanView({
             </button>
           )}
         </nav>
-      )}
-
-      {mode === 'coverage' && screen === 'areas' && area && (
-        <PlanningRoadmap
-          scope={{
-            academicYearId: year,
-            termId: term,
-            classRoomId: classId,
-            streamId: stream || undefined,
-            learningAreaId: areaId,
-          }}
-          label={`${cls?.name || ''} · ${
-            cls?.planningStreams?.find((s: any) => s.id === stream)?.name || 'Whole class'
-          } · ${area.name} · ${terms.find((t) => t.id === term)?.name || ''} · ${
-            years.find((y) => y.id === year)?.name || ''
-          }`}
-          admin={admin}
-          onNavigate={onNavigateTab}
-          onOpenCoverage={() => choose(area)}
-          onRefresh={load}
-        />
       )}
 
       {/* Assigned Learning Areas — Compact 2-Per-Row Cards */}
@@ -726,6 +687,12 @@ export function WebSyllabusCoveragePlanView({
             </div>
           )}
         </section>
+      )}
+
+      {mode !== 'workspace' && canInspectPlans && screen === 'areas' && (
+        <details className="rounded-xl border border-stone-200 bg-white px-4 py-3"><summary className="cursor-pointer text-sm font-semibold">Saved syllabus plans</summary><div className="mt-3"><SavedSyllabusPlans year={year} term={term} yearName={years.find(y => y.id === year)?.name || ''}
+          termName={terms.find(t => t.id === term)?.name || ''} classes={classes} refreshKey={workspace}
+          monitoring={mode === 'monitoring'} onNavigateTab={onNavigateTab} /></div></details>
       )}
 
       {/* Plan Screen */}

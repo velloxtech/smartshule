@@ -1,3 +1,4 @@
+import {TeacherLearnerRoster} from '../common/TeacherLearnerRoster';
 import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { isPackagedClient } from '../../utils/runtime';
 const LearnerProfileModal=lazy(()=>import('../modals/LearnerProfileModal').then(module=>({default:module.LearnerProfileModal})));
@@ -412,7 +413,6 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
 
   return (
     <div className="space-y-6 pb-12">
-      <section className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-rose-200 bg-rose-50 p-5"><div><h2 className="text-xl font-bold text-rose-950">My Teaching Workspace</h2><p className="mt-1 text-sm text-stone-700">Your syllabus, schemes, lesson plans and teaching progress in one place.</p></div><button type="button" className="ui-button ui-button-primary min-h-12" onClick={()=>onNavigateTab('teaching-workspace')}>Continue Teaching</button></section>
 
       {/* Teacher Welcome & Profile Banner */}
       <div className="bg-surface-container-lowest rounded-2xl p-5 sm:p-6 shadow-xs border border-outline-variant/30 flex flex-col lg:flex-row lg:items-start justify-between gap-5 sm:gap-6">
@@ -852,15 +852,12 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
 
       {canViewSelectedRoster&&<><div id="teacher-class-roster" className="scroll-mt-24" />
       {/* Class Learners Table (Partial Details Only: No Fees, No Financial Invoices) */}
-      <div className="bg-surface-container-lowest rounded-xl shadow-xs border border-outline-variant/30 p-6 space-y-4">
+      <div className="bg-surface-container-lowest rounded-xl shadow-xs border border-outline-variant/30 p-4 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-surface-container pb-3">
           <div>
             <h3 className="font-bold text-base text-on-surface">
               My Class Learner Roster · {assignedClass}
             </h3>
-            <p className="text-xs text-on-surface-variant">
-              Pedagogical and emergency profile view for instructional staff (Financial data restricted)
-            </p>
           </div>
           <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
             <button
@@ -878,52 +875,8 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
         </div>
 
         {myStudents.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-surface-container-low text-on-surface-variant uppercase font-semibold border-b border-outline-variant/30">
-                <tr>
-                  <th className="py-3 px-4">Learner Name</th>
-                  <th className="py-3 px-4">Adm #</th>
-                  <th className="py-3 px-4">UPI / NEMIS</th>
-                  <th className="py-3 px-4">Gender</th>
-                  <th className="py-3 px-4">Guardian / Emergency</th>
-                  <th className="py-3 px-4">Emergency Phone</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-surface-container">
-                {myStudents.map((st) => (
-                  <tr key={st.id} className="hover:bg-surface-container-low/50">
-                    <td className="py-3.5 px-4 font-bold text-on-surface flex items-center gap-2">
-                      <div className="w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center font-bold text-[10px]">
-                        {st.name.split(' ').map((n) => n[0]).join('')}
-                      </div>
-                      <span>{st.name}</span>
-                    </td>
-                    <td className="py-3.5 px-4 font-data-mono text-outline">{st.admNo}</td>
-                    <td className="py-3.5 px-4 font-data-mono text-success font-semibold">{st.upi}</td>
-                    <td className="py-3.5 px-4 font-semibold text-on-surface">{st.gender}</td>
-                    <td className="py-3.5 px-4 text-on-surface">{st.guardianName}</td>
-                    <td className="py-3.5 px-4 font-data-mono text-outline">{st.guardianPhone}</td>
-                    <td className="py-3.5 px-4 text-right">
-                      <button
-                        onClick={() => onOpenUploadMarks(st)}
-                        className="px-2.5 py-1 rounded bg-primary text-white font-bold text-xs hover:bg-primary-container transition-colors cursor-pointer mr-1.5"
-                      >
-                        Grade
-                      </button>
-                      <button
-                        onClick={() => web ? setProfileStudent(st) : onNavigateTab('students-guardians')}
-                        className="px-2.5 py-1 rounded bg-surface-container text-primary font-semibold text-xs hover:bg-surface-container-high transition-colors cursor-pointer"
-                      >
-                        Profile
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <TeacherLearnerRoster students={myStudents} onGrade={onOpenUploadMarks}
+            onProfile={student=>web ? setProfileStudent(student) : onNavigateTab('students-guardians')} />
         ) : (
           <div className="py-12 text-center text-on-surface-variant text-xs space-y-2">
             <span className="material-symbols-outlined text-4xl text-outline">group_off</span>

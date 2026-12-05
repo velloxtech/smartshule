@@ -1,3 +1,4 @@
+import {useNavigationDrawer} from '../hooks/useNavigationDrawer';
 import { curriculumPageForTab } from '../utils/curriculumWorkflow';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { TabType, UserRole } from '../types';
@@ -31,6 +32,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onToggleCompact,
 }) => {
   const { user, logout, activeViewMode, isStaffWithChildren } = useAuth();
+  const drawer=useNavigationDrawer(mobileOpen,onCloseMobile);
   const effectiveRole = (isStaffWithChildren && activeViewMode === 'PARENT') ? UserRole.PARENT : user?.role;
   const navModules = getFilteredNavModules(effectiveRole);
 
@@ -175,7 +177,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Mobile Backdrop */}
       {mobileOpen && (
         <div
-          className="fixed inset-0 bg-black/50 backdrop-blur-xs z-30 lg:hidden transition-opacity"
+          className="fixed inset-0 bg-black/50 backdrop-blur-xs z-30 xl:hidden transition-opacity"
           onClick={onCloseMobile}
         />
       )}
@@ -183,10 +185,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Main Sidebar */}
       <aside
         id="main-sidebar"
+        ref={drawer.ref}
+        role={drawer.isDrawer&&mobileOpen?'dialog':undefined}
+        aria-modal={drawer.isDrawer&&mobileOpen?true:undefined}
+        aria-label="Main navigation"
+        aria-hidden={drawer.isDrawer&&!mobileOpen?true:undefined}
+        inert={drawer.isDrawer&&!mobileOpen?true:undefined}
         className={`fixed left-0 top-0 bottom-0 bg-[#f5ada8] border-r border-primary/20 z-40 flex flex-col shadow-xl transition-all duration-200 ease-in-out ${
           isCompact ? 'w-20' : 'w-64'
         } ${
-          mobileOpen ? 'translate-x-0 !w-64' : '-translate-x-full lg:translate-x-0'
+          mobileOpen ? 'translate-x-0 !w-64' : '-translate-x-full xl:translate-x-0'
         }`}
       >
         {/* Top Brand Header */}
@@ -222,7 +230,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               type="button"
               onClick={onToggleCompact}
-              className="hidden lg:flex p-1.5 rounded-lg text-primary hover:bg-primary/15 transition-colors cursor-pointer shrink-0"
+              className="hidden xl:flex p-1.5 rounded-lg text-primary hover:bg-primary/15 transition-colors cursor-pointer shrink-0"
               title={isCompact ? 'Expand Sidebar' : 'Collapse Sidebar to Icons'}
               aria-label="Toggle compact sidebar"
             >
@@ -235,7 +243,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {/* Mobile Close Button */}
           <button
             onClick={onCloseMobile}
-            className="lg:hidden p-1.5 rounded-lg text-primary hover:bg-primary/15 cursor-pointer shrink-0"
+            className="xl:hidden p-1.5 rounded-lg text-primary hover:bg-primary/15 cursor-pointer shrink-0"
             aria-label="Close sidebar"
           >
             <span className="material-symbols-outlined text-[20px]">close</span>

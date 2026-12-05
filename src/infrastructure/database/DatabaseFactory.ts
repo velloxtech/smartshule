@@ -1,3 +1,7 @@
+import {ILearnerSupportRepository} from '../../core/ports/repositories/ILearnerSupportRepository';
+import {InMemoryLearnerSupportRepository} from './in-memory/InMemoryLearnerSupportRepository';
+import {PostgresLearnerSupportRepository, LEARNER_SUPPORT_SCHEMA} from './postgres/PostgresLearnerSupportRepository';
+import {MongoLearnerSupportRepository} from './mongodb/MongoLearnerSupportRepository';
 import { IEnquiryRepository } from '../../core/ports/repositories/IEnquiryRepository';
 import { InMemoryEnquiryRepository } from './in-memory/InMemoryEnquiryRepository';
 import { PostgresEnquiryRepository, ENQUIRY_SCHEMA } from './postgres/PostgresEnquiryRepository';
@@ -130,6 +134,7 @@ import { InMemoryParentConsentRepository } from './in-memory/InMemoryParentConse
 import { PostgresParentConsentRepository } from './postgres/PostgresParentConsentRepository';
 
 export interface RepositoryBundle {
+  learnerSupportRepository?: ILearnerSupportRepository;
   enquiryRepository?: IEnquiryRepository;
   databaseOperations?: DatabaseOperations;
   documentRegistry?: DocumentRegistry;
@@ -182,6 +187,7 @@ export class DatabaseFactory {
       return {
         userRepository: new MongoUserRepository(),
         staffMessageRepository: new MongoStaffMessageRepository(),
+        learnerSupportRepository: new MongoLearnerSupportRepository(),
         enquiryRepository: new MongoEnquiryRepository(),
         studentRepository: new MongoStudentRepository(),
         deletedStudentRepository: new MongoDeletedStudentRepository(),
@@ -221,6 +227,7 @@ export class DatabaseFactory {
         // Auto-create all tables on start
         await PostgresDatabaseInitializer.initializeSchema(pool);
         await pool.query(STAFF_MESSAGE_SCHEMA);
+        await pool.query(LEARNER_SUPPORT_SCHEMA);
         await pool.query(ENQUIRY_SCHEMA);
         startPerformanceIndexMaintenance(pool);
         console.log('[Database] PostgreSQL connected and tables initialized successfully.');
@@ -247,6 +254,7 @@ export class DatabaseFactory {
         databaseOperations,
         userRepository: new PostgresUserRepository(pool),
         staffMessageRepository: new PostgresStaffMessageRepository(pool),
+        learnerSupportRepository: new PostgresLearnerSupportRepository(pool),
         enquiryRepository: new PostgresEnquiryRepository(pool),
         studentRepository: new PostgresStudentRepository(pool),
         deletedStudentRepository: new PostgresDeletedStudentRepository(pool),
@@ -287,6 +295,7 @@ export class DatabaseFactory {
     return {
       userRepository: new InMemoryUserRepository(),
       staffMessageRepository: new InMemoryStaffMessageRepository(),
+      learnerSupportRepository: new InMemoryLearnerSupportRepository(),
       enquiryRepository: new InMemoryEnquiryRepository(),
       studentRepository: new InMemoryStudentRepository(),
       deletedStudentRepository: new InMemoryDeletedStudentRepository(),

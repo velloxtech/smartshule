@@ -794,18 +794,31 @@ export class RecordOfWorkUseCases {
     const userRole = requestingUser?.role;
     const queryFilters: RecordOfWorkFilterCriteria = { ...filters };
 
-    if (!queryFilters.schoolId && requestingUser?.schoolId) {
+    if (requestingUser?.schoolId) {
+      if (queryFilters.schoolId && queryFilters.schoolId !== requestingUser.schoolId) {
+        throw new ForbiddenError('School access denied.');
+      }
       queryFilters.schoolId = requestingUser.schoolId;
     }
 
     // Role-based scoping: Ordinary teachers can only see their own diary entries
-    if (userRole === 'TEACHER' && rawUserId) {
+    if (userRole === 'TEACHER') {
+      if (!rawUserId) throw new ForbiddenError('A teacher identity is required.');
       let tId = rawUserId;
       if (this.teacherRepo) {
         const profile = await this.teacherRepo.findByUserId(rawUserId);
         if (profile) tId = profile.id;
       }
-      queryFilters.teacherId = tId;
+      // Historical imports used the login ID; newer records use the profile ID.
+      // Query only this teacher's two verified identities, retaining all filters.
+      const teacherIds = [...new Set([rawUserId, tId])];
+      const batches = await Promise.all(teacherIds.map(teacherId =>
+        this.recordOfWorkRepo.find({...queryFilters, teacherId})
+      ));
+      const ownRecords = batches.flat().filter(record => teacherIds.includes(record.teacherId)
+        && (!queryFilters.schoolId || record.schoolId === queryFilters.schoolId));
+      return [...new Map(ownRecords.map(record => [record.id, record])).values()]
+        .sort((a,b) => a.weekNumber-b.weekNumber || (b.lessonDate||'').localeCompare(a.lessonDate||''));
     }
 
     return await this.recordOfWorkRepo.find(queryFilters);

@@ -22,9 +22,13 @@ export interface NavGroupDef {
   items: NavItemDef[];
 }
 
-export const CURRICULUM_TEACHER_TABS: TabType[] = ['syllabus-coverage-plan','schemes-lesson-plans','scheme-of-work-builder','lesson-plans','records-of-work','document-serialization','staff-leave'];
+export const CURRICULUM_TEACHER_TABS: TabType[] = ['syllabus-coverage-plan','schemes-lesson-plans','scheme-of-work-builder','lesson-plans','records-of-work','document-serialization','staff-leave','learner-support'];
 
 export const ALL_NAV_MODULES: NavModuleDef[] = [
+  {id:'learner-support-module',title:'Learning Support',icon:'volunteer_activism',
+    allowedRoles:[UserRole.SUPER_ADMIN,UserRole.ADMIN,UserRole.SCHOOL_ADMIN,UserRole.HEAD_TEACHER,UserRole.DEPUTY_HEAD_TEACHER,UserRole.CURRICULUM_TEACHER,UserRole.TEACHER,UserRole.PARENT,UserRole.GUARDIAN],
+    items:[{id:'learner-support',label:'Learner support',icon:'volunteer_activism',allowedRoles:[UserRole.SUPER_ADMIN,UserRole.ADMIN,UserRole.SCHOOL_ADMIN,UserRole.HEAD_TEACHER,UserRole.DEPUTY_HEAD_TEACHER,UserRole.CURRICULUM_TEACHER,UserRole.TEACHER,UserRole.PARENT,UserRole.GUARDIAN]}]},
+
   {
     id: 'dashboard-module',
     title: 'Dashboard',
@@ -199,6 +203,22 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
           UserRole.DEPUTY_HEAD_TEACHER,
           UserRole.ADMISSIONS,
           UserRole.TEACHER,
+        ],
+      },
+      {
+        id: 'attendance-register',
+        label: 'Daily Attendance',
+        icon: 'checklist',
+        allowedRoles: [
+          UserRole.SUPER_ADMIN,
+          UserRole.ADMIN,
+          UserRole.SCHOOL_ADMIN,
+          UserRole.HEAD_TEACHER,
+          UserRole.DEPUTY_HEAD_TEACHER,
+          UserRole.ADMISSIONS,
+          UserRole.TEACHER,
+          UserRole.PARENT,
+          UserRole.GUARDIAN,
         ],
       },
       {
@@ -437,7 +457,7 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
       UserRole.STUDENT,
     ],
     items: [
-      {id:'school-calendar-plan',label:'School Calendar Plan',icon:'calendar_month',allowedRoles:[UserRole.SUPER_ADMIN,UserRole.ADMIN,UserRole.SCHOOL_ADMIN,UserRole.HEAD_TEACHER,UserRole.DEPUTY_HEAD_TEACHER]},
+      {id:'teaching-workspace',label:'My Teaching Workspace',icon:'school',allowedRoles:[UserRole.SUPER_ADMIN,UserRole.ADMIN,UserRole.SCHOOL_ADMIN,UserRole.HEAD_TEACHER,UserRole.DEPUTY_HEAD_TEACHER,UserRole.TEACHER]},
       {
         id: 'learning-areas',
         label: 'Learning Areas',
@@ -465,21 +485,24 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
           UserRole.TEACHER,
         ],
       },
+      {id:'school-calendar-plan',label:'School Calendar Plan',icon:'calendar_month',allowedRoles:[UserRole.SUPER_ADMIN,UserRole.ADMIN,UserRole.SCHOOL_ADMIN,UserRole.HEAD_TEACHER,UserRole.DEPUTY_HEAD_TEACHER]},
       {
-        id: 'library',
-        label: 'Library & Textbooks',
-        icon: 'local_library',
+        id: 'timetable',
+        label: 'Class Timetable',
+        icon: 'calendar_view_week',
         allowedRoles: [
           UserRole.SUPER_ADMIN,
           UserRole.ADMIN,
           UserRole.SCHOOL_ADMIN,
           UserRole.HEAD_TEACHER,
           UserRole.DEPUTY_HEAD_TEACHER,
+          UserRole.ADMISSIONS,
           UserRole.TEACHER,
+          UserRole.PARENT,
+          UserRole.GUARDIAN,
           UserRole.STUDENT,
         ],
       },
-      {id:'teaching-workspace',label:'My Teaching Workspace',icon:'school',allowedRoles:[UserRole.SUPER_ADMIN,UserRole.ADMIN,UserRole.SCHOOL_ADMIN,UserRole.HEAD_TEACHER,UserRole.DEPUTY_HEAD_TEACHER,UserRole.TEACHER]},
       {
         id: 'syllabus-coverage-plan',
         label: 'Syllabus Planning',
@@ -507,23 +530,6 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
         ],
       },
       {
-        id: 'timetable',
-        label: 'Class Timetable',
-        icon: 'calendar_view_week',
-        allowedRoles: [
-          UserRole.SUPER_ADMIN,
-          UserRole.ADMIN,
-          UserRole.SCHOOL_ADMIN,
-          UserRole.HEAD_TEACHER,
-          UserRole.DEPUTY_HEAD_TEACHER,
-          UserRole.ADMISSIONS,
-          UserRole.TEACHER,
-          UserRole.PARENT,
-          UserRole.GUARDIAN,
-          UserRole.STUDENT,
-        ],
-      },
-      {
         id: 'lesson-plans',
         label: 'Lesson Plans',
         icon: 'menu_book',
@@ -534,22 +540,6 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
           UserRole.HEAD_TEACHER,
           UserRole.DEPUTY_HEAD_TEACHER,
           UserRole.TEACHER,
-        ],
-      },
-      {
-        id: 'attendance-register',
-        label: 'Daily Attendance',
-        icon: 'checklist',
-        allowedRoles: [
-          UserRole.SUPER_ADMIN,
-          UserRole.ADMIN,
-          UserRole.SCHOOL_ADMIN,
-          UserRole.HEAD_TEACHER,
-          UserRole.DEPUTY_HEAD_TEACHER,
-          UserRole.ADMISSIONS,
-          UserRole.TEACHER,
-          UserRole.PARENT,
-          UserRole.GUARDIAN,
         ],
       },
       {
@@ -576,6 +566,30 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
           UserRole.HEAD_TEACHER,
           UserRole.DEPUTY_HEAD_TEACHER,
           UserRole.TEACHER,
+        ],
+      },
+    ],
+  },
+
+  {
+    id: 'library-resources',
+    title: 'Library & Resources',
+    icon: 'local_library',
+    isStandalone: true,
+    allowedRoles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.HEAD_TEACHER, UserRole.DEPUTY_HEAD_TEACHER, UserRole.TEACHER, UserRole.STUDENT],
+    items: [
+      {
+        id: 'library',
+        label: 'Library & Textbooks',
+        icon: 'local_library',
+        allowedRoles: [
+          UserRole.SUPER_ADMIN,
+          UserRole.ADMIN,
+          UserRole.SCHOOL_ADMIN,
+          UserRole.HEAD_TEACHER,
+          UserRole.DEPUTY_HEAD_TEACHER,
+          UserRole.TEACHER,
+          UserRole.STUDENT,
         ],
       },
     ],
@@ -1044,6 +1058,7 @@ export function normalizeRoleAliases(role?: UserRole): UserRole[] {
 
 export function getFilteredNavModules(role?: UserRole): NavModuleDef[] {
   if(role===UserRole.CURRICULUM_TEACHER)return [{id:'curriculum-review',title:'Curriculum Documents & Approvals',icon:'fact_check',allowedRoles:[role],items:[
+    {id:'learner-support',label:'Learner support',icon:'volunteer_activism',allowedRoles:[role]},
     {id:'syllabus-coverage-plan',label:'Syllabus Planning',icon:'calendar_month',allowedRoles:[role]},
     {id:'schemes-lesson-plans',label:'Scheme Approvals',icon:'fact_check',allowedRoles:[role]},
     {id:'records-of-work',label:'Record Approvals',icon:'task_alt',allowedRoles:[role]},

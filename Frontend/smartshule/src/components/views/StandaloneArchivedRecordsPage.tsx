@@ -323,10 +323,10 @@ export const StandaloneArchivedRecordsPage: React.FC<StandaloneArchivedRecordsPa
     <div className="min-h-screen bg-surface flex flex-col font-sans text-on-surface antialiased selection:bg-rose-900 selection:text-white">
       {/* Top Standalone Header Bar */}
       <header className="sticky top-0 z-40 bg-primary text-white shadow-md border-b border-primary-container print:hidden">
-        <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 h-18 flex items-center justify-between gap-4">
+        <div className="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 min-h-18 py-3 flex flex-wrap items-center justify-between gap-3">
           {/* Left Brand & Navigation Back */}
           <div className="flex min-w-0 items-center gap-2 sm:gap-4">
-            {onToggleNavigation&&<button type="button" onClick={onToggleNavigation} aria-label="Open navigation menu" aria-controls="main-sidebar" className="rounded-xl border border-white/20 bg-white/10 p-2 text-white hover:bg-white/20 lg:hidden"><span className="material-symbols-outlined">menu</span></button>}
+            {onToggleNavigation&&<button type="button" onClick={onToggleNavigation} aria-label="Open navigation menu" aria-controls="main-sidebar" className="rounded-xl border border-white/20 bg-white/10 p-2 text-white hover:bg-white/20 xl:hidden"><span className="material-symbols-outlined">menu</span></button>}
             <button
               type="button"
               onClick={onBackToPortal}
@@ -339,20 +339,20 @@ export const StandaloneArchivedRecordsPage: React.FC<StandaloneArchivedRecordsPa
 
             <div className="h-6 w-px bg-white/20 hidden sm:block" />
 
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 shadow-xs">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="hidden sm:flex w-10 h-10 rounded-xl bg-white/15 border border-white/25 items-center justify-center shrink-0 shadow-xs">
                 <span className="material-symbols-outlined text-[24px] text-primary-fixed-dim">inventory_2</span>
               </div>
-              <div className="flex flex-col">
+              <div className="flex min-w-0 flex-col">
                 <div className="flex items-center gap-2">
-                  <span className="font-extrabold text-base tracking-tight text-white">
+                  <span className="font-extrabold text-base tracking-tight text-white break-words">
                     {currentUser?.schoolName || 'Grace Seeds School'}
                   </span>
                   <span className="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/30 text-[10px] font-bold tracking-wide uppercase">
                     Archive Vault
                   </span>
                 </div>
-                <span className="text-[11px] text-rose-200">
+                <span className="hidden xl:inline text-[11px] text-rose-200">
                   Administrative Standalone Repository · Deleted Accounts & Preserved Data
                 </span>
               </div>

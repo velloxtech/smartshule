@@ -1,0 +1,57 @@
+/* Shared authenticated-portal layout. Screen rules do not alter printed documents. */
+@media screen {
+  .school-portal { min-inline-size: 0; min-block-size: 100dvh; }
+  .school-portal :where(main, section, article, form, fieldset, label) { min-inline-size: 0; }
+  .portal-content { min-inline-size: 0; overflow-wrap: anywhere; }
+  .school-portal :where(input, select, textarea, .ui-field) { max-inline-size: 100%; }
+  .school-portal textarea { resize: vertical; }
+  .school-portal :where(.overflow-x-auto, .ui-table-scroll) { max-inline-size: 100%; min-inline-size: 0; overscroll-behavior-inline: contain; }
+  .ui-table-scroll { max-inline-size: 100%; min-inline-size: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .ui-table-scroll:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+  .school-portal .ui-dialog-backdrop { padding: max(.5rem, env(safe-area-inset-top)) max(.5rem, env(safe-area-inset-right)) max(.5rem, env(safe-area-inset-bottom)) max(.5rem, env(safe-area-inset-left)); }
+  .school-portal :where([role="dialog"], .ui-dialog) { min-inline-size: 0; max-block-size: calc(100dvh - 1rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+  .school-portal [role="dialog"]:not(.ui-dialog) { overflow-y: auto; overscroll-behavior: contain; }
+  .portal-skip-link { position: fixed; z-index: 100; inset-inline-start: 1rem; top: -6rem; padding: .75rem 1rem; border: 2px solid var(--color-primary); border-radius: .75rem; background: white; color: var(--color-primary); }
+  .portal-skip-link:focus { top: calc(.5rem + env(safe-area-inset-top)); }
+  .portal-header { padding-block-start: env(safe-area-inset-top); block-size: calc(4rem + env(safe-area-inset-top)); }
+  .portal-header > div { min-inline-size: 0; }
+  .portal-header button { min-block-size: 2.75rem; }
+  .portal-header [data-header-popover] { max-block-size: min(36rem, calc(100dvh - 5.5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom))); overflow-y: auto; overscroll-behavior: contain; }
+  .school-portal [class~="sticky"][class~="top-16"] { top: calc(4rem + env(safe-area-inset-top)); }
+}
+@media screen and (max-width: 79.999rem) {
+  #main-sidebar { max-inline-size: calc(100vw - 2rem); max-block-size: 100dvh; padding-block-start: env(safe-area-inset-top); padding-block-end: env(safe-area-inset-bottom); }
+}
+@media screen and (max-width: 47.999rem) {
+  .portal-content { padding-inline: .75rem; padding-block-start: .75rem; padding-block-end: 1.5rem; }
+  .portal-header > div { padding-inline: .5rem; gap: .375rem; }
+  .portal-header .portal-header-left { gap: .25rem; }
+  .portal-header .portal-header-actions { gap: .25rem; }
+  .portal-header [data-header-popover] { position: fixed; inset-inline: .75rem; top: calc(4rem + .5rem + env(safe-area-inset-top)); width: auto; max-width: none; margin-top: 0; }
+  .portal-header .portal-mobile-search { position: fixed; inset-inline: .75rem; top: calc(4rem + .5rem + env(safe-area-inset-top)); min-height: 2.75rem; z-index: 60; }
+  .portal-header [data-header-search-results] { top: calc(7.75rem + env(safe-area-inset-top)); max-block-size: calc(100dvh - 8.5rem - env(safe-area-inset-top)); }
+  .portal-header .portal-profile-toggle { padding-inline: .375rem; }
+  .portal-header .portal-term-toggle { padding-inline: .5rem; gap: .25rem; }
+  .portal-footer { align-items: flex-start; padding-inline: 1rem; text-align: start; }
+  .school-portal .ui-dialog-footer :where(.flex) { flex-wrap: wrap; min-inline-size: 0; }
+  .school-portal .ui-dialog-footer .ui-button { flex: 1 1 auto; max-inline-size: 100%; }
+  /* Prevent browser zoom while typing without shrinking readable text. */
+  .school-portal :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) { font-size: 1rem; }
+}
+@media screen and (max-width: 39.999rem) {
+  .school-portal :where([role="dialog"], .ui-dialog) { max-inline-size: min(100%, calc(100vw - 1rem)); }
+  .school-portal :where(form, [role="dialog"], .ui-dialog-body) :is([class~="grid-cols-2"], [class~="grid-cols-3"], [class~="grid-cols-4"], [class~="grid-cols-5"], [class~="grid-cols-6"]) { grid-template-columns: minmax(0, 1fr); }
+  .school-portal :where(form, [role="dialog"], .ui-dialog-body) :is([class~="col-span-2"], [class~="col-span-3"], [class~="col-span-4"], [class~="col-span-5"], [class~="col-span-6"]) { grid-column: auto; }
+}
+@media screen and (max-width: 29.999rem) {
+  .portal-term-icon, .portal-term-status { display: none; }
+  .portal-footer { flex-direction: column; }
+}
+@media (pointer: coarse) {
+  .school-portal :where(button, a[role="button"], summary) { min-block-size: 2.75rem; }
+  .school-portal :where(button[aria-label], a[role="button"][aria-label]) { min-inline-size: 2.75rem; }
+  .school-portal :where(input[type="checkbox"], input[type="radio"]) { inline-size: 1.125rem; block-size: 1.125rem; }
+}
+@media print {
+  .ui-table-scroll { display: contents; overflow: visible; max-inline-size: none; }
+}

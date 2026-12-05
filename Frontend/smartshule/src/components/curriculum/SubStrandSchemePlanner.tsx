@@ -115,7 +115,7 @@ export function SubStrandSchemePlanner({ scope, area, className, streamName, ter
       <p className="text-xs font-semibold uppercase tracking-wide text-primary">Scheme of Work · Sub-strand planning</p>
       <h2 className="mt-1 text-xl font-bold text-on-surface">{weekly?.learningAreaName || area.name}</h2>
       <p className="mt-1 text-sm text-on-surface-variant">{weekly?.className || className} · {weekly?.streamName || streamName} · {termName} · {yearName}</p>
-      <p className="mt-3 text-sm text-on-surface-variant">Plan from the saved syllabus by sub-strand, following the children’s learning pace. A sub-strand can continue across any number of teaching sessions or weeks. Submit only the completed lessons for approval; the rest of the term can remain a draft.</p>
+
     </div>
     <SyllabusTeachingProgress schemeId={scheme?.id||area.schemeId} scope={scope} initialData={weekly} onChanged={refresh} onNavigateTab={onNavigateTab}/>
     <DeleteCurriculumPlanButton schemeId={scheme?.id || area.schemeId} disabled={busy} onDeleted={async () => { setDirty(false); await onRefresh(); }} />
@@ -126,7 +126,7 @@ export function SubStrandSchemePlanner({ scope, area, className, streamName, ter
       <p>Save at least one syllabus coverage allocation first. Scheme drafts use that saved plan.</p>
       <button className="ui-button mt-3" onClick={() => onNavigateTab?.('syllabus-coverage-plan')}>Open Syllabus Coverage</button>
     </div> : <>
-      <details className="rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-4">
+      <details className="ui-disclosure">
         <summary className="cursor-pointer text-sm font-semibold">Source: saved syllabus coverage · {scheme.planningState.allocations.filter((item: any) => item.lessons > 0).length} allocations</summary>
         <p className="mt-2 text-sm text-on-surface-variant">The curriculum, order and lesson allocations come from the saved coverage plan. Change them in Syllabus Planning.</p>
         <ul className="mt-3 space-y-2">{scheme.planningState.allocations.filter((item: any) => item.lessons > 0).map((item: any) => <li key={item.subStrandId} className="rounded-lg border border-outline-variant/30 bg-surface p-3 text-sm">{[item.subStrandId, ...(item.combinedSubStrandIds || [])].map(id => catalogue.flatMap(strand => strand.subStrands).find(sub => sub.id === id)?.title || 'Saved curriculum item').join(' + ')} · {item.lessons} lessons</li>)}</ul>
@@ -149,9 +149,9 @@ export function SubStrandSchemePlanner({ scope, area, className, streamName, ter
         {editable && <label className="block text-sm font-semibold">Submission scope<select aria-label="Submission scope" className="ui-field mt-1 sm:max-w-sm" value={reviewSubStrand || currentGroup?.id || ''} onChange={event => setReviewSubStrand(event.target.value)}><option value="ALL">All completed, unapproved lessons</option>{Array.from(new Set<string>((scheme.entries || []).filter((entry: any) => !entry.archivedAt).map((entry: any) => entry.subStrandId))).map(id => <option key={id} value={id}>{scheme.entries.find((entry: any) => entry.subStrandId === id)?.subStrandTitle}</option>)}</select></label>}
         {scheme.status === 'SUBMITTED' && scheme.planningState?.submittedEntryIds && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">Only {scheme.planningState.submittedEntryIds.length} selected lesson(s) are awaiting review. Other lessons remain drafts.</p>}
         {scheme.reviewRemarks && <p className="rounded-xl bg-surface-container-low p-3 text-sm">Reviewer comments: {scheme.reviewRemarks}</p>}
-        <section className="space-y-3 rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-4" aria-label="Sub-strand pacing">
+        <section className="ui-editor-panel" aria-label="Sub-strand pacing">
           <label className="block text-sm font-semibold">Sub-strand<select aria-label="Scheme sub-strand" className="ui-field mt-1" value={currentGroup?.id || ''} disabled={busy} onChange={event => chooseSubStrand(event.target.value)}>{groups.map(group => <option key={group.id} value={group.id}>{group.title}</option>)}</select></label>
-          <p className="text-sm text-on-surface-variant">Keep teaching this sub-strand for as long as the children need. Sessions can span several weeks; changing weeks does not finish or lock a sub-strand.</p>
+          <p className="text-sm text-on-surface-variant">Add sessions when learners need more time. Existing teaching history is retained.</p>
           <p className="text-sm"><strong>{currentGroup?.title}</strong> · {lessons.length} teaching sessions · {currentGroup?.estimate || 0} initially estimated · {lessons.filter((lesson: any) => lesson.statuses?.taught).length} taught</p>
           {editable && <button className="ui-button" disabled={busy || dirty} onClick={() => { setContinuing(!continuing); setNextSlot(continuationSlots[0]?.id || ''); setPacingReason(''); }}>Continue this sub-strand</button>}
           {continuing && <div className="space-y-3 border-t border-outline-variant/30 pt-3">
@@ -163,18 +163,19 @@ export function SubStrandSchemePlanner({ scope, area, className, streamName, ter
           </div>}
           {(scheme.entries || []).some((entry: any) => entry.archivedAt && entry.subStrandId === currentGroup?.id) && <details className="text-sm"><summary className="cursor-pointer font-semibold">Deferred session history</summary>{scheme.entries.filter((entry: any) => entry.archivedAt && entry.subStrandId === currentGroup?.id).map((entry: any) => <p className="mt-2" key={entry.id}>{entry.scheduledDate} · {entry.archivedReason}</p>)}</details>}
         </section>
-        <div className="space-y-3">{Array.from(new Set<number>(lessons.map((lesson:any)=>lesson.weekNumber))).map(week=><details key={week} open className="rounded-xl border border-stone-200 p-4"><summary className="cursor-pointer text-base font-semibold">Week {week} · {lessons.filter((lesson:any)=>lesson.weekNumber===week).length} sessions</summary><div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{lessons.filter((lesson:any)=>lesson.weekNumber===week).map((lesson: any, sessionIndex: number) => <button key={lesson.id} className="rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-4 text-left shadow-xs hover:border-primary disabled:opacity-60" disabled={busy || !lesson.entry} onClick={() => chooseLesson(lesson)}>
+        <div className={`grid items-start gap-4 ${selected?'xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]':''}`}><div className="min-w-0 space-y-3">{Array.from(new Set<number>(lessons.map((lesson:any)=>lesson.weekNumber))).map(week=><details key={week} open className="ui-disclosure"><summary className="cursor-pointer text-base font-semibold">Week {week} · {lessons.filter((lesson:any)=>lesson.weekNumber===week).length} sessions</summary><div className={`mt-3 grid gap-3 ${selected?'sm:grid-cols-2 xl:grid-cols-1':'sm:grid-cols-2 xl:grid-cols-3'}`}>{lessons.filter((lesson:any)=>lesson.weekNumber===week).map((lesson: any, sessionIndex: number) => <button key={lesson.id} aria-pressed={entryId===lesson.entry?.id} className={`min-h-11 rounded-xl border p-3 text-left transition-colors disabled:opacity-60 ${entryId===lesson.entry?.id?'border-primary bg-primary/5':'border-outline-variant bg-white hover:border-primary'}`} disabled={busy || !lesson.entry} onClick={() => chooseLesson(lesson)}>
           <strong className="text-primary">Teaching session {sessionIndex + 1} · {lesson.date}</strong><p className="mt-1 text-xs text-on-surface-variant">Period {lesson.periodNumber} · {lesson.startTime}–{lesson.endTime}</p>
-          <p className="mt-2 text-xs font-semibold">{approvedIds.includes(lesson.entry?.id) ? 'Approved lesson' : scheme.planningState?.submittedEntryIds?.includes(lesson.entry?.id) && scheme.status === 'SUBMITTED' ? 'Submitted for review' : 'Draft lesson'}</p><p className="mt-3 font-semibold">{lesson.entry?.strandTitle || 'No saved coverage allocated'}</p><p className="text-sm text-on-surface-variant">{lesson.entry?.subStrandTitle || 'Save the syllabus allocations to continue.'}</p>
+          <p className="mt-2 text-xs font-semibold">{approvedIds.includes(lesson.entry?.id) ? 'Approved lesson' : scheme.planningState?.submittedEntryIds?.includes(lesson.entry?.id) && scheme.status === 'SUBMITTED' ? 'Submitted for review' : 'Draft lesson'}</p><p className="mt-2 text-sm font-semibold">{lesson.entry?.strandTitle || 'No saved coverage allocated'}</p><p className="text-sm text-on-surface-variant">{lesson.entry?.subStrandTitle || 'Save the syllabus allocations to continue.'}</p>
         </button>)}</div></details>)}</div>
-        {selected && <div className="space-y-4 rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5">
+        {selected && <div className="ui-editor-panel xl:sticky xl:top-3">
           <div><h3 className="font-bold">{selected.entry.subStrandTitle} · Teaching session {lessons.findIndex((lesson: any) => lesson.entry?.id === entryId) + 1}</h3><p className="mt-1 text-sm">{selected.entry.strandTitle} / {selected.entry.subStrandTitle}</p></div>
           <p role="status" className="text-sm text-on-surface-variant">{dirty?recovery.status:'Saved scheme session loaded'}</p>
-          {Object.entries(fields).map(([key, label]) => <label key={key} className="block text-sm font-semibold">{label}<textarea aria-label={`Scheme ${label.toLowerCase()}`} className="ui-field mt-1 min-h-24 font-normal" disabled={!entryEditable || busy} value={content[key as keyof Content]} onChange={event => { setContent(old => ({ ...old, [key]: event.target.value })); setDirty(true); }} /></label>)}
+          <div className="ui-editor-grid">{Object.entries(fields).map(([key, label]) => <label key={key} className={`block text-sm font-semibold ${key==='specificLearningOutcomes'?'sm:col-span-2':''}`}>{label}<textarea aria-label={`Scheme ${label.toLowerCase()}`} rows={3} className="ui-field mt-1 font-normal" disabled={!entryEditable || busy} value={content[key as keyof Content]} onChange={event => { setContent(old => ({ ...old, [key]: event.target.value })); setDirty(true); }} /></label>)}</div>
+          <div className="flex flex-wrap justify-end gap-2 border-t border-outline-variant pt-3">
           {entryEditable && <button className="ui-button ui-button-primary" disabled={busy || !dirty} onClick={saveLesson}>Save teaching session</button>}
           {selectedApproved && canPrepare && !selected.lessonPlan && <button className="ui-button ui-button-primary" onClick={() => onNavigateTab?.('lesson-plans')}>Continue in Lesson Plans →</button>}
-          {selected.lessonPlan && <button className="ui-button" onClick={() => onNavigateTab?.('lesson-plans')}>Open lesson plans</button>}
-        </div>}
+          {selected.lessonPlan && <button className="ui-button" onClick={() => onNavigateTab?.('lesson-plans')}>Open lesson plans</button>}</div>
+        </div>}</div>
       </>}
     </>}
 
