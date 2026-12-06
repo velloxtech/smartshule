@@ -978,7 +978,16 @@ export const FeeStructureView: React.FC = () => {
           setEditingStructure(null);
           setModalGrade(undefined);
         }}
-        onCreated={() => loadData()}
+        onCreated={(saved?: FeeStructure) => {
+          if (saved) {
+            setSelectedYear(saved.academicYearId);
+            setSelectedTerm('ALL');
+            setSearchQuery('');
+            setStructures(previous => [saved, ...previous.filter(structure => structure.id !== saved.id)]);
+            setFeedbackMsg({ type: 'success', text: `Fee schedule "${saved.title}" saved. Showing all terms for its academic year.` });
+          }
+          void loadData();
+        }}
         initialData={editingStructure}
         defaultYear={selectedYear}
         defaultTerm={modalTerm}

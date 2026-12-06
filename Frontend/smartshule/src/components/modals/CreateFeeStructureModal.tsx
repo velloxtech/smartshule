@@ -3,6 +3,7 @@ import { apiService } from '../../services/api';
 import { AcademicYear, AcademicTerm, FeeStructure } from '../../types';
 import { resolveAcademicYearName, resolveGradeName } from '../../utils/formatters';
 import {resolveTermNumber,academicTermNumber,selectFeeTerm,getTermName} from '../../utils/feeStructureTerms';
+import { feeScheduleDueDate, validateFeeScheduleDraft } from '../../utils/feeScheduleDraft';
 
 interface CreateFeeStructureModalProps {
   isOpen: boolean;
@@ -49,13 +50,16 @@ export const CreateFeeStructureModal: React.FC<CreateFeeStructureModalProps> = (
   const [title, setTitle] = useState('');
   const [dueDate, setDueDate] = useState('');
   const [items, setItems] = useState<FeeLineItemState[]>([]);
-  const [includePreviousBalancePolicy, setIncludePreviousBalancePolicy] = useState(true);
   const [isPreviewMode, setIsPreviewMode] = useState(false);
 
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const isCustomTitleEdited = useRef(false);
+  const errorRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (error) { errorRef.current?.focus(); errorRef.current?.scrollIntoView({ block: 'nearest' }); }
+  }, [error]);
 
   const yearRequest=useRef(0);
   const [loadingTerms,setLoadingTerms]=useState(false);
@@ -121,7 +125,7 @@ export const CreateFeeStructureModal: React.FC<CreateFeeStructureModalProps> = (
         setGradeLevel(g);
         setSelectedTermId(activeTId);
         setTermLabel(resolvedTLabel);
-        setDueDate(initialData?.dueDate || '');
+        setDueDate(feeScheduleDueDate(loadedYears.find(year => year.id === activeYId), activeTerm, initialData?.dueDate));
 
         const gradeDisplay = resolveGradeName(g);
         if (initialData?.title) {
@@ -167,7 +171,7 @@ export const CreateFeeStructureModal: React.FC<CreateFeeStructureModalProps> = (
     const old=terms.find(t=>t.id===selectedTermId);
     const number=old?academicTermNumber(old):resolveTermNumber(selectedTermId);
     const target=selectedTermId==='ALL'?'ALL':typeof number==='number'?`TERM_${number}`:undefined;
-    setSelectedYearId(newYearId);setTerms([]);setSelectedTermId('');setLoadingTerms(true);
+    setSelectedYearId(newYearId);setTerms([]);setSelectedTermId('');setLoadingTerms(true);setError(null);
     try {
       const res=await apiService.getTerms(newYearId);
       if(request!==yearRequest.current)return;
@@ -175,6 +179,7 @@ export const CreateFeeStructureModal: React.FC<CreateFeeStructureModalProps> = (
       const loaded=res.data||[];setTerms(loaded);
       const id=target==='ALL'?'ALL':target?selectFeeTerm(loaded,target):loaded.find(t=>t.isCurrent)?.id||loaded[0]?.id||'';
       setSelectedTermId(id);const name=getTermName(id,loaded);setTermLabel(name);
+      setDueDate(feeScheduleDueDate(academicYears.find(year => year.id === newYearId), loaded.find(term => term.id === id)));
       if(!isCustomTitleEdited.current)setTitle(`${resolveGradeName(gradeLevel)} ${id==='ALL'?'Annual':name} Fee Schedule`);
     } catch {
       if(request===yearRequest.current)setError('Could not load terms for the selected year. Select the year again to retry.');
@@ -190,6 +195,9 @@ export const CreateFeeStructureModal: React.FC<CreateFeeStructureModalProps> = (
 
     setSelectedTermId(newTermId);
     setTermLabel(newTermLabel);
+    const year = academicYears.find(year => year.id === selectedYearId);
+    setDueDate(previous => previous === feeScheduleDueDate(year, terms.find(term => term.id === selectedTermId))
+      ? feeScheduleDueDate(year, selected) : previous);
 
     const gradeDisplay = resolveGradeName(gradeLevel);
     if (!isCustomTitleEdited.current) {
@@ -240,35 +248,14 @@ export const CreateFeeStructureModal: React.FC<CreateFeeStructureModalProps> = (
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if(loadingTerms)return;
-    if(!selectedYearId || !selectedTermId){setError('Select an academic year and term before saving.');return;}
-    if (!title.trim()) {
-      setError('Please provide a schedule title.');
-      return;
-    }
-    if (totalTermlyAmount <= 0) {
-      setError('Total fee amount must be greater than zero.');
-      return;
-    }
-
-    const unNamedItems = items.filter((it) => !it.name.trim());
-    if (unNamedItems.length > 0) {
-      setError('Please provide a valid description for all line items.');
-      return;
-    }
-
-    const invalidAmountItem = items.find((it) => !it.isOptional && (isNaN(Number(it.amount)) || Number(it.amount) <= 0));
-    if (invalidAmountItem) {
-      setError(`Please specify a valid amount for required component: "${invalidAmountItem.name || 'Untitled item'}".`);
-      return;
-    }
+    if (loadingTerms || isLoading) return;
+    const issue = validateFeeScheduleDraft({ academicYearId: selectedYearId, termId: selectedTermId, title, dueDate, items });
+    if (issue) { setError(issue); return; }
 
     setIsLoading(true);
     setError(null);
 
-    // Format valid YYYY-MM-DD due date
-    const fallbackDueDate = `${new Date().getFullYear()}-12-31`;
-    const formattedDueDate = dueDate && dueDate.trim() !== '' ? dueDate : fallbackDueDate;
+    const formattedDueDate = dueDate;
 
     const payload = {
       schoolId: schoolId || 'school-001',
@@ -341,15 +328,11 @@ export const CreateFeeStructureModal: React.FC<CreateFeeStructureModalProps> = (
           </div>
         </div>
 
+        {error && <div ref={errorRef} tabIndex={-1} role="alert" className="mx-5 mt-3 shrink-0 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</div>}
+
         {/* Body */}
         {!isPreviewMode ? (
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 space-y-4 text-xs">
-          {error && (
-            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 font-medium flex items-center gap-2">
-              <span className="material-symbols-outlined text-[18px] text-red-600">error</span>
-              <span>{error}</span>
-            </div>
-          )}
 
           {/* Schedule Parameters */}
           <div className="bg-surface/80 rounded-xl p-3.5 border border-outline-variant/30 grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -542,27 +525,7 @@ export const CreateFeeStructureModal: React.FC<CreateFeeStructureModalProps> = (
             </div>
           </div>
 
-          {/* Optional Previous Balance / Brought-Forward Arrears Policy */}
-          <div className="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 text-xs">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-primary text-[18px]">account_balance_wallet</span>
-                <span className="font-bold text-amber-950">Dynamic Previous Balance / Arrears Inclusion</span>
-              </div>
-              <label className="flex items-center gap-1.5 cursor-pointer font-bold text-amber-900 select-none">
-                <input
-                  type="checkbox"
-                  checked={includePreviousBalancePolicy}
-                  onChange={(e) => setIncludePreviousBalancePolicy(e.target.checked)}
-                  className="rounded text-primary focus:ring-primary"
-                />
-                <span>Include in Billing</span>
-              </label>
-            </div>
-            <p className="text-[11px] text-amber-800 mt-1">
-              When enabled, learner invoices generated from this schedule will automatically bring forward each student&apos;s verified prior ledger balance. Learners without arrears are charged <strong>KSh 0</strong>.
-            </p>
-          </div>
+          <p className="text-xs text-on-surface-variant">Arrears and previous balances are managed when generating invoices.</p>
         </form>
         ) : (
           /* Preview Mode Card before saving */
@@ -578,10 +541,10 @@ export const CreateFeeStructureModal: React.FC<CreateFeeStructureModalProps> = (
                 </span>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-outline-variant/30 text-[11px]">
-                <div>Academic Year: <strong>2026</strong></div>
+                <div>Academic Year: <strong>{resolveAcademicYearName(academicYears.find(year => year.id === selectedYearId)?.name || selectedYearId)}</strong></div>
                 <div>Due Date: <strong>{dueDate || 'End of Term'}</strong></div>
                 <div>Components: <strong>{items.length} Vote Heads</strong></div>
-                <div>Arrears Policy: <strong>{includePreviousBalancePolicy ? 'Dynamic Carried-Forward' : 'Current Term Only'}</strong></div>
+                <div>Arrears: <strong>Managed during invoicing</strong></div>
               </div>
             </div>
 
@@ -678,7 +641,11 @@ export const CreateFeeStructureModal: React.FC<CreateFeeStructureModalProps> = (
                 </button>
                 <button
                   type="button"
-                  onClick={() => setIsPreviewMode(true)}
+                  onClick={() => {
+                    const issue = validateFeeScheduleDraft({ academicYearId: selectedYearId, termId: selectedTermId, title, dueDate, items });
+                    setError(issue);
+                    if (!issue) setIsPreviewMode(true);
+                  }}
                   disabled={loadingTerms || !selectedTermId || totalTermlyAmount <= 0}
                   className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-outline-variant/30 bg-white hover:bg-surface-container-low text-on-surface font-bold text-xs cursor-pointer disabled:opacity-50"
                 >
