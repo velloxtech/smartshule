@@ -1,3 +1,7 @@
+import {CurriculumListFilters} from './CurriculumListFilters';
+import {useCurriculumListFilters} from '../../hooks/useCurriculumListFilters';
+import {matchesCurriculumFilters} from '../../utils/curriculumListFilters';
+import {useAuth} from '../../context/AuthContext';
 import React, { useEffect, useRef, useState } from 'react';
 import { apiService } from '../../services/api';
 import { SchemeOfWork, ClassRoom, BackendLearningArea, LessonPlanSourceEntry } from '../../types';
@@ -15,6 +19,9 @@ const periodLabel = (scheme: SchemeOfWork) => {
 };
 
 export function ApprovedSchemePicker({ onSelect, onOpenSchemes }: Props) {
+  const {user}=useAuth();
+  const {filters,setFilters}=useCurriculumListFilters(user);
+  const filterRow=(scheme:SchemeOfWork)=>({classId:scheme.classRoomId,areaId:scheme.learningAreaId,className:classes.find(row=>row.id===scheme.classRoomId)?.name,areaName:areas.find(row=>row.id===scheme.learningAreaId)?.name});
   const [schemes, setSchemes] = useState<SchemeOfWork[]>([]);
   const [classes, setClasses] = useState<ClassRoom[]>([]);
   const [areas, setAreas] = useState<BackendLearningArea[]>([]);
@@ -63,7 +70,7 @@ export function ApprovedSchemePicker({ onSelect, onOpenSchemes }: Props) {
   const current = schemes.find(scheme => scheme.id === selectedId);
   const sessions: any[] = schedule?.weeks?.flatMap((week: any) => week.lessons || []).filter((session: any) =>
     session.entry && isApprovedSchemeEntry(schedule.scheme, session.entry)) || [];
-  const visible = schemes.filter(scheme => [scheme.title, classes.find(row => row.id === scheme.classRoomId)?.name, areas.find(row => row.id === scheme.learningAreaId)?.name, periodLabel(scheme), ...scheme.entries.filter(entry => isApprovedSchemeEntry(scheme, entry)).map(entry => entry.subStrandTitle)].join(' ').toLowerCase().includes(search.trim().toLowerCase()));
+  const visible = schemes.filter(scheme => matchesCurriculumFilters(filterRow(scheme),filters) && [scheme.title, classes.find(row => row.id === scheme.classRoomId)?.name, areas.find(row => row.id === scheme.learningAreaId)?.name, periodLabel(scheme), ...scheme.entries.filter(entry => isApprovedSchemeEntry(scheme, entry)).map(entry => entry.subStrandTitle)].join(' ').toLowerCase().includes(search.trim().toLowerCase()));
 
   const chosenSession=sessions.find(session=>session.entry.id===entryId);
   const actualPeriods:any[]=schedule?.timetableSlots||[];
@@ -94,6 +101,7 @@ export function ApprovedSchemePicker({ onSelect, onOpenSchemes }: Props) {
 
   return <section aria-label="Approved scheme picker" className="space-y-5">
     <div><h3 className="text-lg font-bold text-on-surface">Choose an approved scheme</h3><p className="mt-1 text-sm text-on-surface-variant">Choose the scheme and session for your lesson plan.</p></div>
+    <CurriculumListFilters rows={schemes.map(filterRow)} value={filters} onChange={next=>{setFilters(next);setSelectedId('');setSchedule(undefined);setEntryId('');setPeriodId('');generation.current++;}} label="Filter approved schemes" />
     {loading ? <p role="status" className="text-sm">Loading approved schemes…</p> : error ? <div role="alert" className="rounded-xl bg-error-container p-4 text-sm text-on-error-container">{error}<button type="button" className="ui-button mt-3" onClick={() => setReload(value => value + 1)}>Retry approved schemes</button></div> : !schemes.length ? <div className="rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-5 text-sm"><p>No approved scheme sessions are available yet. Submit completed scheme sessions for school leadership approval first.</p>{onOpenSchemes && <button type="button" className="ui-button mt-3" onClick={onOpenSchemes}>Open Schemes of Work</button>}</div> : <>
       <label className="block text-xs font-semibold text-on-surface-variant">Find a scheme<input aria-label="Search approved schemes" className="ui-field mt-1" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search scheme, class, learning area or sub-strand" /></label>
       <div className="grid gap-3 sm:grid-cols-2">{visible.map(scheme => <button type="button" key={scheme.id} aria-pressed={selectedId === scheme.id} className="min-h-11 rounded-xl border border-outline-variant bg-white p-4 text-left transition-colors hover:border-primary aria-pressed:border-primary aria-pressed:bg-primary/5" onClick={() => chooseScheme(scheme)}>

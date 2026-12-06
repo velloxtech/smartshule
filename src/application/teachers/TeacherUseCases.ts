@@ -1350,6 +1350,13 @@ export class TeacherUseCases {
           teacher.updateDetails({ department: val.trim() });
           await this.teacherRepository.update(teacher);
           break;
+        // Older/imported contact corrections still need to be reviewable.
+        // New address edits remain available through self-service profile editing.
+        case 'residentialAddress':
+          if(!val.trim())throw new ValidationError('A residential address is required.');
+          teacher.updateDetails({ residentialAddress: val.trim() });
+          await this.teacherRepository.update(teacher);
+          break;
         default:
           throw new ValidationError(`Unsupported correction field '${request.fieldName}'.`);
       }

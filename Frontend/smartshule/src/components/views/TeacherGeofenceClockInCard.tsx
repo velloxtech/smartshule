@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import {geofenceDisplayState,geofenceDisplay} from '../../utils/geofenceDisplay';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { apiService } from '../../services/api';
 import { GeofenceConfig, TeacherClockInRecord } from '../../types';
 
@@ -44,6 +45,7 @@ export const TeacherGeofenceClockInCard: React.FC<TeacherGeofenceClockInCardProp
     accuracy?: number;
   } | null>(null);
   const [locating, setLocating] = useState(false);
+  const gpsGeneration=useRef(0);
   const [locationError, setLocationError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
@@ -57,9 +59,7 @@ export const TeacherGeofenceClockInCard: React.FC<TeacherGeofenceClockInCardProp
         apiService.getMyTodayClockIn().catch(() => null),
       ]);
 
-      if (geoRes?.data) {
-        setGeofence(geoRes.data);
-      }
+      setGeofence(geoRes?.success&&geoRes.data?geoRes.data:null);
       if (todayRes?.data) {
         setClockInRecord(todayRes.data);
       }
@@ -72,8 +72,10 @@ export const TeacherGeofenceClockInCard: React.FC<TeacherGeofenceClockInCardProp
 
   // Acquire live GPS coordinates via browser Geolocation API
   const acquireLocation = useCallback(() => {
+    const request=++gpsGeneration.current;
+    setUserCoords(null);
     if (!navigator.geolocation) {
-      setLocationError('Geolocation is not supported by your browser.');
+      setLocating(false);setLocationError('Geolocation is not supported by your browser.');
       return;
     }
 
@@ -83,6 +85,8 @@ export const TeacherGeofenceClockInCard: React.FC<TeacherGeofenceClockInCardProp
 
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        if(request!==gpsGeneration.current)return;
+        setLocationError(null);
         setUserCoords({
           latitude: pos.coords.latitude,
           longitude: pos.coords.longitude,
@@ -91,6 +95,8 @@ export const TeacherGeofenceClockInCard: React.FC<TeacherGeofenceClockInCardProp
         setLocating(false);
       },
       (err) => {
+        if(request!==gpsGeneration.current)return;
+        setUserCoords(null);
         setLocating(false);
         if (err.code === err.PERMISSION_DENIED) {
           setLocationError(
@@ -115,6 +121,7 @@ export const TeacherGeofenceClockInCard: React.FC<TeacherGeofenceClockInCardProp
   useEffect(() => {
     loadInitialData();
     acquireLocation();
+    return()=>{gpsGeneration.current++;};
   }, [loadInitialData, acquireLocation]);
 
   // Distance computation
@@ -124,7 +131,7 @@ export const TeacherGeofenceClockInCard: React.FC<TeacherGeofenceClockInCardProp
   const isGeofenceActive = geofence?.geofenceEnabled !== false;
 
   const distance =
-    userCoords != null
+    userCoords != null && geofence
       ? calculateHaversineDistance(
           userCoords.latitude,
           userCoords.longitude,
@@ -133,8 +140,11 @@ export const TeacherGeofenceClockInCard: React.FC<TeacherGeofenceClockInCardProp
         )
       : null;
 
-  const isInsideCompound =
-    !isGeofenceActive || (distance != null && distance <= radiusMeters);
+  const locationState=geofenceDisplayState({configured:!!geofence,enabled:isGeofenceActive,distance,radius:radiusMeters,hasPosition:!!userCoords,locating,error:locationError});
+  const locationStyle=geofenceDisplay[locationState];
+  const isInsideCompound=locationState==='inside';
+  const canClockIn=!!geofence&&(!isGeofenceActive||isInsideCompound);
+  const recordedLocationVerified=!!clockInRecord?.clockInTime&&clockInRecord.inCompound&&Number.isFinite(clockInRecord.latitude)&&Number.isFinite(clockInRecord.longitude);
 
   const isClockedIn = clockInRecord?.status === 'CLOCKED_IN';
 
@@ -142,6 +152,8 @@ export const TeacherGeofenceClockInCard: React.FC<TeacherGeofenceClockInCardProp
   const handleClockToggle = async (action: 'CLOCK_IN' | 'CLOCK_OUT') => {
     setActionError(null);
     setActionSuccess(null);
+
+    if(action==='CLOCK_IN'&&!geofence){setActionError('School location settings could not be loaded. Refresh GPS to retry.');return;}
 
     // If geofencing is enabled, ensure we have location and are inside compound
     if (isGeofenceActive && action === 'CLOCK_IN') {
@@ -177,7 +189,7 @@ export const TeacherGeofenceClockInCard: React.FC<TeacherGeofenceClockInCardProp
         }
         setActionSuccess(
           action === 'CLOCK_IN'
-            ? `Successfully clocked in! Location verified inside school compound (${res.data.distanceMeters ?? distance ?? 0}m from center).`
+            ? isInsideCompound&&res.data.inCompound ? `Successfully clocked in! Location verified inside school compound (${res.data.distanceMeters ?? distance}m from center).` : 'Successfully clocked in.'
             : 'Successfully clocked out for today.'
         );
       } else {
@@ -245,14 +257,14 @@ export const TeacherGeofenceClockInCard: React.FC<TeacherGeofenceClockInCardProp
           {!isClockedIn ? (
             <button
               onClick={() => handleClockToggle('CLOCK_IN')}
-              disabled={submitting || locating}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs bg-primary hover:bg-primary-container text-white transition-all shadow-xs cursor-pointer disabled:opacity-60"
+              disabled={submitting || (locating && isGeofenceActive) || !canClockIn}
+              className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs text-white transition-all shadow-xs cursor-pointer disabled:opacity-60 ${isInsideCompound?'bg-emerald-700 hover:bg-emerald-800':'bg-primary hover:bg-primary-container'}`}
               title="Record Clock-In"
             >
               <span className={`material-symbols-outlined text-[18px] ${submitting || locating ? 'animate-spin' : ''}`}>
                 {submitting || locating ? 'progress_activity' : 'login'}
               </span>
-              <span>{submitting ? 'Clocking In...' : locating ? 'Verifying...' : 'Clock In'}</span>
+              <span>{submitting ? 'Clocking In...' : locating&&isGeofenceActive ? 'Verifying...' : 'Clock In'}</span>
             </button>
           ) : (
             <button
@@ -298,7 +310,7 @@ export const TeacherGeofenceClockInCard: React.FC<TeacherGeofenceClockInCardProp
         {/* Live Radar Pill */}
         <div className="flex items-center gap-2 self-start sm:self-auto">
           <button
-            onClick={acquireLocation}
+            onClick={()=>{void loadInitialData();acquireLocation();}}
             disabled={locating}
             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-xs font-semibold text-on-surface transition-all cursor-pointer disabled:opacity-60"
             title="Refresh current GPS position"
@@ -317,35 +329,19 @@ export const TeacherGeofenceClockInCard: React.FC<TeacherGeofenceClockInCardProp
 
       {/* Geofence Radar Status Card */}
       <div
-        className={`rounded-xl p-4 border transition-all ${
-          locating
-            ? 'bg-amber-50/70 border-amber-200 text-amber-900'
-            : isInsideCompound
-            ? 'bg-primary-fixed/80 border-primary text-on-primary-fixed'
-            : 'bg-rose-50/90 border-rose-300 text-rose-950'
-        }`}
+        className={`rounded-xl p-4 border transition-all ${locationStyle.panel}`}
       >
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
             <div className="mt-0.5 relative">
               <span
-                className={`material-symbols-outlined text-3xl ${
-                  locating
-                    ? 'text-amber-600'
-                    : isInsideCompound
-                    ? 'text-teal-700'
-                    : 'text-rose-700'
-                }`}
+                className={`material-symbols-outlined text-3xl ${locationStyle.iconStyle}`}
               >
-                {locating
-                  ? 'satellite_alt'
-                  : isInsideCompound
-                  ? 'verified'
-                  : 'gpp_bad'}
+                {locationStyle.icon}
               </span>
               {isInsideCompound && !locating && (
                 <span className="absolute -top-1 -right-1 flex h-3 w-3">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-3 w-3 bg-teal-500"></span>
                 </span>
               )}
@@ -354,26 +350,24 @@ export const TeacherGeofenceClockInCard: React.FC<TeacherGeofenceClockInCardProp
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-sm font-bold">
-                  {locating
-                    ? 'Acquiring High-Precision GPS Coordinates...'
-                    : isInsideCompound
-                    ? 'Authorized: You are Within the School Compound'
-                    : 'Access Denied: You are Outside the School Compound'}
+                  {locationStyle.title}
                 </span>
                 <span
-                  className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
-                    isInsideCompound
-                      ? 'bg-primary text-white'
-                      : 'bg-rose-700 text-white'
-                  }`}
+                  className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${locationStyle.badgeStyle}`}
                 >
-                  {isInsideCompound ? 'Within Compound' : 'Outside Boundary'}
+                  {locationStyle.badge}
                 </span>
               </div>
 
               <p className="text-xs mt-1 leading-relaxed">
-                {locating ? (
+                {locationState==='locating' ? (
                   'Communicating with device satellite/network receivers to verify your proximity to the school compound...'
+                ) : locationState==='disabled' ? (
+                  'Your school has disabled GPS verification. Clock-in follows the school attendance policy.'
+                ) : locationState==='unavailable' ? (
+                  'Refresh GPS to reload the school location settings. Clock-in is locked until settings are available.'
+                ) : locationState==='unknown' ? (
+                  'Allow GPS access and refresh your location to verify the school boundary. Clock-in is locked.'
                 ) : isInsideCompound ? (
                   <>
                     Your position is <strong>{distance ?? 0}m</strong> from the school compound center (boundary radius is <strong>{radiusMeters}m</strong>). Clock-in is unlocked.
@@ -381,17 +375,17 @@ export const TeacherGeofenceClockInCard: React.FC<TeacherGeofenceClockInCardProp
                 ) : (
                   <>
                     You are currently <strong>{distance ?? 'unknown'}m away</strong> from the school grounds.
-                    Clock-in is strictly locked and cannot be accessed outside the compound.
+                    {isGeofenceActive?'Clock-in is locked outside the compound.':'GPS restrictions are disabled by the school attendance policy.'}
                   </>
                 )}
               </p>
 
               {/* Coordinates Info Chips */}
               <div className="mt-2.5 flex items-center gap-2 flex-wrap text-[11px] font-data-mono">
-                <span className="px-2 py-1 rounded bg-white/70 border border-current/15 inline-flex items-center gap-1">
+                {geofence&&<span className="px-2 py-1 rounded bg-white/70 border border-current/15 inline-flex items-center gap-1">
                   <span className="material-symbols-outlined text-[13px]">school</span>
                   <span>Center: {targetLat.toFixed(5)}, {targetLon.toFixed(5)} (±{radiusMeters}m)</span>
-                </span>
+                </span>}
                 {userCoords && (
                   <span className="px-2 py-1 rounded bg-white/70 border border-current/15 inline-flex items-center gap-1">
                     <span className="material-symbols-outlined text-[13px]">my_location</span>
@@ -402,8 +396,8 @@ export const TeacherGeofenceClockInCard: React.FC<TeacherGeofenceClockInCardProp
                   <span
                     className={`px-2 py-1 rounded font-bold inline-flex items-center gap-1 ${
                       isInsideCompound
-                        ? 'bg-primary-fixed-dim text-on-primary-fixed'
-                        : 'bg-rose-200 text-rose-900'
+                        ? 'bg-emerald-100 text-emerald-900'
+                        : 'bg-primary/10 text-primary'
                     }`}
                   >
                     <span className="material-symbols-outlined text-[13px]">straighten</span>
@@ -419,27 +413,27 @@ export const TeacherGeofenceClockInCard: React.FC<TeacherGeofenceClockInCardProp
             {!isClockedIn ? (
               <button
                 onClick={() => handleClockToggle('CLOCK_IN')}
-                disabled={submitting || locating || !isInsideCompound}
+                disabled={submitting || (locating && isGeofenceActive) || !canClockIn}
                 className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs transition-all shadow-sm cursor-pointer disabled:cursor-not-allowed ${
-                  isInsideCompound && !submitting
-                    ? 'bg-primary hover:bg-primary-container text-white hover:shadow-md'
+                  canClockIn && !submitting
+                    ? isInsideCompound?'bg-emerald-700 hover:bg-emerald-800 text-white hover:shadow-md':'bg-primary hover:bg-primary-container text-white hover:shadow-md'
                     : 'bg-surface-container-high text-gray-700'
                 }`}
                 title={
-                  !isInsideCompound
-                    ? 'Clock-in locked: You must be inside the school compound to clock in'
-                    : 'Clock in with GPS verification'
+                  !canClockIn
+                    ? 'Clock-in locked until your location is verified'
+                    : isInsideCompound?'Clock in with GPS verification':'Clock in under the school attendance policy'
                 }
               >
                 <span className="material-symbols-outlined text-[18px]">
-                  {isInsideCompound ? 'login' : 'lock'}
+                  {canClockIn ? 'login' : 'lock'}
                 </span>
                 <span>
                   {submitting
                     ? 'Verifying...'
-                    : !isInsideCompound
-                    ? 'Clock-In Locked (Outside)'
-                    : 'Clock In (GPS Verified)'}
+                    : !canClockIn
+                    ? locationState==='outside'?'Clock-In Locked (Outside)':'Clock-In Locked'
+                    : isInsideCompound?'Clock In (GPS Verified)':'Clock In'}
                 </span>
               </button>
             ) : (
@@ -524,8 +518,8 @@ export const TeacherGeofenceClockInCard: React.FC<TeacherGeofenceClockInCardProp
             </div>
           </div>
           <div className="mt-3 text-[11px] text-on-surface-variant flex items-center gap-1">
-            <span className="material-symbols-outlined text-[14px] text-teal-700">verified</span>
-            <span>Compound Geofence Verified</span>
+            <span className={`material-symbols-outlined text-[14px] ${recordedLocationVerified?'text-emerald-700':'text-outline'}`}>{recordedLocationVerified?'verified':'schedule'}</span>
+            <span>{recordedLocationVerified?'Recorded inside compound':clockInRecord?.clockInTime?'Clock-in recorded':'No clock-in recorded'}</span>
           </div>
         </div>
 
@@ -541,7 +535,7 @@ export const TeacherGeofenceClockInCard: React.FC<TeacherGeofenceClockInCardProp
             </div>
           </div>
           <div className="mt-3 text-[11px] text-on-surface-variant">
-            {clockInRecord?.clockOutTime ? 'Shift completed' : 'Active on duty'}
+            {clockInRecord?.clockOutTime ? 'Shift completed' : isClockedIn?'Active on duty':'No active shift'}
           </div>
         </div>
       </div>

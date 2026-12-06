@@ -1,3 +1,4 @@
+import {StaffRosterDetails,isInstructionalStaff,staffRosterIdentifier} from '../common/StaffRosterDetails';
 import React, { useState, useEffect, useCallback } from 'react';
 import { Teacher, UserRole, ClassRoom, StreamItem, TeacherCorrectionRequest } from '../../types';
 import { apiService } from '../../services/api';
@@ -564,11 +565,7 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
     }
   };
 
-  const isTeachingStaff = (t: Teacher) => {
-    const r = (t as any).role || (t as any).user?.role || 'TEACHER';
-    const role = isPackagedClient() ? r : String(r).toUpperCase().replace(/\s+/g, '_');
-    return ['TEACHER', 'TEACHER_/_EDUCATOR', 'HEAD_TEACHER', 'DEPUTY_HEAD_TEACHER'].includes(role);
-  };
+  const isTeachingStaff = isInstructionalStaff;
 
   const teachingCount = teachers.filter(isTeachingStaff).length;
   const nonTeachingCount = teachers.filter((t) => !isTeachingStaff(t)).length;
@@ -742,11 +739,11 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
           {filteredTeachers.length === 0 ? (
             <div className="py-16 text-center text-on-surface-variant bg-surface-container-lowest rounded-2xl border border-outline-variant/30 p-8">
               <span className="material-symbols-outlined text-5xl text-outline mb-2">person_off</span>
-              <p className="font-bold text-base text-on-surface">No educators found</p>
-              <p className="text-xs text-outline">Click "Onboard Teacher" to register faculty members with TSC numbers.</p>
+              <p className="font-bold text-base text-on-surface">No staff match this view</p>
+              <p className="text-xs text-outline">Adjust your search or category to find staff.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 items-start md:grid-cols-2 lg:grid-cols-3 gap-4">
               {filteredTeachers.map((t) => {
                 const isClockedIn = t.status === 'Clocked In';
                 return (
@@ -766,7 +763,7 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
                           </div>
                           <div>
                             <h3 className="font-headline-md text-sm font-bold text-on-surface">{t.name}</h3>
-                            <p className="text-[11px] text-on-surface-variant font-data-mono">TSC: {t.tscNumber || 'None'}</p>
+                            <p className="text-[11px] text-on-surface-variant font-data-mono">{staffRosterIdentifier(t)}</p>
                           </div>
                         </div>
                         <span
@@ -778,37 +775,8 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
                         </span>
                       </div>
 
-                      <div className="mt-4 pt-3 border-t border-surface-container space-y-2 text-xs">
-                        <div className="flex justify-between">
-                          <span className="text-on-surface-variant">Role / Designation:</span>
-                          <span className="font-semibold text-on-surface">{t.role}</span>
-                        </div>
-                        <div className="flex justify-between items-center">
-                          <span className="text-on-surface-variant">Assigned Class:</span>
-                          <span
-                            className="font-bold text-primary truncate max-w-[170px]"
-                            title={resolveAssignedClassName(t.assignedClass, t.assignedClassStreamIds)}
-                          >
-                            {resolveAssignedClassName(t.assignedClass, t.assignedClassStreamIds)}
-                          </span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-on-surface-variant">Specialization:</span>
-                          <span className="font-semibold text-success truncate max-w-[170px]">
-                            {t.learningAreas.join(', ')}
-                          </span>
-                        </div>
-                        {t.qualification && (
-                          <div className="flex justify-between">
-                            <span className="text-on-surface-variant">Qualification:</span>
-                            <span className="text-on-surface">{t.qualification}</span>
-                          </div>
-                        )}
-                        <div className="flex justify-between">
-                          <span className="text-on-surface-variant">Direct Phone:</span>
-                          <span className="font-data-mono text-outline">{t.phone}</span>
-                        </div>
-                      </div>
+                      <StaffRosterDetails staff={t} className={resolveAssignedClassName(t.assignedClass,t.assignedClassStreamIds)}/>
+
                     </div>
 
                     <div className="mt-4 pt-3 border-t border-surface-container flex items-center justify-between gap-1.5 flex-wrap">
@@ -831,7 +799,7 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
                           <span>Edit</span>
                         </button>
 
-                        <button
+                        {isTeachingStaff(t)&&(<button
                           onClick={() => handleOpenAssignModal(t)}
                           className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-primary/10 hover:bg-primary text-primary hover:text-white text-xs font-bold transition-all cursor-pointer shadow-2xs group"
                           title={`Assign Class & Stream to ${t.name}`}
@@ -840,7 +808,7 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
                             school
                           </span>
                           <span>Assign</span>
-                        </button>
+                        </button>)}
                       </div>
 
                       <div className="flex items-center gap-1">
@@ -1104,7 +1072,7 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
                 <div>
                   <h3 className="font-bold text-base text-on-surface">{selectedTeacherForProfile.name}</h3>
                   <p className="text-xs text-on-surface-variant font-data-mono">
-                    TSC: {selectedTeacherForProfile.tscNumber || 'None'} • Emp No: {selectedTeacherForProfile.employeeNumber || 'Pending'}
+                    {staffRosterIdentifier(selectedTeacherForProfile)}
                   </p>
                 </div>
               </div>
@@ -1190,17 +1158,17 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
 
                   {/* Professional & Employment */}
                   <div className="grid grid-cols-2 gap-4 p-4 rounded-xl bg-surface-container-low border border-outline-variant/20">
-                    <div>
+                    {isTeachingStaff(selectedTeacherForProfile)&&(<div>
                       <span className="block text-[11px] text-on-surface-variant">TSC Number</span>
                       <span className="font-bold text-primary">{teacherProfileData?.tscNumber || 'None'}</span>
-                    </div>
+                    </div>)}
                     <div>
                       <span className="block text-[11px] text-on-surface-variant">Employee Number</span>
                       <span className="font-bold text-on-surface">{teacherProfileData?.employeeNumber || 'Pending'}</span>
                     </div>
                     <div>
                       <span className="block text-[11px] text-on-surface-variant">Qualification</span>
-                      <span className="font-semibold text-on-surface">{teacherProfileData?.qualification || 'Bachelor of Education'}</span>
+                      <span className="font-semibold text-on-surface">{teacherProfileData?.qualification || 'Not recorded'}</span>
                     </div>
                     <div>
                       <span className="block text-[11px] text-on-surface-variant">Department</span>

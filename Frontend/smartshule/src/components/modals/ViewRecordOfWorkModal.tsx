@@ -1,8 +1,8 @@
 import {workText} from '../../utils/recordOfWorkDisplay';
-import { outputReport } from '../../utils/documents/reportOutput';
+import { outputReport,prepareReport,printPDFDocument,runDocumentOutput } from '../../utils/documents/reportOutput';
 import { registeredDocuments, recordsReport, savedLessonCopyReport } from '../../utils/documents/curriculumReports';
 import { apiService } from '../../services/api';
-import {LessonPlanDocument} from '../curriculum/LessonPlanDocument';
+import {LessonPlanDocument,lessonPlansPDF} from '../curriculum/LessonPlanDocument';
 import React, {useState} from 'react';
 import {RecordOfWork} from '../../types';
 import {RecordOfWorkDocument,RecordDocumentSchool} from '../curriculum/RecordOfWorkDocument';
@@ -15,7 +15,16 @@ export const ViewRecordOfWorkModal:React.FC<ViewRecordOfWorkModalProps>=({record
   const [busy,setBusy]=useState(false);
   const exportRecord=async(format:'print'|'pdf',copy=false)=>{
     if(!record||busy)return;setBusy(true);setError('');
-    try{await outputReport(async()=>{const [registered]=await registeredDocuments([record],apiService.getRecordOfWorkById);return copy&&registered.reflectionData?.lessonPlanSnapshot?savedLessonCopyReport(registered.reflectionData.lessonPlanSnapshot,registered,school):recordsReport([registered],school?.name||'School name not recorded');},format);}
+    try{if(copy){
+      await runDocumentOutput(async()=>{
+        const [registered]=await registeredDocuments([record],apiService.getRecordOfWorkById);
+        const snapshot=registered.reflectionData?.lessonPlanSnapshot;
+        if(!snapshot)throw new Error('The saved lesson copy could not be found. Reload the record.');
+        const report=await prepareReport(savedLessonCopyReport(snapshot,registered,school));
+        const pdf=lessonPlansPDF([{...snapshot,documentSerial:registered.documentSerial}],{...snapshotContext,school:report.letterhead});
+        if(format==='print')await printPDFDocument(pdf);else await pdf.save(`Lesson_Plan_${registered.documentSerial}.pdf`,{returnPromise:true});
+      });return;
+    }await outputReport(async()=>{const [registered]=await registeredDocuments([record],apiService.getRecordOfWorkById);return copy&&registered.reflectionData?.lessonPlanSnapshot?savedLessonCopyReport(registered.reflectionData.lessonPlanSnapshot,registered,school):recordsReport([registered],school?.name||'School name not recorded');},format);}
     catch(error:any){setError(error.message);}finally{setBusy(false);}
   };
   if(!record)return null;

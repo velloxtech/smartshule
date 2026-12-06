@@ -603,6 +603,12 @@ export interface LearningArea {
 
 export interface AssessmentRecord {
   id: string;
+  createdAt?: string;
+  updatedAt?: string;
+  learningAreaId?: string;
+  subStrandId?: string;
+  termId?: string;
+  academicYearId?: string;
   studentId: string;
   studentName: string;
   admNo: string;
@@ -1054,6 +1060,8 @@ export interface LearnerRubricInput {
   studentId:string;ratings:Array<{criterionIndex:number;level:number}>;evidence:string;followUp?:string;
 }
 export interface LessonPlan {
+  teacherName?: string;
+  teacherRegistrationNumber?: string;
   pciIntegrations?: PciIntegration[];
   documentSerial?: string;
   documentHash?: string;

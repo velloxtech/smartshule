@@ -1,0 +1,5 @@
+# Staff leave form styles
+
+`StaffLeaveView.tsx` referenced an undefined `.input` class, leaving selects, date fields and textareas visually unstyled. The page now uses the shared `.ui-field` controls, including subtle maroon focus rings and visible borders. Application and review dialogs use the shared modal shell and keyboard focus handling. Application fields scroll within the dialog while its action footer remains visible. Staff/category and dates use a responsive grid; optional cover/handover details expand separately. Busy submissions disable fields and actions, and closing a filled, unsaved application requires discard confirmation.
+
+Leave policies, calendar-day calculations, application payloads, staff permissions and approval workflows remain unchanged. Four existing leave-filter checks, the button accessibility/contrast audit, frontend type checking and production build pass. Browser visual verification remains outstanding under the documented local browser restrictions. No backend, schema, database or deployment changes were required.

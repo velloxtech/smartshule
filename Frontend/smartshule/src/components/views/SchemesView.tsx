@@ -1,6 +1,12 @@
+import {LessonPlanPreview} from '../curriculum/LessonPlanPreview';
+import {savedLessonPlanView,withLessonAuthor} from '../../utils/savedLessonPlanView';
+import {PlanningDocumentCard,PlanningMoreActions} from '../curriculum/PlanningDocumentCard';
+import {useDialogFocus} from '../../hooks/useDialogFocus';
+import {CurriculumListFilters} from '../curriculum/CurriculumListFilters';
+import {useCurriculumListFilters} from '../../hooks/useCurriculumListFilters';
+import {matchesCurriculumFilters} from '../../utils/curriculumListFilters';
 import {runDocumentOutput} from '../../utils/documents/reportOutput';
 import {registeredLessonDocuments,registeredDocuments} from '../../utils/documents/curriculumReports';
-import { CurriculumActivityOverview } from '../curriculum/CurriculumActivityOverview';
 import { savedSchemeSessions } from '../../utils/curriculumActivity';
 import { TeachingProgressChecks } from '../curriculum/TeachingProgressChecks';
 import { LessonAfterClassModal } from '../modals/LessonAfterClassModal';
@@ -8,9 +14,9 @@ import { loadDocumentSchool } from '../curriculum/SchoolDocumentHeader';
 import { schemeOfWorkPDF } from '../curriculum/SchemeOfWorkDocument';
 import { SchemeApprovalActions } from '../curriculum/SchemeApprovalActions';
 import { canReviewCurriculum, canPrepareCurriculum } from '../../utils/curriculumPermissions';
-import { LessonPlanDocument, lessonPlansPDF } from '../curriculum/LessonPlanDocument';
-import React, { useState, useEffect } from 'react';
-import { apiService } from '../../services/api';
+import { lessonPlansPDF } from '../curriculum/LessonPlanDocument';
+import React, { useState, useEffect, useRef } from 'react';
+import { apiService, captureApiRequestScope } from '../../services/api';
 import { SchemeOfWork, LessonPlan, RecordOfWork, UserRole } from '../../types';
 import { CreateLessonPlanModal } from '../modals/CreateLessonPlanModal';
 import { CreateSchemeModal } from '../modals/CreateSchemeModal';
@@ -23,12 +29,12 @@ interface SchemesViewProps {
   initialCreateOpen?: boolean;
 }
 
-const schemePeriodLabel = (scheme: SchemeOfWork) => {
-  const year = scheme.academicYearId?.match(/\d{4}/)?.[0] || scheme.academicYearId;
+const schemePeriodLabel = (scheme: SchemeOfWork, years:any[]=[], terms:any[]=[]) => {
+  const year = years.find(row=>row.id===scheme.academicYearId)?.name || scheme.academicYearId?.match(/\d{4}/)?.[0] || 'Academic year';
   const term =
     scheme.termId?.match(/(?:term)?[-_ ]?\d{4}[-_ ]?t?([1-3])$/i)?.[1] ||
     scheme.termId?.match(/(?:term|t)[-_ ]?([1-3])$/i)?.[1];
-  return `${term ? `Term ${term}` : scheme.termId} · ${year}`;
+  return `${terms.find(row=>row.id===scheme.termId)?.name || (term ? `Term ${term}` : 'Academic term')} · ${year}`;
 };
 
 export const SchemesView: React.FC<SchemesViewProps> = ({
@@ -58,12 +64,13 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
   const [schoolInfo, setSchoolInfo] = useState<any>(null);
   const [planClasses, setPlanClasses] = useState<any[]>([]);
   const [planAreas, setPlanAreas] = useState<any[]>([]);
+  const [planYears,setPlanYears]=useState<any[]>([]),[planTerms,setPlanTerms]=useState<any[]>([]);
+  const schemePeriod=(scheme:SchemeOfWork)=>schemePeriodLabel(scheme,planYears,planTerms);
   const [metadataLoading, setMetadataLoading] = useState(true);
   const [metadataError, setMetadataError] = useState('');
   const [metadataAttempt, setMetadataAttempt] = useState(0);
   const [schemeSearch, setSchemeSearch] = useState('');
-  const [schemeAreaFilter, setSchemeAreaFilter] = useState('');
-  const [schemeClassFilter, setSchemeClassFilter] = useState('');
+  const {filters,setFilters,clearFilters}=useCurriculumListFilters(user);
   const schemeAreaName = (scheme: SchemeOfWork) =>
     planAreas.find((area) => area.id === scheme.learningAreaId)?.name ||
     (metadataLoading ? 'Loading learning area…' : 'Learning area unavailable');
@@ -79,9 +86,7 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
       ? {
           id: teacherProfile.id,
           userId: teacherProfile.userId || teacherProfile.user?.id || user?.userId || user?.id,
-          name: teacherProfile.user
-            ? `${teacherProfile.user.firstName} ${teacherProfile.user.lastName}`
-            : user?.fullName,
+          name: teacherProfile.name || teacherProfile.user?.fullName || [teacherProfile.user?.firstName,teacherProfile.user?.lastName].filter(Boolean).join(' ') || user?.fullName,
           registrationNumber: teacherProfile.tscNumber,
         }
       : { userId: user?.userId || user?.id, name: user?.fullName },
@@ -100,10 +105,12 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
         if (!result.success) throw new Error('Learning areas unavailable');
         if (live) setPlanAreas(result.data || []);
       }),
+      apiService.getAcademicYears().then(result=>{if(!result.success)throw new Error('Academic years unavailable');if(live)setPlanYears(result.data||[]);}),
+      apiService.getTerms().then(result=>{if(!result.success)throw new Error('Terms unavailable');if(live)setPlanTerms(result.data||[]);}),
     ]).then((results) => {
       if (!live) return;
       if (results.some((result) => result.status === 'rejected'))
-        setMetadataError('Some learning area or class names could not be loaded.');
+        setMetadataError('Some curriculum labels could not be loaded.');
       setMetadataLoading(false);
     });
     apiService
@@ -124,23 +131,18 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
   const savedSchemes = savedSchemeSessions(schemes);
   const pendingReviews = savedSchemes.filter((scheme) => scheme.status === 'SUBMITTED');
   const reviewSchemes = reviewOnly ? pendingReviews : savedSchemes;
-  const filterAreaOptions = planAreas.filter((area) =>
-    reviewSchemes.some((scheme) => scheme.learningAreaId === area.id)
-  );
-  const filterClassOptions = planClasses.filter((cls) =>
-    reviewSchemes.some((scheme) => scheme.classRoomId === cls.id)
-  );
+  const filterRow=(item:SchemeOfWork|LessonPlan)=>({classId:item.classRoomId,areaId:item.learningAreaId,className:planClasses.find(cls=>cls.id===item.classRoomId)?.name,areaName:planAreas.find(area=>area.id===item.learningAreaId)?.name});
+  const visibleLessonPlans=lessonPlans.filter(plan=>matchesCurriculumFilters(filterRow(plan),filters)&&[plan.strand,plan.subStrand,plan.lessonDate,filterRow(plan).className,filterRow(plan).areaName].join(' ').toLocaleLowerCase().includes(schemeSearch.trim().toLocaleLowerCase()));
   const search = schemeSearch.trim().toLocaleLowerCase();
   const visibleSchemes = reviewSchemes.filter(
     (scheme) =>
-      (!schemeAreaFilter || scheme.learningAreaId === schemeAreaFilter) &&
-      (!schemeClassFilter || scheme.classRoomId === schemeClassFilter) &&
+      matchesCurriculumFilters(filterRow(scheme),filters) &&
       (!search ||
         [
           scheme.title,
           schemeAreaName(scheme),
           schemeClassName(scheme),
-          schemePeriodLabel(scheme),
+          schemePeriod(scheme),
           scheme.status,
         ]
           .join(' ')
@@ -149,8 +151,7 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
   );
   const clearSchemeFilters = () => {
     setSchemeSearch('');
-    setSchemeAreaFilter('');
-    setSchemeClassFilter('');
+    clearFilters();
   };
 
   // Modals
@@ -158,11 +159,30 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
   const [isCreateSchemeOpen, setIsCreateSchemeOpen] = useState(initialCreateOpen);
   const [selectedPlan, setSelectedPlan] = useState<LessonPlan | null>(null);
   const [selectedScheme, setSelectedScheme] = useState<SchemeOfWork | null>(null);
+  const planDialog=useDialogFocus(Boolean(selectedPlan),()=>setSelectedPlan(null));
+  const openGeneration=useRef(0);
+  const [openingPlanId,setOpeningPlanId]=useState(''),[documentError,setDocumentError]=useState('');
 
   const resolveExportSchool=async()=>{
     const result=await apiService.getSchool();
     if(!result.success||!result.data?.name)throw new Error('School letterhead details must be loaded before downloading curriculum documents.');
     return loadDocumentSchool(result.data);
+  };
+
+  const openLessonDocument=async(plan:LessonPlan)=>{
+    const generation=++openGeneration.current,currentScope=captureApiRequestScope();
+    setOpeningPlanId(plan.id);setDocumentError('');
+    try{
+      if(!plan.teacherName){const result=await apiService.getLessonPlanById(plan.id);if(!result.success||!result.data)throw new Error('The lesson author could not be loaded. Please retry.');plan=withLessonAuthor(plan,result.data);}
+      const candidate=savedLessonPlanView(plan,workForPlan(plan));
+      const [[registered],school]=await Promise.all([
+        registeredLessonDocuments([candidate],teachingRecords,apiService.getLessonPlanById,apiService.getRecordOfWorkById),
+        resolveExportSchool(),
+      ]);
+      if(generation!==openGeneration.current||!currentScope())return;
+      setSchoolInfo(school);setSelectedPlan(registered);
+    }catch(problem:any){if(generation===openGeneration.current&&currentScope())setDocumentError(problem.message||'The lesson document could not be opened.');}
+    finally{if(generation===openGeneration.current&&currentScope())setOpeningPlanId('');}
   };
 
   const downloadSchemePDF = async (scheme: SchemeOfWork) => {
@@ -186,7 +206,7 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
 
   const downloadLessonPlans = async (plans: LessonPlan[]) => {
     try { await runDocumentOutput(async()=>{
-      const registered=await registeredLessonDocuments(plans,teachingRecords,apiService.getLessonPlanById,apiService.getRecordOfWorkById);
+      const registered=await registeredLessonDocuments(plans.map(plan=>savedLessonPlanView(plan,workForPlan(plan))),teachingRecords,apiService.getLessonPlanById,apiService.getRecordOfWorkById);
       await lessonPlansPDF(registered,{...planContext,school:await resolveExportSchool()}).save('Lesson_Plans.pdf',{returnPromise:true});
     }); } catch(err:any) {setLoadError(err?.message||'Could not export lesson plans.');}
   };
@@ -275,19 +295,10 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
   };
 
   return (
-    <div className="space-y-6 pb-12">
+    <div className="planning-page space-y-4 pb-12">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 font-label-md text-label-md text-on-surface-variant">
-            <span>Home</span>
-            <span>/</span>
-            <span>Curriculum</span>
-            <span>/</span>
-            <span className="text-primary font-semibold">
-              {activeTab === 'lesson-plans' ? 'Lesson Plans' : 'Schemes of Work'}
-            </span>
-          </div>
-          <h1 className="font-headline-lg text-headline-lg text-on-surface mt-1">
+          <h1 className="text-2xl font-bold tracking-tight text-on-surface">
             {activeTab === 'lesson-plans' ? 'Lesson Plans' : 'Schemes of Work'}
           </h1>
         </div>
@@ -313,53 +324,7 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
         </div>
       </div>
 
-      {isApprover && (
-        <CurriculumActivityOverview
-          title={activeTab === 'schemes' ? 'Created schemes of work' : 'Created lesson plans'}
-          description="See saved work across classes and learning areas, check its status, and open a document to view the details."
-          loading={loading || metadataLoading} error={loadError || metadataError}
-          onRefresh={() => { setMetadataAttempt(attempt => attempt + 1); loadCurriculum(); }}
-          items={activeTab === 'schemes' ? savedSchemes.map(scheme => ({
-            id: scheme.id, title: scheme.title, createdAt: scheme.createdAt, className: schemeClassName(scheme), learningAreaName: schemeAreaName(scheme),
-            period: schemePeriodLabel(scheme), status: scheme.status,
-            detail: `${scheme.entries?.filter(entry => !entry.archivedAt).length || 0} scheme lessons`,
-          })) : lessonPlans.map(plan => ({
-            id: plan.id, title: plan.strand || 'Lesson plan', createdAt: plan.createdAt,
-            className: planClasses.find(cls => cls.id === plan.classRoomId)?.name || 'Class name unavailable',
-            learningAreaName: planAreas.find(area => area.id === plan.learningAreaId)?.name || 'Learning area name unavailable',
-            period: plan.lessonDate, status: plan.status || 'DRAFT', detail: plan.subStrand,
-          }))}
-          onView={id => activeTab === 'schemes'
-            ? setSelectedScheme(savedSchemes.find(scheme => scheme.id === id) || null)
-            : setSelectedPlan(lessonPlans.find(plan => plan.id === id) || null)} />
-      )}
-
-      {/* Schemes View */}
-      {activeTab === 'schemes' && (
-        <div className="space-y-4">
-          {loadError && (
-            <div
-              role="alert"
-              className="rounded-xl border border-error/30 bg-error-container p-4 text-sm text-on-error-container"
-            >
-              {loadError}
-              <button className="ui-button ml-3" onClick={loadCurriculum}>
-                Retry loading schemes
-              </button>
-            </div>
-          )}
-
-          {isApprover && (
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                className="ui-button"
-                aria-pressed={reviewOnly}
-                onClick={() => setReviewOnly(!reviewOnly)}
-              >
-                {reviewOnly ? 'Show all schemes' : `Awaiting review (${pendingReviews.length})`}
-              </button>
-            </div>
-          )}
+      <CurriculumListFilters rows={(activeTab==='schemes'?savedSchemes:lessonPlans).map(filterRow)} value={filters} onChange={setFilters} />
 
           {metadataError && (
             <div role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
@@ -373,67 +338,32 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
             </div>
           )}
 
-          {savedSchemes.length > 0 && (
-            <section
-              aria-label="Filter schemes"
-              className="rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-4 space-y-3"
-            >
-              <div className="grid gap-3 md:grid-cols-3">
-                <label className="text-xs font-semibold">
-                  Search schemes
-                  <input
-                    type="search"
-                    className="ui-field mt-1 w-full"
-                    value={schemeSearch}
-                    onChange={(event) => setSchemeSearch(event.target.value)}
-                    placeholder="Learning area, class, title or term"
-                  />
-                </label>
-                <label className="text-xs font-semibold">
-                  Learning area
-                  <select
-                    className="ui-field mt-1 w-full"
-                    value={schemeAreaFilter}
-                    onChange={(event) => setSchemeAreaFilter(event.target.value)}
-                  >
-                    <option value="">All learning areas</option>
-                    {filterAreaOptions.map((area) => (
-                      <option key={area.id} value={area.id}>
-                        {area.name}
-                        {area.gradeLevel ? ` · ${area.gradeLevel.replace(/_/g, ' ')}` : ''}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="text-xs font-semibold">
-                  Class
-                  <select
-                    className="ui-field mt-1 w-full"
-                    value={schemeClassFilter}
-                    onChange={(event) => setSchemeClassFilter(event.target.value)}
-                  >
-                    <option value="">All classes</option>
-                    {filterClassOptions.map((cls) => (
-                      <option key={cls.id} value={cls.id}>
-                        {cls.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p role="status" className="text-xs text-on-surface-variant">
-                  Showing {visibleSchemes.length} of {reviewSchemes.length}{' '}
-                  {reviewOnly ? 'submitted schemes' : 'schemes'}
-                </p>
-                {(schemeSearch || schemeAreaFilter || schemeClassFilter) && (
-                  <button className="ui-button" onClick={clearSchemeFilters}>
-                    Clear filters
-                  </button>
-                )}
-              </div>
-            </section>
+
+      {loadError&&<div role="alert" className="rounded-xl border border-error/30 bg-error-container p-4 text-sm text-on-error-container">{loadError}<button type="button" className="ui-button ml-2" onClick={loadCurriculum}>Retry</button></div>}
+      {documentError&&<p role="alert" className="rounded-xl bg-error-container p-3 text-sm text-on-error-container">{documentError}</p>}
+      {loading&&<p role="status" className="rounded-xl bg-white p-4 text-sm">Loading {activeTab==='schemes'?'schemes':'lesson plans'}…</p>}
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="min-w-0 flex-1 text-xs font-semibold">Search {activeTab==='schemes'?'schemes':'lesson plans'}<input type="search" className="ui-field mt-1 w-full" value={schemeSearch} onChange={event=>setSchemeSearch(event.target.value)} placeholder="Class, learning area, topic or date"/></label>
+        <button type="button" className="ui-button ui-button-secondary self-end" disabled={loading} onClick={()=>{setMetadataAttempt(value=>value+1);void loadCurriculum();}}>Refresh</button>
+      </div>
+
+      {/* Schemes View */}
+      {activeTab === 'schemes' && (
+        <div className="space-y-4">
+          {isApprover && (
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                className="ui-button"
+                aria-pressed={reviewOnly}
+                disabled={loading}
+                onClick={() => setReviewOnly(!reviewOnly)}
+              >
+                {reviewOnly ? 'Show all schemes' : `Awaiting review (${visibleSchemes.filter(scheme=>scheme.status==='SUBMITTED').length})`}
+              </button>
+            </div>
           )}
+
+          {!loading&&!loadError&&<p role="status" className="text-xs text-on-surface-variant">{visibleSchemes.length} {visibleSchemes.length===1?'scheme':'schemes'}{reviewOnly?' awaiting review':''}</p>}
 
           {reviewSchemes.length > 0 && !visibleSchemes.length && (
             <div className="rounded-xl bg-surface-container-low p-6 text-sm">
@@ -450,386 +380,100 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
             </p>
           )}
 
-          {/* 2-Column Compact Scheme Cards Grid */}
-          {savedSchemes.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {visibleSchemes.map((s) => {
-                const activeEntries = s.entries?.filter((entry) => !entry.archivedAt) || [];
-                const previewEntry = [...activeEntries].sort(
-                  (a, b) => a.weekNumber - b.weekNumber || a.lessonNumber - b.lessonNumber
-                )[0];
-
-                return (
-                  <article
-                    key={s.id}
-                    className="min-w-0 flex flex-col justify-between bg-surface-container-lowest rounded-xl p-4 shadow-xs border border-outline-variant/30 hover:border-primary/40 transition-colors space-y-3"
-                  >
-                    <div className="min-w-0 space-y-2">
-                      {/* Top Meta Row: Period, Class & Status */}
-                      <div className="flex items-center justify-between gap-2 border-b border-surface-container pb-2 flex-wrap">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="shrink-0 whitespace-nowrap font-bold text-[11px] text-success font-data-mono bg-success-container px-2 py-0.5 rounded">
-                            {schemePeriodLabel(s)}
-                          </span>
-                          <span className="text-xs font-semibold text-on-surface-variant bg-surface-container-low px-2 py-0.5 rounded">
-                            {schemeClassName(s)}
-                          </span>
-                        </div>
-
-                        <span
-                          className={`shrink-0 px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                            s.status === 'APPROVED'
-                              ? 'bg-success-container text-on-success-container'
-                              : s.status === 'SUBMITTED'
-                              ? 'bg-amber-100 text-amber-800'
-                              : 'bg-surface-container text-on-surface-variant'
-                          }`}
-                        >
-                          {s.status}
-                        </span>
-                      </div>
-
-                      {/* Learning Area & Scheme Title */}
-                      <div className="min-w-0">
-                        <h2 className="truncate text-sm font-bold text-on-surface" title={schemeAreaName(s)}>
-                          {schemeAreaName(s)}
-                        </h2>
-                        <button
-                          type="button"
-                          onClick={() => setSelectedScheme(s)}
-                          className="mt-0.5 min-w-0 w-full font-medium text-xs text-primary hover:underline cursor-pointer flex items-center gap-1 text-left"
-                          title="Click to view full Scheme of Work details"
-                        >
-                          <span className="material-symbols-outlined text-[14px] shrink-0 text-primary">
-                            visibility
-                          </span>
-                          <span className="truncate">{s.title}</span>
-                        </button>
-                      </div>
-
-                      {/* Compact Preview Box */}
-                      {previewEntry && (
-                        <div className="space-y-1 rounded-lg bg-surface-container-low p-2.5 text-xs">
-                          <div className="truncate font-semibold text-on-surface text-[11px]">
-                            Wk {previewEntry.weekNumber}, L{previewEntry.lessonNumber}:{' '}
-                            {previewEntry.strandTitle} ({previewEntry.subStrandTitle})
-                          </div>
-                          <p className="line-clamp-2 text-[11px] text-on-surface-variant italic">
-                            "{previewEntry.specificLearningOutcomes?.[0] || 'Outcome defined'}"
-                          </p>
-                          <div className="truncate text-[10px] text-outline pt-0.5">
-                            Inquiry: {previewEntry.keyInquiryQuestions?.[0]} · Assessment:{' '}
-                            {previewEntry.assessmentMethods?.join(', ')}
-                          </div>
-                        </div>
-                      )}
-
-                      {s.planningState && (
-                        <p className="text-[11px] text-slate-600">
-                          {activeEntries.length} timetable lessons ·{' '}
-                          {s.planningState.allocations?.filter((item) => Number(item.lessons) > 0)
-                            .length || 0}{' '}
-                          syllabus items
-                        </p>
-                      )}
-
-                      {s.status === 'DRAFT' && activeEntries.length === 0 && (
-                        <p className="text-[11px] font-medium text-amber-800 bg-amber-50/80 px-2.5 py-1.5 rounded">
-                          Draft incomplete — finalize scheduled lessons before submitting.
-                        </p>
-                      )}
-
-                      {s.reviewRemarks && (
-                        <div className="text-[11px] text-success font-semibold bg-success/10 px-2.5 py-1.5 rounded">
-                          Remarks: {s.reviewRemarks}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Compact Footer Actions */}
-                    <div className="space-y-2.5 pt-2.5 border-t border-outline-variant/30">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <button
-                          onClick={() => setSelectedScheme(s)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-primary text-white hover:bg-primary-container text-xs font-bold shadow-xs transition-colors cursor-pointer"
-                          title="View complete Scheme of Work details and full syllabus matrix"
-                        >
-                          <span className="material-symbols-outlined text-[15px]">visibility</span>
-                          <span>View</span>
-                        </button>
-
-                        {activeEntries.length > 0 && (
-                          <button
-                            onClick={() => downloadSchemePDF(s)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-primary text-white hover:bg-primary-container text-xs font-semibold shadow-xs transition-colors cursor-pointer"
-                            title="Download official Scheme of Work as PDF"
-                          >
-                            <span className="material-symbols-outlined text-[14px]">download</span>
-                            <span>PDF</span>
-                          </button>
-                        )}
-
-                        {canPrepareCurriculum(user?.role) &&
-                          ['DRAFT', 'REJECTED'].includes(s.status) &&
-                          activeEntries.length > 0 && (
-                            <button
-                              onClick={() => handleSubmitScheme(s.id)}
-                              className="px-2.5 py-1.5 rounded-lg bg-primary text-xs font-semibold text-white hover:bg-primary-container transition-colors cursor-pointer"
-                            >
-                              Submit for approval
-                            </button>
-                          )}
-
-                        {s.status === 'DRAFT' && activeEntries.length === 0 && s.planningState && (
-                          <button
-                            onClick={() => onNavigateTab?.('scheme-of-work-builder')}
-                            className="px-2.5 py-1.5 rounded-lg border border-primary text-xs font-semibold text-primary hover:bg-primary/5 cursor-pointer"
-                          >
-                            Continue draft
-                          </button>
-                        )}
-
-                        {user?.role !== UserRole.CURRICULUM_TEACHER && (
-                          <button
-                            onClick={() => handleDeleteScheme(s.id, s.title)}
-                            title="Delete Scheme"
-                            aria-label={`Delete scheme ${s.title}`}
-                            className="ml-auto inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold text-error hover:bg-error/10 transition-colors cursor-pointer"
-                          >
-                            <span className="material-symbols-outlined text-[15px]">delete</span>
-                            <span className="hidden sm:inline">Delete</span>
-                          </button>
-                        )}
-                      </div>
-
-                      {isApprover && (
-                        <SchemeApprovalActions compact scheme={s} onReviewed={loadCurriculum} />
-                      )}
-                    </div>
-                  </article>
-                );
+          {!loading&&!loadError&&(savedSchemes.length > 0 ? (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
+              {visibleSchemes.map(s=>{
+                const entries=s.entries?.filter(entry=>!entry.archivedAt)||[];
+                const preview=[...entries].sort((a,b)=>a.weekNumber-b.weekNumber||a.lessonNumber-b.lessonNumber)[0];
+                return <PlanningDocumentCard key={s.id} kind="scheme" title={schemeAreaName(s)} subtitle={s.title} meta={`${schemeClassName(s)} · ${schemePeriod(s)}`} status={s.status}
+                  actions={<>
+                    <button type="button" className="ui-button ui-button-primary" onClick={()=>setSelectedScheme(s)}>Open scheme</button>
+                    {entries.length>0&&<button type="button" className="ui-button ui-button-secondary" onClick={()=>downloadSchemePDF(s)}>PDF</button>}
+                    {canPrepareCurriculum(user?.role)&&['DRAFT','REJECTED'].includes(s.status)&&entries.length>0&&<button type="button" className="ui-button ui-button-secondary" onClick={()=>handleSubmitScheme(s.id)}>Submit for review</button>}
+                    {s.status==='DRAFT'&&!entries.length&&s.planningState&&<button type="button" className="ui-button ui-button-secondary" onClick={()=>onNavigateTab?.('scheme-of-work-builder')}>Continue draft</button>}
+                    {user?.role!==UserRole.CURRICULUM_TEACHER&&<PlanningMoreActions><button type="button" className="ui-button ui-button-danger" onClick={()=>handleDeleteScheme(s.id,s.title)}>Delete scheme</button></PlanningMoreActions>}
+                  </>}
+                  review={isApprover?<SchemeApprovalActions compact scheme={s} onReviewed={loadCurriculum}/>:undefined}>
+                  <div className="flex flex-wrap gap-2 text-xs font-medium text-on-surface-variant"><span className="rounded-lg bg-slate-50 px-3 py-2">{entries.length} lessons</span><span className="rounded-lg bg-slate-50 px-3 py-2">{new Set(entries.map(entry=>entry.weekNumber)).size} weeks planned</span></div>
+                  {preview&&<details className="text-sm"><summary className="cursor-pointer font-semibold text-primary">Lesson outline</summary><div className="mt-2 rounded-xl bg-slate-50 p-3 space-y-2"><p>Week {preview.weekNumber} · {preview.subStrandTitle}</p><p className="text-on-surface-variant">{preview.specificLearningOutcomes?.[0]||'Outcomes available in the scheme'}</p></div></details>}
+                  {!entries.length&&<p className="text-sm text-on-surface-variant">Add lesson allocations to continue this draft.</p>}
+                  {s.reviewRemarks&&<p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"><strong>Review feedback:</strong> {s.reviewRemarks}</p>}
+                </PlanningDocumentCard>;
               })}
             </div>
-          ) : (
-            <div className="py-16 text-center text-on-surface-variant bg-surface-container-lowest rounded-2xl border border-outline-variant/30 p-8 space-y-2">
-              <span className="material-symbols-outlined text-4xl text-outline">edit_calendar</span>
-              <p className="font-bold text-sm text-on-surface">No schemes of work recorded</p>
-              <p className="text-xs text-outline">
-                Click "New Scheme of Work" to create a CBE syllabus progression plan.
-              </p>
-            </div>
-          )}
+          ) : <div className="rounded-2xl border border-dashed border-outline-variant bg-white p-8 text-center space-y-2"><h2 className="font-bold">Your schemes start here</h2><p className="text-sm text-on-surface-variant">Choose New Scheme of Work to plan lessons from your saved syllabus.</p></div>)}
         </div>
       )}
 
       {/* Lesson Plans View */}
       {activeTab === 'lesson-plans' && (
         <div>
-          {lessonPlans.length > 0 && (
+          {visibleLessonPlans.length > 0 && (
             <button
-              onClick={() => downloadLessonPlans(lessonPlans)}
+              disabled={loading||Boolean(loadError)}
+              onClick={() => downloadLessonPlans(visibleLessonPlans)}
               className="px-3 py-2 mb-3 bg-primary text-white rounded-lg"
             >
-              Download all lesson plans (PDF)
+              Download filtered lesson plans (PDF)
             </button>
           )}
-          {lessonPlans.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {lessonPlans.map((lp) => (
-                <div
-                  key={lp.id}
-                  className="bg-surface-container-lowest rounded-xl p-4 shadow-xs border border-outline-variant/30 space-y-3 flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="flex items-center justify-between border-b border-surface-container pb-2 flex-wrap gap-1.5">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-data-mono text-xs font-bold text-success bg-success-container px-2 py-0.5 rounded">
-                          {lp.durationMinutes} Mins · {lp.lessonDate}
-                        </span>
-                        <span
-                          className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full border ${
-                            lp.status === 'APPROVED'
-                              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                              : lp.status === 'SUBMITTED'
-                              ? 'bg-amber-50 text-amber-800 border-amber-200'
-                              : lp.status === 'REJECTED'
-                              ? 'bg-rose-50 text-rose-800 border-rose-200'
-                              : 'bg-surface text-slate-700 border-slate-200'
-                          }`}
-                        >
-                          <span className="material-symbols-outlined text-[13px]">save</span>
-                          <span>{lp.status || 'DRAFT'}</span>
-                        </span>
-                      </div>
-                      <span className="text-xs text-outline font-data-mono">
-                        Roll: {lp.rollBoys ?? 0}B / {lp.rollGirls ?? 0}G
-                      </span>
-                    </div>
-
-                    <div className="mt-2 space-y-1">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedPlan(lp)}
-                        className="font-bold text-sm text-on-surface hover:text-primary text-left flex items-center gap-1.5 cursor-pointer"
-                        title="Click to view lesson plan details"
-                      >
-                        <span className="material-symbols-outlined text-[16px] text-primary">
-                          visibility
-                        </span>
-                        <span>{lp.strand}</span>
-                      </button>
-                      <p className="text-xs text-primary font-medium">Sub-strand: {lp.subStrand}</p>
-                      <p className="text-xs text-on-surface-variant">
-                        {planClasses.find(cls => cls.id === lp.classRoomId)?.name || 'Class name unavailable'} · {planAreas.find(area => area.id === lp.learningAreaId)?.name || 'Learning area name unavailable'}
-                      </p>
-                    </div>
-
-                    <div className="mt-3 p-2.5 rounded-lg bg-surface-container-low text-xs space-y-1">
-                      <div className="font-semibold text-on-surface">
-                        Specific Learning Outcome:
-                      </div>
-                      <p className="line-clamp-2 text-on-surface-variant italic">
-                        "{lp.specificLearningOutcomes?.[0] || 'Outcome defined'}"
-                      </p>
-                    </div>
-
-                    <div className="mt-2 text-[11px] text-on-surface-variant flex flex-wrap gap-2">
-                      <span>Inquiry: {lp.keyInquiryQuestions?.[0]}</span>
-                    </div>
-                  </div>
-
-                  <TeachingProgressChecks lessonPlan={lp} record={workForPlan(lp)} />
-
-                  <div className="mt-3 pt-3 border-t border-surface-container flex items-center justify-between flex-wrap gap-2">
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => downloadLessonPlanPDF(lp)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-primary text-white hover:bg-primary-container text-xs font-semibold shadow-xs transition-colors cursor-pointer"
-                        title="Download official Lesson Plan as PDF"
-                      >
-                        <span className="material-symbols-outlined text-[14px]">download</span>
-                        <span>PDF</span>
-                      </button>
-
-                      {user?.role !== UserRole.CURRICULUM_TEACHER && (
-                        <button
-                          onClick={() => handleDeleteLessonPlan(lp.id, lp.strand)}
-                          title="Delete Lesson Plan"
-                          className="p-1 rounded text-outline hover:text-error hover:bg-error/10 transition-colors cursor-pointer flex items-center gap-1 text-xs"
-                        >
-                          <span className="material-symbols-outlined text-[14px]">delete</span>
-                          <span>Delete</span>
-                        </button>
-                      )}
-                    </div>
-
-                    <button
-                      onClick={() => setSelectedPlan(lp)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-white hover:bg-primary-container text-xs font-bold shadow-xs transition-colors cursor-pointer"
-                      title="View complete CBE Lesson Plan details"
-                    >
-                      <span className="material-symbols-outlined text-[16px]">visibility</span>
-                      <span>View Details</span>
-                    </button>
-
-                    {workForPlan(lp) && (
-                      <p className="text-xs font-semibold text-primary">
-                        {({
-                          COMPLETED: 'Taught',
-                          PARTIAL: 'Partly taught',
-                          POSTPONED: 'Postponed',
-                          CANCELLED: 'Cancelled',
-                        } as Record<string, string>)[
-                          (workForPlan(lp)?.reflectionData as any)?.teachingStatus
-                        ] || 'Teaching recorded'}{' '}
-                        ·{' '}
-                        {workForPlan(lp)?.status === 'APPROVED'
-                          ? 'Verified by admin'
-                          : workForPlan(lp)?.status === 'SUBMITTED'
-                          ? 'Submitted to admins'
-                          : workForPlan(lp)?.status}
-                      </p>
-                    )}
-
-                    {canPrepareCurriculum(user?.role) &&
-                      (!workForPlan(lp) ||
-                        ['DRAFT', 'RETURNED'].includes(workForPlan(lp)!.status)) && (
-                        <button
-                          type="button"
-                          className="ui-button ui-button-primary"
-                          onClick={() => setAfterClassPlan(lp)}
-                        >
-                          After class: report &amp; assess
-                        </button>
-                      )}
-
-                    {workForPlan(lp)?.reflectionData?.lessonPlanSnapshot && (
-                      <button
-                        type="button"
-                        className="ui-button"
-                        onClick={() =>
-                          setSelectedPlan({...workForPlan(lp)!.reflectionData!.lessonPlanSnapshot!,documentSerial:workForPlan(lp)!.documentSerial})
-                        }
-                      >
-                        View after-class report & learner rubric
-                      </button>
-                    )}
-
-                    {!workForPlan(lp) && (
-                      <span className="text-xs text-on-surface-variant">
-                        Saved for teaching · record and submit your report after class
-                      </span>
-                    )}
-                  </div>
-                </div>
-              ))}
+          {!loading&&!loadError&&<p role="status" className="mb-3 text-xs text-on-surface-variant">{visibleLessonPlans.length} {visibleLessonPlans.length===1?'lesson plan':'lesson plans'}</p>}
+          {!loading&&!loadError&&(visibleLessonPlans.length>0 ? (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
+              {visibleLessonPlans.map(lp=>{
+                const work=workForPlan(lp);
+                const teachingLabel=work?({COMPLETED:'Taught',PARTIAL:'Partly taught',POSTPONED:'Postponed',CANCELLED:'Cancelled'} as Record<string,string>)[(work.reflectionData as any)?.teachingStatus]||'Teaching recorded':'Ready to teach';
+                return <PlanningDocumentCard key={lp.id} kind="lesson" title={lp.subStrand||lp.strand||'Lesson plan'} subtitle={planAreas.find(area=>area.id===lp.learningAreaId)?.name||'Learning area unavailable'} meta={`${planClasses.find(cls=>cls.id===lp.classRoomId)?.name||'Class unavailable'} · ${lp.lessonDate} · ${lp.durationMinutes} min`} status={lp.status||'DRAFT'}
+                  actions={<>
+                    <button type="button" className="ui-button ui-button-primary" disabled={Boolean(openingPlanId)} onClick={()=>void openLessonDocument(lp)}>{openingPlanId===lp.id?'Opening…':'Open lesson plan'}</button>
+                    {canPrepareCurriculum(user?.role)&&(!work||['DRAFT','RETURNED'].includes(work.status))&&<button type="button" className="ui-button ui-button-secondary" onClick={()=>setAfterClassPlan(lp)}>Record teaching</button>}
+                    <PlanningMoreActions>
+                      <button type="button" className="ui-button ui-button-secondary" onClick={()=>downloadLessonPlanPDF(lp)}>Download PDF</button>
+                      {work?.reflectionData?.lessonPlanSnapshot&&<button type="button" className="ui-button ui-button-secondary" onClick={()=>void openLessonDocument({...work.reflectionData!.lessonPlanSnapshot!,documentSerial:work.documentSerial})}>View teaching report & learner rubric</button>}
+                      {user?.role!==UserRole.CURRICULUM_TEACHER&&<button type="button" className="ui-button ui-button-danger" onClick={()=>handleDeleteLessonPlan(lp.id,lp.strand)}>Delete lesson plan</button>}
+                    </PlanningMoreActions>
+                  </>}>
+                  <p className="text-sm text-on-surface-variant line-clamp-2">{lp.specificLearningOutcomes?.[0]||'Open the plan to view its learning activities.'}</p>
+                  <p className={`text-xs font-semibold ${!work?'text-primary':(work.reflectionData as any)?.teachingStatus==='COMPLETED'?'text-emerald-800':'text-amber-900'}`}>{teachingLabel}{work?` · ${work.status==='APPROVED'?'Verified':work.status==='SUBMITTED'?'Pending record review':work.status.toLowerCase()}`:''}</p>
+                  <details className="text-sm"><summary className="cursor-pointer font-semibold text-primary">Teaching progress</summary><TeachingProgressChecks lessonPlan={lp} record={work}/></details>
+                </PlanningDocumentCard>;
+              })}
             </div>
-          ) : (
-            <div className="py-16 text-center text-on-surface-variant bg-surface-container-lowest rounded-2xl border border-outline-variant/30 p-8 space-y-2">
-              <span className="material-symbols-outlined text-4xl text-outline">post_add</span>
-              <p className="font-bold text-sm text-on-surface">No lesson plans prepared yet</p>
-              <p className="text-xs text-outline">
-                Click "New Lesson Plan" to prepare a CBE instructional guide for the scheduled period.
-              </p>
-            </div>
-          )}
+          ) : <div className="rounded-2xl border border-dashed border-outline-variant bg-white p-8 text-center space-y-2"><h2 className="font-bold">{lessonPlans.length?'No lesson plans match':'Prepare your next lesson'}</h2><p className="text-sm text-on-surface-variant">{lessonPlans.length?'Change or clear your filters to see more plans.':'Choose New Lesson Plan and start with an approved scheme.'}</p></div>)}
         </div>
       )}
 
       {/* Lesson Plan Detail Modal */}
       {selectedPlan && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 md:p-6 bg-black/60 backdrop-blur-sm overflow-y-auto">
-          <div className="bg-surface-container-lowest rounded-2xl shadow-2xl max-w-5xl w-full max-h-[92vh] sm:max-h-[88vh] flex flex-col overflow-hidden border border-outline-variant/30 my-auto">
-            <div className="bg-primary text-white p-4 sm:p-5 flex items-center justify-between shrink-0">
+        <div className="ui-dialog-backdrop z-50">
+          <div ref={planDialog} role="dialog" aria-modal="true" aria-label="Lesson plan details" className="ui-dialog max-w-5xl">
+            <div className="ui-dialog-header">
               <div>
                 <h3 className="font-semibold text-sm">CBC Lesson Plan</h3>
-                <p className="text-xs text-rose-100">
+                <p className="text-xs text-on-surface-variant">
                   {selectedPlan.strand} · {selectedPlan.subStrand}
                 </p>
               </div>
               <button aria-label="Close" title="Close"
                 onClick={() => setSelectedPlan(null)}
-                className="text-rose-100 hover:text-white cursor-pointer shrink-0"
+                className="ui-button ui-button-secondary"
               >
                 <span className="material-symbols-outlined text-[18px]">close</span>
               </button>
             </div>
 
-            <div className="p-4 sm:p-5 space-y-3.5 text-xs overflow-y-auto flex-1 overscroll-contain">
-              <p className="rounded-xl border p-3 text-sm">
-                Saved for teaching. Lesson plans do not require approval.
-              </p>
+            <div className="ui-dialog-body">
 
               {selectedPlan.afterClassReport && (
                 <p className="rounded-xl border p-3 text-xs">
                   Saved after-class copy · submitted {selectedPlan.afterClassReport.submittedAt}. This copy is retained with the teaching record.
                 </p>
               )}
-              <LessonPlanDocument plan={selectedPlan} context={planContext} />
+              <LessonPlanPreview plan={selectedPlan} context={planContext} />
             </div>
 
             {/* Modal Review Actions Footer */}
-            <div className="p-3 bg-surface-container-low border-t border-outline-variant/30 flex items-center justify-between gap-2 flex-wrap">
+            <div className="ui-dialog-footer">
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setSelectedPlan(null)}
@@ -856,14 +500,7 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
                   <span className="text-xs text-on-surface-variant">Saved after-class copy</span>
                 )}
 
-                <button
-                  onClick={() => downloadLessonPlanPDF(selectedPlan)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-white hover:bg-primary-container text-xs font-bold shadow-xs cursor-pointer"
-                  title="Download Lesson Plan as PDF"
-                >
-                  <span className="material-symbols-outlined text-[14px]">download</span>
-                  <span>Download PDF</span>
-                </button>
+
               </div>
             </div>
           </div>

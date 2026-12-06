@@ -162,6 +162,7 @@ export default function App() {
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [activities, setActivities] = useState<SystemActivity[]>([]);
   const [assessments, setAssessments] = useState<AssessmentRecord[]>([]);
+  const [formativeStatus, setFormativeStatus] = useState({ scope: dataScopeKey, loading: true, error: '' });
   const [transactions, setTransactions] = useState<FeeTransaction[]>([]);
   const [totalCollectedFee, setTotalCollectedFee] = useState(0);
 
@@ -485,6 +486,7 @@ export default function App() {
     const isStale = () => cancelled || !isCurrentScope();
     const guarded = <T,>(setter: React.Dispatch<React.SetStateAction<T>>) => (value: React.SetStateAction<T>) => {if(!isStale())setter(value);};
     const safeSetAssessments = guarded(setAssessments);
+    const safeSetFormativeStatus = guarded(setFormativeStatus);
     const safeSetBackendConnected = guarded(setBackendConnected);
     const safeSetCurrentContext = guarded(setCurrentContext);
     const safeSetCurrentTerm = guarded(setCurrentTerm);
@@ -494,9 +496,11 @@ export default function App() {
     const safeSetTransactions = guarded(setTransactions);
 
     async function syncBackend() {
+      safeSetFormativeStatus({ scope: dataScopeKey, loading: true, error: '' });
       const isUp = await apiService.checkHealth();
       if (isStale()) return;
       safeSetBackendConnected(isUp);
+      if (!isUp) safeSetFormativeStatus({ scope: dataScopeKey, loading: false, error: 'The server could not be reached. Reconnect and refresh the page.' });
       if (!isUp) setRosterStatus({scope: dataScopeKey, loading: false, error: 'The server could not be reached. Check your connection and retry.'});
       if (isUp && isAuthenticated) {
         const isFinanceOnly = effectiveRole === UserRole.BURSAR || effectiveRole === UserRole.ACCOUNTANT;
@@ -555,30 +559,37 @@ export default function App() {
         if (isStale()) return;
         if (!isFinanceOnly) {
           try {
-            const formativesRes = await apiService.listFormatives().catch(() => null);
-            if (formativesRes?.data && Array.isArray(formativesRes.data)) {
+            const formativesRes = await apiService.listFormatives();
+            if (formativesRes?.success && Array.isArray(formativesRes.data)) {
               const mappedAssessments: AssessmentRecord[] = formativesRes.data.map((f: any) => ({
                 id: f.id,
+                createdAt: f.createdAt,
+                updatedAt: f.updatedAt,
+                learningAreaId: f.learningAreaId,
+                subStrandId: f.subStrandId,
+                termId: f.termId,
+                academicYearId: f.academicYearId,
                 studentId: f.studentId,
                 studentName: f.studentName || 'Learner',
                 admNo: f.admissionNumber || '',
                 grade: f.gradeLevel ? f.gradeLevel.replace('_', ' ') : 'CBC Class',
                 learningArea: f.learningAreaName || f.learningAreaId || 'CBC Learning Area',
-                strand: f.strandName || f.strandId || f.subStrandId || 'Strand',
+                strand: f.strandName || '',
                 subStrand: f.subStrandTitle || f.specificOutcomeTested || 'Sub-strand',
                 rating: f.performanceLevel as any,
-                evidence: f.evidenceNotes || f.teacherRemarks || 'Formative observation',
+                evidence: f.evidenceNotes || f.teacherRemarks || '',
                 recordedBy: f.teacherName || 'CBC Educator',
                 date: f.assessmentDate,
                 targetedCompetencies: f.targetedCompetencies,
                 valuesObserved: f.valuesObserved,
               }));
               safeSetAssessments(mappedAssessments);
+              safeSetFormativeStatus({ scope: dataScopeKey, loading: false, error: '' });
             } else {
-              safeSetAssessments([]);
+              throw new Error(formativesRes?.message || 'Assessment records could not be loaded. Refresh the page to try again.');
             }
-          } catch {
-            safeSetAssessments([]);
+          } catch (error: any) {
+            safeSetFormativeStatus({ scope: dataScopeKey, loading: false, error: error?.message || 'Assessment records could not be loaded. Refresh the page to try again.' });
           }
         }
         if (isStale()) return;
@@ -645,7 +656,7 @@ export default function App() {
     }
     syncBackend();
     return () => {cancelled=true;};
-  }, [isAuthenticated,effectiveRole,user?.id,user?.schoolId]);
+  }, [isAuthenticated,effectiveRole,user?.id,user?.schoolId,marksRefreshTrigger]);
 
   // Quick Action / Deep Link Triggers
   const handleOpenPayment = (student?: Student) => {
@@ -1362,8 +1373,12 @@ export default function App() {
 
           {(currentTab === 'assessments' || currentTab === 'formative-assessments') && (
             <FormativeAssessmentsView
+              key={dataScopeKey}
               assessments={loadedDataScope===dataScopeKey?assessments:[]}
               students={loadedDataScope===dataScopeKey?students:[]}
+              loading={formativeStatus.scope !== dataScopeKey || formativeStatus.loading || rosterStatus.scope !== dataScopeKey || rosterStatus.loading}
+              error={formativeStatus.scope === dataScopeKey ? formativeStatus.error || (rosterStatus.scope === dataScopeKey && rosterStatus.error ? 'The learner roster could not be loaded. Refresh the page to try again.' : '') : ''}
+              onRetry={() => { setMarksRefreshTrigger(value => value + 1); void refreshStudentsAndFees(); }}
               onOpenNewAssessment={() => {
                 setUploadMarksInitialType('FORMATIVE');
                 setUploadMarksModalOpen(true);

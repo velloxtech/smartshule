@@ -1,3 +1,4 @@
+import {useDialogFocus} from '../../hooks/useDialogFocus';
 import { SchemeApprovalActions } from '../curriculum/SchemeApprovalActions';
 import { canReviewCurriculum, canPrepareCurriculum } from '../../utils/curriculumPermissions';
 import React, { useState, useEffect } from 'react';
@@ -44,6 +45,7 @@ export const ViewSchemeModal: React.FC<ViewSchemeModalProps> = ({
   const [reviewVersion, setReviewVersion] = useState(0);
   const authorizedReviewer = canReviewCurriculum(user?.role);
   const close = () => { if (weeklyDirty && !window.confirm('Discard unsaved lesson details? Saved lessons will be retained.')) return; onClose(); };
+  const dialog=useDialogFocus(Boolean(scheme),close);
   if (!scheme) return null;
   const canEditScheme = Boolean(scheme.planningState && canPrepareCurriculum(user?.role));
 
@@ -85,7 +87,7 @@ export const ViewSchemeModal: React.FC<ViewSchemeModalProps> = ({
 
   return (
     <div className="ui-dialog-backdrop z-50">
-      <div role="dialog" aria-modal="true" aria-label="Scheme of work" className="ui-dialog max-w-6xl">
+      <div ref={dialog} role="dialog" aria-modal="true" aria-label="Scheme of work" className="ui-dialog max-w-6xl">
         {/* Top Header */}
         <div className="ui-dialog-header">
           <div className="flex items-center gap-3">
@@ -122,7 +124,7 @@ export const ViewSchemeModal: React.FC<ViewSchemeModalProps> = ({
 
         {/* Metadata & Controls Bar */}
         <div className="shrink-0 border-b border-outline-variant bg-slate-50 p-4 text-sm">
-          <div className="grid grid-cols-2 gap-3 text-on-surface sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 text-on-surface">
             <div>
               <span className="block text-xs font-medium text-on-surface-variant">Academic Term</span>
               <span className="font-semibold text-on-surface">{termLabel}</span>
@@ -131,14 +133,7 @@ export const ViewSchemeModal: React.FC<ViewSchemeModalProps> = ({
               <span className="block text-xs font-medium text-on-surface-variant">{allocationDraft ? 'Initial estimate' : 'Teaching sessions'}</span>
               <span className="font-semibold text-on-surface">{allocationDraft ? allocatedLessons : (scheme.totalLessons || activeEntries.length)} {allocationDraft ? 'estimated' : 'planned'}</span>
             </div>
-            <div>
-              <span className="block text-xs font-medium text-on-surface-variant">Curriculum Standard</span>
-              <span className="font-semibold text-on-surface">KICD / CBC Framework</span>
-            </div>
-            <div>
-              <span className="block text-xs font-medium text-on-surface-variant">Entries Loaded</span>
-              <span className="font-semibold text-on-surface">{activeEntries.length} Lesson Units</span>
-            </div>
+
           </div>
 
           <div className={`flex items-center gap-2 ${!editing || inlinePlanner ? 'hidden' : ''}`}>

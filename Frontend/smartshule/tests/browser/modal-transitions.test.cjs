@@ -49,11 +49,12 @@ const server=http.createServer((req,res)=>{
    const evaluate=async expression=>{try{return (await send('Runtime.evaluate',{expression,returnByValue:true},sessionId)).result.value;}catch(error){if(/context|navigated|closed/i.test(error.message))return undefined;throw error;}};
    await delay(500);
    for(let cycle=0;cycle<4;cycle++){
-    for(const target of ['payment','tracker']){
+    for(const target of ['payment','tracker','lesson','preview']){
      await evaluate(`document.querySelector('[data-test="${target}"]').click()`);await delay(150);
      let state=await evaluate(`({length:document.getElementById('root').innerText.length,error:document.body.innerText.includes('This page could not load')})`);
-     for(let attempt=0;attempt<50&&state.length<=300&&!state.error;attempt++){await delay(100);state=await evaluate(`({length:document.getElementById('root').innerText.length,error:document.body.innerText.includes('This page could not load')})`);}
-     const opened=state.length>300&&!state.error;
+     const isOpen=async()=>target==='lesson'?await evaluate(`Boolean(document.querySelector('[aria-label="Approved scheme picker"]'))`):target==='preview'?await evaluate(`(()=>{const reading=document.querySelector('[aria-label="CBC Lesson Plan document"]'),download=document.querySelector('a[download]');return !!reading&&!!download&&download.href.startsWith('blob:')&&!document.querySelector('object[type="application/pdf"]');})()`):state.length>300;
+     for(let attempt=0;attempt<50&&!await isOpen()&&!state.error;attempt++){await delay(100);state=await evaluate(`({length:document.getElementById('root').innerText.length,error:document.body.innerText.includes('This page could not load')})`);}
+     const opened=await isOpen()&&!state.error;
      await evaluate(`document.querySelector('[data-test="${target}"]').click()`);await delay(100);
      state=await evaluate(`({length:document.getElementById('root').innerText.length,error:document.body.innerText.includes('This page could not load')})`);
      for(let attempt=0;attempt<50&&state.length>=100&&!state.error;attempt++){await delay(100);state=await evaluate(`({length:document.getElementById('root').innerText.length,error:document.body.innerText.includes('This page could not load')})`);}

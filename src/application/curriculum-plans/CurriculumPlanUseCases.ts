@@ -12,6 +12,7 @@ import {
   LessonPlanFilterCriteria
 } from '../../core/ports/repositories/ISchemeOfWorkRepository';
 import { ITeacherRepository } from '../../core/ports/repositories/ITeacherRepository';
+import { IUserRepository } from '../../core/ports/repositories/IUserRepository';
 import { SchemeOfWork, SchemeOfWorkEntry, SchemeStatus } from '../../core/domain/curriculum-plan/SchemeOfWork';
 import { LessonPlan, LessonDevelopmentStep, LessonPlanStatus } from '../../core/domain/curriculum-plan/LessonPlan';
 import { CoreCompetency, CoreValue } from '../../core/domain/cbc/CbcAssessment';
@@ -71,8 +72,17 @@ export class CurriculumPlanUseCases {
     private readonly teacherRepository?: ITeacherRepository,
     private readonly access?: TeacherAssignmentAccess,
     private readonly planning?: CalendarPlanningService,
-    private readonly records?: IRecordOfWorkRepository
+    private readonly records?: IRecordOfWorkRepository,
+    private readonly users?: IUserRepository
   ) {}
+
+  private async lessonAuthor(teacherId:string,actor?:AcademicActor){
+    if(!teacherId||!this.users)return {};
+    const profile=await this.teacherRepository?.findByUserId(teacherId)||await this.teacherRepository?.findById(teacherId);
+    const account=await this.users.findById(profile?.userId||teacherId);
+    if(!account||(actor?.schoolId&&account.schoolId!==actor.schoolId))return {};
+    return {teacherName:account.fullName,teacherRegistrationNumber:profile?.tscNumber};
+  }
 
   private async authorize(record: TeachingScope, actor?: AcademicActor, lock = true) {
     if (!this.access) return;
@@ -338,7 +348,7 @@ export class CurriculumPlanUseCases {
     const plan = await this.lessonPlanRepository.findById(lessonPlanId);
     if (!plan) throw new NotFoundError('Lesson Plan', lessonPlanId);
     await this.authorize(await this.planScope(plan),actor);
-    return plan.toJSON();
+    return {...plan.toJSON(),...await this.lessonAuthor(plan.teacherId,actor)};
   }
 
   public async submitLessonPlanForReview(lessonPlanId: string, actor?: AcademicActor) {
@@ -361,6 +371,7 @@ export class CurriculumPlanUseCases {
     const copy=LessonPlan.create(props,IdGenerator.generate());await this.lessonPlanRepository.save(copy);return copy.toJSON();
   }
   public async listLessonPlans(filters: LessonPlanFilterCriteria = {}, actor?: AcademicActor) {
+    const authors=new Map<string,Promise<{teacherName?:string;teacherRegistrationNumber?:string}>>();
     if(actor?.role==='TEACHER' && filters.teacherId){const profile=await this.teacherRepository?.findByUserId(actor.userId);if(![actor.userId,profile?.id].includes(filters.teacherId))throw new ForbiddenError('Cannot request another teacher’s private work.');filters={...filters,teacherId:undefined};}
     const plans=await this.lessonPlanRepository.findAll(filters);const result=[];
     const sources=await this.schemeRepository.findAll();
@@ -374,7 +385,8 @@ export class CurriculumPlanUseCases {
       if(actor?.role==='TEACHER'&&!row.teacherId)continue;
       if(this.access && (!actor || !await this.access.can(actor,row,true)))continue;
       if(actor&&this.planning){try{await this.planning.assertUnlocked(actor,row);}catch{continue;}}
-      result.push(row);
+      if(!authors.has(row.teacherId))authors.set(row.teacherId,this.lessonAuthor(row.teacherId,actor));
+      result.push({...row,...await authors.get(row.teacherId)});
     }return result;
   }
 

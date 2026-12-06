@@ -63,3 +63,11 @@ describe('lesson-bound cohort resolution',()=>{
   expect(findAll).not.toHaveBeenCalled();
  });
 });
+
+it.each(['object','json-text'])('retains PCI metadata across list, detail and scheme lookup when stored as %s',async(format)=>{
+ const metadata={pcis:['Water conservation'],pciIntegrations:[pci],assessmentRubric:rubric};
+ const row={id:'pci-plan',teacher_id:'teacher',learning_area_id:'area',classroom_id:'class',lesson_date:'2027-02-01',duration_minutes:35,strand:'Measurement',sub_strand:'Money',specific_learning_outcomes:['Make a budget'],key_inquiry_questions:[],core_competencies_addressed:[],values_addressed:[],learning_resources:[],steps:[],lesson_details:format==='json-text'?JSON.stringify(metadata):metadata};
+ const repository=new PostgresLessonPlanRepository({query:jest.fn().mockResolvedValue({rows:[row]})} as any);
+ const variants=[await repository.findById(row.id),...(await repository.findAll()),...(await repository.findBySchemeEntryId('entry'))];
+ for(const plan of variants){expect(plan!.toJSON().pcis).toEqual(metadata.pcis);expect(plan!.toJSON().pciIntegrations).toEqual([pci]);expect(plan!.toJSON().assessmentRubric).toEqual(rubric);}
+});

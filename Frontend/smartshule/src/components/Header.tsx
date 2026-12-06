@@ -593,6 +593,13 @@ export const Header: React.FC<HeaderProps> = ({
                       </button>
                     </div>
                   )}
+                  {!isParent && onNavigateTab && [UserRole.TEACHER,UserRole.HEAD_TEACHER,UserRole.DEPUTY_HEAD_TEACHER].includes(user?.role as UserRole) && (
+                    <button type="button" onClick={()=>{setUserMenuOpen(false);onNavigateTab('teacher-profile');}}
+                      className="w-full text-left px-3 py-2 text-xs font-semibold text-on-surface hover:bg-surface-container-low rounded-lg transition-colors flex items-center gap-2 cursor-pointer">
+                      <span className="material-symbols-outlined text-[16px] text-primary">account_circle</span>
+                      <span>My Teacher Profile</span>
+                    </button>
+                  )}
                   {isParent && onNavigateTab && (
                     <button
                       onClick={() => {

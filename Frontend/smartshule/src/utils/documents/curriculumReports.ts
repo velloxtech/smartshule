@@ -1,4 +1,5 @@
 import { RecordOfWork, LessonPlan } from '../../types';
+import {withLessonAuthor} from '../savedLessonPlanView';
 import { recordDocumentRows, recordDocumentHead } from '../../components/curriculum/RecordOfWorkDocument';
 import { templateLessonSections } from '../../components/curriculum/LessonPlanDocument';
 import { ReportDocument, requireDocumentSerial, uniqueDocuments } from './reportOutput';
@@ -19,7 +20,7 @@ export async function registeredLessonDocuments(plans:LessonPlan[],records:Recor
     const [record]=await registeredDocuments([source],fetchRecord);
     const snapshot=record.reflectionData?.lessonPlanSnapshot;
     if(!snapshot||snapshot.id!==plan.id||!snapshot.afterClassReport)throw new Error('The saved lesson copy does not match this teaching record.');
-    return {...snapshot,documentSerial:record.documentSerial};
+    return {...withLessonAuthor(snapshot,plan),documentSerial:record.documentSerial};
   }));
 }
 export function recordsReport(records:RecordOfWork[],school:string):ReportDocument {

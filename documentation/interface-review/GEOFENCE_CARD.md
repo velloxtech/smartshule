@@ -1,0 +1,7 @@
+# Geofence status colours
+
+The clock-in banner now uses green for a verified position within the compound and maroon for a known position outside it. Banner, badge, icon, distance chip and clock-in action use consistent tones. Missing/denied GPS and pending verification use amber; a disabled school geofence without a verified position uses a neutral policy state. Valid GPS positions can still show inside/outside colours when enforcement is disabled, while clock-in continues to follow the school's existing policy.
+
+Previously `!isGeofenceActive` also meant `isInsideCompound`, so disabled enforcement plus denied GPS incorrectly displayed Within Compound / 0m / GPS Verified. Position classification is now separate from permission to clock in. GPS refresh clears stale positions, ignores outdated callbacks and reloads school settings. Missing settings cannot authorize a default-coordinate clock-in. Timestamp labels no longer claim verification before a clock-in exists, and no active shift is shown as No active shift.
+
+Files: `TeacherGeofenceClockInCard.tsx`, new `utils/geofenceDisplay.ts` and `tests/geofence-display.test.ts` under `Frontend/smartshule/src` / `tests`. Four boundary/state regression checks, the button audit, type checking and production build pass. Backend clock-in authorization and school policy are unchanged. No database, schema or deployment changes were needed; live GPS/visual verification remains outstanding.

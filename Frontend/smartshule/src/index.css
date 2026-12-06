@@ -373,6 +373,12 @@
   .ui-editor-grid {
     @apply grid min-w-0 gap-4 sm:grid-cols-2;
   }
+  .planning-editor .ui-editor-panel {
+    @apply rounded-2xl border-outline-variant/40 p-4 sm:p-5;
+  }
+  .planning-editor .ui-editor-panel:focus-visible {
+    @apply outline-2 outline-offset-2 outline-primary;
+  }
   .ui-disclosure {
     @apply min-w-0 rounded-xl border border-outline-variant bg-white p-4;
   }

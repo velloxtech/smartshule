@@ -1,8 +1,10 @@
-import {loadWorkRecords} from '../../utils/recordOfWorkLoading';
+import {CurriculumListFilters} from '../curriculum/CurriculumListFilters';
+import {useCurriculumListFilters} from '../../hooks/useCurriculumListFilters';
+import {workRecordListState,type WorkRecordTab} from '../../utils/workRecordListState';
+import {requireWorkRecords} from '../../utils/recordOfWorkDisplay';
 import {workText,workRecordDisplay,workRecordWeek} from '../../utils/recordOfWorkDisplay';
 import { outputReport } from '../../utils/documents/reportOutput';
 import { registeredDocuments, recordsReport } from '../../utils/documents/curriculumReports';
-import { CurriculumActivityOverview } from '../curriculum/CurriculumActivityOverview';
 import { canManageCurriculum } from '../../utils/curriculumPermissions';
 import { loadDocumentSchool } from '../curriculum/SchoolDocumentHeader';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
@@ -12,12 +14,12 @@ import { CreateLinkedRecordOfWorkModal } from '../modals/CreateLinkedRecordOfWor
 import EditRecordOfWorkModal from '../modals/EditRecordOfWorkModal';
 import { ViewRecordOfWorkModal } from '../modals/ViewRecordOfWorkModal';
 import { apiService, captureApiRequestScope } from '../../services/api';
-import { UserRole, RecordOfWork, RecordOfWorkStatus, RecordOfWorkSummary } from '../../types';
+import { UserRole, RecordOfWork, RecordOfWorkStatus } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 
 export type { RecordOfWork };
 
-type StatusFilterTab = 'ALL' | 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'RETURNED';
+type StatusFilterTab = WorkRecordTab;
 
 interface RecordsOfWorkViewProps {
   onNavigateTab?: (tab: string) => void;
@@ -25,6 +27,8 @@ interface RecordsOfWorkViewProps {
 
 export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigateTab }) => {
   const { user } = useAuth();
+  const {filters,setFilters,clearFilters}=useCurriculumListFilters(user);
+  const filterRow=(record:RecordOfWork)=>{const display=workRecordDisplay(record);return {classId:workText(record.classRoomId),areaId:workText(record.learningAreaId),className:display.className,areaName:display.subjectName};};
   const [documentSchool, setDocumentSchool] = useState<RecordDocumentSchool>();
   useEffect(() => {
     let live = true;
@@ -45,7 +49,6 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
   const [selectedRecord, setSelectedRecord] = useState<RecordOfWork | null>(null);
   const [viewingRecord, setViewingRecord] = useState<RecordOfWork | null>(null);
   const [records, setRecords] = useState<RecordOfWork[]>([]);
-  const [summary, setSummary] = useState<RecordOfWorkSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [weekFilter, setWeekFilter] = useState<string>('ALL');
@@ -57,7 +60,6 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
   const [returningRecord, setReturningRecord] = useState<RecordOfWork | null>(null);
   const [returnReason, setReturnReason] = useState('');
   const [loadError, setLoadError] = useState('');
-  const [summaryWarning,setSummaryWarning] = useState('');
   const loadGeneration=useRef(0);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
@@ -80,7 +82,7 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
   useEffect(() => {
     void loadData();
     return () => {loadGeneration.current++;};
-  }, [activeTab,user?.id,user?.schoolId,user?.role]);
+  }, [user?.id,user?.schoolId,user?.role]);
 
   const loadData = async () => {
     const request=++loadGeneration.current;
@@ -88,18 +90,12 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
     const active=()=>request===loadGeneration.current&&currentScope();
     setLoading(true);
     setLoadError('');
-    setSummary(null);
-    setSummaryWarning('');
     setActionError(null);
     try {
-      const result=await loadWorkRecords(
-        ()=>apiService.getRecordsOfWork(activeTab !== 'ALL' ? {status:activeTab} : undefined),
-        ()=>apiService.getRecordOfWorkSummary(),
-      );
+      const result=await apiService.getRecordsOfWork();
       if (!active()) return;
-      setRecords(result.records);
-      setSummary(result.summary);
-      if(!result.summary)setSummaryWarning('Records are available, but summary totals could not be loaded. Refresh to retry the totals.');
+      if(!result.success)throw new Error(result.message||'Records of work could not be loaded. Please retry.');
+      setRecords(requireWorkRecords(result.data));
     } catch (err: any) {
       if (!active()) return;
       setRecords([]);
@@ -304,16 +300,9 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
     }
   };
 
-  const filteredRecords = useMemo(() => {
-    return records.filter((r) => {
-      const q = searchTerm.toLowerCase();
-      const display=workRecordDisplay(r);
-      const matchesSearch=[display.subjectAndGrade,display.subjectName,display.className,display.strandAndWorkCovered,display.reference,display.lessonTopic,display.reflection].some(value=>value.toLowerCase().includes(q));
-      const recWeek = workRecordWeek(r);
-      const matchesWeek = weekFilter === 'ALL' || String(recWeek||'') === weekFilter;
-      return matchesSearch && matchesWeek;
-    });
-  }, [records, searchTerm, weekFilter]);
+  const listState=useMemo(()=>workRecordListState(records,{filters,search:searchTerm,week:weekFilter,status:activeTab}),[records,filters,searchTerm,weekFilter,activeTab]);
+  const filteredRecords=listState.visible;
+  const summary=loading||loadError?null:listState.summary;
 
   const uniqueWeeks = useMemo(() => {
     return Array.from(
@@ -403,6 +392,7 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
           </h1>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
+          <button type="button" className="ui-button ui-button-secondary" disabled={loading||actionLoading} onClick={()=>void loadData()}>Refresh records</button>
           <button
             disabled={outputBusy||loading||Boolean(loadError)} onClick={downloadRecordsOfWorkPDF}
             className="px-3 py-2 bg-rose-950/5 border border-rose-900/20 text-rose-900 rounded-xl hover:bg-rose-950/10 transition-colors font-semibold text-xs flex items-center gap-1.5 cursor-pointer"
@@ -439,27 +429,15 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
         </div>
       </div>
 
-      {isSupervisor && (
-        <CurriculumActivityOverview title="Recorded classroom work"
-          description="See records in the current status view, identify their class and learning area, and open them for inspection."
-          loading={loading} error={loadError} onRefresh={loadData}
-          items={records.map(record => {const display=workRecordDisplay(record);return {id:record.id,createdAt:record.createdAt,title:display.lessonTopic||display.strand||'Record of work',
-            className:[display.className,display.streamName].filter(Boolean).join(' · ')||display.subjectAndGrade||'Class name unavailable',
-            learningAreaName:display.subjectName||display.subjectAndGrade||'Learning area name unavailable',
-            period:[display.lessonDate,display.term||workText(record.termId),display.academicYear||workText(record.academicYearId)].filter(Boolean).join(' · '),
-            status:workText(record.status),teacherName:display.teacherName,detail:workRecordWeek(record)?`Week ${workRecordWeek(record)}`:'Week not recorded',
-          };})}
-          onView={id => setViewingRecord(records.find(record => record.id === id) || null)} />
-      )}
+      <CurriculumListFilters rows={records.map(filterRow)} value={filters} onChange={setFilters} label="Filter records of work" />
 
-      {summaryWarning&&<p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">{summaryWarning}</p>}
-      {!isSupervisor&&loadError&&<div role="alert" className="rounded-xl bg-rose-50 p-4 text-sm text-rose-900">{loadError}<button type="button" onClick={()=>void loadData()} className="ml-3 font-semibold underline">Retry records</button></div>}
+      {loadError&&<div role="alert" className="rounded-xl bg-rose-50 p-4 text-sm text-rose-900">{loadError}<button type="button" onClick={()=>void loadData()} className="ml-3 font-semibold underline">Retry records</button></div>}
 
       {/* Metrics & Progression Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         <div className="bg-white border border-stone-200 rounded-2xl p-4 shadow-xs">
           <p className="text-[11px] font-bold text-stone-500 uppercase tracking-wider">
-            Total Lessons Logged
+            Total Records
           </p>
           <h3 className="text-2xl font-extrabold text-stone-900 mt-1">
             {summary ? summary.totalLessons : loading||loadError?'—':records.length}
@@ -468,14 +446,14 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
 
         <div className="bg-white border border-emerald-200/80 rounded-2xl p-4 shadow-xs">
           <p className="text-[11px] font-bold text-emerald-800 uppercase tracking-wider">
-            Official Coverage
+            Approved Records
           </p>
           <div className="flex flex-wrap items-center gap-2 mt-1">
             <h3 className="text-2xl font-extrabold text-stone-900">
-              {summary ? `${summary.officialCoveragePercentage}%` : '—'}
+              {summary ? summary.approvedCount : '—'}
             </h3>
             <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">
-              {summary ? `${summary.approvedCount} approved` : 'Summary unavailable'}
+              {summary ? `${summary.officialCoveragePercentage}% of records` : '—'}
             </span>
           </div>
         </div>
@@ -516,12 +494,14 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
           { id: 'ALL', label: 'All Records', count: summary?.totalLessons },
           { id: 'DRAFT', label: 'Drafts', count: summary?.draftsCount },
           { id: 'SUBMITTED', label: 'Pending Review', count: summary?.submittedCount },
-          { id: 'APPROVED', label: 'Approved (Official)', count: summary?.approvedCount },
+          { id: 'APPROVED', label: 'Approved', count: summary?.approvedCount },
           { id: 'RETURNED', label: 'Returned for Revision', count: summary?.returnedCount },
+          ...(summary&&(summary.otherCount||activeTab==='OTHER')?[{id:'OTHER',label:'Other status',count:summary.otherCount}]:[]),
         ].map((tab) => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id as StatusFilterTab)}
+            aria-pressed={activeTab===tab.id}
             className={`px-3.5 py-2 text-xs font-bold whitespace-nowrap border-b-2 transition-all flex items-center gap-2 cursor-pointer ${
               activeTab === tab.id
                 ? 'border-rose-900 text-rose-900 bg-rose-950/[0.04]'
@@ -529,7 +509,7 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
             }`}
           >
             {tab.label}
-            {tab.count !== undefined && tab.count > 0 && (
+            {tab.count !== undefined && (
               <span
                 className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
                   activeTab === tab.id
@@ -543,6 +523,8 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
           </button>
         ))}
       </div>
+
+      {!loading&&!loadError&&<p role="status" className="text-xs text-on-surface-variant">Showing {filteredRecords.length} of {listState.matching.length} matching records{activeTab!=='ALL'?` · ${activeTab==='SUBMITTED'?'Pending review':activeTab==='OTHER'?'Other status':activeTab.toLowerCase()}`:''}</p>}
 
       {/* Filter and Search Bar */}
       <div className="bg-white border border-stone-200 rounded-2xl p-3.5 shadow-xs flex flex-col sm:flex-row gap-3 items-center justify-between">
@@ -812,13 +794,13 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
           <div className="w-14 h-14 bg-rose-950/5 rounded-full flex items-center justify-center mb-3 border border-rose-900/15">
             <span className="material-symbols-outlined text-2xl text-rose-900">history_edu</span>
           </div>
-          <h3 className="text-sm font-bold text-stone-900 mb-0.5">{searchTerm||weekFilter!=='ALL'?'No records match these filters':'No records in this view'}</h3>
+          <h3 className="text-sm font-bold text-stone-900 mb-0.5">{searchTerm||weekFilter!=='ALL'||filters.classId||filters.areaId?'No records match these filters':'No records in this view'}</h3>
           <p className="text-xs text-stone-500 max-w-sm">
-            {searchTerm || weekFilter !== 'ALL' || activeTab !== 'ALL'
+            {searchTerm || weekFilter !== 'ALL' || activeTab !== 'ALL' || filters.classId || filters.areaId
               ? 'Try adjusting your search criteria or switching status tabs.'
               : 'Use Record Work from Lesson to record teaching.'}
           </p>
-          {(searchTerm||weekFilter!=='ALL')&&<button type="button" className="ui-button mt-3" onClick={()=>{setSearchTerm('');setWeekFilter('ALL');}}>Clear filters</button>}
+          {(searchTerm||weekFilter!=='ALL'||filters.classId||filters.areaId)&&<button type="button" className="ui-button mt-3" onClick={()=>{setSearchTerm('');setWeekFilter('ALL');clearFilters();}}>Clear filters</button>}
         </div>
       )}
 

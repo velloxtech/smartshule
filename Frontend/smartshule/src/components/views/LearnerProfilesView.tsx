@@ -1,3 +1,5 @@
+import {LearnerIdentity} from '../common/LearnerProfileSections';
+import {LearnerProfileModal} from '../modals/LearnerProfileModal';
 import {printSchoolDocument} from '../../utils/documents/printSchoolDocument';
 import React, { useEffect, useMemo, useState } from 'react';
 import { apiService } from '../../services/api';
@@ -21,6 +23,8 @@ export const LearnerProfilesView: React.FC = () => {
   const [historyError, setHistoryError] = useState('');
   const [retry, setRetry] = useState(0);
   const [schoolName, setSchoolName] = useState('');
+  const [profileOpen,setProfileOpen]=useState(false),[choosing,setChoosing]=useState(true);
+  useEffect(()=>{if(choosing&&student&&window.matchMedia('(max-width: 1023px)').matches)document.getElementById('learner-profile-search')?.focus();},[choosing]);
 
   useEffect(() => {
     let live = true;
@@ -66,6 +70,7 @@ export const LearnerProfilesView: React.FC = () => {
     reports: reports.filter(r => r.academicYearId === id) }));
   const opened = reports.find(r => r.id === openedId);
   const selectStudent = (learner: Student) => {
+    setChoosing(false);setProfileOpen(false);
     if (learner.id === student?.id) return;
     setReports([]); setOpenedId(''); setHistoryError(''); setLoadingHistory(true); setStudent(learner);
   };
@@ -74,18 +79,18 @@ export const LearnerProfilesView: React.FC = () => {
     <div className="space-y-6">
       <div className="no-print">
         <h1 className="text-2xl font-bold text-on-surface">Learner Profiles</h1>
-        <p className="text-sm text-on-surface-variant mt-1">Follow each learner’s report cards throughout their time at school.</p>
+        <p className="text-sm text-on-surface-variant mt-1">Learner details, family contacts and academic history in one place.</p>
       </div>
       <div className="grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)] print:block">
-        <section className="no-print bg-surface-container-lowest rounded-2xl border border-outline-variant/30 p-4 self-start">
+        <section className={`no-print bg-surface-container-lowest rounded-2xl border border-outline-variant/30 p-4 self-start ${choosing?'block':'hidden lg:block'}`}>
           <label htmlFor="learner-profile-search" className="block text-sm font-semibold mb-2">Find a learner</label>
           <input id="learner-profile-search" type="search" value={search} onChange={e => setSearch(e.target.value)}
-            placeholder="Name or admission number" className="w-full rounded-xl border border-outline-variant p-3 text-sm" />
-          <p className="text-xs text-on-surface-variant my-3">Showing up to 50 learners. Search to find a particular learner.</p>
+            placeholder="Name or admission number" className="ui-field" />
+          <p className="text-xs text-on-surface-variant my-3">Search by name or admission number.</p>
           {loadingLearners ? <p role="status" className="p-3 text-sm">Loading learners…</p> : learnerError ? (
             <div role="alert"><p className="text-error text-sm">{learnerError}</p><button onClick={() => setRetry(n => n + 1)} className="text-primary underline mt-2">Retry</button></div>
           ) : learners.length === 0 ? <p className="p-3 text-sm">No learners found.</p> : (
-            <div className="space-y-2 max-h-[60vh] overflow-y-auto">
+            <div className="space-y-2 max-h-72 lg:max-h-[60vh] overflow-y-auto">
               {learners.map(learner => <button key={learner.id} onClick={() => selectStudent(learner)} aria-pressed={student?.id === learner.id}
                 className={`w-full text-left p-3 rounded-xl border ${student?.id === learner.id ? 'border-primary bg-primary/10' : 'border-outline-variant/30 hover:bg-surface-container-low'}`}>
                 <span className="block font-semibold text-sm">{learner.name}</span>
@@ -96,17 +101,16 @@ export const LearnerProfilesView: React.FC = () => {
         </section>
         <section className="min-w-0 space-y-5">
           {!student ? <div className="no-print bg-surface-container-lowest rounded-2xl p-10 text-center text-on-surface-variant">Select a learner to view their academic history.</div> : <>
-            <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 p-5">
-              <h2 className="text-xl font-bold">{student.name}</h2>
-              <p className="text-sm text-on-surface-variant mt-1">Admission no. {student.admNo} · Current class: {student.grade} · {label(student.status)}</p>
-              {!loadingHistory && !historyError && <p className="text-sm text-primary font-semibold mt-3">{reports.length} report cards across {years.length} academic years</p>}
+            <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 p-4 sm:p-5 space-y-4">
+              <LearnerIdentity student={student}/>
+              <div className="no-print flex flex-wrap items-center gap-2"><button type="button" className="ui-button ui-button-primary" onClick={()=>setProfileOpen(true)}>Open full profile</button><button type="button" className="ui-button ui-button-secondary lg:hidden" onClick={()=>setChoosing(true)}>Change learner</button>{!loadingHistory&&!historyError&&<p className="text-xs text-on-surface-variant sm:ml-auto">{reports.length} report cards · {years.length} academic years</p>}</div>
             </div>
             {loadingHistory ? <p role="status" className="no-print">Loading report card history…</p> : historyError ? (
               <div role="alert" className="no-print rounded-xl bg-error-container p-4"><p>{historyError}</p><button onClick={() => setRetry(n => n + 1)} className="underline mt-2">Retry</button></div>
             ) : reports.length === 0 ? <div className="no-print bg-surface-container-lowest p-8 rounded-2xl text-center">No saved report cards for this learner yet. Reports will appear here once they have been generated.</div> : <>
               <div className="no-print flex flex-wrap items-center gap-3">
                 <label htmlFor="learner-history-year" className="text-sm font-semibold">Academic year</label>
-                <select id="learner-history-year" value={year} onChange={e => { setYear(e.target.value); setOpenedId(''); }} className="rounded-xl border border-outline-variant bg-surface-container-lowest p-2 text-sm">
+                <select id="learner-history-year" value={year} onChange={e => { setYear(e.target.value); setOpenedId(''); }} className="ui-field w-full sm:w-auto">
                   <option value="">All years</option>{years.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
                 </select>
               </div>
@@ -129,7 +133,7 @@ export const LearnerProfilesView: React.FC = () => {
                   <div><p className="font-bold text-primary">{schoolName}</p><h3 className="text-lg font-bold">{opened.academicYearName} · {opened.termName} Report Card</h3><p className="text-sm">{resolveGradeName(opened.gradeLevel)} · {label(opened.overallPerformanceLevel)}</p></div>
                   <button onClick={() => void printSchoolDocument()} className="no-print self-start bg-primary text-white px-4 py-2 rounded-xl text-sm">Print / Save PDF</button>
                 </div>
-                <div className="overflow-x-auto"><table className="w-full text-sm text-left">
+                <div className="overflow-x-auto" role="region" aria-label="Report card learning areas" tabIndex={0}><table className="w-full min-w-[640px] print:min-w-0 text-sm text-left">
                   <thead><tr><th className="p-2">Learning area</th><th className="p-2">Score</th><th className="p-2">Performance</th><th className="p-2">Remarks</th></tr></thead>
                   <tbody>{opened.learningAreaAssessments.map((area, i) => <tr key={`${area.learningAreaId}-${i}`}>
                     <td className="p-2">{area.learningAreaName}</td><td className="p-2">{area.score ?? '—'}</td><td className="p-2">{label(area.performanceLevel)}</td><td className="p-2">{area.teacherRemarks || '—'}</td>
@@ -152,6 +156,7 @@ export const LearnerProfilesView: React.FC = () => {
           </>}
         </section>
       </div>
+      <LearnerProfileModal isOpen={profileOpen} student={student} onClose={()=>setProfileOpen(false)}/>
     </div>
   );
 };

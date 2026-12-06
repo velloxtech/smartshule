@@ -3333,12 +3333,16 @@ export class PostgresSchemeOfWorkRepository implements ISchemeOfWorkRepository {
 
 export class PostgresLessonPlanRepository implements ILessonPlanRepository {
   constructor(private pool: Pool) {}
+  private lessonDetails(value:unknown):Record<string,unknown>{
+    const parsed=typeof value==='string'?JSON.parse(value):value;
+    return parsed&&typeof parsed==='object'&&!Array.isArray(parsed)?parsed as Record<string,unknown>:{};
+  }
   public async findById(id: string): Promise<LessonPlan | null> {
     const res = await this.pool.query('SELECT * FROM lesson_plans WHERE id = $1', [id]);
     if (!res.rows.length) return null;
     const r = res.rows[0];
     return LessonPlan.create({
-      ...(r.lesson_details || {}),
+      ...this.lessonDetails(r.lesson_details),
       teacherId: r.teacher_id,
       schemeOfWorkEntryId: r.scheme_of_work_entry_id,
       learningAreaId: r.learning_area_id,
@@ -3381,7 +3385,7 @@ export class PostgresLessonPlanRepository implements ILessonPlanRepository {
     add('lesson_date', filters?.endDate, '<=');
     const res = await this.pool.query('SELECT * FROM lesson_plans' + (clauses.length ? ' WHERE ' + clauses.join(' AND ') : ''), params);
     return res.rows.map(r => LessonPlan.create({
-      ...(r.lesson_details || {}),
+      ...this.lessonDetails(r.lesson_details),
       teacherId: r.teacher_id,
       schemeOfWorkEntryId: r.scheme_of_work_entry_id,
       learningAreaId: r.learning_area_id,
@@ -3411,7 +3415,7 @@ export class PostgresLessonPlanRepository implements ILessonPlanRepository {
   public async findBySchemeEntryId(schemeEntryId: string): Promise<LessonPlan[]> {
     const res = await this.pool.query('SELECT * FROM lesson_plans WHERE scheme_of_work_entry_id = $1', [schemeEntryId]);
     return res.rows.map(r => LessonPlan.create({
-      ...(r.lesson_details || {}),
+      ...this.lessonDetails(r.lesson_details),
       teacherId: r.teacher_id,
       schemeOfWorkEntryId: r.scheme_of_work_entry_id,
       learningAreaId: r.learning_area_id,

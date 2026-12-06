@@ -249,16 +249,6 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
         ],
       },
       {
-        id: 'teacher-profile',
-        label: 'My Teacher Profile',
-        icon: 'account_circle',
-        allowedRoles: [
-          UserRole.TEACHER,
-          UserRole.HEAD_TEACHER,
-          UserRole.DEPUTY_HEAD_TEACHER,
-        ],
-      },
-      {
         id: 'parent-profile',
         label: 'My Profile & Children',
         icon: 'manage_accounts',
@@ -303,6 +293,16 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
       UserRole.ADMISSIONS,UserRole.TEACHER,UserRole.CURRICULUM_TEACHER,UserRole.BURSAR,UserRole.ACCOUNTANT,
     ],
     items: [
+      {
+        id: 'teacher-profile',
+        label: 'My Teacher Profile',
+        icon: 'account_circle',
+        allowedRoles: [
+          UserRole.TEACHER,
+          UserRole.HEAD_TEACHER,
+          UserRole.DEPUTY_HEAD_TEACHER,
+        ],
+      },
       {
         id: 'staff-directory',
         label: 'Staff Directory',
@@ -576,7 +576,7 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
     title: 'Library & Resources',
     icon: 'local_library',
     isStandalone: true,
-    allowedRoles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.HEAD_TEACHER, UserRole.DEPUTY_HEAD_TEACHER, UserRole.TEACHER, UserRole.STUDENT],
+    allowedRoles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.HEAD_TEACHER, UserRole.DEPUTY_HEAD_TEACHER, UserRole.STUDENT],
     items: [
       {
         id: 'library',
@@ -588,7 +588,6 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
           UserRole.SCHOOL_ADMIN,
           UserRole.HEAD_TEACHER,
           UserRole.DEPUTY_HEAD_TEACHER,
-          UserRole.TEACHER,
           UserRole.STUDENT,
         ],
       },
@@ -878,7 +877,6 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
           UserRole.SCHOOL_ADMIN,
           UserRole.HEAD_TEACHER,
           UserRole.DEPUTY_HEAD_TEACHER,
-          UserRole.TEACHER,
         ],
       },
       {
@@ -1079,6 +1077,7 @@ export function getFilteredNavModules(role?: UserRole): NavModuleDef[] {
 
     return {
       ...module,
+      title: role === UserRole.TEACHER && module.id === 'welfare-infirmary' ? 'Student Welfare' : module.title,
       items: allowedItems,
     };
   }).filter((mod): mod is NavModuleDef => mod !== null);

@@ -362,7 +362,8 @@ export class AppContainer {
       this.teacherRepository,
       this.assignmentAccess,
       this.calendarPlanning,
-      this.recordOfWorkRepository
+      this.recordOfWorkRepository,
+      this.userRepository
     );
     this.termAllocations = new TermAllocationService(this);
     this.planningWorkflow = new PlanningWorkflowService(this);
