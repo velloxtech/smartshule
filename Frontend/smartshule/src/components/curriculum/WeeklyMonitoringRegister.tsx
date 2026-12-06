@@ -1,20 +1,31 @@
 import {SyllabusTeachingProgress} from './SyllabusTeachingProgress';
-import React,{useEffect,useState} from 'react';
-import {apiService} from '../../services/api';
+import React,{useEffect,useState,useRef} from 'react';
+import {apiService,captureApiRequestScope} from '../../services/api';
+import {useCoverageAutoRefresh} from '../../hooks/useCoverageAutoRefresh';
 
 const headings=['Week','Planned lessons','Taught / verified','Content covered / not covered','Reason for variance / catch-up plan','Teacher','HOD verification'];
 export function WeeklyMonitoringRegister({schemeId,scope,onNavigateTab}:{schemeId?:string;scope:any;onNavigateTab?:(tab:string)=>void}){
   const [data,setData]=useState<any>(),[error,setError]=useState(''),[loading,setLoading]=useState(false),[refresh,setRefresh]=useState(0);
   const query=new URLSearchParams(Object.fromEntries(Object.entries(scope).filter(([,value])=>value!==undefined&&value!=='').map(([key,value])=>[key,String(value)]))).toString();
+  const requestGeneration=useRef(0);
+  useCoverageAutoRefresh(async()=>{
+    const request=++requestGeneration.current,current=captureApiRequestScope();
+    try{
+      const response=await apiService.schemePlanning(`${encodeURIComponent(schemeId!)}/weekly?${query}`);
+      if(!response.success||!response.data)throw new Error(response.message||'Could not update coverage progress.');
+      if(current()&&request===requestGeneration.current){setData(response.data);setError('');}
+    }catch(reason:any){if(current()&&request===requestGeneration.current)setError(reason.message||'Could not update coverage progress.');}
+  },Boolean(schemeId),`${schemeId}:${query}`);
   useEffect(()=>{let live=true;setData(undefined);setError('');if(!schemeId)return;setLoading(true);
-    apiService.schemePlanning(`${encodeURIComponent(schemeId)}/weekly?${query}`).then(response=>{if(live)setData(response.data);}).catch(reason=>{if(live)setError(reason.message||'Could not load the monitoring register.');}).finally(()=>{if(live)setLoading(false);});
-    return()=>{live=false;};
+    const request=++requestGeneration.current,current=captureApiRequestScope();
+    apiService.schemePlanning(`${encodeURIComponent(schemeId)}/weekly?${query}`).then(response=>{if(live&&current()&&request===requestGeneration.current){if(!response.success||!response.data)throw new Error(response.message||'Could not load the monitoring register.');setData(response.data);}}).catch(reason=>{if(live&&current())setError(reason.message||'Could not load the monitoring register.');}).finally(()=>{if(live&&current())setLoading(false);});
+    return()=>{live=false;++requestGeneration.current;};
   },[schemeId,query,refresh]);
   const download=async(format:'pdf'|'doc')=>{if(!schemeId)return;setError('');try{await apiService.downloadWeeklyMonitoring(schemeId,format,scope);}catch(reason:any){setError(reason.message||'Could not download the register.');}};
   const rows:any[]=data?.monitoringRegister||[];
   const planned=rows.reduce((sum,row)=>sum+row.plannedLessons,0),taught=rows.reduce((sum,row)=>sum+row.taughtLessons,0),reported=rows.reduce((sum,row)=>sum+row.reportedLessons,0);
   return <section aria-label="Weekly syllabus monitoring register" className="ui-editor-panel">
-    <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold text-primary">Weekly Syllabus Monitoring Register</h2><p className="mt-1 text-sm text-on-surface-variant">Review planned, reported and verified teaching by week.</p></div><button type="button" className="ui-button" disabled={loading} onClick={()=>setRefresh(value=>value+1)}>Refresh</button></div>
+    <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold text-primary">Weekly Syllabus Monitoring Register</h2><p className="mt-1 text-sm text-on-surface-variant">Updates automatically from teaching records and approvals.</p></div><button type="button" className="ui-button" disabled={loading} onClick={()=>setRefresh(value=>value+1)}>Refresh</button></div>
     {!schemeId&&<div className="rounded-xl bg-surface p-4 text-sm"><p>No syllabus coverage plan is saved for this learning area and period.</p><button type="button" className="mt-2 font-semibold text-primary" onClick={()=>onNavigateTab?.('syllabus-coverage-plan')}>Open Syllabus Planning</button></div>}
     {error&&<p role="alert" className="rounded-lg bg-error/10 p-3 text-sm text-error">{error}</p>}
     {loading&&<p role="status">Loading verified teaching records…</p>}

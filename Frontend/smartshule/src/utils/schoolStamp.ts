@@ -1,10 +1,16 @@
 import type jsPDF from 'jspdf';
 
-export const SCHOOL_STAMP_SRC = '/assets/grace-seeds-school-stamp-transparent.png';
-export const SCHOOL_STAMP_ASPECT = 1;
+export const SCHOOL_STAMP_SRC = '/assets/grace-seeds-school-stamp-rectangular.png';
+export const SCHOOL_STAMP_ASPECT = 590 / 1420;
 export const SCHOOL_STAMP_SCALE = 1.7;
-export const SCHOOL_STAMP_ROTATION = -10;
+export const SCHOOL_STAMP_ROTATION = 0;
 export const SCHOOL_STAMP_OPACITY = 0.62;
+export const SCHOOL_STAMP_DATE_FONT_RATIO = 0.052;
+
+export function schoolStampDimensions(width: number) {
+  const renderedWidth = width * SCHOOL_STAMP_SCALE;
+  return { width: renderedWidth, height: renderedWidth * SCHOOL_STAMP_ASPECT };
+}
 
 export function formatSchoolStampDate(value: string | Date): string {
   const date = value instanceof Date ? value : new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T12:00:00+03:00` : value);
@@ -17,7 +23,8 @@ export function formatSchoolStampDate(value: string | Date): string {
 export function schoolStampHTML(date?: string | Date, width = 100): string {
   const label = date ? formatSchoolStampDate(date) : '';
   const src = new URL(SCHOOL_STAMP_SRC, window.location.href).href;
-  return `<div style="position:relative;display:inline-block;width:${width}px;aspect-ratio:1/1;flex-shrink:0;line-height:normal;pointer-events:none;mix-blend-mode:multiply;opacity:${SCHOOL_STAMP_OPACITY};transform:rotate(${SCHOOL_STAMP_ROTATION}deg) scale(${SCHOOL_STAMP_SCALE});transform-origin:center"><img src="${src}" alt="Grace Seeds School official stamp" style="display:block;width:100%;height:100%;object-fit:contain"/>${label ? `<span style="position:absolute;left:25%;top:44.5%;width:50%;height:7.8%;background:transparent;color:#dc1717;display:flex;align-items:center;justify-content:center;font:bold ${width * 0.064}px Arial,sans-serif;white-space:nowrap">${label}</span>` : ''}</div>`;
+  const size = schoolStampDimensions(width);
+  return `<div style="position:relative;display:inline-block;width:${size.width}px;height:${size.height}px;flex-shrink:0;line-height:normal;pointer-events:none;mix-blend-mode:multiply;opacity:${SCHOOL_STAMP_OPACITY}"><img src="${src}" alt="Grace Seeds School official stamp" style="display:block;width:100%;height:100%;object-fit:contain"/>${label ? `<span style="position:absolute;left:24%;top:48.5%;width:52%;height:16%;background:transparent;color:#c7322b;display:flex;align-items:center;justify-content:center;font:bold ${size.width * SCHOOL_STAMP_DATE_FONT_RATIO}px Arial,sans-serif;white-space:nowrap">${label}</span>` : ''}</div>`;
 }
 
 let stampImage: Promise<string> | undefined;
@@ -42,23 +49,21 @@ export async function drawSchoolStamp(doc: jsPDF, x: number, y: number, width: n
 }
 
 export function drawSchoolStampImage(doc:jsPDF,image:string,x:number,y:number,width:number,date?:string|Date):void {
-  const height = width * SCHOOL_STAMP_ASPECT;
-  const radians = SCHOOL_STAMP_ROTATION * Math.PI / 180;
-  const a = SCHOOL_STAMP_SCALE * Math.cos(radians);
-  const b = SCHOOL_STAMP_SCALE * Math.sin(radians);
-  const cx = x + width / 2, cy = y + height / 2;
-  doc.advancedAPI(() => {
-    doc.saveGraphicsState();
+  const size = schoolStampDimensions(width);
+  const left = x + (width - size.width) / 2;
+  doc.saveGraphicsState();
+  try {
     doc.setGState(doc.GState({opacity:SCHOOL_STAMP_OPACITY,'stroke-opacity':SCHOOL_STAMP_OPACITY}));
-    doc.setCurrentTransformationMatrix(doc.Matrix(a, b, -b, a, cx - a * cx + b * cy, cy - b * cx - a * cy));
-    doc.addImage(image, 'PNG', x, y, width, height);
+    // Draw upright at its actual size, using the same coordinates as the date.
+    doc.addImage(image, 'PNG', left, y, size.width, size.height);
     const label = date ? formatSchoolStampDate(date) : '';
     if (label) {
-      doc.setTextColor(220, 23, 23);
+      doc.setTextColor(199, 50, 43);
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(width * 0.064 * 72 / 25.4);
-      doc.text(label, x + width * 0.5, y + height * 0.5, { align: 'center' });
+      doc.setFontSize(size.width * SCHOOL_STAMP_DATE_FONT_RATIO * 72 / 25.4);
+      doc.text(label, left + size.width * 0.5, y + size.height * 0.565, { align: 'center', baseline: 'middle' });
     }
+  } finally {
     doc.restoreGraphicsState();
-  });
+  }
 }

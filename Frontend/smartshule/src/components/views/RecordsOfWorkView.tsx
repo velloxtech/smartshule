@@ -286,7 +286,8 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
     setActionLoading(true);
     setActionError(null);
     try {
-      await apiService.deleteRecordOfWork(id);
+      const response=await apiService.deleteRecordOfWork(id);
+      if(!response.success)throw new Error(response.message||'Failed to delete record.');
       setRecords((prev) => prev.filter((r) => r.id !== id));
       if (viewingRecord?.id === id) setViewingRecord(null);
       await loadData();
@@ -758,7 +759,7 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
                       </button>
                     )}
 
-                  <div className="ml-auto flex items-center gap-1">
+                  <div className="ml-auto flex flex-wrap items-center gap-2">
                     {user?.role !== UserRole.CURRICULUM_TEACHER &&
                       (record.status !== 'APPROVED' || isSupervisor) && (
                         <button
@@ -775,12 +776,14 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
                       (record.status !== 'APPROVED' || isSupervisor) && (
                         <button
                           onClick={() => handleDelete(record.id)}
-                          className="p-1.5 text-stone-600 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+                          type="button"
+                          className="ui-button ui-button-danger"
                           disabled={actionLoading}
                           aria-label="Delete Record of Work"
                           title="Delete Record of Work"
                         >
-                          <span className="material-symbols-outlined text-[16px]">delete</span>
+                          <span className="material-symbols-outlined text-lg" aria-hidden="true">delete</span>
+                          <span>Delete record</span>
                         </button>
                       )}
                   </div>

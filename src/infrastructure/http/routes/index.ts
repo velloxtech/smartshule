@@ -585,6 +585,7 @@ export function createApiRouter(container: AppContainer): Router {
   curriculumRouter.post('/schemes/:id/sessions/allocate',authMiddleware,planningController.allocateSessions);
   curriculumRouter.post('/schemes/:id/weekly/prepare',authMiddleware,planningController.prepareWeekly);
   curriculumRouter.put('/schemes/:id/weekly/entries/:entryId',authMiddleware,planningController.saveWeeklyLesson);
+  curriculumRouter.put('/schemes/:id/weekly/content',authMiddleware,planningController.saveWeeklyContent);
   curriculumRouter.post('/schemes/:id/weekly/submit',authMiddleware,planningController.submitWeekly);
   curriculumRouter.post('/schemes/:id/finalize',authMiddleware,planningController.finalizeAllocation);
   curriculumRouter.post('/schemes/:id/reopen',authMiddleware,planningController.reopenAllocation);

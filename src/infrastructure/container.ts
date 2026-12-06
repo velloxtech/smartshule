@@ -368,7 +368,6 @@ export class AppContainer {
     this.termAllocations = new TermAllocationService(this);
     this.planningWorkflow = new PlanningWorkflowService(this);
     this.curriculumProposals = new CurriculumProposalService(this);
-    this.CBCUseCases.proposeChange = (a,k,p,id)=>this.curriculumProposals.propose(a,k,p,id);
     
     this.recordOfWorkUseCases = new RecordOfWorkUseCases(
       this.recordOfWorkRepository,

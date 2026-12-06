@@ -6,6 +6,7 @@ import { canReviewCurriculum, canPrepareCurriculum } from '../../utils/curriculu
 import React, { useEffect, useRef, useState } from 'react';
 import { apiService } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import {defaultSchemePacing} from '../../utils/schemeLessonPacing';
 
 const fields = {
   specificLearningOutcomes: 'Specific learning outcomes',
@@ -133,7 +134,8 @@ export function SubStrandSchemePlanner({ scope, area, className, streamName, ter
       </details>
       {area.setupRequired && <p className="rounded-xl bg-amber-50 p-4 text-sm text-amber-950">{area.setupRequired}</p>}
       {!started && canPrepare && <button className="ui-button ui-button-primary" disabled={busy || Boolean(area.setupRequired)} onClick={() => request(async () => {
-        await apiService.schemePlanning(`${scheme.id}/weekly/prepare?${query}`, { method: 'POST', body: JSON.stringify({ revision: scheme.planningState.revision }) });
+        const explicitSlots=scheme.planningState.allocations.some((row:any)=>row.slotIds?.length);
+        await apiService.schemePlanning(`${scheme.id}/weekly/prepare?${query}`, { method: 'POST', body: JSON.stringify({ revision: scheme.planningState.revision,...explicitSlots?{}:{pacing:defaultSchemePacing(scheme)} }) });
         await refresh(); setNotice('Sub-strand scheme draft created from your saved coverage. Lesson counts are pacing estimates, not completion limits.');
       })}>{embedded ? 'Add scheme lesson details' : 'Plan saved sub-strands'}</button>}
       {started && <>

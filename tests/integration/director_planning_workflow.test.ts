@@ -55,7 +55,7 @@ it('prepares scheme lessons before calendar and timetable setup while keeping da
  const state=await c.planningWorkflow.readiness(teacher,scope);
  expect(state.continuity.status).toBe('NEEDS_FIRST_TERM_DECISION');
  expect(state.continuity.canPlan).toBe(true);expect(state.continuity.requiresAdminFollowUp).toBe(true);
- expect(state.nextAction.tab).toBe('curriculum-tracker');
+ expect(state.nextAction.tab).toBe('scheme-of-work-builder');
  expect(state.timetableReady).toBe(false);
  expect(await c.planningRepository.get(`smartshule-start:${teacher.schoolId}`)).toBeNull();
 });
@@ -88,11 +88,22 @@ it('allows drafting with missing prior records while retaining administrator res
  await c.planningWorkflow.decide(admin,scope,'MISSING_PRIOR','Prior paper scheme was not captured; academic head reviewed curriculum restart',0);
  expect((await c.planningWorkflow.continuity(teacher,scope)).status).toBe('RESOLVED');expect((await c.schemeOfWorkRepository.findAll()).every(s=>s.termId===scope.termId)).toBe(true);
 });
-it('holds teacher curriculum changes for admin approval and keeps published entries usable until reviewed',async()=>{
- const proposal:any=await c.CBCUseCases.createStrand({learningAreaId:scope.learningAreaId,gradeLevel:CBCGradeLevel.GRADE_4,code:'NEW',title:'Teacher proposed entry'},teacher);
- expect(proposal.reviewStatus).toBe('SUBMITTED');expect(await c.CBCAssessmentRepository.findStrandById(proposal.id)).toBeNull();
- const queue=await c.curriculumProposals.list(admin,scope.learningAreaId);await expect(c.curriculumProposals.review(teacher,scope.learningAreaId,proposal.id,queue.revision,true,'Teacher cannot approve')).rejects.toThrow('Only school leadership');
- const approved=await c.curriculumProposals.review(admin,scope.learningAreaId,proposal.id,queue.revision,true,'Validated against the school curriculum');expect(approved.proposals[0].status).toBe('APPROVED');expect(await c.CBCAssessmentRepository.findStrandById(approved.proposals[0].publishedId)).not.toBeNull();
+it('saves assigned teacher curriculum changes directly and makes them immediately usable',async()=>{
+ const strand=await c.CBCUseCases.createStrand({learningAreaId:scope.learningAreaId,gradeLevel:CBCGradeLevel.GRADE_4,code:'NEW',title:'Teacher curriculum entry'},teacher);
+ expect(strand).not.toHaveProperty('proposalId');expect(await c.CBCAssessmentRepository.findStrandById(strand.id)).not.toBeNull();
+ const sub=await c.CBCUseCases.createSubStrand({strandId:strand.id,code:'NEW-1',title:'New topic',specificLearningOutcomes:['Explain the topic']},teacher);
+ await c.CBCUseCases.updateStrand(strand.id,{title:'Updated strand'},teacher);
+ await c.CBCUseCases.updateSubStrand(sub.id,{title:'Updated topic',specificLearningOutcomes:['Demonstrate the topic']},teacher);
+ const catalogue=await c.termAllocations.catalogue(teacher,scope);
+ expect(catalogue.find(entry=>entry.id===strand.id)?.subStrands).toEqual([expect.objectContaining({id:sub.id,title:'Updated topic',specificLearningOutcomes:['Demonstrate the topic']})]);
+ expect((await c.curriculumProposals.list(admin,scope.learningAreaId)).proposals).toEqual([]);
+});
+it('preserves leadership review access for requests saved under the previous workflow',async()=>{
+ const proposal:any=await c.curriculumProposals.propose(teacher,'STRAND',{learningAreaId:scope.learningAreaId,gradeLevel:CBCGradeLevel.GRADE_4,code:'OLD',title:'Earlier request'});
+ const queue=await c.curriculumProposals.list(admin,scope.learningAreaId);
+ await expect(c.curriculumProposals.review(teacher,scope.learningAreaId,proposal.id,queue.revision,true,'Teacher cannot approve earlier requests')).rejects.toThrow('Only school leadership');
+ const approved=await c.curriculumProposals.review(admin,scope.learningAreaId,proposal.id,queue.revision,true,'Earlier request checked');
+ expect(await c.CBCAssessmentRepository.findStrandById(approved.proposals[0].publishedId)).not.toBeNull();
 });
 it('rejects teacher-forged record approval and leadership review of unsubmitted drafts',async()=>{
  await expect(c.recordOfWorkUseCases.createDiaryEntry({schoolId:admin.schoolId,teacherId:'director-profile',classRoomId:scope.classRoomId,learningAreaId:scope.learningAreaId,status:'APPROVED'},teacher)).rejects.toThrow('Approval is a separate');
@@ -228,13 +239,13 @@ it('fetches optional timetable suggestions and saves manual lesson and after-cla
  await c.timetableRepository.delete('director-timetable');
  await c.calendarPlanning.saveCalendar(admin,scope,{startDate:'2026-11-09',endDate:'2026-11-20',teachingDays:[1,2,3,4,5],exceptions:[],published:false},1);
  const first=weekly.weeks[0].lessons[0];
- const input={...scope,teacherId:teacher.userId,schemeOfWorkEntryId:first.entry.id,lessonDate:'2026-11-14',lessonTime:'10:00-10:25',durationMinutes:25,strand:'Numbers',subStrand:'Fractions',...content,coreCompetenciesAddressed:[],valuesAddressed:[],steps:[{stepNumber:1,stepTitle:'Practice',durationMinutes:25,teacherActivities:'Model',learnerActivities:'Compare'}]};
- const plan=await c.curriculumUseCases.createLessonPlan(input,teacher);expect(plan.lessonDate).toBe('2026-11-14');
- const result=await request(app).post(`/api/v1/curriculum/lesson-plans/${plan.id}/after-class`).set('Authorization',auth()).send({teachingStatus:'COMPLETED',actualDate:'2026-11-14',outcomesCovered:content.specificLearningOutcomes,notes:'Compared paper models in a catch-up session',reflection:'More time with models helped'});
+ const input={...scope,teacherId:teacher.userId,schemeOfWorkEntryId:first.entry.id,lessonDate:'2026-11-13',lessonTime:'10:00-10:25',durationMinutes:25,strand:'Numbers',subStrand:'Fractions',...content,coreCompetenciesAddressed:[],valuesAddressed:[],steps:[{stepNumber:1,stepTitle:'Practice',durationMinutes:25,teacherActivities:'Model',learnerActivities:'Compare'}]};
+ const plan=await c.curriculumUseCases.createLessonPlan(input,teacher);expect(plan.lessonDate).toBe('2026-11-13');
+ const result=await request(app).post(`/api/v1/curriculum/lesson-plans/${plan.id}/after-class`).set('Authorization',auth()).send({teachingStatus:'COMPLETED',actualDate:'2026-11-13',outcomesCovered:content.specificLearningOutcomes,notes:'Compared paper models in a catch-up session',reflection:'More time with models helped'});
  expect(result.status).toBe(200);expect(result.body.data.record.status).toBe('SUBMITTED');expect(result.body.data.record.planningLink.slotId).toMatch(/^manual:/);expect(result.body.data.savedCopy.lessonTime).toBe('10:00-10:25');
- const progress=await c.termAllocations.weekly(teacher,weekly.scheme.id);expect(progress.weeks[0].lessons[0].date).toBe('2026-11-14');expect(progress.coverageSummary.reportedOutcomes).toBe(1);
+ const progress=await c.termAllocations.weekly(teacher,weekly.scheme.id);expect(progress.weeks[0].lessons[0].date).toBe('2026-11-13');expect(progress.coverageSummary.reportedOutcomes).toBe(1);
  await c.recordOfWorkUseCases.approveDiaryEntry(result.body.data.record.id,{remarks:'Manual teaching evidence verified'},admin);
- const workspace=await request(app).get(url('workspace')).set('Authorization',auth(admin));expect(workspace.status).toBe(200);expect(workspace.body.data.areas[0].coverage[0].lessons.find((lesson:any)=>lesson.date==='2026-11-14').statuses).toMatchObject({taught:true,reflection:true});
+ const workspace=await request(app).get(url('workspace')).set('Authorization',auth(admin));expect(workspace.status).toBe(200);expect(workspace.body.data.areas[0].coverage[0].lessons.find((lesson:any)=>lesson.date==='2026-11-13').statuses).toMatchObject({taught:true,reflection:true});
 });
 it('fetches subject timetable periods as suggestions even before the school calendar is published',async()=>{
  await timetable();

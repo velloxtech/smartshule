@@ -308,7 +308,7 @@ describe('schemes and daily lessons with optional timetable suggestions',()=>{
   await expect(c.curriculumUseCases.createLessonPlan({...input,lessonTime:'25:00-26:00'},teacher)).rejects.toThrow('lesson time');
   await expect(c.curriculumUseCases.createLessonPlan({...input,durationMinutes:40},teacher)).rejects.toThrow('duration');
   const daily=await c.curriculumUseCases.createLessonPlan(input,teacher);
-  expect(daily).toMatchObject({lessonDate:'2027-01-11',weekNumber:2,lessonNumber:1,durationMinutes:35});
+  expect(daily).toMatchObject({lessonDate:'2027-01-11',weekNumber:1,lessonNumber:1,durationMinutes:35});
   const unchanged=(await c.schemeOfWorkRepository.findById(plan.scheme.id))!;
   expect(unchanged.entries.find(entry=>entry.id===lesson.entry.id)).toMatchObject({weekNumber:1,lessonNumber:1,slotId:'scheme:w1:l1'});
   const refreshed=await c.termAllocations.weekly(teacher,plan.scheme.id);

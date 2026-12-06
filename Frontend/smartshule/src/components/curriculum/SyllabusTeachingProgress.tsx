@@ -11,7 +11,8 @@ export function SyllabusTeachingProgress({schemeId,scope,initialData,onChanged,o
   const [data,setData]=useState<any>(initialData),[error,setError]=useState(''),[loading,setLoading]=useState(false),[session,setSession]=useState<any>(),[selectedSub,setSelectedSub]=useState('');
   const query=new URLSearchParams(Object.entries(scope).filter(([,value])=>value!==undefined&&value!=='').map(([key,value])=>[key,String(value)])).toString();
   const load=async()=>{if(!schemeId)return;setLoading(true);setError('');try{const result=await apiService.schemePlanning(`${schemeId}/weekly?${query}`);setData(result.data);}catch(reason:any){setError(reason.message||'Could not load syllabus progress.');}finally{setLoading(false);}};
-  useEffect(()=>{let live=true;setData(initialData);setSession(undefined);setSelectedSub('');setError('');if(!schemeId)return;if(initialData)return;setLoading(true);apiService.schemePlanning(`${schemeId}/weekly?${query}`).then(result=>{if(live)setData(result.data);}).catch(reason=>{if(live)setError(reason.message);}).finally(()=>{if(live)setLoading(false);});return()=>{live=false;};},[schemeId,query,initialData]);
+  useEffect(()=>{let live=true;setData(initialData);setSession(undefined);setSelectedSub('');setError('');if(!schemeId)return;if(initialData)return;setLoading(true);apiService.schemePlanning(`${schemeId}/weekly?${query}`).then(result=>{if(live)setData(result.data);}).catch(reason=>{if(live)setError(reason.message);}).finally(()=>{if(live)setLoading(false);});return()=>{live=false;};},[schemeId,query]);
+  useEffect(()=>{if(initialData&&!session)setData(initialData);},[initialData,session]);
   if(!schemeId)return null;
   const continueSub=async(sub:any)=>{
     const reason=window.prompt(`Why does ${sub.title} need another week of practice?`)?.trim();

@@ -4,6 +4,7 @@ import {PlanningDocumentCard,PlanningMoreActions} from '../curriculum/PlanningDo
 import {useDialogFocus} from '../../hooks/useDialogFocus';
 import {CurriculumListFilters} from '../curriculum/CurriculumListFilters';
 import {useCurriculumListFilters} from '../../hooks/useCurriculumListFilters';
+import {useCurriculumAssignments} from '../../hooks/useCurriculumAssignments';
 import {matchesCurriculumFilters} from '../../utils/curriculumListFilters';
 import {runDocumentOutput} from '../../utils/documents/reportOutput';
 import {registeredLessonDocuments,registeredDocuments} from '../../utils/documents/curriculumReports';
@@ -51,6 +52,10 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
     if (onNavigateTab) onNavigateTab(tab === 'schemes' ? 'schemes-lesson-plans' : tab);
   };
   const [schemes, setSchemes] = useState<SchemeOfWork[]>([]);
+  const deleteInProgress=useRef(false);
+  const [deletingId,setDeletingId]=useState('');
+  const [deleteError,setDeleteError]=useState('');
+  const [deleteNotice,setDeleteNotice]=useState('');
   const [afterClassPlan, setAfterClassPlan] = useState<LessonPlan | null>(null);
   const [teachingRecords, setTeachingRecords] = useState<RecordOfWork[]>([]);
   const workForPlan = (plan: LessonPlan) =>
@@ -71,6 +76,7 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
   const [metadataAttempt, setMetadataAttempt] = useState(0);
   const [schemeSearch, setSchemeSearch] = useState('');
   const {filters,setFilters,clearFilters}=useCurriculumListFilters(user);
+  const assignments = useCurriculumAssignments(user);
   const schemeAreaName = (scheme: SchemeOfWork) =>
     planAreas.find((area) => area.id === scheme.learningAreaId)?.name ||
     (metadataLoading ? 'Loading learning area…' : 'Learning area unavailable');
@@ -268,34 +274,27 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
     }
   };
 
-  const handleDeleteScheme = async (schemeId: string, title: string) => {
-    if (window.confirm(`Are you sure you want to delete scheme "${title}"?`)) {
-      try {
-        const res = await apiService.deleteScheme(schemeId);
-        if (res.success) {
-          setSchemes((prev) => prev.filter((s) => s.id !== schemeId));
-        }
-      } catch (err: any) {
-        alert(err.message || 'Error deleting scheme');
-      }
-    }
-  };
-
-  const handleDeleteLessonPlan = async (planId: string, title: string) => {
-    if (window.confirm(`Are you sure you want to delete lesson plan "${title}"?`)) {
-      try {
-        const res = await apiService.deleteLessonPlan(planId);
-        if (res.success) {
-          setLessonPlans((prev) => prev.filter((lp) => lp.id !== planId));
-        }
-      } catch (err: any) {
-        alert(err.message || 'Error deleting lesson plan');
-      }
-    }
+  const deleteDocument=async(kind:'scheme'|'lesson',id:string,title:string)=>{
+    if(deleteInProgress.current)return;
+    const label=kind==='scheme'?'scheme and its syllabus coverage plan':'lesson plan';
+    if(!window.confirm(`Delete ${label} "${title}"? Linked teaching records${kind==='scheme'?' and lesson plans':''} must be removed first. This cannot be undone.`))return;
+    deleteInProgress.current=true;setDeletingId(id);setDeleteError('');setDeleteNotice('');
+    const current=captureApiRequestScope();
+    try{
+      const response=kind==='scheme'?await apiService.deleteScheme(id):await apiService.deleteLessonPlan(id);
+      if(!response.success)throw new Error(response.message||`The ${label} could not be deleted.`);
+      if(!current())return;
+      if(kind==='scheme')setSchemes(previous=>previous.filter(row=>row.id!==id));
+      else setLessonPlans(previous=>previous.filter(row=>row.id!==id));
+      setDeleteNotice(kind==='scheme'?'Scheme and syllabus coverage plan deleted.':'Lesson plan deleted.');
+    }catch(error:any){if(current())setDeleteError(error.message||`The ${label} could not be deleted.`);}
+    finally{deleteInProgress.current=false;setDeletingId('');}
   };
 
   return (
     <div className="planning-page space-y-4 pb-12">
+      {deleteError&&<p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{deleteError}</p>}
+      {deleteNotice&&<p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">{deleteNotice}</p>}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-on-surface">
@@ -324,7 +323,9 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
         </div>
       </div>
 
-      <CurriculumListFilters rows={(activeTab==='schemes'?savedSchemes:lessonPlans).map(filterRow)} value={filters} onChange={setFilters} />
+      <CurriculumListFilters rows={[...assignments.rows, ...(activeTab==='schemes'?savedSchemes:lessonPlans).map(filterRow)]} value={filters} onChange={setFilters} />
+      {assignments.loading && <p role="status" className="text-sm text-on-surface-variant">Loading assigned classes and learning areas…</p>}
+      {assignments.error && <div role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{assignments.error}<button type="button" className="ui-button ml-2" onClick={assignments.retry}>Retry assignments</button></div>}
 
           {metadataError && (
             <div role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
@@ -391,7 +392,7 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
                     {entries.length>0&&<button type="button" className="ui-button ui-button-secondary" onClick={()=>downloadSchemePDF(s)}>PDF</button>}
                     {canPrepareCurriculum(user?.role)&&['DRAFT','REJECTED'].includes(s.status)&&entries.length>0&&<button type="button" className="ui-button ui-button-secondary" onClick={()=>handleSubmitScheme(s.id)}>Submit for review</button>}
                     {s.status==='DRAFT'&&!entries.length&&s.planningState&&<button type="button" className="ui-button ui-button-secondary" onClick={()=>onNavigateTab?.('scheme-of-work-builder')}>Continue draft</button>}
-                    {user?.role!==UserRole.CURRICULUM_TEACHER&&<PlanningMoreActions><button type="button" className="ui-button ui-button-danger" onClick={()=>handleDeleteScheme(s.id,s.title)}>Delete scheme</button></PlanningMoreActions>}
+                    {user?.role!==UserRole.CURRICULUM_TEACHER&&<button type="button" className="ui-button ui-button-danger" disabled={Boolean(deletingId)} onClick={()=>void deleteDocument('scheme',s.id,s.title)}><span className="material-symbols-outlined text-lg" aria-hidden="true">delete</span>{deletingId===s.id?'Deleting…':'Delete scheme'}</button>}
                   </>}
                   review={isApprover?<SchemeApprovalActions compact scheme={s} onReviewed={loadCurriculum}/>:undefined}>
                   <div className="flex flex-wrap gap-2 text-xs font-medium text-on-surface-variant"><span className="rounded-lg bg-slate-50 px-3 py-2">{entries.length} lessons</span><span className="rounded-lg bg-slate-50 px-3 py-2">{new Set(entries.map(entry=>entry.weekNumber)).size} weeks planned</span></div>
@@ -427,10 +428,10 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
                   actions={<>
                     <button type="button" className="ui-button ui-button-primary" disabled={Boolean(openingPlanId)} onClick={()=>void openLessonDocument(lp)}>{openingPlanId===lp.id?'Opening…':'Open lesson plan'}</button>
                     {canPrepareCurriculum(user?.role)&&(!work||['DRAFT','RETURNED'].includes(work.status))&&<button type="button" className="ui-button ui-button-secondary" onClick={()=>setAfterClassPlan(lp)}>Record teaching</button>}
+                    {user?.role!==UserRole.CURRICULUM_TEACHER&&<button type="button" className="ui-button ui-button-danger" disabled={Boolean(deletingId)} onClick={()=>void deleteDocument('lesson',lp.id,lp.subStrand||lp.strand)}><span className="material-symbols-outlined text-lg" aria-hidden="true">delete</span>{deletingId===lp.id?'Deleting…':'Delete lesson plan'}</button>}
                     <PlanningMoreActions>
                       <button type="button" className="ui-button ui-button-secondary" onClick={()=>downloadLessonPlanPDF(lp)}>Download PDF</button>
                       {work?.reflectionData?.lessonPlanSnapshot&&<button type="button" className="ui-button ui-button-secondary" onClick={()=>void openLessonDocument({...work.reflectionData!.lessonPlanSnapshot!,documentSerial:work.documentSerial})}>View teaching report & learner rubric</button>}
-                      {user?.role!==UserRole.CURRICULUM_TEACHER&&<button type="button" className="ui-button ui-button-danger" onClick={()=>handleDeleteLessonPlan(lp.id,lp.strand)}>Delete lesson plan</button>}
                     </PlanningMoreActions>
                   </>}>
                   <p className="text-sm text-on-surface-variant line-clamp-2">{lp.specificLearningOutcomes?.[0]||'Open the plan to view its learning activities.'}</p>
@@ -522,6 +523,7 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
       {/* Modals */}
       <CreateSchemeModal
         isOpen={isCreateSchemeOpen}
+        onOpenSyllabus={onNavigateTab ? () => { setIsCreateSchemeOpen(false); onNavigateTab('syllabus-coverage-plan'); } : undefined}
         onClose={() => setIsCreateSchemeOpen(false)}
         onSchemeCreated={async () => {
           await loadCurriculum();

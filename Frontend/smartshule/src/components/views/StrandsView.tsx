@@ -9,7 +9,12 @@ import { CBC_GRADE_LEVELS } from '../../utils/gradeLevels';
 export const StrandsView: React.FC = () => {
   const { user } = useAuth();
   const [editableAreaIds, setEditableAreaIds] = useState<string[]>([]);
-  const [proposalVersion,setProposalVersion]=useState(0);
+  const [saveMessage, setSaveMessage] = useState('');
+  useEffect(() => {
+    if (!saveMessage) return;
+    const timer = window.setTimeout(() => setSaveMessage(''), 6000);
+    return () => window.clearTimeout(timer);
+  }, [saveMessage]);
   const [learningAreas, setLearningAreas] = useState<BackendLearningArea[]>([]);
   const [selectedGrade, setSelectedGrade] = useState<string>('GRADE_1');
   const [selectedAreaId, setSelectedAreaId] = useState<string>('');
@@ -21,6 +26,7 @@ export const StrandsView: React.FC = () => {
   const [subStrandsMap, setSubStrandsMap] = useState<Record<string, BackendSubStrand[]>>({});
   const [loading, setLoading] = useState(false);
   const [areasError, setAreasError] = useState('');
+  const [areasLoading, setAreasLoading] = useState(true);
   const [areasAttempt, setAreasAttempt] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -56,15 +62,17 @@ export const StrandsView: React.FC = () => {
     let cancelled = false;
     async function loadAreas() {
       try {
+        setAreasLoading(true);
         setEditableAreaIds([]);
         setLearningAreas([]);
         setAreasError('');
         const [res, context] = await Promise.all([
           apiService.getLearningAreas(),
-          user?.role === 'TEACHER' ? apiService.getTeacherAuthorizedContext().catch(() => null) : Promise.resolve(null)
+          user?.role === 'TEACHER' ? apiService.getTeacherAuthorizedContext() : Promise.resolve(null)
         ]);
         if (cancelled) return;
         if (!res.success || !Array.isArray(res.data)) throw new Error(res.message || 'Learning areas could not be loaded.');
+        if (user?.role==='TEACHER'&&(!context?.success||!Array.isArray(context.data?.editableLearningAreaIds)))throw new Error('Your curriculum editing permissions could not be checked. Retry loading learning areas.');
         setEditableAreaIds(context?.data?.editableLearningAreaIds || []);
         if (res.success && res.data?.length) {
           setLearningAreas(res.data);
@@ -76,11 +84,13 @@ export const StrandsView: React.FC = () => {
         }
       } catch (error: any) {
         if (!cancelled) {setLearningAreas([]);setAreasError(error.message || 'Learning areas could not be loaded.');}
+      } finally {
+        if(!cancelled)setAreasLoading(false);
       }
     }
     loadAreas();
     return () => { cancelled = true; };
-  }, [user?.id, user?.role, areasAttempt]);
+  }, [user?.id, user?.role, user?.schoolId, areasAttempt]);
 
   // Filter available learning areas strictly by the selected grade level
   const availableAreas = useMemo(() => {
@@ -170,7 +180,6 @@ export const StrandsView: React.FC = () => {
       try {
         const res = await apiService.deleteStrand(strandId);
         if (res.success) {
-        if ((res.data as any)?.reviewStatus==='SUBMITTED') {setProposalVersion(value=>value+1);alert('Proposal submitted for leadership approval. Published curriculum remains unchanged until approved.');}
           setStrands((prev) => prev.filter((s) => s.id !== strandId));
           const updated = { ...subStrandsMap };
           delete updated[strandId];
@@ -188,7 +197,6 @@ export const StrandsView: React.FC = () => {
       try {
         const res = await apiService.deleteSubStrand(subStrandId);
         if (res.success) {
-        if ((res.data as any)?.reviewStatus==='SUBMITTED') {setProposalVersion(value=>value+1);alert('Proposal submitted for leadership approval. Published curriculum remains unchanged until approved.');}
           setSubStrandsMap((prev) => ({
             ...prev,
             [strandId]: (prev[strandId] || []).filter((sub) => sub.id !== subStrandId),
@@ -235,7 +243,7 @@ export const StrandsView: React.FC = () => {
         description: editStrandDesc,
       });
       if (res.success) {
-        if ((res.data as any)?.reviewStatus==='SUBMITTED') {setProposalVersion(value=>value+1);alert('Proposal submitted for leadership approval. Published curriculum remains unchanged until approved.');}
+        setSaveMessage('Strand saved.');
         setIsEditStrandOpen(false);
         setEditingStrand(null);
         loadStrands(selectedAreaId, selectedGrade);
@@ -260,7 +268,7 @@ export const StrandsView: React.FC = () => {
         description: strandDesc,
       });
       if (res.success) {
-        if ((res.data as any)?.reviewStatus==='SUBMITTED') {setProposalVersion(value=>value+1);alert('Proposal submitted for leadership approval. Published curriculum remains unchanged until approved.');}
+        setSaveMessage('Strand saved.');
         setIsAddStrandOpen(false);
         setSelectedGrade(strandGradeLevel);
         loadStrands(selectedAreaId, strandGradeLevel);
@@ -312,7 +320,7 @@ export const StrandsView: React.FC = () => {
         specificLearningOutcomes: outcomesArray,
       });
       if (res.success) {
-        if ((res.data as any)?.reviewStatus==='SUBMITTED') {setProposalVersion(value=>value+1);alert('Proposal submitted for leadership approval. Published curriculum remains unchanged until approved.');}
+        setSaveMessage('Sub-strand and outcomes saved.');
         setIsEditSubStrandOpen(false);
         setEditingSubStrand(null);
         loadStrands(selectedAreaId, selectedGrade);
@@ -344,7 +352,7 @@ export const StrandsView: React.FC = () => {
         specificLearningOutcomes: outcomesArray,
       });
       if (res.success) {
-        if ((res.data as any)?.reviewStatus==='SUBMITTED') {setProposalVersion(value=>value+1);alert('Proposal submitted for leadership approval. Published curriculum remains unchanged until approved.');}
+        setSaveMessage('Sub-strand and outcomes saved.');
         setIsAddSubStrandOpen(false);
         loadStrands(selectedAreaId, selectedGrade);
       }
@@ -359,7 +367,7 @@ export const StrandsView: React.FC = () => {
     <div className="space-y-6 pb-12">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold tracking-tight text-on-surface">Strands &amp; Outcomes</h1>
-        {canEdit&&<button type="button" onClick={handleOpenAddStrand} disabled={!selectedAreaId} className="ui-button ui-button-primary"><span className="material-symbols-outlined text-lg" aria-hidden="true">add</span>Add strand</button>}
+        {(isAdmin||user?.role==='TEACHER')&&<button type="button" onClick={handleOpenAddStrand} disabled={areasLoading||!canEdit||!selectedAreaId} aria-describedby={!areasLoading&&selectedAreaId&&!canEdit?'curriculum-edit-access':undefined} className="ui-button ui-button-primary"><span className="material-symbols-outlined text-lg" aria-hidden="true">add</span>Add strand</button>}
       </header>
       <div className="grid items-end gap-3 rounded-xl border border-outline-variant bg-white p-4 sm:grid-cols-[minmax(0,12rem)_minmax(0,24rem)_1fr]">
         <label className="text-sm font-semibold">Grade<select aria-label="Curriculum grade" value={selectedGrade} onChange={event=>setSelectedGrade(event.target.value)} className="ui-field mt-1">
@@ -368,11 +376,13 @@ export const StrandsView: React.FC = () => {
         <label className="text-sm font-semibold">Learning area<select aria-label="Curriculum learning area" value={selectedAreaId} onChange={event=>setSelectedAreaId(event.target.value)} disabled={!availableAreas.length} className="ui-field mt-1">
           {!availableAreas.length&&<option value="">No learning areas available</option>}{availableAreas.map(area=><option key={area.id} value={area.id}>{area.name}</option>)}
         </select></label>
-        {selectedAreaId&&!canEdit&&<span className="justify-self-start rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-on-surface-variant">View only</span>}
+        {!areasLoading&&selectedAreaId&&!canEdit&&<p id="curriculum-edit-access" className="text-sm text-on-surface-variant">View only. This learning area is outside your curriculum editing assignments.</p>}
       </div>
       {areasError&&<div role="alert" className="rounded-xl bg-error-container p-3 text-sm text-on-error-container"><p>{areasError}</p><button type="button" onClick={()=>setAreasAttempt(value=>value+1)} className="ui-button mt-2">Retry loading learning areas</button></div>}
       {!availableAreas.length&&!areasError&&<p className="text-sm text-on-surface-variant">No learning areas are available for {selectedGrade.replace(/_/g,' ')}.</p>}
-      {(isAdmin||canEdit)&&<CurriculumProposalReview areaId={selectedAreaId} admin={isAdmin} refreshToken={proposalVersion} onPublished={()=>loadStrands(selectedAreaId,selectedGrade)}/>}
+      {isAdmin&&<CurriculumProposalReview areaId={selectedAreaId} admin onPublished={()=>loadStrands(selectedAreaId,selectedGrade)}/>}
+
+      {saveMessage && <p role="status" className="rounded-lg bg-emerald-50 px-4 py-2 text-sm text-emerald-900">{saveMessage}</p>}
 
       {/* Main Content Area */}
       {loading ? (

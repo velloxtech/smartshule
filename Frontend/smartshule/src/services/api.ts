@@ -1,5 +1,6 @@
 import type { AdmissionEnquiry, AdmissionEnquiryStatus, EnquiryInbox, EnquiryReplyResponse } from '../types';
 import {safeStorage} from '../utils/safeStorage';
+import {publishCurriculumUpdate} from '../utils/curriculumUpdates';
 import type {StaffContact,StaffMessage,StaffInbox,StaffMessagePage} from '../types';
 import {
   AuthResponse,
@@ -357,6 +358,7 @@ async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise
 
       const json = await res.json();
       if (!isCurrentScope()) throw new DOMException('Account or portal changed', 'AbortError');
+      if(method!=='GET'&&method!=='HEAD'&&json?.success!==false&&/^\/(curriculum|curriculum-tracker|curriculum-trackers|syllabus-coverage)(\/|$)/.test(endpoint))publishCurriculumUpdate();
       if (isCacheable && readRevision === dataRevision) {
         if (apiCache.size >= MAX_CACHED_RESPONSES) {
           apiCache.delete(apiCache.keys().next().value!);

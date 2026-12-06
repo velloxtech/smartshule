@@ -45,6 +45,65 @@ describe('Saved syllabus coverage → weekly scheme → lesson plan', () => {
     return c.termAllocations.prepareWeekly(teacher, approved.scheme.id, approved.scheme.planningState!.revision);
   };
 
+  it('automatically saves preparation across seven allocated lessons atomically without replacing IDs or the next sub-strand', async () => {
+    await c.CBCAssessmentRepository.saveSubStrand(SubStrand.create({strandId:'weekly-strand',code:'D2',title:'Decimals',specificLearningOutcomes:['Compare decimals']},'next-sub'));
+    const saved=await c.termAllocations.saveDraft(teacher,scope,[{subStrandId:'weekly-sub',lessons:7},{subStrandId:'next-sub',lessons:3}],0);
+    const prepared=await c.termAllocations.prepareWeekly(teacher,saved.scheme.id,saved.scheme.planningState!.revision,{weeks:2,lessonsPerWeek:5});
+    const before=prepared.scheme,ids=before.entries.filter(entry=>entry.subStrandId==='weekly-sub').map(entry=>entry.id);
+    const app=createExpressApp(c),path=`/api/v1/curriculum/schemes/${before.id}/weekly/content`;
+    const response=await request(app).put(path).set('Authorization',auth()).send({revision:before.planningState!.revision,entryIds:ids,...content});
+    expect(response.status).toBe(200);
+    const after=response.body.data.scheme;
+    expect(after.entries.map((entry:any)=>entry.id)).toEqual(before.entries.map(entry=>entry.id));
+    expect(after.entries.filter((entry:any)=>ids.includes(entry.id))).toHaveLength(7);
+    for(const entry of after.entries.filter((entry:any)=>ids.includes(entry.id)))expect(entry.learningExperiences).toEqual(content.learningExperiences);
+    expect(after.entries.filter((entry:any)=>entry.subStrandId==='next-sub')).toEqual(before.entries.filter(entry=>entry.subStrandId==='next-sub'));
+    expect(after.planningState.revision).toBe(before.planningState!.revision+1);
+    const stale=await request(app).put(path).set('Authorization',auth()).send({revision:before.planningState!.revision,entryIds:ids,...content});
+    expect(stale.status).toBe(409);
+    const missing=await request(app).put(path).set('Authorization',auth()).send({revision:after.planningState.revision,entryIds:[ids[0],'missing'],...content,learningExperiences:['Must not partially save']});
+    expect(missing.status).toBe(404);
+    expect((await c.termAllocations.get(teacher,before.id)).entries.find(entry=>entry.id===ids[0])!.learningExperiences).toEqual(content.learningExperiences);
+    const submitted=await c.termAllocations.submitWeekly(teacher,before.id,after.planningState.revision,ids);
+    await c.curriculumUseCases.reviewScheme(before.id,admin.userId,true,'Ready',admin);
+    const approved=await c.termAllocations.get(teacher,before.id);
+    const blocked=await request(app).put(path).set('Authorization',auth()).send({revision:approved.planningState!.revision,entryIds:ids,...content});
+    expect(blocked.status).toBe(409);
+    await c.userRepository.save(User.create({email:'foreign@example.test',firstName:'Other',lastName:'Teacher',role:UserRole.TEACHER,status:UserStatus.ACTIVE,schoolId:'another-school',passwordHash:'test-only'},'foreign-teacher'));
+    const foreign=await request(app).put(path).set('Authorization',`Bearer ${c.tokenService.generateAccessToken({userId:'foreign-teacher',role:UserRole.TEACHER,schoolId:'another-school',email:'foreign@example.test'})}`).send({revision:submitted.scheme.planningState!.revision,entryIds:ids,...content});
+    expect([403,404]).toContain(foreign.status);
+  });
+
+  it('carries seven allocated lessons over a five-lesson week and keeps lesson-plan positions independent of teaching dates', async () => {
+    await c.CBCAssessmentRepository.saveSubStrand(SubStrand.create({strandId:'weekly-strand',code:'D2',title:'Decimals',specificLearningOutcomes:['Compare decimals']},'next-sub'));
+    const saved=await c.termAllocations.saveDraft(teacher,scope,[
+      {subStrandId:'weekly-sub',lessons:7,...content},
+      {subStrandId:'next-sub',lessons:3,...content,specificLearningOutcomes:['Compare decimals']},
+    ],0);
+    const app=createExpressApp(c),token=c.tokenService.generateAccessToken({...teacher,email:'weekly@example.test'});
+    const response=await request(app).post(`/api/v1/curriculum/schemes/${saved.scheme.id}/weekly/prepare`).set('Authorization',`Bearer ${token}`).send({revision:saved.scheme.planningState!.revision,pacing:{weeks:2,lessonsPerWeek:5}});
+    expect(response.status).toBe(200);
+    const draft=response.body.data.scheme;
+    const entries=draft.entries.filter((entry:any)=>!entry.archivedAt).sort((a:any,b:any)=>a.weekNumber-b.weekNumber||a.lessonNumber-b.lessonNumber);
+    expect(entries.map((entry:any)=>[entry.weekNumber,entry.lessonNumber,entry.subStrandId])).toEqual([
+      ...[1,2,3,4,5].map(lesson=>[1,lesson,'weekly-sub']),
+      [2,1,'weekly-sub'],[2,2,'weekly-sub'],[2,3,'next-sub'],[2,4,'next-sub'],[2,5,'next-sub'],
+    ]);
+    const originalIds=entries.map((entry:any)=>entry.id);
+    const repeated=await c.termAllocations.prepareWeekly(teacher,draft.id,draft.planningState.revision,{weeks:2,lessonsPerWeek:5});
+    expect(repeated.scheme.entries.map(entry=>entry.id)).toEqual(originalIds);
+    await c.termAllocations.submitWeekly(teacher,draft.id,draft.planningState.revision);
+    await c.curriculumUseCases.reviewScheme(draft.id,admin.userId,true,'Scheme lessons checked',admin);
+    const seventh=entries[6];
+    const plan=await c.curriculumUseCases.createLessonPlan({...scope,teacherId:teacher.userId,schemeOfWorkEntryId:seventh.id,lessonDate:'2026-11-16',lessonTime:'09:00-09:40',weekNumber:99,lessonNumber:99,durationMinutes:40,strand:seventh.strandTitle,subStrand:seventh.subStrandTitle,specificLearningOutcomes:seventh.specificLearningOutcomes,keyInquiryQuestions:[],coreCompetenciesAddressed:[],valuesAddressed:[],learningResources:[],steps:[{stepNumber:1,stepTitle:'Practice',durationMinutes:40,teacherActivities:'Model fraction comparison',learnerActivities:'Compare fraction pieces'}]},teacher);
+    expect(plan).toMatchObject({weekNumber:2,lessonNumber:2,lessonDate:'2026-11-16',schemeOfWorkEntryId:seventh.id});
+    const timeline=await c.termAllocations.weekly(teacher,draft.id);
+    expect(timeline.weeks.flatMap(week=>week.lessons).filter((lesson:any)=>lesson.statuses.taught)).toHaveLength(0);
+    expect(timeline.weeks[1].lessons[1].lessonPlan?.id).toBe(plan.id);
+    expect(timeline.weeks[1].lessons[2].entry.subStrandId).toBe('next-sub');
+    expect(timeline.scheme.planningState?.allocations.map(row=>row.lessons)).toEqual([7,3]);
+  });
+
   it('saves syllabus allocations ready for weekly preparation without an approval', async () => {
     const approved = await saveReadyCoverage();
     expect(approved.scheme.entries).toEqual([]);

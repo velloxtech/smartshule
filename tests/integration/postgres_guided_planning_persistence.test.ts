@@ -40,10 +40,14 @@ const url=process.env.SMARTSHULE_REVIEW_DATABASE_URL;
   expect((await c.planningWorkflow.continuity(teacher,scope)).status).toBe('FIRST_TERM');expect((await c.calendarPlanning.calendar(teacher,scope))?.data.published).toBe(true);
   await expect(c.planningWorkflow.decide(admin,scope,'FIRST_TERM','Cannot overwrite school history',0)).rejects.toThrow('already has');
  });
- it('persists teacher proposals separately and publishes only after leadership review',async()=>{
-  const p:any=await c.CBCUseCases.createStrand({learningAreaId:'math',gradeLevel:CBCGradeLevel.GRADE_4,code:'A',title:'Geometry'},teacher as any);
-  c=fresh();expect(await c.CBCAssessmentRepository.findStrandById(p.id)).toBeNull();const q=await c.curriculumProposals.list(admin,'math');const result=await c.curriculumProposals.review(admin,'math',p.id,q.revision,true,'Validated');expect(result.proposals[0].status).toBe('APPROVED');
-  expect((await c.CBCAssessmentRepository.findStrandById(result.proposals[0].publishedId))?.title).toBe('Geometry');
+ it('persists assigned teacher curriculum directly across PostgreSQL reload without approval',async()=>{
+  const strand=await c.CBCUseCases.createStrand({learningAreaId:'math',gradeLevel:CBCGradeLevel.GRADE_4,code:'A',title:'Geometry'},teacher as any);
+  expect(strand).not.toHaveProperty('proposalId');
+  const sub=await c.CBCUseCases.createSubStrand({strandId:strand.id,code:'A-1',title:'Shapes',specificLearningOutcomes:['Name shapes']},teacher as any);
+  c=fresh();expect((await c.CBCAssessmentRepository.findStrandById(strand.id))?.title).toBe('Geometry');
+  await c.CBCUseCases.updateSubStrand(sub.id,{title:'Comparing shapes'},teacher as any);
+  c=fresh();expect((await c.CBCAssessmentRepository.findSubStrandById(sub.id))?.title).toBe('Comparing shapes');
+  expect((await c.curriculumProposals.list(admin,'math')).proposals).toEqual([]);
  });
  it('retains returned scheme comments and approval metadata after PostgreSQL reload',async()=>{
   let p=await c.termAllocations.saveDraft(teacher,scope,[{subStrandId:'sub',lessons:1}],0);p=await c.termAllocations.submitCoverage(teacher,p.scheme.id,p.scheme.planningState!.revision);p=await c.termAllocations.prepareWeekly(teacher,p.scheme.id,p.scheme.planningState!.revision);

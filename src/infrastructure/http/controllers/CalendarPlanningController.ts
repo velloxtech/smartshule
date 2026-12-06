@@ -29,11 +29,19 @@ export class CalendarPlanningController {
  });
  submitCoverage=this.handle(async(req,a)=>this.c.termAllocations.submitCoverage(a,String(req.params.id),z.object({revision:z.number().int().min(0)}).parse(req.body).revision));
  reviewCoverage=this.handle(async(req,a)=>{const body=z.object({revision:z.number().int().min(0),approved:z.boolean(),remarks:z.string().max(1000)}).parse(req.body);return this.c.termAllocations.reviewCoverage(a,String(req.params.id),body.revision,body.approved,body.remarks);});
- prepareWeekly=this.handle(async(req,a)=>this.c.termAllocations.prepareWeekly(a,String(req.params.id),z.object({revision:z.number().int().min(0)}).parse(req.body).revision));
+ prepareWeekly=this.handle(async(req,a)=>{
+  const body=z.object({revision:z.number().int().min(0),pacing:z.object({weeks:z.number().int().min(1).max(52),lessonsPerWeek:z.number().int().min(1).max(50)}).optional()}).parse(req.body);
+  return this.c.termAllocations.prepareWeekly(a,String(req.params.id),body.revision,body.pacing);
+ });
  saveWeeklyLesson=this.handle(async(req,a)=>{
   const lines=z.array(z.string().max(10000)).max(100);
   const body=z.object({revision:z.number().int().min(0),specificLearningOutcomes:lines,keyInquiryQuestions:lines,learningExperiences:lines,learningResources:lines,assessmentMethods:lines}).strict().parse(req.body);
   return this.c.termAllocations.saveWeeklyLesson(a,String(req.params.id),String(req.params.entryId),body.revision,body);
+ });
+ saveWeeklyContent=this.handle(async(req,a)=>{
+  const lines=z.array(z.string().max(10000)).max(100);
+  const body=z.object({revision:z.number().int().min(0),entryIds:z.array(z.string().min(1)).min(1).max(2600),specificLearningOutcomes:lines,keyInquiryQuestions:lines,learningExperiences:lines,learningResources:lines,assessmentMethods:lines}).strict().parse(req.body);
+  return this.c.termAllocations.saveWeeklyContent(a,String(req.params.id),body.entryIds,body.revision,body);
  });
  continueSubStrand=this.handle(async(req,a)=>{const body=z.object({revision:z.number().int().min(0),subStrandId:z.string().min(1),slotId:z.string().min(1).optional(),reason:z.string().trim().min(3).max(1000)}).strict().parse(req.body);return this.c.termAllocations.continueSubStrand(a,String(req.params.id),body.revision,body.subStrandId,body.slotId,body.reason);});
  allocateSessions=this.handle(async(req,a)=>{

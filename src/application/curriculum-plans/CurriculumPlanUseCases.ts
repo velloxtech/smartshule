@@ -282,7 +282,11 @@ export class CurriculumPlanUseCases {
       if(dto.specificLearningOutcomes.some(outcome=>!entry.specificLearningOutcomes.includes(outcome)))throw new ValidationError('Use outcomes from the approved scheme lesson. Submit curriculum changes through the scheme review process.');
       if(entry.archivedAt)throw new ValidationError('This scheme entry is archived. Select an eligible slot.');
       const anchor=new Date(`${term.startDate}T00:00:00Z`);anchor.setUTCDate(anchor.getUTCDate()-((anchor.getUTCDay()+6)%7));
-      dto={...dto,lessonTime:time||undefined,weekNumber:slot?.weekNumber||Math.floor((selectedDate.getTime()-anchor.getTime())/604800000)+1,lessonNumber:slot?.lessonNumber||dto.lessonNumber||entry.lessonNumber};
+      // A scheme position is a curriculum intention; changing the teaching date must
+      // not move lesson 7 back to lesson 1 or discard its cross-week allocation.
+      dto={...dto,lessonTime:time||undefined,
+        weekNumber:scheme.planningState?.pacing?entry.weekNumber:slot?.weekNumber||Math.floor((selectedDate.getTime()-anchor.getTime())/604800000)+1,
+        lessonNumber:scheme.planningState?.pacing?entry.lessonNumber:slot?.lessonNumber||dto.lessonNumber||entry.lessonNumber};
     }
     const duration=dto.durationMinutes??dto.steps?.reduce((sum,step)=>sum+step.durationMinutes,0);
     if(!Number.isSafeInteger(duration)||(duration ?? 0)<=0||!dto.steps?.length||dto.steps.some(step=>!Number.isSafeInteger(step.durationMinutes)||step.durationMinutes<=0||!step.teacherActivities?.trim()||!step.learnerActivities?.trim())||dto.steps.reduce((sum,step)=>sum+step.durationMinutes,0)!==duration)throw new ValidationError('Complete each lesson stage and ensure stage times add up to the chosen lesson duration.');

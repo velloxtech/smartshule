@@ -13,14 +13,6 @@ import { CBCAssessmentController } from '../../src/infrastructure/http/controlle
 import { Timetable } from '../../src/core/domain/timetable/Timetable';
 import { CalendarPlanningController } from '../../src/infrastructure/http/controllers/CalendarPlanningController';
 
-async function publishProposal(container: AppContainer, areaId: string, result: any, schoolId: string): Promise<any> {
- if(!result.proposalId)return result;
- const actor={userId:'curriculum-reviewer',role:UserRole.ADMIN,schoolId};
- const queue=await container.curriculumProposals.list(actor,areaId);
- const reviewed=await container.curriculumProposals.review(actor,areaId,result.proposalId,queue.revision,true,'Validated curriculum for the assigned learning area');
- const p=reviewed.proposals.find((p:any)=>p.id===result.proposalId);
- return {...result,id:p.publishedId};
-}
 
 describe('Teacher Assignments, Class Promotion Continuity, and Marks Upload Pipeline', () => {
   let container: AppContainer;
@@ -572,7 +564,7 @@ describe('Teacher Assignments, Class Promotion Continuity, and Marks Upload Pipe
       return {actor, scope, duty};
     }
 
-    it.each([CBCGradeLevel.GRADE_1, CBCGradeLevel.GRADE_2, CBCGradeLevel.GRADE_3])('allows %s class teachers to plan every own-cohort area and propose curriculum without separate subject duties', async grade => {
+    it.each([CBCGradeLevel.GRADE_1, CBCGradeLevel.GRADE_2, CBCGradeLevel.GRADE_3])('allows %s class teachers to plan every own-cohort area and save curriculum directly without separate subject duties', async grade => {
       const {actor, scope} = await lowerPrimaryFixture(grade);
       for (const learningAreaId of ['lower-math', 'lower-eng']) {
         await expect(container.assignmentAccess.assertSubjectTeaching(actor, {...scope, learningAreaId})).resolves.toBeUndefined();
@@ -581,11 +573,11 @@ describe('Teacher Assignments, Class Promotion Continuity, and Marks Upload Pipe
       const context = await container.academicUseCases.getTeacherAuthorizedContext(actor, academicYearId, termId);
       expect(context.editableLearningAreaIds).toEqual(expect.arrayContaining(['lower-math','lower-eng']));
       expect(context.assignedClasses.find(c=>c.id===scope.classRoomId)?.subjectsByStream?.['lower-a']).toHaveLength(2);
-      const proposed = await container.CBCUseCases.createStrand({learningAreaId:'lower-math', gradeLevel:grade, code:'LP-NUM', title:'Numbers'}, actor);
-      expect(proposed.proposalId).toBeTruthy();
-      expect(await container.CBCAssessmentRepository.findStrandsByLearningArea('lower-math', grade)).toHaveLength(0);
-      const strand = await container.CBCUseCases.createStrand({learningAreaId:'lower-math', gradeLevel:grade, code:'PUBLISHED-NUM', title:'Published numbers'});
-      const sub = await container.CBCUseCases.createSubStrand({strandId:strand.id, code:'LP-SUB', title:'Counting', specificLearningOutcomes:['Count objects']});
+      const saved = await container.CBCUseCases.createStrand({learningAreaId:'lower-math', gradeLevel:grade, code:'LP-NUM', title:'Numbers'}, actor);
+      expect(saved).not.toHaveProperty('proposalId');
+      expect((await container.CBCAssessmentRepository.findStrandsByLearningArea('lower-math', grade)).map(row=>row.id)).toEqual([saved.id]);
+      const sub = await container.CBCUseCases.createSubStrand({strandId:saved.id, code:'LP-SUB', title:'Counting', specificLearningOutcomes:['Count objects']}, actor);
+      expect(sub).not.toHaveProperty('proposalId');
       const draft = await container.termAllocations.saveDraft(actor, scope, [{subStrandId:sub.id, lessons:2}], 0);
       expect(draft.scheme.planningState?.coverageReviewStatus).not.toBe('APPROVED');
       expect(draft.scheme.planningState?.allocations[0].lessons).toBe(2);
@@ -678,7 +670,8 @@ describe('Teacher Assignments, Class Promotion Continuity, and Marks Upload Pipe
       expect(result.data.title).toBe('Algebra');
       expect(result.data.id).not.toBe(foreign.id);
       expect((await save()).data.id).toBe(result.data.id);
-      result.data=await publishProposal(container,'la-math',result.data,schoolId);
+      expect(result.data).not.toHaveProperty('proposalId');
+      expect(await container.CBCAssessmentRepository.findStrandById(result.data.id)).not.toBeNull();
       expect(await container.CBCUseCases.getStrandsByLearningArea('la-math', CBCGradeLevel.GRADE_7)).toHaveLength(1);
       expect(await container.CBCUseCases.getStrandsByLearningArea('la-math', CBCGradeLevel.GRADE_4)).toHaveLength(0);
       const planningScope = { schoolId, academicYearId, termId, classRoomId: 'class-g7', learningAreaId: 'la-math' };
@@ -686,11 +679,11 @@ describe('Teacher Assignments, Class Promotion Continuity, and Marks Upload Pipe
       expect(initialCatalogue.map(s => s.id)).toEqual([result.data.id]);
       expect(initialCatalogue[0].subStrands).toEqual([]);
       let sub = await container.CBCUseCases.createSubStrand({ strandId: result.data.id, code: 'MAT-01.1', title: 'Expressions', specificLearningOutcomes: ['Form algebraic expressions'] }, request.user);
-      sub=await publishProposal(container,'la-math',sub,schoolId);
+      expect(sub).not.toHaveProperty('proposalId');
       const refreshedCatalogue = await container.termAllocations.catalogue(request.user, planningScope);
       expect(refreshedCatalogue[0].subStrands).toEqual([expect.objectContaining({ id: sub.id, title: 'Expressions', specificLearningOutcomes: ['Form algebraic expressions'] })]);
       const edit=await container.CBCUseCases.updateSubStrand(sub.id, { title: 'Algebraic expressions' }, request.user);
-      await publishProposal(container,'la-math',edit,schoolId);
+      expect(edit).not.toHaveProperty('proposalId');
       expect((await container.termAllocations.catalogue(request.user, planningScope))[0].subStrands[0].title).toBe('Algebraic expressions');
       const foreignSub = await container.CBCUseCases.createSubStrand({ strandId: foreign.id, code: 'MAT-01.1', title: 'Foreign topic', specificLearningOutcomes: ['Other subject outcome'] });
       const remove = (id: string) => new Promise<any>((resolve, reject) => {
@@ -714,10 +707,10 @@ describe('Teacher Assignments, Class Promotion Continuity, and Marks Upload Pipe
       await container.academicUseCases.assignSubjectTeacher({ schoolId, academicYearId, classRoomId: 'class-g7', learningAreaId: 'la-math', teacherId: 'teacher-3', role: 'SUBJECT_TEACHER', effectiveFrom: '2026-01-05' });
       const english = await container.CBCUseCases.createStrand({ learningAreaId: 'la-eng', gradeLevel: CBCGradeLevel.GRADE_7, code: 'ENG1', title: 'Reading' });
       const englishSub = await container.CBCUseCases.createSubStrand({ strandId: english.id, code: 'ENG1.1', title: 'Fluency', specificLearningOutcomes: ['Read clearly'] });
-      const mathProposal = await container.CBCUseCases.createStrand({ learningAreaId: 'la-math', gradeLevel: CBCGradeLevel.GRADE_7, code: 'M1', title: 'Numbers' }, actor);
-      const math=await publishProposal(container,'la-math',mathProposal,schoolId);
-      const subProposal = await container.CBCUseCases.createSubStrand({ strandId: math.id, code: 'M1.1', title: 'Fractions', specificLearningOutcomes: ['Compare fractions'] }, actor);
-      const sub=await publishProposal(container,'la-math',subProposal,schoolId);
+      const math = await container.CBCUseCases.createStrand({ learningAreaId: 'la-math', gradeLevel: CBCGradeLevel.GRADE_7, code: 'M1', title: 'Numbers' }, actor);
+      expect(math).not.toHaveProperty('proposalId');
+      const sub = await container.CBCUseCases.createSubStrand({ strandId: math.id, code: 'M1.1', title: 'Fractions', specificLearningOutcomes: ['Compare fractions'] }, actor);
+      expect(sub).not.toHaveProperty('proposalId');
       const access = new TeacherAssignmentAccess(container.academicRepository, container.teacherRepository);
       expect(await access.can(actor, { academicYearId, termId, classRoomId: 'class-g7', streamId: 'stream-g7-a', learningAreaId: 'la-eng' })).toBe(true);
       expect(await container.CBCUseCases.getStrandsByLearningArea('la-eng')).toHaveLength(1);
@@ -742,6 +735,9 @@ describe('Teacher Assignments, Class Promotion Continuity, and Marks Upload Pipe
       for (const attempt of attempts) await expect(attempt()).rejects.toThrow(ForbiddenError);
       await container.CBCUseCases.updateStrand(math.id, { title: 'Number concepts' }, actor);
       await container.CBCUseCases.updateSubStrand(sub.id, { title: 'Comparing fractions' }, actor);
+      expect((await container.CBCAssessmentRepository.findStrandById(math.id))?.title).toBe('Number concepts');
+      expect((await container.CBCAssessmentRepository.findSubStrandById(sub.id))?.title).toBe('Comparing fractions');
+      expect((await container.curriculumProposals.list({userId:adminUser.id,role:UserRole.ADMIN,schoolId},'la-math')).proposals).toEqual([]);
       await expect(container.CBCUseCases.deleteSubStrand(sub.id, actor)).rejects.toThrow(ForbiddenError);
       await expect(container.CBCUseCases.deleteStrand(math.id, actor)).rejects.toThrow(ForbiddenError);
       expect((await container.CBCUseCases.getStrandsByLearningArea('la-eng'))[0].title).toBe('Reading');
@@ -777,6 +773,10 @@ describe('Teacher Assignments, Class Promotion Continuity, and Marks Upload Pipe
       expect(await access.can(actor, { ...scope, learningAreaId: 'la-eng' }, true)).toBe(false);
       expect(await access.can(actor, { ...scope, streamId: undefined }, true)).toBe(false);
       const context = await container.academicUseCases.getTeacherAuthorizedContext({ ...actor, email: teacherUser3.email! }, academicYearId, termId);
+      expect(context.teachingModel).toBe('HYBRID');
+      expect(context.assignedClasses.map(c => c.id)).toEqual(expect.arrayContaining(['class-g7', 'class-g8']));
+      // Class choices must not depend on this teacher having saved a scheme already.
+      expect(await container.curriculumUseCases.listSchemes({}, actor)).toEqual([]);
       expect(context.assignedClasses.find(c => c.id === 'class-g7')?.streams.map(s => s.id)).toEqual(['stream-g7-a']);
       expect(context.authorizedSubjectsByClass['class-g7'].map(a => a.id)).toEqual(['la-math']);
       const duties = await container.academicRepository.findClassTeacherAssignments({ teacherId: 'teacher-3', isActive: true });
@@ -784,6 +784,9 @@ describe('Teacher Assignments, Class Promotion Continuity, and Marks Upload Pipe
       expect(duties[0].classRoomId).toBe('class-g8');
       await container.academicUseCases.deactivateSubjectTeacherAssignment(assigned.id, undefined, admin);
       expect(await access.can(actor, scope, true)).toBe(false);
+      const revokedContext = await container.academicUseCases.getTeacherAuthorizedContext({ ...actor, email: teacherUser3.email! }, academicYearId, termId);
+      expect(revokedContext.assignedClasses.map(c => c.id)).not.toContain('class-g7');
+      expect(revokedContext.assignedClasses.map(c => c.id)).toContain('class-g8');
     });
 
     it('rejects missing class, mismatched grade/stream, foreign school and invalid year without saving', async () => {

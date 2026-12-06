@@ -55,7 +55,7 @@ export class TeacherAssignmentAccess {
       return assigned.classes.some(a=>(a.classRoomId===classId||(!a.classRoomId&&a.streamId===scope.streamId))&&(!a.streamId||a.streamId===scope.streamId));
     }catch(e){if(e instanceof ForbiddenError)return false;throw e;}
   }
-  /** Subject teachers and lower-primary class teachers may propose dictionary changes. */
+  /** Subject teachers and lower-primary class teachers may save curriculum entries directly. */
   async editableLearningAreaIds(actor: AcademicActor, scope: TeachingScope = {}): Promise<string[]> {
     if (actor.role !== 'TEACHER') return [];
     const assigned = await this.assignments(actor, scope);
@@ -87,7 +87,7 @@ export class TeacherAssignmentAccess {
     if (!area || (actor.schoolId && area.schoolId !== actor.schoolId)) throw new ForbiddenError('Learning area access denied.');
     if (supervisors.includes(actor.role)) return;
     if (!actor.schoolId || (gradeLevel && gradeLevel !== area.gradeLevel) || !(await this.editableLearningAreaIds(actor)).includes(learningAreaId)) {
-      throw new ForbiddenError('Only an assigned subject teacher or the lower-primary class teacher can propose changes to this subject’s strands and sub-strands.');
+      throw new ForbiddenError('Only an assigned subject teacher or the lower-primary class teacher can edit this subject’s strands and sub-strands.');
     }
   }
   async assertSubjectTeaching(actor: AcademicActor, scope: TeachingScope) {

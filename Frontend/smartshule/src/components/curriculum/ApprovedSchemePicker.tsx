@@ -6,6 +6,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { apiService } from '../../services/api';
 import { SchemeOfWork, ClassRoom, BackendLearningArea, LessonPlanSourceEntry } from '../../types';
 import { isApprovedSchemeEntry } from '../../utils/curriculumPermissions';
+import {subStrandSchemeLessons} from '../../utils/schemeLessonPacing';
 
 interface Props {
   onSelect: (source: LessonPlanSourceEntry) => void;
@@ -36,6 +37,10 @@ export function ApprovedSchemePicker({ onSelect, onOpenSchemes }: Props) {
   const [reload, setReload] = useState(0);
   const [entryId,setEntryId]=useState(''),[periodId,setPeriodId]=useState('');
   const generation = useRef(0);
+  const selectedActions=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    if(entryId)selectedActions.current?.scrollIntoView({block:'nearest',inline:'nearest'});
+  },[entryId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -75,6 +80,11 @@ export function ApprovedSchemePicker({ onSelect, onOpenSchemes }: Props) {
   const chosenSession=sessions.find(session=>session.entry.id===entryId);
   const actualPeriods:any[]=schedule?.timetableSlots||[];
   const chosenPeriod=actualPeriods.find(period=>period.id===periodId);
+  const sessionProgress=(session:any)=>{
+    const entries=subStrandSchemeLessons(schedule?.scheme?.entries||[],session.entry.subStrandId);
+    const index=entries.findIndex(entry=>entry.id===session.entry.id);
+    return index>=0?`Sub-strand lesson ${index+1} of ${entries.length}`:'';
+  };
   const selectSession = () => {
     const session=chosenSession,period=chosenPeriod;
     if(!session)return;
@@ -90,8 +100,8 @@ export function ApprovedSchemePicker({ onSelect, onOpenSchemes }: Props) {
       termId: scheme.termId,
       lessonDate: period?.date||schedule.termStartDate||'',
       lessonTime: period?`${period.startTime}-${period.endTime}`:'',
-      weekNumber: period?.weekNumber||session.weekNumber,
-      lessonNumber: period?.lessonNumber||session.lessonNumber,
+      weekNumber: scheme.planningState?.pacing ? session.entry.weekNumber : period?.weekNumber||session.weekNumber,
+      lessonNumber: scheme.planningState?.pacing ? session.entry.lessonNumber : period?.lessonNumber||session.lessonNumber,
       className: schedule.className,
       streamName: schedule.streamName,
       learningAreaName: schedule.learningAreaName,
@@ -111,18 +121,19 @@ export function ApprovedSchemePicker({ onSelect, onOpenSchemes }: Props) {
       </button>)}</div>
       {!visible.length && <p className="text-sm text-on-surface-variant">No approved schemes match your search.</p>}
       {current && <section aria-label="Approved teaching sessions" className="ui-editor-panel">
-        <h4 className="font-bold">{schedule?.learningAreaName || current.title} · Approved teaching sessions</h4><p className="text-xs text-on-surface-variant">Choose approved scheme content. Fetch a suggested timetable period or enter your own date, time and duration in the lesson form. Sessions with an existing lesson plan are marked below.</p>
+        <h4 className="font-bold">{schedule?.learningAreaName || current.title} · Approved teaching sessions</h4><p className="text-xs text-on-surface-variant">Select a lesson, then continue to its plan. You can set the teaching date and time in the editor.</p>
         {loadingSessions ? <p role="status" className="text-sm">Loading current teaching sessions…</p> : sessionError ? <div role="alert" className="text-sm text-on-error-container">{sessionError}<button type="button" className="ui-button mt-2" onClick={() => chooseScheme(current)}>Retry teaching sessions</button></div> : !sessions.length ? <p className="text-sm text-on-surface-variant">No approved scheme lessons are available. Open the scheme to review its approval status.</p> : <>
           <p className="text-xs text-on-surface-variant">{schedule?.className} {schedule?.streamName ? `· ${schedule.streamName}` : ''}</p>
           <label className="block text-xs font-semibold text-on-surface-variant">Sub-strand<select aria-label="Approved session sub-strand" className="ui-field mt-1" value={subStrand} onChange={event => setSubStrand(event.target.value)}><option value="">All approved sub-strands</option>{Array.from(new Set<string>(sessions.map(session => session.entry.subStrandId || session.entry.subStrandTitle))).map(id => <option key={id} value={id}>{sessions.find(session => (session.entry.subStrandId || session.entry.subStrandTitle) === id)?.entry.subStrandTitle}</option>)}</select></label>
-          <div className="grid gap-3 sm:grid-cols-2">{sessions.filter(session => !subStrand || (session.entry.subStrandId || session.entry.subStrandTitle) === subStrand).map(session => <button type="button" key={session.entry.id} disabled={Boolean(session.lessonPlan)} aria-pressed={session.entry.id===entryId} className="min-h-11 rounded-xl border border-outline-variant bg-white p-3 text-left hover:border-primary aria-pressed:border-primary aria-pressed:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-60" onClick={() => {setEntryId(session.entry.id);setPeriodId('');}}>
-            <strong className="text-sm text-primary">{session.entry.subStrandTitle}</strong><p className="mt-1 text-xs text-on-surface-variant">{session.entry.strandTitle}</p><p className="mt-2 text-sm">Scheme Week {session.weekNumber} · Lesson {session.lessonNumber}</p><span className="mt-3 block text-xs font-semibold">{session.lessonPlan ? 'Lesson plan already exists' : session.entry.id===entryId ? 'Selected scheme content' : 'Select scheme content'}</span>
-          </button>)}</div>
-          {chosenSession&&<div className="ui-editor-panel border-success">
-            <p className="text-sm font-semibold">Daily lesson: {chosenSession.entry.subStrandTitle}</p>
-            {actualPeriods.length?<label className="block text-sm">Suggested timetable date and period (optional)<select className="ui-field mt-1 w-full" value={periodId} onChange={event=>setPeriodId(event.target.value)}><option value="">I will enter the lesson details myself</option>{actualPeriods.map(period=><option key={period.id} value={period.id}>{period.date} · {period.startTime}–{period.endTime}</option>)}</select></label>:<p className="text-sm text-on-surface-variant">No matching timetable suggestions were found. Enter the date, time and duration in the lesson form.</p>}
-            <button type="button" className="ui-button ui-button-primary" onClick={selectSession}>{chosenPeriod?'Use content & suggested period':'Use content & enter teaching details'}</button>
-          </div>}
+          <div className="grid items-start gap-3 sm:grid-cols-2">{sessions.filter(session => !subStrand || (session.entry.subStrandId || session.entry.subStrandTitle) === subStrand).map(session => <div key={session.entry.id} className={`overflow-hidden rounded-xl border bg-white ${session.entry.id===entryId?'border-primary':'border-outline-variant'}`}>
+            <button type="button" disabled={Boolean(session.lessonPlan)} aria-pressed={session.entry.id===entryId} className="min-h-11 w-full p-3 text-left hover:bg-primary/5 aria-pressed:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-60" onClick={() => {setEntryId(session.entry.id);setPeriodId('');}}>
+              <strong className="text-sm text-primary">{session.entry.subStrandTitle}</strong><p className="mt-1 text-xs text-on-surface-variant">{session.entry.strandTitle}</p><p className="mt-2 text-sm">Scheme Week {session.weekNumber} · Lesson {session.lessonNumber}</p><p className="mt-1 text-xs text-on-surface-variant">{sessionProgress(session)}</p><span className="mt-3 block text-xs font-semibold">{session.lessonPlan ? 'Lesson plan already exists' : session.entry.id===entryId ? 'Selected scheme content' : 'Select scheme content'}</span>
+            </button>
+            {session.entry.id===entryId&&chosenSession&&!session.lessonPlan&&<div ref={selectedActions} className="space-y-3 border-t border-outline-variant/30 p-3" aria-label="Selected lesson actions">
+              <button type="button" className="ui-button ui-button-primary w-full" onClick={selectSession}>Continue with this lesson →</button>
+              {actualPeriods.length>0&&<details><summary className="cursor-pointer text-xs font-semibold text-on-surface-variant">Suggested timetable period (optional)</summary><label className="mt-2 block text-sm">Teaching date and period<select className="ui-field mt-1 w-full" value={periodId} onChange={event=>setPeriodId(event.target.value)}><option value="">Enter details in the lesson plan</option>{actualPeriods.map(period=><option key={period.id} value={period.id}>{period.date} · {period.startTime}–{period.endTime}</option>)}</select></label></details>}
+            </div>}
+          </div>)}</div>
         </>}
       </section>}
     </>}

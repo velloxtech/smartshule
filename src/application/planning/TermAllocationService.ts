@@ -115,7 +115,7 @@ export class TermAllocationService {
     return this.scheduleEntries(actor,id,revision,true);
   }
 
-  async prepareWeekly(actor:AcademicActor,id:string,revision:number) {
+  async prepareWeekly(actor:AcademicActor,id:string,revision:number,pacing?:SchemePacing) {
     if(!canPrepareCurriculum(actor.role))throw new ForbiddenError('Only the assigned subject teacher or a school administrator can create a weekly scheme.');
     const scheme=await this.get(actor,id);this.revision(scheme,revision);
     await this.c.assignmentAccess.assertSubjectTeaching(actor,scheme.toJSON());
@@ -125,10 +125,10 @@ export class TermAllocationService {
       const plans=await this.c.lessonPlanRepository.findAll({classRoomId:scheme.classRoomId,learningAreaId:scheme.learningAreaId,streamId:scheme.streamId});
       if(plans.some(plan=>scheme.entries.some(entry=>!entry.archivedAt&&entry.id===plan.toJSON().schemeOfWorkEntryId)))throw new ConflictError('This scheme has linked lesson plans. Retain its approved lessons and use the revision workflow.');
     }
-    return this.scheduleEntries(actor,id,revision,false);
+    return this.scheduleEntries(actor,id,revision,false,pacing);
   }
 
-  private async scheduleEntries(actor:AcademicActor,id:string,revision:number,submit:boolean) {
+  private async scheduleEntries(actor:AcademicActor,id:string,revision:number,submit:boolean,pacing?:SchemePacing) {
     const scheme=await this.get(actor,id);this.revision(scheme,revision);
     await this.c.assignmentAccess.assertSubjectTeaching(actor,scheme.toJSON());
     const state=scheme.planningState;
@@ -137,7 +137,7 @@ export class TermAllocationService {
     if(state.approvedEntryIds?.length)throw new ConflictError('Approved scheme lessons must be retained. Continue planning the remaining draft lessons.');
     await this.c.curriculumUseCases.assertSchemeAllocationsEditable(scheme.toJSON());
     const catalogue=await this.checkAllocations(actor,scheme.toJSON(),state.allocations);
-    const scheduled=await this.c.calendarPlanning.schemeSchedule(actor,scheme.toJSON(),scheme.planningState?.pacing,scheme.entries);
+    const scheduled=await this.c.calendarPlanning.schemeSchedule(actor,scheme.toJSON(),pacing||scheme.planningState?.pacing,scheme.entries);
 
     const used=new Set<string>();
     // Explicit reservations are checked before automatic placement. Matching counts alone cannot finalize.
@@ -180,20 +180,31 @@ export class TermAllocationService {
   }
 
   async saveWeeklyLesson(actor:AcademicActor,id:string,entryId:string,revision:number,content:Pick<SchemeOfWorkEntry,'specificLearningOutcomes'|'keyInquiryQuestions'|'learningExperiences'|'learningResources'|'assessmentMethods'>) {
+    return this.saveWeeklyContent(actor,id,[entryId],revision,content);
+  }
+
+  /** Save shared preparation across allocated lessons atomically, retaining lesson IDs. */
+  async saveWeeklyContent(actor:AcademicActor,id:string,entryIds:string[],revision:number,content:Pick<SchemeOfWorkEntry,'specificLearningOutcomes'|'keyInquiryQuestions'|'learningExperiences'|'learningResources'|'assessmentMethods'>) {
     const scheme=await this.editableWeekly(actor,id,revision,false);
-    const entry=scheme.entries.find(e=>e.id===entryId&&!e.archivedAt);
-    if(!entry)throw new NotFoundError('Weekly scheme lesson',entryId);
-    if(scheme.planningState?.approvedEntryIds?.includes(entryId))throw new ConflictError('This scheme lesson is already approved. Its approved content must be retained.');
+    const selected=new Set(entryIds);
+    if(!selected.size||selected.size!==entryIds.length)throw new ValidationError('Select each draft lesson once.');
+    const targets=entryIds.map(entryId=>{
+      const entry=scheme.entries.find(e=>e.id===entryId&&!e.archivedAt);
+      if(!entry)throw new NotFoundError('Weekly scheme lesson',entryId);
+      if(scheme.planningState?.approvedEntryIds?.includes(entryId))throw new ConflictError('This scheme lesson is already approved. Its approved content must be retained.');
+      return entry;
+    });
     const schedule=await this.c.calendarPlanning.schemeSchedule(actor,scheme.toJSON(),scheme.planningState?.pacing,scheme.entries);
-    if(!schedule.slots.some(slot=>slot.id===entry.slotId))throw new ConflictError('This lesson slot has been cancelled. Review rescheduling first.');
+    if(targets.some(entry=>!schedule.slots.some(slot=>slot.id===entry.slotId)))throw new ConflictError('This lesson slot has been cancelled. Review rescheduling first.');
     const plans=await this.c.lessonPlanRepository.findAll({classRoomId:scheme.classRoomId,learningAreaId:scheme.learningAreaId,streamId:scheme.streamId});
-    if(plans.some(plan=>plan.toJSON().schemeOfWorkEntryId===entryId))throw new ConflictError('This lesson already has a lesson plan. Retain its approved scheme content and use the revision workflow.');
+    const work=await this.c.recordOfWorkRepository.find({schoolId:actor.schoolId,academicYearId:scheme.academicYearId});
+    if(plans.some(plan=>selected.has(plan.toJSON().schemeOfWorkEntryId||''))||work.some(record=>record.toJSON().planningLink?.schemeId===id&&selected.has(record.toJSON().planningLink?.schemeEntryId||'')))throw new ConflictError('This lesson already has a lesson plan or Record of Work. Retain its approved scheme content and use the revision workflow.');
     const originalEntries=structuredClone(scheme.entries);
     const fields=['specificLearningOutcomes','keyInquiryQuestions','learningExperiences','learningResources','assessmentMethods'] as const;
     const changes=Object.fromEntries(fields.map(key=>[key,content[key].map(text=>text.trim()).filter(Boolean)]));
-    const entries=scheme.entries.map(row=>row.id===entryId?{...row,...changes}:row);
+    const entries=scheme.entries.map(row=>selected.has(row.id)?{...row,...changes}:row);
     const state=scheme.planningState!;
-    scheme.setPlanningState({...state,revision:revision+1,locked:false,weeklyPlanningStarted:true,submittedEntryIds:undefined,history:[...state.history,{at:new Date().toISOString(),actorId:actor.userId,action:'WEEKLY_LESSON_SAVED',reason:`Weekly lesson ${entryId} saved`,allocations:structuredClone(state.allocations),scheduleFingerprint:state.scheduleFingerprint}]},entries);
+    scheme.setPlanningState({...state,revision:revision+1,locked:false,weeklyPlanningStarted:true,submittedEntryIds:undefined,history:[...state.history,{at:new Date().toISOString(),actorId:actor.userId,action:'WEEKLY_LESSON_SAVED',reason:`Preparation saved for ${targets.length} allocated lessons`,allocations:structuredClone(state.allocations),scheduleFingerprint:state.scheduleFingerprint}]},entries);
     scheme.draft();await this.persist(scheme,revision,originalEntries);return this.describe(actor,scheme);
   }
 

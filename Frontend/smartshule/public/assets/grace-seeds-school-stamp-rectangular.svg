@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1420" height="590" viewBox="0 0 1420 590">
+  <title>Grace Seeds School rectangular stamp</title>
+  <desc>Upright navy school stamp with a transparent centre for the document's red date.</desc>
+  <g fill="#173f73" font-family="Liberation Sans, Arial, sans-serif" font-weight="700" text-anchor="middle">
+    <rect x="20" y="15" width="1380" height="560" rx="20" fill="none" stroke="#173f73" stroke-width="16"/>
+    <text x="710" y="148" font-size="74" letter-spacing="1">GRACE SEEDS SCHOOL</text>
+    <path d="M112 196H1308" fill="none" stroke="#173f73" stroke-width="3.5"/>
+    <path d="M223 299 231 323 257 323 236 339 244 364 223 348 202 364 210 339 189 323 215 323Z"/>
+    <path d="M1197 299 1205 323 1231 323 1210 339 1218 364 1197 348 1176 364 1184 339 1163 323 1189 323Z"/>
+    <text x="710" y="465" font-size="56" letter-spacing="1">P.O. BOX 12 - 40123, KISUMU</text>
+  </g>
+</svg>

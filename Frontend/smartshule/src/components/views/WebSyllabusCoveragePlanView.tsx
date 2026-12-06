@@ -1,4 +1,5 @@
 import {MyTeachingWorkspace} from '../curriculum/MyTeachingWorkspace';
+import {useCoverageAutoRefresh} from '../../hooks/useCoverageAutoRefresh';
 import { SubjectCoverageProgress } from '../curriculum/SubjectCoverageProgress';
 import { SavedSyllabusPlans } from '../curriculum/SavedSyllabusPlans';
 import { canReviewCurriculum } from '../../utils/curriculumPermissions';
@@ -13,7 +14,7 @@ import { ClassCoverageSummary } from '../curriculum/ClassCoverageSummary';
 import { SubStrandSchemePlanner } from '../curriculum/SubStrandSchemePlanner';
 import { TermCoveragePlanner } from '../curriculum/TermCoveragePlanner';
 import React, { useEffect, useState, useRef } from 'react';
-import { apiService } from '../../services/api';
+import { apiService, captureApiRequestScope } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 
 export function WebSyllabusCoveragePlanView({
@@ -183,15 +184,17 @@ export function WebSyllabusCoveragePlanView({
   const contextKey = [year, term, classId, stream].join(':');
   selectedContext.current = contextKey;
 
-  const load = async () => {
+  const load = async (background=false) => {
     if (!year || !term || !classId || selectedContext.current !== contextKey) return;
     const generation = ++workspaceRequest.current;
+    const accountCurrent=captureApiRequestScope();
     const current = () =>
-      generation === workspaceRequest.current && selectedContext.current === contextKey;
-    setLoading(true);
+      accountCurrent()&&generation === workspaceRequest.current && selectedContext.current === contextKey;
+    if(!background)setLoading(true);
     setError('');
     try {
       const r = await apiService.planning(`workspace?${query()}`);
+      if(!r.success||!r.data)throw new Error(r.message||'Coverage progress could not be loaded.');
       if (!current()) return;
       setWorkspace(r.data);
       setCoverageMode((old) =>
@@ -227,6 +230,7 @@ export function WebSyllabusCoveragePlanView({
       if (current()) setLoading(false);
     }
   };
+  useCoverageAutoRefresh(()=>load(true),mode==='monitoring'&&Boolean(year&&term&&classId)&&!busy&&!planDirty,`${user?.id}:${contextKey}`);
 
   useEffect(() => {
     ++workspaceRequest.current;
