@@ -278,16 +278,31 @@ export class PostgresDatabaseInitializer {
       CREATE INDEX IF NOT EXISTS idx_sta_subject_class_year ON subject_teacher_assignments (learning_area_id, classroom_id, academic_year_id, is_active);
       CREATE INDEX IF NOT EXISTS idx_sta_teacher ON subject_teacher_assignments (teacher_id, is_active);
 
+      CREATE TABLE IF NOT EXISTS global_subjects (
+        id VARCHAR(100) PRIMARY KEY,
+        school_id VARCHAR(100) NOT NULL DEFAULT 'school-001',
+        code VARCHAR(50) NOT NULL,
+        name VARCHAR(255) NOT NULL,
+        department VARCHAR(100),
+        description TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        CONSTRAINT uq_global_subjects_school_code UNIQUE (school_id, code)
+      );
+
       CREATE TABLE IF NOT EXISTS learning_areas (
         id VARCHAR(100) PRIMARY KEY,
         name VARCHAR(255) NOT NULL,
         code VARCHAR(100) NOT NULL,
+        grade_level VARCHAR(50) NOT NULL DEFAULT 'GRADE_4',
         education_level VARCHAR(50) DEFAULT 'GENERAL',
         is_elective BOOLEAN DEFAULT false,
         school_id VARCHAR(100) NOT NULL,
+        global_subject_id VARCHAR(100),
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        CONSTRAINT uq_school_learning_area_code UNIQUE (school_id, code)
+        CONSTRAINT unique_school_grade_subject_code UNIQUE (school_id, grade_level, code),
+        CONSTRAINT fk_learning_areas_global_subject FOREIGN KEY (global_subject_id) REFERENCES global_subjects(id) ON UPDATE CASCADE ON DELETE SET NULL
       );
 
       CREATE TABLE IF NOT EXISTS strands (
@@ -1419,6 +1434,36 @@ export class PostgresDatabaseInitializer {
 
     // Schema migrations for lesson_plans status & reviews, nullability, and foreign key constraint fixes
     await pool.query(`
+      ALTER TABLE learning_areas ADD COLUMN IF NOT EXISTS grade_level VARCHAR(50) NOT NULL DEFAULT 'GRADE_4';
+      ALTER TABLE learning_areas ADD COLUMN IF NOT EXISTS global_subject_id VARCHAR(100);
+      ALTER TABLE learning_areas DROP CONSTRAINT IF EXISTS unique_school_subject_code;
+      ALTER TABLE learning_areas DROP CONSTRAINT IF EXISTS uq_school_learning_area_code;
+      CREATE INDEX IF NOT EXISTS idx_global_subjects_school ON global_subjects(school_id);
+      CREATE INDEX IF NOT EXISTS idx_learning_areas_global_subject ON learning_areas(global_subject_id);
+      DO $$ BEGIN
+        IF NOT EXISTS (
+          SELECT 1 FROM pg_constraint
+          WHERE conname = 'unique_school_grade_subject_code'
+            AND conrelid = 'learning_areas'::regclass
+        ) THEN
+          ALTER TABLE learning_areas ADD CONSTRAINT unique_school_grade_subject_code UNIQUE (school_id, grade_level, code);
+        END IF;
+      EXCEPTION WHEN unique_violation OR duplicate_table OR duplicate_object THEN
+        RAISE NOTICE 'Constraint unique_school_grade_subject_code deferred: existing duplicate records require review';
+      END $$;
+      DO $$ BEGIN
+        IF NOT EXISTS (
+          SELECT 1 FROM pg_constraint
+          WHERE conname = 'fk_learning_areas_global_subject'
+            AND conrelid = 'learning_areas'::regclass
+        ) THEN
+          ALTER TABLE learning_areas ADD CONSTRAINT fk_learning_areas_global_subject
+            FOREIGN KEY (global_subject_id) REFERENCES global_subjects(id) ON UPDATE CASCADE ON DELETE SET NULL;
+        END IF;
+      EXCEPTION WHEN foreign_key_violation OR duplicate_object THEN
+        RAISE NOTICE 'Foreign key fk_learning_areas_global_subject deferred: existing records require review';
+      END $$;
+
       ALTER TABLE lesson_plans ADD COLUMN IF NOT EXISTS lesson_details JSONB NOT NULL DEFAULT '{}';
       ALTER TABLE lesson_plans ADD COLUMN IF NOT EXISTS status VARCHAR(50) DEFAULT 'DRAFT';
       ALTER TABLE lesson_plans ADD COLUMN IF NOT EXISTS submitted_at TIMESTAMP;

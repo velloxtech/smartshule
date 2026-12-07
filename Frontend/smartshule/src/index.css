@@ -285,28 +285,30 @@
   }
 }
 
-.material-symbols-outlined {
-  width: 1em;
-  min-width: 1em;
-  height: 1em;
-  overflow: hidden;
-  flex-shrink: 0;
-  font-family: 'Material Symbols Outlined';
-  font-weight: normal;
-  font-style: normal;
-  font-size: 24px;
-  line-height: 1;
-  letter-spacing: normal;
-  text-transform: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  vertical-align: middle;
-  white-space: nowrap;
-  word-wrap: normal;
-  direction: ltr;
-  -webkit-font-smoothing: antialiased;
-  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+@layer base {
+  .material-symbols-outlined {
+    width: 1em;
+    min-width: 1em;
+    height: 1em;
+    overflow: hidden;
+    flex-shrink: 0;
+    font-family: 'Material Symbols Outlined';
+    font-weight: normal;
+    font-style: normal;
+    font-size: 24px;
+    line-height: 1;
+    letter-spacing: normal;
+    text-transform: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    vertical-align: middle;
+    white-space: nowrap;
+    word-wrap: normal;
+    direction: ltr;
+    -webkit-font-smoothing: antialiased;
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  }
 }
 
 /* Custom scrollbar */
@@ -620,6 +622,12 @@ body {
   padding-bottom: var(--safe-area-inset-bottom);
   padding-left: var(--safe-area-inset-left);
   padding-right: var(--safe-area-inset-right);
+}
+
+/* Portal header and fixed drawer handle top/bottom safe-area insets directly. */
+body:has(.school-portal) {
+  padding-top: 0;
+  padding-bottom: 0;
 }
 
 /* Prevent accidental text selection when clicking buttons or rapid navigation on mobile touchscreens */

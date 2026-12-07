@@ -43,7 +43,7 @@ export const CookieBanner: React.FC<CookieBannerProps> = ({ onOpenPreferences })
   };
 
   return (
-    <div className="fixed bottom-3 sm:bottom-4 inset-x-3 sm:inset-x-6 z-40 max-w-4xl mx-auto animate-slide-up">
+    <div className="fixed bottom-3 sm:bottom-4 inset-x-3 sm:inset-x-6 z-30 max-w-4xl mx-auto animate-slide-up">
       <div className="bg-slate-900/95 text-white backdrop-blur-md rounded-2xl sm:rounded-3xl p-4 sm:p-5 shadow-2xl border border-white/10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         
         {/* Left Information */}

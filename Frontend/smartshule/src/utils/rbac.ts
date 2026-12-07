@@ -81,101 +81,6 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
   },
 
   {
-    id: 'admin-system',
-    title: 'Administration & System',
-    icon: 'admin_panel_settings',
-    allowedRoles: [
-      UserRole.SUPER_ADMIN,
-      UserRole.ADMIN,
-      UserRole.SCHOOL_ADMIN,
-      UserRole.HEAD_TEACHER,
-      UserRole.DEPUTY_HEAD_TEACHER,
-      UserRole.TEACHER,
-      UserRole.BURSAR,
-      UserRole.ACCOUNTANT,
-      UserRole.ADMISSIONS,
-    ],
-    items: [
-      {
-        id: 'user-management',
-        label: 'User Management & Access',
-        icon: 'manage_accounts',
-        allowedRoles: [
-          UserRole.SUPER_ADMIN,
-          UserRole.ADMIN,
-          UserRole.SCHOOL_ADMIN,
-        ],
-      },
-      {
-        id: 'digital-signature',
-        label: 'My Digital Signature',
-        icon: 'draw',
-        allowedRoles: [
-          UserRole.SUPER_ADMIN,
-          UserRole.ADMIN,
-          UserRole.SCHOOL_ADMIN,
-          UserRole.HEAD_TEACHER,
-          UserRole.DEPUTY_HEAD_TEACHER,
-          UserRole.TEACHER,
-          UserRole.BURSAR,
-          UserRole.ACCOUNTANT,
-          UserRole.ADMISSIONS,
-        ],
-      },
-      {
-        id: 'consent-management',
-        label: 'Parent Consent Records',
-        icon: 'how_to_reg',
-        allowedRoles: [
-          UserRole.SUPER_ADMIN,
-          UserRole.ADMIN,
-          UserRole.SCHOOL_ADMIN,
-          UserRole.HEAD_TEACHER,
-          UserRole.DEPUTY_HEAD_TEACHER,
-        ],
-      },
-      {
-        id: 'document-signing',
-        label: 'Document Signing Centre',
-        icon: 'fact_check',
-        allowedRoles: [
-          UserRole.SUPER_ADMIN,
-          UserRole.ADMIN,
-          UserRole.SCHOOL_ADMIN,
-          UserRole.HEAD_TEACHER,
-          UserRole.DEPUTY_HEAD_TEACHER,
-          UserRole.TEACHER,
-          UserRole.BURSAR,
-          UserRole.ACCOUNTANT,
-          UserRole.ADMISSIONS,
-        ],
-      },
-      { id: 'database-backups', label: 'Database Backups & Recovery', icon: 'database', allowedRoles: [UserRole.SUPER_ADMIN] },
-      {
-        id: 'archived-records',
-        label: 'Archived Data Vault',
-        icon: 'inventory_2',
-        allowedRoles: [
-          UserRole.SUPER_ADMIN,
-          UserRole.ADMIN,
-          UserRole.SCHOOL_ADMIN,
-          UserRole.HEAD_TEACHER,
-        ],
-      },
-      {
-        id: 'system-logs',
-        label: 'System Audit Logs',
-        icon: 'manage_search',
-        allowedRoles: [
-          UserRole.SUPER_ADMIN,
-          UserRole.ADMIN,
-          UserRole.SCHOOL_ADMIN,
-        ],
-      },
-    ],
-  },
-
-  {
     id: 'academics-learners',
     title: 'Academics & Learners',
     icon: 'school',
@@ -1031,6 +936,101 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
     items:[
       {id:'document-serialization',label:'Document Serial Center',icon:'verified_user',allowedRoles:[UserRole.SUPER_ADMIN,UserRole.ADMIN,UserRole.SCHOOL_ADMIN,UserRole.HEAD_TEACHER,UserRole.DEPUTY_HEAD_TEACHER,UserRole.CURRICULUM_TEACHER,UserRole.TEACHER,UserRole.BURSAR,UserRole.ACCOUNTANT]},
     ]},
+
+  {
+    id: 'admin-system',
+    title: 'Administration & System',
+    icon: 'admin_panel_settings',
+    allowedRoles: [
+      UserRole.SUPER_ADMIN,
+      UserRole.ADMIN,
+      UserRole.SCHOOL_ADMIN,
+      UserRole.HEAD_TEACHER,
+      UserRole.DEPUTY_HEAD_TEACHER,
+      UserRole.TEACHER,
+      UserRole.BURSAR,
+      UserRole.ACCOUNTANT,
+      UserRole.ADMISSIONS,
+    ],
+    items: [
+      {
+        id: 'user-management',
+        label: 'User Management & Access',
+        icon: 'manage_accounts',
+        allowedRoles: [
+          UserRole.SUPER_ADMIN,
+          UserRole.ADMIN,
+          UserRole.SCHOOL_ADMIN,
+        ],
+      },
+      {
+        id: 'digital-signature',
+        label: 'My Digital Signature',
+        icon: 'draw',
+        allowedRoles: [
+          UserRole.SUPER_ADMIN,
+          UserRole.ADMIN,
+          UserRole.SCHOOL_ADMIN,
+          UserRole.HEAD_TEACHER,
+          UserRole.DEPUTY_HEAD_TEACHER,
+          UserRole.TEACHER,
+          UserRole.BURSAR,
+          UserRole.ACCOUNTANT,
+          UserRole.ADMISSIONS,
+        ],
+      },
+      {
+        id: 'consent-management',
+        label: 'Parent Consent Records',
+        icon: 'how_to_reg',
+        allowedRoles: [
+          UserRole.SUPER_ADMIN,
+          UserRole.ADMIN,
+          UserRole.SCHOOL_ADMIN,
+          UserRole.HEAD_TEACHER,
+          UserRole.DEPUTY_HEAD_TEACHER,
+        ],
+      },
+      {
+        id: 'document-signing',
+        label: 'Document Signing Centre',
+        icon: 'fact_check',
+        allowedRoles: [
+          UserRole.SUPER_ADMIN,
+          UserRole.ADMIN,
+          UserRole.SCHOOL_ADMIN,
+          UserRole.HEAD_TEACHER,
+          UserRole.DEPUTY_HEAD_TEACHER,
+          UserRole.TEACHER,
+          UserRole.BURSAR,
+          UserRole.ACCOUNTANT,
+          UserRole.ADMISSIONS,
+        ],
+      },
+      { id: 'database-backups', label: 'Database Backups & Recovery', icon: 'database', allowedRoles: [UserRole.SUPER_ADMIN] },
+      {
+        id: 'archived-records',
+        label: 'Archived Data Vault',
+        icon: 'inventory_2',
+        allowedRoles: [
+          UserRole.SUPER_ADMIN,
+          UserRole.ADMIN,
+          UserRole.SCHOOL_ADMIN,
+          UserRole.HEAD_TEACHER,
+        ],
+      },
+      {
+        id: 'system-logs',
+        label: 'System Audit Logs',
+        icon: 'manage_search',
+        allowedRoles: [
+          UserRole.SUPER_ADMIN,
+          UserRole.ADMIN,
+          UserRole.SCHOOL_ADMIN,
+        ],
+      },
+    ],
+  },
 ];
 
 // Flat sections for backward compatibility

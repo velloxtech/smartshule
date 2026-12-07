@@ -135,6 +135,15 @@ export const Header: React.FC<HeaderProps> = ({
     : [];
 
   const canUseStaffMessages = !isParent && !!user && [UserRole.SUPER_ADMIN,UserRole.ADMIN,UserRole.SCHOOL_ADMIN,UserRole.HEAD_TEACHER,UserRole.DEPUTY_HEAD_TEACHER,UserRole.ADMISSIONS,UserRole.BURSAR,UserRole.ACCOUNTANT,UserRole.TEACHER].includes(user.role);
+  const userInitials = (() => {
+    const first = user?.firstName?.trim()?.[0] || '';
+    const last = user?.lastName?.trim()?.[0] || '';
+    if (first || last) return `${first}${last}`.toUpperCase();
+    const parts = (user?.fullName || user?.name || '').trim().split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return '';
+  })();
   const [unreadMessages,setUnreadMessages] = useState(0);
   useEffect(()=>{
     setUnreadMessages(0);
@@ -153,7 +162,7 @@ export const Header: React.FC<HeaderProps> = ({
     <header className="portal-header no-print sticky top-0 z-30 w-full h-16 bg-[#791329] text-white border-b border-[#5F0D20] shadow-sm shrink-0">
       <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 h-full flex items-center justify-between gap-3">
         {/* Mobile Toggle & Search Group */}
-        <div className="portal-header-left flex items-center gap-2 md:gap-3 flex-1 min-w-0 max-w-xl">
+        <div className="portal-header-left flex items-center gap-1.5 md:gap-3 shrink-0 md:flex-1 md:min-w-0 md:max-w-xl">
           <button
             onClick={onToggleMobile}
             className="portal-nav-toggle xl:hidden p-2 rounded-xl text-white hover:bg-primary-container transition-colors cursor-pointer"
@@ -191,7 +200,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" title="Term Active"></span>
               )}
 
-              <span className="material-symbols-outlined text-[16px] text-white/80">expand_more</span>
+              <span className="portal-term-chevron material-symbols-outlined text-[16px] text-white/80">expand_more</span>
             </button>
 
             {termDropdownOpen && (
@@ -535,7 +544,7 @@ export const Header: React.FC<HeaderProps> = ({
               type="button"
             >
               <div className="w-8 h-8 rounded-full bg-surface-container-lowest text-primary flex items-center justify-center shrink-0 shadow-xs font-bold text-xs border border-white">
-                {user ? `${user.firstName[0]}${user.lastName[0]}` : <span className="material-symbols-outlined text-[18px]">person</span>}
+                {userInitials || <span className="material-symbols-outlined text-[18px]">person</span>}
               </div>
               <div className="hidden 2xl:flex flex-col text-left leading-tight">
                 <span className="font-bold text-xs text-white truncate max-w-[110px]">

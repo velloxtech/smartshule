@@ -1652,7 +1652,7 @@ export const TimetableView: React.FC = () => {
         )}
       </div>
 
-      {isTeacher&&<p role="status" className="no-print rounded-xl bg-surface-container-low p-3 text-sm">{accessMessage||'Click Edit lesson in My Teaching Timetable to change a lesson time or swap periods. My Class Timetable lets you manage your assigned class timetable.'}{!accessMessage&&teacherAccessPeriod&&!classesList.length&&' You have no class-teacher assignment for this period. You can still edit your own assigned teaching lessons.'}</p>}
+      {isTeacher&&(accessMessage||(teacherAccessPeriod&&!classesList.length))&&<p role="status" className="no-print rounded-xl bg-surface-container-low p-3 text-sm">{accessMessage||'You have no class-teacher assignment for this period. You can still edit your own assigned teaching lessons.'}</p>}
 
         {/* Timetable Grid Table Container */}
         <div className="md:hidden no-print flex flex-wrap gap-2" role="group" aria-label="Timetable layout">

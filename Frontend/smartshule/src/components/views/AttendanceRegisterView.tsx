@@ -905,7 +905,10 @@ export const AttendanceRegisterView: React.FC<AttendanceRegisterViewProps> = ({
 
       {registerError&&<p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-900">{registerError}</p>}
       {registerLoading&&<p role="status">Loading the saved register…</p>}
-      <section className="rounded-xl border border-outline-variant/30 p-4 text-sm space-y-2" aria-label="Attendance status guide"><p>Present and Late count as attending. Excused is approved absence; Sick is medical absence. Neither counts as present. Unmarked learners are not assumed present or absent.</p><p>Excused: <strong>{counts.excused}</strong> · Sick: <strong>{counts.sick}</strong> · Not recorded: <strong>{counts.unmarked}</strong> · Attendance: <strong>{counts.rate===null?'Not recorded':counts.rate+'% of marked learners'}</strong></p><button type="button" className="ui-button" disabled={registerLoading||isSaving||!counts.unmarked} onClick={()=>setAttendanceEntries(old=>{const next={...old};for(const student of students)if(!ATTENDANCE_STATUSES.includes(next[student.id]))next[student.id]='PRESENT';return next;})}>Mark remaining learners Present</button><p className="text-xs">Save marked attendance to update school reports. Unmarked learners remain unrecorded.</p></section>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-outline-variant/30 p-3 text-sm">
+        <button type="button" className="ui-button" disabled={registerLoading||isSaving||!counts.unmarked} onClick={()=>setAttendanceEntries(old=>{const next={...old};for(const student of students)if(!ATTENDANCE_STATUSES.includes(next[student.id]))next[student.id]='PRESENT';return next;})}>Mark remaining learners Present</button>
+        <p className="text-xs text-on-surface-variant">Save marked attendance to update school reports. Unmarked learners remain unrecorded.</p>
+      </div>
       {/* Summary KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
         <div className="p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/30 flex justify-between items-center">

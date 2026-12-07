@@ -177,7 +177,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Mobile Backdrop */}
       {mobileOpen && (
         <div
-          className="fixed inset-0 bg-black/50 backdrop-blur-xs z-30 xl:hidden transition-opacity"
+          className="fixed inset-0 bg-black/50 backdrop-blur-xs z-40 xl:hidden transition-opacity"
           onClick={onCloseMobile}
         />
       )}
@@ -191,7 +191,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         aria-label="Main navigation"
         aria-hidden={drawer.isDrawer&&!mobileOpen?true:undefined}
         inert={drawer.isDrawer&&!mobileOpen?true:undefined}
-        className={`fixed left-0 top-0 bottom-0 bg-[#f5ada8] border-r border-primary/20 z-40 flex flex-col shadow-xl transition-all duration-200 ease-in-out ${
+        className={`fixed left-0 top-0 bottom-0 bg-[#f5ada8] border-r border-primary/20 ${mobileOpen ? 'z-50' : 'z-40'} xl:z-40 flex flex-col shadow-xl transition-all duration-200 ease-in-out ${
           isCompact ? 'w-20' : 'w-64'
         } ${
           mobileOpen ? 'translate-x-0 !w-64' : '-translate-x-full xl:translate-x-0'

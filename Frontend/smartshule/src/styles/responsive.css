@@ -17,7 +17,7 @@
   .portal-header > div { min-inline-size: 0; }
   .portal-header button { min-block-size: 2.75rem; }
   .portal-header [data-header-popover] { max-block-size: min(36rem, calc(100dvh - 5.5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom))); overflow-y: auto; overscroll-behavior: contain; }
-  .school-portal [class~="sticky"][class~="top-16"] { top: calc(4rem + env(safe-area-inset-top)); }
+  .school-portal :is([class~="sticky"][class~="top-16"], [class~="md:sticky"][class~="md:top-16"]) { top: calc(4rem + env(safe-area-inset-top)); }
 }
 @media screen and (max-width: 79.999rem) {
   #main-sidebar { max-inline-size: calc(100vw - 2rem); max-block-size: 100dvh; padding-block-start: env(safe-area-inset-top); padding-block-end: env(safe-area-inset-bottom); }
@@ -44,7 +44,10 @@
   .school-portal :where(form, [role="dialog"], .ui-dialog-body) :is([class~="col-span-2"], [class~="col-span-3"], [class~="col-span-4"], [class~="col-span-5"], [class~="col-span-6"]) { grid-column: auto; }
 }
 @media screen and (max-width: 29.999rem) {
-  .portal-term-icon, .portal-term-status { display: none; }
+  .portal-term-icon, .portal-term-status, .portal-term-chevron { display: none; }
+  .portal-header > div { padding-inline: .375rem; gap: .25rem; }
+  .portal-header .portal-term-toggle { padding-inline: .5rem; gap: .25rem; }
+  .portal-header .portal-profile-toggle { padding-inline: .25rem; }
   .portal-footer { flex-direction: column; }
 }
 @media (pointer: coarse) {
