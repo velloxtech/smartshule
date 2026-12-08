@@ -53,6 +53,8 @@
 @media (pointer: coarse) {
   .school-portal :where(button, a[role="button"], summary) { min-block-size: 2.75rem; }
   .school-portal :where(button[aria-label], a[role="button"][aria-label]) { min-inline-size: 2.75rem; }
+  /* Seven dates must fit on narrow phones; retain the tall day touch targets. */
+  .school-portal .teaching-calendar-day { min-inline-size: 0; }
   .school-portal :where(input[type="checkbox"], input[type="radio"]) { inline-size: 1.125rem; block-size: 1.125rem; }
 }
 @media print {

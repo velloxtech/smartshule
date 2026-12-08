@@ -42,10 +42,16 @@ const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   const evaluate=async expression=>{const response=await send('Runtime.evaluate',{expression,returnByValue:true},sessionId);if(response.exceptionDetails)throw Error(response.exceptionDetails.text);return response.result.value;};
   for(const [width,height] of [[320,640],[390,844],[768,1024],[1024,768],[1366,768],[1920,1080]]){
    await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<768},sessionId);
+   await send('Emulation.setTouchEmulationEnabled',{enabled:width<768},sessionId);
    await send('Page.navigate',{url:`http://127.0.0.1:${server.address().port}/`},sessionId);
    for(let attempt=0;attempt<100;attempt++){await delay(100);if(await evaluate(`Boolean(document.querySelector('[data-test="editor"]'))`))break;}
    await delay(150);
    assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'),true,`Page overflow at ${width}`);
+   if(width<768)assert.equal(await evaluate(`matchMedia('(pointer: coarse)').matches`),true,`Touch device emulation at ${width}`);
+   assert.equal(await evaluate(`(()=>{const calendar=document.querySelector('[aria-label="Teaching calendar"]'),r=calendar.getBoundingClientRect();return Array.from(calendar.querySelectorAll('.teaching-calendar-day')).every(day=>{const d=day.getBoundingClientRect(),number=day.firstElementChild.getBoundingClientRect();return d.left>=r.left&&d.right<=r.right&&d.width>=24&&d.height>=44&&number.left>=d.left&&number.right<=d.right;});})()`),true,`All calendar days and date numbers fit at ${width}`);
+   await evaluate(`document.querySelector('.teaching-calendar-day[aria-label^="2026-09-06"]').click()`);
+   await delay(50);
+   assert.equal(await evaluate(`document.querySelector('.teaching-calendar-day[aria-label^="2026-09-06"]').getAttribute('aria-pressed')`),'true',`Last calendar column is selectable at ${width}`);
    if(width<768)assert.equal(await evaluate(`document.querySelector('[aria-label="Class learners"] h4').getBoundingClientRect().width>=140`),true,`Readable mobile learner name at ${width}`);
    assert.equal(await evaluate(`Array.from(document.querySelectorAll('header button')).filter(b=>b.getClientRects().length).every(b=>{const r=b.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1;})`),true,`Header controls at ${width}`);
    if(width<1280){

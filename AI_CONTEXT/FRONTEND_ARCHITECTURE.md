@@ -79,3 +79,9 @@
   - Redirects external links to `shell.openExternal` and exposes `window.electronAPI` (`isElectron`, `platform`, `getAppVersion`, `openExternal`, window minimize/maximize/close).
 - **Capacitor (`Frontend/smartshule/capacitor.config.ts`)**:
   - `appId: 'com.velloxtech.smartshule'`, `webDir: 'dist'`, `androidScheme: 'https'`, `cleartext: false`.
+
+## 7. Responsive Calendar
+
+- Shared phone, tablet, drawer, dialog and touch-target rules live in `src/styles/responsive.css`.
+- `TeachingMonthCalendar.tsx` keeps seven columns on phones. Its `.teaching-calendar-day` buttons use compact padding and an exception to the generic 44px minimum touch width so the final column and date numbers fit at 320px. Day buttons retain at least 80px height and their full accessible labels.
+- `tests/browser/responsive-portal.test.cjs` checks the calendar, header, drawer, roster and editor at widths from 320px to 1920px, with touch emulation on phone widths. Run after the frontend build; Chrome and permission to bind a loopback fixture server are required.
