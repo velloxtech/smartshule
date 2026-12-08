@@ -236,7 +236,7 @@ export const InteractiveLearningLab: React.FC<InteractiveLearningLabProps> = ({
           </h3>
         </div>
 
-        <div className="flex bg-black/25 p-1 rounded-2xl border border-white/15">
+        <div className="flex max-w-full flex-wrap gap-1 bg-black/25 p-1 rounded-2xl border border-white/15">
           <button
             onClick={() => setActiveTab('quest')}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${

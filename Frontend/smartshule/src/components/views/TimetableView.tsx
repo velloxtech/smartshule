@@ -1,3 +1,4 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
 import {TimetableDayAgenda} from '../common/TimetableDayAgenda';
 import {printSchoolDocument} from '../../utils/documents/printSchoolDocument';
 import { SchoolStamp } from '../common/SchoolStamp';
@@ -1660,7 +1661,7 @@ export const TimetableView: React.FC = () => {
           <button type="button" aria-pressed={mobileLayout==='week'} className={`ui-button ${mobileLayout==='week'?'ui-button-primary':'ui-button-secondary'}`} onClick={()=>setMobileLayout('week')}>Week view</button>
         </div>
         {mobileLayout==='day'&&<div className="md:hidden no-print"><TimetableDayAgenda days={days} periods={periods} slots={activeSlots} includeEmpty={viewMode==='class'} canEditGrid={canEditGrid} canEditPersonalLessons={canEditPersonalLessons} busy={loading} onEdit={handleCellClick}/></div>}
-        <div className={`timetable-table-wrapper overflow-x-auto flex-1 ${mobileLayout==='day'?'hidden md:block':'block'} print:block`} role="region" aria-label="Weekly timetable, scroll horizontally for more periods" tabIndex={0}>
+        <ResponsiveTable className={`timetable-table-wrapper overflow-x-auto flex-1 ${mobileLayout==='day'?'hidden md:block':'block'} print:block`} role="region" aria-label="Weekly timetable, scroll horizontally for more periods" tabIndex={0}>
           <table className="timetable-grid-table w-full min-w-[960px] print:min-w-0 text-left text-xs border-collapse [overflow-wrap:normal]">
             <thead className="bg-surface-container-low text-on-surface-variant uppercase font-semibold border-b border-outline-variant/30 print:bg-rose-50">
               <tr>
@@ -1820,7 +1821,7 @@ export const TimetableView: React.FC = () => {
               ))}
             </tbody>
           </table>
-        </div>
+        </ResponsiveTable>
 
         {/* Official Verification Signatures Block (Visible in Print & at bottom of document) */}
         <div className="print-only-signatures mt-8 print:mt-2 pt-6 print:pt-1 border-t-2 print:border-t border-gray-300 grid grid-cols-1 sm:grid-cols-3 gap-6 print:gap-3 text-xs print:text-[8px]">

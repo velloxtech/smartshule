@@ -1,3 +1,4 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
 import {downloadSchoolCSV} from '../../utils/documents/downloadSchoolCSV';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { ForwardedPaymentTransaction, Student, UserRole } from '../../types';
@@ -603,7 +604,7 @@ export const ForwardedPaymentsView: React.FC<ForwardedPaymentsViewProps> = ({
             )}
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <ResponsiveTable className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-surface-container-low text-on-surface-variant border-b border-surface-container font-semibold">
@@ -832,7 +833,7 @@ export const ForwardedPaymentsView: React.FC<ForwardedPaymentsViewProps> = ({
                 })}
               </tbody>
             </table>
-          </div>
+          </ResponsiveTable>
         )}
       </div>
 

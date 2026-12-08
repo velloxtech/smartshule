@@ -1,3 +1,4 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
 import {LessonLearnerAssessmentRecord} from './LessonLearnerAssessmentRecord';
 import {lessonRubricCode,lessonAssessmentCriteria} from '../../utils/lessonRubric';
 import {pciCategoryName} from '../../utils/pciMatrix';
@@ -51,7 +52,7 @@ export function templateLessonSections(plan:LessonPlan,context:Context) {
 }
 export function LessonPlanDocument({plan,context}:{plan:LessonPlan;context:Context}) {
   const s=templateLessonSections(plan,context);
-  const table=(head:string[],rows:string[][])=><div className="overflow-x-auto"><table className="w-full min-w-[650px] table-fixed border-collapse text-left text-sm"><thead><tr>{head.map(label=><th key={label} className="border border-primary bg-primary p-2 align-top font-bold text-white">{label}</th>)}</tr></thead><tbody>{rows.map((row,i)=><tr key={i}>{row.map((value,j)=><td key={j} className="min-h-10 whitespace-pre-wrap break-words border border-primary/50 p-2 align-top">{value}</td>)}</tr>)}</tbody></table></div>;
+  const table=(head:string[],rows:string[][])=><ResponsiveTable className="overflow-x-auto"><table className="w-full min-w-[650px] table-fixed border-collapse text-left text-sm"><thead><tr>{head.map(label=><th key={label} className="border border-primary bg-primary p-2 align-top font-bold text-white">{label}</th>)}</tr></thead><tbody>{rows.map((row,i)=><tr key={i}>{row.map((value,j)=><td key={j} className="min-h-10 whitespace-pre-wrap break-words border border-primary/50 p-2 align-top">{value}</td>)}</tr>)}</tbody></table></ResponsiveTable>;
   return <article className="space-y-4 bg-white p-4 font-sans text-gray-950 sm:p-6" aria-label="CBC Lesson Plan document">
     <SchoolDocumentHeader school={context.school} title="CBC Lesson Plan"/><p className="mb-2 text-xs">Document serial: {plan.documentSerial || 'Save and reopen to issue a serial'}</p>
     <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">{s.identity.map(([label,value])=><div key={label} className="grid min-w-0 grid-cols-[7rem_minmax(0,1fr)] items-baseline gap-2 text-sm"><dt className="font-bold">{label}:</dt><dd className="min-w-0 whitespace-pre-wrap break-words border-b border-dotted border-primary/50 pb-1">{value}</dd></div>)}</dl>

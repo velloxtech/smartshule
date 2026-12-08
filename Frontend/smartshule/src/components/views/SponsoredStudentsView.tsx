@@ -1,3 +1,4 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
 import {printSchoolDocument} from '../../utils/documents/printSchoolDocument';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
@@ -589,7 +590,7 @@ export const SponsoredStudentsView: React.FC = () => {
             </button>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <ResponsiveTable className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b border-slate-200 bg-surface/75 text-slate-600 font-bold uppercase tracking-wider text-[11px]">
@@ -790,7 +791,7 @@ export const SponsoredStudentsView: React.FC = () => {
                 })}
               </tbody>
             </table>
-          </div>
+          </ResponsiveTable>
         )}
       </div>
 

@@ -1,3 +1,4 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
 import {printSchoolDocument} from '../../utils/documents/printSchoolDocument';
 import React, { useState, useEffect, useMemo } from 'react';
 import { apiService } from '../../services/api';
@@ -1304,7 +1305,7 @@ export const OccurrenceBookView: React.FC = () => {
               </div>
 
               {/* Table of Entries */}
-              <div className="ui-table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}><table className="w-full border-collapse border border-black text-left text-[11px]">
+              <ResponsiveTable className="ui-table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}><table className="w-full border-collapse border border-black text-left text-[11px]">
                 <thead>
                   <tr className="bg-surface-container-low border-b border-black">
                     <th className="border border-black p-1.5 font-bold">OB No.</th>
@@ -1355,7 +1356,7 @@ export const OccurrenceBookView: React.FC = () => {
                     ))
                   )}
                 </tbody>
-              </table></div>
+              </table></ResponsiveTable>
 
               {/* Signatures Footer */}
               <div className="grid grid-cols-2 gap-8 pt-8 text-xs border-t border-black">

@@ -1,3 +1,4 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
 import {printSchoolDocument} from '../../utils/documents/printSchoolDocument';
 import React, { useState, useEffect } from 'react';
 import { FeeTransaction, Student, StudentInvoice, FinanceSummaryData, UserRole } from '../../types';
@@ -482,8 +483,8 @@ export const InvoicesMpesaView: React.FC<InvoicesMpesaViewProps> = ({
 
           {/* Filters & Search Toolbar */}
           <div className="p-3 bg-surface-container-low/60 border-b border-surface-container flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[280px]">
-              <div className="relative flex-1 min-w-[200px]">
+            <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0 w-full">
+              <div className="relative flex-1 min-w-0 w-full sm:min-w-[200px]">
                 <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">search</span>
                 <input
                   type="text"
@@ -517,7 +518,7 @@ export const InvoicesMpesaView: React.FC<InvoicesMpesaViewProps> = ({
             </div>
           </div>
 
-          <div className="overflow-x-auto">
+          <ResponsiveTable className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-surface-container-low text-on-surface-variant uppercase font-semibold border-b border-outline-variant/30">
                 <tr>
@@ -675,7 +676,7 @@ export const InvoicesMpesaView: React.FC<InvoicesMpesaViewProps> = ({
                 )}
               </tbody>
             </table>
-          </div>
+          </ResponsiveTable>
         </div>
       )}
 
@@ -751,7 +752,7 @@ export const InvoicesMpesaView: React.FC<InvoicesMpesaViewProps> = ({
             </button>
           </div>
 
-          <div className="overflow-x-auto">
+          <ResponsiveTable className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-surface-container-low text-on-surface-variant uppercase font-semibold border-b border-outline-variant/30">
                 <tr>
@@ -830,7 +831,7 @@ export const InvoicesMpesaView: React.FC<InvoicesMpesaViewProps> = ({
                 )}
               </tbody>
             </table>
-          </div>
+          </ResponsiveTable>
         </div>
       )}
 
@@ -889,7 +890,7 @@ export const InvoicesMpesaView: React.FC<InvoicesMpesaViewProps> = ({
             )}
           </div>
 
-          <div className="overflow-x-auto">
+          <ResponsiveTable className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-surface-container-low text-on-surface-variant uppercase font-semibold border-b border-outline-variant/30">
                 <tr>
@@ -1013,7 +1014,7 @@ export const InvoicesMpesaView: React.FC<InvoicesMpesaViewProps> = ({
                 )}
               </tbody>
             </table>
-          </div>
+          </ResponsiveTable>
         </div>
       )}
 

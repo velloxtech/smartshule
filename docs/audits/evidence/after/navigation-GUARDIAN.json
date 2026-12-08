@@ -1,0 +1,18 @@
+{
+  "role": "GUARDIAN",
+  "tabs": [
+    "dashboard",
+    "learner-support",
+    "attendance-register",
+    "parent-profile",
+    "parent-consent",
+    "timetable",
+    "formative-assessments",
+    "report-cards",
+    "invoices-mpesa",
+    "announcements",
+    "ediary",
+    "visual-CBC",
+    "concerns"
+  ]
+}

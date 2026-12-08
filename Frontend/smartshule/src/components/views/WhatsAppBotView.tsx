@@ -1,3 +1,4 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   WhatsAppConnectionState,
@@ -1299,7 +1300,7 @@ export const WhatsAppBotView: React.FC = () => {
             </div>
           </div>
 
-          <div className="overflow-x-auto">
+          <ResponsiveTable className="overflow-x-auto">
             <table className="w-full text-xs text-left">
               <thead className="bg-surface-container-low text-on-surface-variant font-bold border-b border-outline-variant/20">
                 <tr>
@@ -1360,7 +1361,7 @@ export const WhatsAppBotView: React.FC = () => {
                 )}
               </tbody>
             </table>
-          </div>
+          </ResponsiveTable>
         </div>
       )}
 

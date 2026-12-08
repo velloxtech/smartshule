@@ -1,3 +1,4 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
 import React, { useState, useEffect } from 'react';
 import { apiService } from '../../services/api';
 import { AcademicYear, AcademicTerm, Student } from '../../types';
@@ -586,7 +587,7 @@ export const GenerateInvoicesModal: React.FC<GenerateInvoicesModalProps> = ({
 
                 {/* Preview Table */}
                 <div className="border border-outline-variant/30 rounded-xl overflow-hidden max-h-72 overflow-y-auto">
-                  <div className="ui-table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}><table className="w-full text-left text-xs border-collapse">
+                  <ResponsiveTable className="ui-table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}><table className="w-full text-left text-xs border-collapse">
                     <thead className="bg-surface-container text-on-surface-variant font-bold sticky top-0 border-b border-outline-variant/30">
                       <tr>
                         <th className="p-2.5">Learner & Adm</th>
@@ -641,7 +642,7 @@ export const GenerateInvoicesModal: React.FC<GenerateInvoicesModalProps> = ({
                         </tr>
                       ))}
                     </tbody>
-                  </table></div>
+                  </table></ResponsiveTable>
                 </div>
 
                 {/* Execution Success Card */}

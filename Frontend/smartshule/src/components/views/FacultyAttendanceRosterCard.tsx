@@ -1,3 +1,6 @@
+import {ResponsiveCollection} from '../common/ResponsiveData';
+import {FacultyAttendanceCard} from '../common/FacultyAttendanceCard';
+import {ResponsiveTable} from '../common/ResponsiveData';
 import {printSchoolDocument} from '../../utils/documents/printSchoolDocument';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { apiService } from '../../services/api';
@@ -161,7 +164,7 @@ export const FacultyAttendanceRosterCard: React.FC<FacultyAttendanceRosterCardPr
   );
 
   return (
-    <div className="bg-surface-container-lowest rounded-2xl p-6 shadow-xs border border-outline-variant/30 space-y-6">
+    <div className="bg-surface-container-lowest rounded-2xl p-3 sm:p-6 shadow-xs border border-outline-variant/30 space-y-6">
       {/* Top Banner / Header */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-4 border-b border-outline-variant/30">
         <div>
@@ -245,7 +248,7 @@ export const FacultyAttendanceRosterCard: React.FC<FacultyAttendanceRosterCardPr
       </div>
 
       {/* 4 Attendance Summary KPI Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-4 gap-3">
         {/* Total Faculty */}
         <div className="p-4 rounded-xl bg-surface border border-outline-variant/30 flex flex-col justify-between">
           <div className="flex items-center justify-between text-xs font-semibold text-on-surface-variant">
@@ -319,6 +322,7 @@ export const FacultyAttendanceRosterCard: React.FC<FacultyAttendanceRosterCardPr
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search educator name, TSC number, subject..."
+            aria-label="Search faculty attendance"
             className="w-full pl-9 pr-3 py-2 text-xs bg-surface border border-outline-variant/30 rounded-lg focus:outline-primary"
           />
         </div>
@@ -413,8 +417,9 @@ export const FacultyAttendanceRosterCard: React.FC<FacultyAttendanceRosterCardPr
           </p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-outline-variant/30">
-          <table className="w-full text-left border-collapse text-xs">
+        <ResponsiveCollection<FacultyRosterItem> items={filteredRoster} itemKey={teacher=>teacher.teacherId} label="Faculty attendance" renderCard={teacher=><FacultyAttendanceCard teacher={teacher}/>}>
+        <ResponsiveTable className="overflow-x-auto rounded-xl border border-outline-variant/30">
+          <table className="w-full min-w-[1100px] text-left border-collapse text-xs">
             <thead>
               <tr className="bg-surface-container-low border-b border-outline-variant/30 text-on-surface uppercase tracking-wider text-[11px] font-black">
                 <th className="py-3 px-3.5">Educator &amp; TSC No.</th>
@@ -439,7 +444,7 @@ export const FacultyAttendanceRosterCard: React.FC<FacultyAttendanceRosterCardPr
                     className="hover:bg-surface/90 transition-colors"
                   >
                     {/* Educator Details */}
-                    <td className="py-3 px-3.5">
+                    <td className="min-w-64 py-3 px-3.5">
                       <div className="flex items-center gap-2.5">
                         {/* Avatar Beacon */}
                         <div className="relative shrink-0">
@@ -472,7 +477,7 @@ export const FacultyAttendanceRosterCard: React.FC<FacultyAttendanceRosterCardPr
                           <div className="font-black text-on-surface leading-tight">
                             {teacher.name}
                           </div>
-                          <div className="text-[11px] text-on-surface-variant font-bold font-data-mono flex items-center gap-1.5 mt-0.5">
+                          <div className="text-[11px] text-on-surface-variant font-bold font-data-mono flex flex-wrap items-center gap-1.5 mt-0.5">
                             {teacher.tscNumber && (
                               <span className="bg-surface-container-low px-1.5 py-0.5 rounded text-on-surface font-bold border border-outline-variant/30">
                                 TSC: {teacher.tscNumber}
@@ -609,7 +614,8 @@ export const FacultyAttendanceRosterCard: React.FC<FacultyAttendanceRosterCardPr
               })}
             </tbody>
           </table>
-        </div>
+        </ResponsiveTable>
+        </ResponsiveCollection>
       )}
     </div>
   );

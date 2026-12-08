@@ -1,3 +1,4 @@
+import {ResponsiveTable} from './ResponsiveData';
 import {attendanceLabels} from '../../utils/attendanceStatus';
 import React, { useState, useEffect, useCallback, useMemo,useRef } from 'react';
 import { apiService } from '../../services/api';
@@ -702,7 +703,7 @@ export const DailyAttendanceOverviewCard: React.FC<DailyAttendanceOverviewCardPr
                   {trendsData.chronicAbsentees.length === 0 ? (
                     <p className="text-xs text-slate-500 italic">No learners have reached the chronic absence threshold (3+ absences) in this period.</p>
                   ) : (
-                    <div className="overflow-x-auto rounded-lg border border-rose-200 bg-surface-container-lowest">
+                    <ResponsiveTable className="overflow-x-auto rounded-lg border border-rose-200 bg-surface-container-lowest">
                       <table className="w-full text-left text-xs">
                         <thead className="bg-rose-100/70 text-rose-950 font-black text-[11px]">
                           <tr>
@@ -752,7 +753,7 @@ export const DailyAttendanceOverviewCard: React.FC<DailyAttendanceOverviewCardPr
                           ))}
                         </tbody>
                       </table>
-                    </div>
+                    </ResponsiveTable>
                   )}
                 </div>
 
@@ -763,7 +764,7 @@ export const DailyAttendanceOverviewCard: React.FC<DailyAttendanceOverviewCardPr
                     Daily Attendance Percentage Progression
                   </h4>
 
-                  <div className="overflow-x-auto rounded-lg border border-outline-variant/30 bg-surface-container-lowest">
+                  <ResponsiveTable className="overflow-x-auto rounded-lg border border-outline-variant/30 bg-surface-container-lowest">
                     <table className="w-full text-left text-xs">
                       <thead className="bg-surface-container text-on-surface-variant font-bold text-[11px]">
                         <tr>
@@ -794,7 +795,7 @@ export const DailyAttendanceOverviewCard: React.FC<DailyAttendanceOverviewCardPr
                         ))}
                       </tbody>
                     </table>
-                  </div>
+                  </ResponsiveTable>
                 </div>
               </div>
             ) : null}

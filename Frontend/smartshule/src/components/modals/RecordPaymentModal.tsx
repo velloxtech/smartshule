@@ -1,3 +1,4 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
 import {printSchoolDocument} from '../../utils/documents/printSchoolDocument';
 import { SchoolStamp } from '../common/SchoolStamp';
 import React, { useState, useEffect, useMemo } from 'react';
@@ -2279,7 +2280,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                       </button>
                     </div>
 
-                    <div className="overflow-x-auto">
+                    <ResponsiveTable className="overflow-x-auto">
                       <table className="w-full text-xs text-left">
                         <thead className="bg-surface text-on-surface-variant font-semibold border-b border-outline-variant/30">
                           <tr>
@@ -2359,7 +2360,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                           ))}
                         </tbody>
                       </table>
-                    </div>
+                    </ResponsiveTable>
                   </div>
 
                   {/* Arrears Transparency & Discounts */}

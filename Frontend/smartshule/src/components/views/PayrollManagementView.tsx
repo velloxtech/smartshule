@@ -1,3 +1,4 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
 import {printSchoolDocument} from '../../utils/documents/printSchoolDocument';
 import { drawSchoolStamp } from '../../utils/schoolStamp';
 import { SchoolStamp } from '../common/SchoolStamp';
@@ -1140,7 +1141,7 @@ export const PayrollManagementView: React.FC<{onOpenLeave?:()=>void}> = ({onOpen
                     placeholder="Search name, TSC No, ID..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-7 pr-3 py-1.5 rounded-lg border border-outline-variant/30 bg-surface text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="w-full min-w-0 pl-7 pr-3 py-1.5 rounded-lg border border-outline-variant/30 bg-surface text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
               </div>
@@ -1647,7 +1648,7 @@ export const PayrollManagementView: React.FC<{onOpenLeave?:()=>void}> = ({onOpen
               <span>Payroll Disbursement & Financial Ledger Traceability</span>
               <span className="text-[11px] text-on-surface-variant">Auto-audited against General Cash Flow Ledger</span>
             </div>
-            <div className="overflow-x-auto">
+            <ResponsiveTable className="overflow-x-auto">
               <table className="w-full text-xs text-left">
                 <thead className="bg-surface text-on-surface-variant font-bold border-b text-[11px] uppercase">
                   <tr>
@@ -1716,14 +1717,14 @@ export const PayrollManagementView: React.FC<{onOpenLeave?:()=>void}> = ({onOpen
                   })}
                 </tbody>
               </table>
-            </div>
+            </ResponsiveTable>
           </div>
         </div>
       )}
 
       {activeSubTab==='leave-impact'&&<section className="rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold">Approved unpaid leave</h2><p className="text-sm text-on-surface-variant">{selectedMonth==='ALL'?'All recorded dates':selectedMonth}. Review these days before preparing pay. Salary deductions require payroll review.</p></div><button className="ui-button ui-button-primary" onClick={onOpenLeave}>Open Staff Leave</button></div>
-        <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr>{['Staff member','Dates','Days in selected period','Approved by'].map(label=><th className="p-3 border-b" key={label}>{label}</th>)}</tr></thead><tbody>{leaves.map(leave=><tr key={leave.id}><td className="p-3">{leave.teacherName}</td><td className="p-3">{leave.startDate} – {leave.endDate}</td><td className="p-3">{leave.monthDays}</td><td className="p-3">{leave.approvedBy||'Recorded approval'}</td></tr>)}{!leaves.length&&<tr><td className="p-6 text-center text-on-surface-variant" colSpan={4}>No approved unpaid leave in this period.</td></tr>}</tbody></table></div>
+        <ResponsiveTable className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr>{['Staff member','Dates','Days in selected period','Approved by'].map(label=><th className="p-3 border-b" key={label}>{label}</th>)}</tr></thead><tbody>{leaves.map(leave=><tr key={leave.id}><td className="p-3">{leave.teacherName}</td><td className="p-3">{leave.startDate} – {leave.endDate}</td><td className="p-3">{leave.monthDays}</td><td className="p-3">{leave.approvedBy||'Recorded approval'}</td></tr>)}{!leaves.length&&<tr><td className="p-6 text-center text-on-surface-variant" colSpan={4}>No approved unpaid leave in this period.</td></tr>}</tbody></table></ResponsiveTable>
       </section>}
 
       {/* MODAL: RUN MONTHLY PAYROLL */}

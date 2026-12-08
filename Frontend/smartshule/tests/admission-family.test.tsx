@@ -3,6 +3,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { AuthProvider } from '../src/context/AuthContext';
 import { LearnerProfileModal } from '../src/components/modals/LearnerProfileModal';
+import { LearnerProfileContent } from '../src/components/common/LearnerProfileSections';
 import { AdmitLearnerModal } from '../src/components/modals/AdmitLearnerModal';
 import { emptyParentDetails, ParentDetailsFields, validateParentDetails, getParentEmergencyContacts } from '../src/components/common/ParentDetailsFields';
 
@@ -29,13 +30,17 @@ assert.deepEqual(getParentEmergencyContacts(parents, 'father'), [{ fullName: 'Ma
 parents.father.phone = '';
 assert.match(validateParentDetails(parents, 'mother')!, /Father.*phone/);
 assert.ok(admission.includes('One Additional Emergency Contact (Optional)'));
-const profile = renderToStaticMarkup(<AuthProvider><LearnerProfileModal isOpen onClose={() => {}} student={{
+const student = {
   id: 'learner-1', name: 'Learner Test', guardianName: 'Mary Test', guardianPhone: '+254711223344',
   emergencyContacts: [
     { fullName: 'John Test', relationship: 'Father', phone: '+254722334455' },
     { fullName: 'Aunt Test', relationship: 'Aunt', phone: '+254733445566' }
   ]
-} as any} /></AuthProvider>);
+} as any;
+// Contacts now have their own profile tab; the modal initially shows Overview.
+const modal = renderToStaticMarkup(<AuthProvider><LearnerProfileModal isOpen onClose={() => {}} student={student}/></AuthProvider>);
+assert.ok(modal.includes('Learner Test'));
+const profile = renderToStaticMarkup(<LearnerProfileContent student={student} section="contacts" onSelectSection={() => {}}/>);
 assert.ok(profile.includes('John Test'));
 assert.ok(profile.includes('Aunt Test'));
 assert.ok(profile.includes('href="tel:+254722334455"'));

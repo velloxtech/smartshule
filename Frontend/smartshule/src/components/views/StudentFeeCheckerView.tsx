@@ -1,3 +1,4 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
 import React, { useState, useEffect, useMemo } from 'react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -2088,7 +2089,7 @@ export const StudentFeeCheckerView: React.FC<StudentFeeCheckerViewProps> = ({
 
                                   {isExpanded && inv.items && inv.items.length > 0 && (
                                     <div className="p-3 border-t border-outline-variant/30 space-y-2 bg-surface-container-lowest">
-                                      <div className="ui-table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}><table className="w-full text-left text-xs">
+                                      <ResponsiveTable className="ui-table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}><table className="w-full text-left text-xs">
                                         <thead className="bg-surface-container-low text-on-surface-variant font-semibold">
                                           <tr>
                                             <th className="p-2">Item Name</th>
@@ -2105,7 +2106,7 @@ export const StudentFeeCheckerView: React.FC<StudentFeeCheckerViewProps> = ({
                                             </tr>
                                           ))}
                                         </tbody>
-                                      </table></div>
+                                      </table></ResponsiveTable>
                                     </div>
                                   )}
                                 </div>
@@ -2138,7 +2139,7 @@ export const StudentFeeCheckerView: React.FC<StudentFeeCheckerViewProps> = ({
                           </div>
                         ) : (
                           <div className="border border-outline-variant/30 rounded-xl overflow-hidden bg-surface-container-lowest">
-                            <div className="ui-table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}><table className="w-full text-left text-xs font-mono">
+                            <ResponsiveTable className="ui-table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}><table className="w-full text-left text-xs font-mono">
                               <thead className="bg-surface-container-low text-on-surface-variant font-semibold border-b border-outline-variant/30">
                                 <tr>
                                   <th className="p-2.5">Receipt #</th>
@@ -2212,7 +2213,7 @@ export const StudentFeeCheckerView: React.FC<StudentFeeCheckerViewProps> = ({
                                   </tr>
                                 ))}
                               </tbody>
-                            </table></div>
+                            </table></ResponsiveTable>
                           </div>
                         )}
                       </div>
@@ -2256,7 +2257,7 @@ export const StudentFeeCheckerView: React.FC<StudentFeeCheckerViewProps> = ({
                         <div className="space-y-1">
                           <h4 className="font-bold text-xs uppercase tracking-wider text-on-surface">Ledger Journal</h4>
                           <div className="border border-outline-variant/30 rounded-lg overflow-hidden">
-                            <div className="ui-table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}><table className="w-full text-left text-xs font-mono">
+                            <ResponsiveTable className="ui-table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}><table className="w-full text-left text-xs font-mono">
                               <thead className="bg-surface-container-low border-b border-outline-variant/30 text-on-surface-variant">
                                 <tr>
                                   <th className="p-2 font-sans">Item / Description</th>
@@ -2286,7 +2287,7 @@ export const StudentFeeCheckerView: React.FC<StudentFeeCheckerViewProps> = ({
                                   </tr>
                                 ))}
                               </tbody>
-                            </table></div>
+                            </table></ResponsiveTable>
                           </div>
                         </div>
 
@@ -2404,7 +2405,7 @@ export const StudentFeeCheckerView: React.FC<StudentFeeCheckerViewProps> = ({
                             </div>
                           ) : (
                             <div className="border border-outline-variant/30 rounded-xl overflow-hidden bg-surface-container-lowest">
-                              <div className="ui-table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}><table className="w-full text-left text-xs font-mono">
+                              <ResponsiveTable className="ui-table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}><table className="w-full text-left text-xs font-mono">
                                 <thead className="bg-surface-container-low text-on-surface-variant font-semibold border-b border-outline-variant/30">
                                   <tr>
                                     <th className="p-2.5">Credit ID</th>
@@ -2467,7 +2468,7 @@ export const StudentFeeCheckerView: React.FC<StudentFeeCheckerViewProps> = ({
                                     );
                                   })}
                                 </tbody>
-                              </table></div>
+                              </table></ResponsiveTable>
                             </div>
                           )}
                         </div>
@@ -2480,7 +2481,7 @@ export const StudentFeeCheckerView: React.FC<StudentFeeCheckerViewProps> = ({
                               <span>Credit Application History (Audit Trail)</span>
                             </h4>
                             <div className="border border-outline-variant/30 rounded-xl overflow-hidden bg-surface-container-lowest">
-                              <div className="ui-table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}><table className="w-full text-left text-xs font-mono">
+                              <ResponsiveTable className="ui-table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}><table className="w-full text-left text-xs font-mono">
                                 <thead className="bg-surface-container-low text-on-surface-variant font-semibold border-b border-outline-variant/30">
                                   <tr>
                                     <th className="p-2.5">Date</th>
@@ -2570,7 +2571,7 @@ export const StudentFeeCheckerView: React.FC<StudentFeeCheckerViewProps> = ({
                                     </tr>
                                   ))}
                                 </tbody>
-                              </table></div>
+                              </table></ResponsiveTable>
                             </div>
                           </div>
                         )}

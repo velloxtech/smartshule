@@ -1,5 +1,16 @@
 # Change History
 
+## 2026-12-08 — System-wide responsive UI architecture and audit
+
+- **Requested feature:** Audit all implemented portals/routes and repair mobile presentation, prioritizing class roll call and staff/geofence attendance. Withhold production deployment until verified and approved.
+- **Description:** Removed inherited emergency word wrapping from the portal; localized long-token wrapping and corrected intrinsic container sizing. Migrated 90 existing table scroll regions to a reusable accessible wrapper, retaining explicit column widths and print behavior. Added mobile faculty cards sharing the existing roster/filter/polling state; extracted learner attendance rows with directly accessible status controls, existing remarks callbacks, profile photos and a second save control using the existing handler. Fixed finance/clinic search sizing, parent roll-call layout, the public learning-lab tab bar and clipped/overlapping broadsheet filters. Corrected the curriculum reviewer's empty initial page by choosing an already-permitted schemes route when the current route is forbidden; no RBAC permission changed.
+- **Files inspected/modified:** The comprehensive source and per-route ledger is in `docs/audits/RESPONSIVE_UI_AUDIT.md` and `responsive-inventory.json`. Principal files: `src/styles/responsive.css`, `src/components/common/ResponsiveData.tsx`, `LearnerAttendanceRow.tsx`, `FacultyAttendanceCard.tsx`, `src/components/views/AttendanceRegisterView.tsx`, `FacultyAttendanceRosterCard.tsx` and the table consumers (paths relative to `Frontend/smartshule`). Added browser audit fixtures/scripts and before/after evidence under `docs/audits/`.
+- **Dependencies affected:** Shared frontend layout only; no new packages. Navigation, role boundaries, API clients, class assignment and attendance/geofence calculations remain in existing code. Two stale attendance test expectations were aligned with the already-tested domain rule (late counts as attending; partial registers remain incomplete), and the admission-family presentation test now checks contacts in the existing Contacts tab rather than the modal's Overview tab.
+- **API impact:** No endpoint or payload changes; browser fixtures are isolated test-only HTTP responses.
+- **Database impact:** None. No migrations, production data writes or attendance corrections were performed.
+- **Testing:** Production frontend and backend builds succeeded. Frontend lint/typecheck, all 53 frontend test files, 24 shared dialog/navigation/calendar viewport checks, static button contrast checks and targeted backend attendance/geofence/access tests were run. Exact browser matrices, role/page checks, status and remaining verification boundaries are maintained in `docs/audits/RESPONSIVE_UI_PROGRESS.md` and the referenced evidence; do not infer native Safari or exhaustive populated-state verification from Chromium fixtures.
+- **Status:** Implemented and verified locally, with explicit staging/native-engine verification boundaries in the audit ledger. The user subsequently approved publication with “Push” on 2026-12-08. Remote publication and rollout success are reported separately.
+
 ## 2026-12-08 — Mobile portal and teaching calendar
 
 - **Requested feature:** Retrieve pushed changes and fix the mobile view.

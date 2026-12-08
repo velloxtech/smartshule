@@ -1,3 +1,4 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
 import React, { useState, useEffect, useMemo } from 'react';
 import { apiService } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -750,7 +751,7 @@ export const InventoryManagementView: React.FC = () => {
             </div>
           </div>
 
-          <div className="overflow-x-auto">
+          <ResponsiveTable className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="bg-surface text-on-surface-variant font-semibold border-b border-outline-variant/30">
                 <tr>
@@ -823,7 +824,7 @@ export const InventoryManagementView: React.FC = () => {
                 )}
               </tbody>
             </table>
-          </div>
+          </ResponsiveTable>
         </div>
       )}
 
@@ -858,7 +859,7 @@ export const InventoryManagementView: React.FC = () => {
             </button>
           </div>
 
-          <div className="overflow-x-auto">
+          <ResponsiveTable className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="bg-surface text-on-surface-variant font-semibold border-b border-outline-variant/30">
                 <tr>
@@ -969,7 +970,7 @@ export const InventoryManagementView: React.FC = () => {
                 )}
               </tbody>
             </table>
-          </div>
+          </ResponsiveTable>
         </div>
       )}
 
@@ -1009,7 +1010,7 @@ export const InventoryManagementView: React.FC = () => {
             </button>
           </div>
 
-          <div className="overflow-x-auto">
+          <ResponsiveTable className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="bg-surface text-on-surface-variant font-semibold border-b border-outline-variant/30">
                 <tr>
@@ -1060,7 +1061,7 @@ export const InventoryManagementView: React.FC = () => {
                 )}
               </tbody>
             </table>
-          </div>
+          </ResponsiveTable>
         </div>
       )}
 
@@ -1085,7 +1086,7 @@ export const InventoryManagementView: React.FC = () => {
             </button>
           </div>
 
-          <div className="overflow-x-auto">
+          <ResponsiveTable className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="bg-surface text-on-surface-variant font-semibold border-b border-outline-variant/30">
                 <tr>
@@ -1168,7 +1169,7 @@ export const InventoryManagementView: React.FC = () => {
                 )}
               </tbody>
             </table>
-          </div>
+          </ResponsiveTable>
         </div>
       )}
 
@@ -1198,7 +1199,7 @@ export const InventoryManagementView: React.FC = () => {
             </div>
           </div>
 
-          <div className="overflow-x-auto">
+          <ResponsiveTable className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="bg-surface text-on-surface-variant font-semibold border-b border-outline-variant/30">
                 <tr>
@@ -1253,7 +1254,7 @@ export const InventoryManagementView: React.FC = () => {
                 )}
               </tbody>
             </table>
-          </div>
+          </ResponsiveTable>
         </div>
       )}
 
@@ -1278,7 +1279,7 @@ export const InventoryManagementView: React.FC = () => {
             </button>
           </div>
 
-          <div className="overflow-x-auto">
+          <ResponsiveTable className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="bg-surface text-on-surface-variant font-semibold border-b border-outline-variant/30">
                 <tr>
@@ -1331,7 +1332,7 @@ export const InventoryManagementView: React.FC = () => {
                 )}
               </tbody>
             </table>
-          </div>
+          </ResponsiveTable>
         </div>
       )}
 

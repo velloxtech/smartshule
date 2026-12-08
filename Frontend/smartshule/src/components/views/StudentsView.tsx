@@ -1,3 +1,4 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
 import React, { useState, useEffect } from 'react';
 import { Student, CBCRubric, UserRole } from '../../types';
 import { EditStudentModal } from '../modals/EditStudentModal';
@@ -417,7 +418,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
           <button type="button" onClick={students.length ? resetFilters : isTeacher ? onRefreshStudents : onOpenAdmitModal} className="ui-button ui-button-primary mt-5">{students.length ? 'Clear filters' : isTeacher ? 'Refresh directory' : 'Admit learner'}</button>
         </div> : <>
           <div className="hidden lg:block rounded-2xl border border-outline-variant/30 bg-surface-container-lowest overflow-hidden">
-            <div className="overflow-x-auto">
+            <ResponsiveTable className="overflow-x-auto">
               <table className="w-full min-w-[880px] text-left text-sm">
                 <caption className="sr-only">Learner register with class, primary contact, assessment and {isTeacher ? 'attendance' : 'fee status'}</caption>
                 <thead className="bg-surface-container-low text-xs text-on-surface-variant border-b border-outline-variant/30">
@@ -438,7 +439,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                   </tr>)}
                 </tbody>
               </table>
-            </div>
+            </ResponsiveTable>
           </div>
           <div className="lg:hidden grid grid-cols-1 md:grid-cols-2 gap-3">
             {!isTeacher && <label className="md:col-span-2 flex items-center gap-2 text-xs text-on-surface-variant"><input type="checkbox" checked={pageSelected} onChange={event => togglePageSelection(event.target.checked)} className="accent-primary" />Select learners on this page</label>}

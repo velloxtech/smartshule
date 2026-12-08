@@ -1,3 +1,4 @@
+import {ResponsiveTable} from './ResponsiveData';
 import React from 'react';
 import type {Student} from '../../types';
 
@@ -37,7 +38,7 @@ export function TeacherLearnerRoster({students,onGrade,onProfile}: Props) {
         </details>
       </li>)}
     </ul>
-    <div className="hidden md:block overflow-x-auto rounded-xl border border-outline-variant/30" role="region" aria-label="Class learner roster table, scroll horizontally for more columns" tabIndex={0}>
+    <ResponsiveTable className="hidden md:block overflow-x-auto rounded-xl border border-outline-variant/30" role="region" aria-label="Class learner roster table, scroll horizontally for more columns" tabIndex={0}>
       <table className="w-full min-w-[960px] text-left text-sm [overflow-wrap:normal]">
         <thead className="bg-surface-container-low text-on-surface-variant text-xs border-b border-outline-variant/30">
           <tr>{['Learner name','Adm #','UPI / NEMIS','Gender','Guardian / emergency','Emergency phone','Actions'].map(label=><th key={label} scope="col" className="py-3 px-4 whitespace-nowrap font-semibold">{label}</th>)}</tr>
@@ -54,6 +55,6 @@ export function TeacherLearnerRoster({students,onGrade,onProfile}: Props) {
           </tr>)}
         </tbody>
       </table>
-    </div>
+    </ResponsiveTable>
   </>;
 }

@@ -284,7 +284,8 @@ describe('Teacher Roll Call / Attendance Marking Integration with Admin Dashboar
       expect(attSummary.present).toBe(2); // PRESENT and LATE are separate dashboard counters
       expect(attSummary.late).toBe(1);
       expect(attSummary.absent).toBe(1);
-      expect(attSummary.presentPercentage).toBe(50);
+      // Late learners count as attending, as in the shared domain summary.
+      expect(attSummary.presentPercentage).toBe(75);
       expect(attSummary.completedRegisters).toBe(1);
 
       // Absent learners list must include Mercy Nyambura
@@ -467,7 +468,9 @@ describe('Teacher Roll Call / Attendance Marking Integration with Admin Dashboar
       expect(dashNov4.body.data.attendanceSummary.totalMarked).toBe(3);
       expect(dashNov4.body.data.attendanceSummary.present).toBe(2);
       expect(dashNov4.body.data.attendanceSummary.absent).toBe(1);
-      expect(dashNov4.body.data.attendanceSummary.completedRegisters).toBe(2);
+      // Grade 4 has two of four learners marked; only Grade 5 is complete.
+      expect(dashNov4.body.data.attendanceSummary.completedRegisters).toBe(1);
+      expect(dashNov4.body.data.attendanceSummary.unmarkedLearners).toBeGreaterThanOrEqual(2);
 
       // Query dashboard for Nov 5 (unmarked date)
       const dashNov5 = await request(app)

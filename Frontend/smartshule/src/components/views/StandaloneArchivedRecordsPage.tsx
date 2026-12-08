@@ -1,3 +1,4 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
 import {printSchoolDocument} from '../../utils/documents/printSchoolDocument';
 import { ArchiveRetentionSettings } from '../common/ArchiveRetentionSettings';
 import React, { useState, useEffect, useMemo } from 'react';
@@ -649,7 +650,7 @@ export const StandaloneArchivedRecordsPage: React.FC<StandaloneArchivedRecordsPa
         {/* Tab 1: Archived Accounts Table */}
         {activeTab === 'accounts' && (
           <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 shadow-xs overflow-hidden">
-            <div className="overflow-x-auto">
+            <ResponsiveTable className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead className="bg-surface border-b border-outline-variant/30 text-on-surface-variant font-bold uppercase tracking-wider text-[11px]">
                   <tr>
@@ -797,14 +798,14 @@ export const StandaloneArchivedRecordsPage: React.FC<StandaloneArchivedRecordsPa
                   )}
                 </tbody>
               </table>
-            </div>
+            </ResponsiveTable>
           </div>
         )}
 
         {/* Tab 2: Archived Learners Table */}
         {activeTab === 'learners' && (
           <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 shadow-xs overflow-hidden">
-            <div className="overflow-x-auto">
+            <ResponsiveTable className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead className="bg-surface border-b border-outline-variant/30 text-on-surface-variant font-bold uppercase tracking-wider text-[11px]">
                   <tr>
@@ -931,14 +932,14 @@ export const StandaloneArchivedRecordsPage: React.FC<StandaloneArchivedRecordsPa
                   )}
                 </tbody>
               </table>
-            </div>
+            </ResponsiveTable>
           </div>
         )}
 
         {/* Tab 3: Preserved Invoices */}
         {activeTab === 'finances' && (
           <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 shadow-xs overflow-hidden">
-            <div className="overflow-x-auto">
+            <ResponsiveTable className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead className="bg-surface border-b border-outline-variant/30 text-on-surface-variant font-bold uppercase tracking-wider text-[11px]">
                   <tr>
@@ -999,7 +1000,7 @@ export const StandaloneArchivedRecordsPage: React.FC<StandaloneArchivedRecordsPa
                   )}
                 </tbody>
               </table>
-            </div>
+            </ResponsiveTable>
           </div>
         )}
 

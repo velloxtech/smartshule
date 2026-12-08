@@ -1,3 +1,4 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
 import React, { useState, useEffect, useCallback } from 'react';
 import { apiService } from '../../services/api';
 import { SystemAuditLog, SystemLogStats, SystemLogLevel, SystemLogCategory, SystemLogStatus } from '../../types';
@@ -412,7 +413,7 @@ export const SystemLogsView: React.FC = () => {
 
       {/* Main Logs Table */}
       <div className="bg-surface-container-lowest rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-        <div className="overflow-x-auto">
+        <ResponsiveTable className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-surface border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-600">
@@ -555,7 +556,7 @@ export const SystemLogsView: React.FC = () => {
               )}
             </tbody>
           </table>
-        </div>
+        </ResponsiveTable>
 
         {/* Pagination Footer */}
         <div className="py-3 px-4 border-t border-slate-200 bg-surface flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">

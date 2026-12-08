@@ -1,3 +1,4 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Student, UserRole } from '../../types';
 import { apiService } from '../../services/api';
@@ -1627,7 +1628,7 @@ export const LearnerFeeCollectionDesk: React.FC<LearnerFeeCollectionDeskProps> =
                     <p className="text-[11px] mt-0.5">Click &quot;Record Payment&quot; above to add a new transaction.</p>
                   </div>
                 ) : (
-                  <div className="overflow-x-auto">
+                  <ResponsiveTable className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
                       <thead className="bg-surface-container text-on-surface-variant font-bold text-[10px] uppercase border-b border-outline-variant/30">
                         <tr>
@@ -1699,7 +1700,7 @@ export const LearnerFeeCollectionDesk: React.FC<LearnerFeeCollectionDeskProps> =
                         ))}
                       </tbody>
                     </table>
-                  </div>
+                  </ResponsiveTable>
                 )
               ) : (
                 /* Chronological Statement Table */
@@ -1709,7 +1710,7 @@ export const LearnerFeeCollectionDesk: React.FC<LearnerFeeCollectionDeskProps> =
                     <p className="font-semibold text-xs text-on-surface">No statement items generated.</p>
                   </div>
                 ) : (
-                  <div className="overflow-x-auto">
+                  <ResponsiveTable className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
                       <thead className="bg-surface-container text-on-surface-variant font-bold text-[10px] uppercase border-b border-outline-variant/30">
                         <tr>
@@ -1775,7 +1776,7 @@ export const LearnerFeeCollectionDesk: React.FC<LearnerFeeCollectionDeskProps> =
                         ))}
                       </tbody>
                     </table>
-                  </div>
+                  </ResponsiveTable>
                 )
               )}
             </div>

@@ -1,5 +1,13 @@
 # Directory Structure
 
+Responsive UI additions (2026-12-08):
+
+- `docs/audits/RESPONSIVE_UI_AUDIT.md`, `RESPONSIVE_UI_PROGRESS.md`, `responsive-inventory.json`, `evidence/`: issue/source/route ledger, browser results, workflow traces and before/after screenshots.
+- `Frontend/smartshule/src/components/common/ResponsiveData.tsx`: shared table, card collection, toolbar and status badge presentation.
+- `Frontend/smartshule/src/components/common/LearnerAttendanceRow.tsx`, `FacultyAttendanceCard.tsx`: presentation over existing attendance state and callbacks.
+- `Frontend/smartshule/scripts/responsive-inventory.cjs`, `write-responsive-report.cjs`: reproducible source/routing inventory and evidence-backed audit report generation.
+- `Frontend/smartshule/tests/browser/responsive-system.test.cjs`, `responsive-fixtures.cjs`, `responsive-extra.fixture.tsx`: isolated full-application and additional-route browser audits. Test fixtures are never imported into production code.
+
 > Excludes generated/vendor directories (`node_modules/`, `dist/`, `release/`, `Mobile/android/.gradle/`, `.git/`).
 
 ## 1. Root Layout

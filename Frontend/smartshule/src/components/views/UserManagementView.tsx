@@ -1,3 +1,4 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
 import React, { useState, useEffect } from 'react';
 import { apiService } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -556,7 +557,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({ onNaviga
             </div>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <ResponsiveTable className="overflow-x-auto">
             <table className="w-full text-left text-xs text-on-surface border-collapse">
               <thead>
                 <tr className="bg-surface-container-low/60 border-b border-outline-variant/30 text-on-surface-variant font-bold uppercase tracking-wider text-[10px]">
@@ -730,7 +731,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({ onNaviga
                 })}
               </tbody>
             </table>
-          </div>
+          </ResponsiveTable>
         )}
       </div>
 

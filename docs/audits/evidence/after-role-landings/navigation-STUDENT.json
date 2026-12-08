@@ -1,0 +1,12 @@
+{
+  "role": "STUDENT",
+  "tabs": [
+    "dashboard",
+    "learning-areas",
+    "timetable",
+    "library",
+    "report-cards",
+    "announcements",
+    "ediary"
+  ]
+}

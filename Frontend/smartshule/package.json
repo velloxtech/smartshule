@@ -30,7 +30,10 @@
     "test:runtime": "node --import tsx tests/runtime-recovery.test.ts",
     "test:pages": "node tests/browser/portal-pages.test.cjs && node tests/browser/modal-transitions.test.cjs",
     "test:responsive": "node tests/browser/responsive-portal.test.cjs",
-    "test:teaching-progress": "node --import tsx tests/teaching-progress.test.ts"
+    "test:teaching-progress": "node --import tsx tests/teaching-progress.test.ts",
+    "audit:responsive:inventory": "node scripts/responsive-inventory.cjs",
+    "audit:responsive:report": "node scripts/write-responsive-report.cjs",
+    "test:responsive:system": "node scripts/responsive-inventory.cjs && node tests/browser/responsive-system.test.cjs"
   },
   "dependencies": {
     "@capacitor/app": "^7.1.2",

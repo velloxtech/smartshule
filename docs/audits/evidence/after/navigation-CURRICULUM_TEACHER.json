@@ -1,0 +1,13 @@
+{
+  "role": "CURRICULUM_TEACHER",
+  "tabs": [
+    "dashboard",
+    "learner-support",
+    "syllabus-coverage-plan",
+    "schemes-lesson-plans",
+    "records-of-work",
+    "lesson-plans",
+    "document-serialization",
+    "staff-leave"
+  ]
+}

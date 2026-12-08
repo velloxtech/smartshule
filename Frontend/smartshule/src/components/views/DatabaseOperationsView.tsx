@@ -1,3 +1,4 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
 import React, { useEffect, useState } from 'react';
 import { databaseOperationsApi, DatabaseOperationsStatus, DatabaseOperationJob } from '../../services/databaseOperationsApi';
 
@@ -102,10 +103,10 @@ export function DatabaseOperationsView({ recovery = false, onExit }: { recovery?
         </form></details>
       </section>
       <section className="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 space-y-4"><h2 className="text-lg font-bold">Saved backups</h2>
-        {!status.backups.length ? <p className="text-sm text-on-surface-variant">No completed backups yet.</p> : <div className="overflow-x-auto"><table className="w-full text-sm text-left"><thead><tr><th className="p-2">Created</th><th className="p-2">Source</th><th className="p-2">Size</th><th className="p-2">Copies</th><th className="p-2">Actions</th></tr></thead><tbody>{status.backups.map(backup => <tr key={backup.id}>
+        {!status.backups.length ? <p className="text-sm text-on-surface-variant">No completed backups yet.</p> : <ResponsiveTable className="overflow-x-auto"><table className="w-full text-sm text-left"><thead><tr><th className="p-2">Created</th><th className="p-2">Source</th><th className="p-2">Size</th><th className="p-2">Copies</th><th className="p-2">Actions</th></tr></thead><tbody>{status.backups.map(backup => <tr key={backup.id}>
           <td className="p-2">{new Date(backup.createdAt).toLocaleString()}<details className="text-xs mt-1"><summary className="cursor-pointer">Checksum</summary><code className="break-all">{backup.sha256}</code></details></td><td className="p-2">{status.profiles.find(p => p.id === backup.profileId)?.label || backup.profileId}</td><td className="p-2">{(backup.bytes / 1048576).toFixed(2)} MB</td><td className="p-2">Server{backup.driveFileId ? ' + Google Drive' : ''}</td>
           <td className="p-2"><div className="flex flex-wrap gap-2"><button disabled={running} className="ui-button" onClick={() => action(() => api.download(backup))}>Download to computer</button><button disabled={running || !status.drive.connected} className="ui-button" onClick={() => action(async () => { setJob(await api.upload(backup.id)); })}>Copy to Drive</button></div></td>
-        </tr>)}</tbody></table></div>}
+        </tr>)}</tbody></table></ResponsiveTable>}
       </section>
       <section className="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 space-y-3"><h2 className="text-lg font-bold">Restore a saved backup to an inactive database</h2><p className="text-sm text-on-surface-variant">This replaces application data in the selected inactive destination. The working database must be reachable so the system can verify it is a separate destination. During an outage, switch to a previously prepared standby.</p>
         <form className="flex flex-wrap gap-3" onSubmit={e => { e.preventDefault(); if (!window.confirm('Replace the application data in the selected inactive database with this saved backup? The destination’s current application data will be overwritten.')) return; void action(async () => { setJob(await api.restore(restoreBackup, restoreTarget)); }); }}>

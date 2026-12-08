@@ -40,7 +40,8 @@ const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   await send('Network.setBlockedURLs',{urls:['*onrender.com*','*supabase*','*fonts.googleapis.com*','*fonts.gstatic.com*']},sessionId);
   await send('Page.addScriptToEvaluateOnNewDocument',{source:`localStorage.setItem('smartshule_token','fixture-token');`},sessionId);
   const evaluate=async expression=>{const response=await send('Runtime.evaluate',{expression,returnByValue:true},sessionId);if(response.exceptionDetails)throw Error(response.exceptionDetails.text);return response.result.value;};
-  for(const [width,height] of [[320,640],[390,844],[768,1024],[1024,768],[1366,768],[1920,1080]]){
+  const widths=[320,360,375,390,412,480,600,768,1024,1280,1440,1920];
+  for(const [width,height] of widths.flatMap(width=>[[width,Math.max(640,Math.round(width*1.6))],[width,Math.max(240,Math.round(width*.6))]])){
    await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<768},sessionId);
    await send('Emulation.setTouchEmulationEnabled',{enabled:width<768},sessionId);
    await send('Page.navigate',{url:`http://127.0.0.1:${server.address().port}/`},sessionId);
@@ -63,8 +64,9 @@ const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    }
    await evaluate(`document.querySelector('[data-test="editor"]').click()`);await delay(250);
    assert.equal(await evaluate(`(()=>{const d=document.querySelector('.ui-dialog'),r=d.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1;})()`),true,`Editor fits at ${width}`);
+   assert.equal(await evaluate(`Array.from(document.querySelectorAll('.ui-dialog-footer button')).every(button=>{const r=button.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1;})`),true,`Editor footer controls accessible at ${width}×${height}`);
    assert.deepEqual(errors,[]);
-   if(process.env.RESPONSIVE_SCREENSHOT_DIR){fs.mkdirSync(process.env.RESPONSIVE_SCREENSHOT_DIR,{recursive:true});const shot=await send('Page.captureScreenshot',{format:'png'},sessionId);fs.writeFileSync(path.join(process.env.RESPONSIVE_SCREENSHOT_DIR,`timetable-${width}.png`),Buffer.from(shot.data,'base64'));}
+   if(process.env.RESPONSIVE_SCREENSHOT_DIR){fs.mkdirSync(process.env.RESPONSIVE_SCREENSHOT_DIR,{recursive:true});const shot=await send('Page.captureScreenshot',{format:'png'},sessionId);fs.writeFileSync(path.join(process.env.RESPONSIVE_SCREENSHOT_DIR,`timetable-${width}x${height}.png`),Buffer.from(shot.data,'base64'));}
    console.log(`PASS responsive portal ${width}×${height}`);
   }
  }finally{

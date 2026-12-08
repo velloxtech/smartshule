@@ -1,3 +1,4 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
 import {SyllabusTeachingProgress} from './SyllabusTeachingProgress';
 import React,{useEffect,useState,useRef} from 'react';
 import {apiService,captureApiRequestScope} from '../../services/api';
@@ -35,12 +36,12 @@ export function WeeklyMonitoringRegister({schemeId,scope,onNavigateTab}:{schemeI
       <p className="rounded-xl bg-surface p-3 text-sm">{planned} planned scheme lessons · {reported} reported · {taught} verified complete. {planned?Math.round(taught/planned*100):0}% of planned scheme lessons verified. Remediation and repeat practice do not imply new outcomes covered.</p>
       {data.scheduleChanged&&<p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">The timetable changed. Review moved lessons before preparing or reporting further work.</p>}
       <div className="flex flex-wrap gap-2"><button type="button" className="ui-button" onClick={()=>void download('pdf')}>Download register PDF</button><button type="button" className="ui-button" onClick={()=>void download('doc')}>Download register Word</button><button type="button" className="ui-button" onClick={()=>onNavigateTab?.('records-of-work')}>Open Records of Work</button></div>
-      <div className="hidden overflow-x-auto rounded-xl border border-outline-variant xl:block"><table className="w-full min-w-[1000px] border-collapse text-left text-sm"><thead><tr>{headings.map(heading=><th key={heading} scope="col" className="border border-primary bg-primary p-2 text-white">{heading}</th>)}</tr></thead><tbody>{rows.map(row=><tr key={row.weekNumber}>
+      <ResponsiveTable className="hidden overflow-x-auto rounded-xl border border-outline-variant xl:block"><table className="w-full min-w-[1000px] border-collapse text-left text-sm"><thead><tr>{headings.map(heading=><th key={heading} scope="col" className="border border-primary bg-primary p-2 text-white">{heading}</th>)}</tr></thead><tbody>{rows.map(row=><tr key={row.weekNumber}>
         <th scope="row" className="border border-outline-variant/40 p-2 align-top">{row.weekNumber}<span className="mt-1 block text-xs font-normal">{row.startDate}–{row.endDate}</span></th>
         <td className="border border-outline-variant/40 p-2 align-top">{row.plannedLessons}</td><td className="border border-outline-variant/40 p-2 align-top">{row.taughtLessons}<span className="mt-1 block text-xs text-on-surface-variant">{row.reportedLessons} reported</span></td>
         <td className="whitespace-pre-wrap border border-outline-variant/40 p-2 align-top">{row.noInstruction?'No scheme lessons planned':`Covered: ${row.contentCovered||'Not yet verified'}\nNot yet verified: ${row.contentNotCovered||'None'}`}</td>
         <td className="whitespace-pre-wrap border border-outline-variant/40 p-2 align-top">{row.varianceReason||'—'}</td><td className="whitespace-pre-wrap border border-outline-variant/40 p-2 align-top">{row.teacher||'—'}</td><td className="whitespace-pre-wrap border border-outline-variant/40 p-2 align-top">{row.hodVerification||(row.noInstruction?'Not applicable':'Awaiting verification')}</td>
-      </tr>)}</tbody></table></div>
+      </tr>)}</tbody></table></ResponsiveTable>
       <div className="grid items-start gap-3 md:grid-cols-2 xl:hidden">{rows.map(row=><section key={row.weekNumber} className="ui-editor-panel">
         <div className="flex flex-wrap items-start justify-between gap-2"><h3 className="font-semibold">Week {row.weekNumber}</h3><span className="text-xs text-on-surface-variant">{row.startDate} – {row.endDate}</span></div>
         <p className="text-sm">{row.plannedLessons} planned · {row.reportedLessons} reported · {row.taughtLessons} verified</p>

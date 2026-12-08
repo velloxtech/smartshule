@@ -313,10 +313,10 @@ export default function App() {
     setRecordPaymentModalOpen(false);setForwardPaymentModalOpen(false);setOnboardTeacherModalOpen(false);
   },[effectiveRole,user?.id,user?.schoolId]);
 
-  // Role-Based Tab Guard: if active tab is forbidden for this role, bounce to dashboard
+  // Recover to a landing page the current role is permitted to open.
   useEffect(() => {
     if (effectiveRole && !isTabPermitted(currentTab, effectiveRole)) {
-      setCurrentTab('dashboard');
+      setCurrentTab(effectiveRole===UserRole.CURRICULUM_TEACHER?'schemes-lesson-plans':'dashboard');
     }
   }, [effectiveRole, currentTab]);
 

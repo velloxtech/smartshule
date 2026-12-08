@@ -1,3 +1,4 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
 import { reportCardClassStanding } from '../../utils/reportCardStanding';
 import {printHTMLDocument,runDocumentOutput} from '../../utils/documents/reportOutput';
 import { ReportCardSignatory } from '../common/ReportCardSignatory';
@@ -1941,7 +1942,7 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
           </div>
 
           {/* Subjects Table */}
-          <div className="border border-gray-400 rounded-sm overflow-x-auto print:overflow-visible min-w-0 max-w-full mb-3">
+          <ResponsiveTable className="border border-gray-400 rounded-sm overflow-x-auto print:overflow-visible min-w-0 max-w-full mb-3">
             <table className="subjects-table-el w-full text-left text-xs print:text-[7.5pt] border-collapse">
               <thead className="bg-surface-container-low border-b border-gray-400 text-gray-800 uppercase text-[11px] print:text-[7pt] font-black">
                 <tr>
@@ -2019,7 +2020,7 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
                 </tr>
               </tfoot>
             </table>
-          </div>
+          </ResponsiveTable>
 
           {/* Remarks & Signatures */}
           <div className="space-y-2 text-xs print:text-[7.5pt] mb-2">

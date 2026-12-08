@@ -1,3 +1,4 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
 import React, { useState, useEffect } from 'react';
 import { apiService } from '../../services/api';
 
@@ -125,7 +126,7 @@ export const TeacherSalaryAcknowledgementCard: React.FC = () => {
           </p>
         </div>
       ) : (
-        <div className="overflow-x-auto">
+        <ResponsiveTable className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-surface-container-low text-on-surface-variant uppercase font-semibold border-b border-outline-variant/30">
               <tr>
@@ -220,7 +221,7 @@ export const TeacherSalaryAcknowledgementCard: React.FC = () => {
               })}
             </tbody>
           </table>
-        </div>
+        </ResponsiveTable>
       )}
 
       {/* ACKNOWLEDGEMENT MODAL */}

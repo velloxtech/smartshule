@@ -1,0 +1,3110 @@
+{
+  "roles": [
+    "SUPER_ADMIN",
+    "ADMIN",
+    "SCHOOL_ADMIN",
+    "HEAD_TEACHER",
+    "DEPUTY_HEAD_TEACHER",
+    "ADMISSIONS",
+    "BURSAR",
+    "ACCOUNTANT",
+    "TEACHER",
+    "CURRICULUM_TEACHER",
+    "PARENT",
+    "GUARDIAN",
+    "STUDENT"
+  ],
+  "routes": [
+    {
+      "tab": "CBC-analytics",
+      "module": "CBE Competencies & Grading",
+      "label": "Competency Analytics",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "TEACHER"
+      ]
+    },
+    {
+      "tab": "admission-reports",
+      "module": "Admissions & Enrolment",
+      "label": "Admission Reports",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "ADMISSIONS"
+      ]
+    },
+    {
+      "tab": "admissions-dashboard",
+      "module": "Admissions & Enrolment",
+      "label": "Admissions Dashboard",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "ADMISSIONS"
+      ]
+    },
+    {
+      "tab": "admissions-enquiries",
+      "module": "Admissions & Enrolment",
+      "label": "Enquiries",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "ADMISSIONS"
+      ]
+    },
+    {
+      "tab": "admit-learner",
+      "module": "Admissions & Enrolment",
+      "label": "Admit New Learner",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "ADMISSIONS"
+      ]
+    },
+    {
+      "tab": "announcements",
+      "module": "Digital Diary & Media",
+      "label": "Notice Board & Circulars",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "ADMISSIONS",
+        "BURSAR",
+        "ACCOUNTANT",
+        "TEACHER",
+        "PARENT",
+        "GUARDIAN",
+        "STUDENT"
+      ]
+    },
+    {
+      "tab": "application-review",
+      "module": "Admissions & Enrolment",
+      "label": "Application Review",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "ADMISSIONS"
+      ]
+    },
+    {
+      "tab": "archived-records",
+      "module": "Administration & System",
+      "label": "Archived Data Vault",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER"
+      ]
+    },
+    {
+      "tab": "arrears",
+      "module": "Finance & Billing",
+      "label": "Fee Arrears & Defaulters",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "BURSAR",
+        "ACCOUNTANT"
+      ]
+    },
+    {
+      "tab": "assessments",
+      "module": "App route / alias",
+      "label": "assessments",
+      "inApp": true,
+      "inNavigation": false,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "TEACHER",
+        "PARENT",
+        "GUARDIAN"
+      ]
+    },
+    {
+      "tab": "attendance-register",
+      "module": "Academics & Learners",
+      "label": "Daily Attendance",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "ADMISSIONS",
+        "TEACHER",
+        "PARENT",
+        "GUARDIAN"
+      ]
+    },
+    {
+      "tab": "broadsheets",
+      "module": "CBE Competencies & Grading",
+      "label": "Master Broadsheets",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "TEACHER"
+      ]
+    },
+    {
+      "tab": "capitation-income",
+      "module": "App route / alias",
+      "label": "capitation-income",
+      "inApp": true,
+      "inNavigation": false,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "BURSAR",
+        "ACCOUNTANT"
+      ]
+    },
+    {
+      "tab": "cashflow-ledger",
+      "module": "App route / alias",
+      "label": "cashflow-ledger",
+      "inApp": true,
+      "inNavigation": false,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "BURSAR",
+        "ACCOUNTANT"
+      ]
+    },
+    {
+      "tab": "classes-streams",
+      "module": "Academics & Learners",
+      "label": "Classes & Streams",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "ADMISSIONS",
+        "TEACHER"
+      ]
+    },
+    {
+      "tab": "clinic",
+      "module": "Student Welfare & Infirmary",
+      "label": "Clinic & Infirmary",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER"
+      ]
+    },
+    {
+      "tab": "competencies-strands",
+      "module": "Curriculum & Timetable",
+      "label": "Strands & Outcomes",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "TEACHER"
+      ]
+    },
+    {
+      "tab": "complaints",
+      "module": "App route / alias",
+      "label": "complaints",
+      "inApp": true,
+      "inNavigation": false,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "PARENT",
+        "GUARDIAN"
+      ]
+    },
+    {
+      "tab": "concerns",
+      "module": "Digital Diary & Media",
+      "label": "Parent Concerns",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "PARENT",
+        "GUARDIAN"
+      ]
+    },
+    {
+      "tab": "consent-management",
+      "module": "Administration & System",
+      "label": "Parent Consent Records",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER"
+      ]
+    },
+    {
+      "tab": "curriculum-tracker",
+      "module": "Curriculum & Timetable",
+      "label": "Coverage Tracking",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "TEACHER"
+      ]
+    },
+    {
+      "tab": "dashboard",
+      "module": "Dashboard",
+      "label": "Dashboard",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "ADMISSIONS",
+        "BURSAR",
+        "ACCOUNTANT",
+        "TEACHER",
+        "PARENT",
+        "GUARDIAN",
+        "STUDENT"
+      ]
+    },
+    {
+      "tab": "database-backups",
+      "module": "Administration & System",
+      "label": "Database Backups & Recovery",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN"
+      ]
+    },
+    {
+      "tab": "digital-signature",
+      "module": "Administration & System",
+      "label": "My Digital Signature",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "ADMISSIONS",
+        "BURSAR",
+        "ACCOUNTANT",
+        "TEACHER"
+      ]
+    },
+    {
+      "tab": "discipline",
+      "module": "Student Welfare & Infirmary",
+      "label": "Discipline & Clubs",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "TEACHER"
+      ]
+    },
+    {
+      "tab": "document-serialization",
+      "module": "Document Verification",
+      "label": "Document Serial Center",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "BURSAR",
+        "ACCOUNTANT",
+        "TEACHER",
+        "CURRICULUM_TEACHER"
+      ]
+    },
+    {
+      "tab": "document-signing",
+      "module": "Administration & System",
+      "label": "Document Signing Centre",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "ADMISSIONS",
+        "BURSAR",
+        "ACCOUNTANT",
+        "TEACHER"
+      ]
+    },
+    {
+      "tab": "ediary",
+      "module": "Digital Diary & Media",
+      "label": "Daily Homefun & Communication Diary (E-Diary)",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "TEACHER",
+        "PARENT",
+        "GUARDIAN",
+        "STUDENT"
+      ]
+    },
+    {
+      "tab": "expenses-management",
+      "module": "Finance & Billing",
+      "label": "Operating Expenses",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "BURSAR",
+        "ACCOUNTANT"
+      ]
+    },
+    {
+      "tab": "fee-deadline-banner",
+      "module": "Finance & Billing",
+      "label": "Finance Settings & Notices",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "BURSAR",
+        "ACCOUNTANT"
+      ]
+    },
+    {
+      "tab": "fee-structure",
+      "module": "Finance & Billing",
+      "label": "Fee Structures",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "BURSAR",
+        "ACCOUNTANT"
+      ]
+    },
+    {
+      "tab": "financial-reports",
+      "module": "Finance & Billing",
+      "label": "Financial Reports & Statements",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "BURSAR",
+        "ACCOUNTANT"
+      ]
+    },
+    {
+      "tab": "formative-assessments",
+      "module": "CBE Competencies & Grading",
+      "label": "Formative (Continuous / CATs)",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "TEACHER",
+        "PARENT",
+        "GUARDIAN"
+      ]
+    },
+    {
+      "tab": "forwarded-payments",
+      "module": "Finance & Billing",
+      "label": "Forwarded Payments Queue",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "BURSAR",
+        "ACCOUNTANT"
+      ]
+    },
+    {
+      "tab": "geofencing",
+      "module": "Academics & Learners",
+      "label": "School Geofencing",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "TEACHER"
+      ]
+    },
+    {
+      "tab": "inventory",
+      "module": "Stores & Fixed Assets",
+      "label": "Inventory & Fixed Assets",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "BURSAR",
+        "ACCOUNTANT"
+      ]
+    },
+    {
+      "tab": "invoices-mpesa",
+      "module": "Finance & Billing",
+      "label": "Payments & Receipts",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "BURSAR",
+        "ACCOUNTANT",
+        "PARENT",
+        "GUARDIAN"
+      ]
+    },
+    {
+      "tab": "learner-profiles",
+      "module": "Learner Profiles",
+      "label": "Learner Profiles",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "TEACHER"
+      ]
+    },
+    {
+      "tab": "learner-support",
+      "module": "Learning Support",
+      "label": "Learner support",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "TEACHER",
+        "CURRICULUM_TEACHER",
+        "PARENT",
+        "GUARDIAN"
+      ]
+    },
+    {
+      "tab": "learning-areas",
+      "module": "Curriculum & Timetable",
+      "label": "Learning Areas",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "TEACHER",
+        "STUDENT"
+      ]
+    },
+    {
+      "tab": "lesson-plans",
+      "module": "Curriculum & Timetable",
+      "label": "Lesson Plans",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "TEACHER",
+        "CURRICULUM_TEACHER"
+      ]
+    },
+    {
+      "tab": "library",
+      "module": "Library & Resources",
+      "label": "Library & Textbooks",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "STUDENT"
+      ]
+    },
+    {
+      "tab": "lunch-fee-management",
+      "module": "Finance & Billing",
+      "label": "Lunch Fee Program",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "BURSAR",
+        "ACCOUNTANT"
+      ]
+    },
+    {
+      "tab": "non-teaching-staff",
+      "module": "Staff Management",
+      "label": "Non-Teaching Staff",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "ADMISSIONS"
+      ]
+    },
+    {
+      "tab": "occurrence-records",
+      "module": "Student Welfare & Infirmary",
+      "label": "Daily Occurrence Book",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "TEACHER"
+      ]
+    },
+    {
+      "tab": "onboard-staff",
+      "module": "Staff Management",
+      "label": "Onboard Staff",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "ADMISSIONS"
+      ]
+    },
+    {
+      "tab": "parent-consent",
+      "module": "Academics & Learners",
+      "label": "Parent Consent",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "PARENT",
+        "GUARDIAN"
+      ]
+    },
+    {
+      "tab": "parent-profile",
+      "module": "Academics & Learners",
+      "label": "My Profile & Children",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "PARENT",
+        "GUARDIAN"
+      ]
+    },
+    {
+      "tab": "payroll",
+      "module": "Finance & Billing",
+      "label": "Staff Payroll",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "BURSAR",
+        "ACCOUNTANT"
+      ]
+    },
+    {
+      "tab": "records-of-work",
+      "module": "Curriculum & Timetable",
+      "label": "Records of Work",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "TEACHER",
+        "CURRICULUM_TEACHER"
+      ]
+    },
+    {
+      "tab": "report-cards",
+      "module": "CBE Competencies & Grading",
+      "label": "CBE Report Cards",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "TEACHER",
+        "PARENT",
+        "GUARDIAN",
+        "STUDENT"
+      ]
+    },
+    {
+      "tab": "salary-acknowledgement",
+      "module": "Academics & Learners",
+      "label": "Salary Payment Acknowledgement",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "TEACHER"
+      ]
+    },
+    {
+      "tab": "scheme-of-work-builder",
+      "module": "App route / alias",
+      "label": "scheme-of-work-builder",
+      "inApp": true,
+      "inNavigation": false,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "TEACHER",
+        "CURRICULUM_TEACHER"
+      ]
+    },
+    {
+      "tab": "schemes-lesson-plans",
+      "module": "Curriculum & Timetable",
+      "label": "Schemes of Work",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "TEACHER",
+        "CURRICULUM_TEACHER"
+      ]
+    },
+    {
+      "tab": "school-calendar-plan",
+      "module": "Curriculum & Timetable",
+      "label": "School Calendar Plan",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER"
+      ]
+    },
+    {
+      "tab": "sponsored-students",
+      "module": "Finance & Billing",
+      "label": "Scholarships & Waivers",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "BURSAR",
+        "ACCOUNTANT"
+      ]
+    },
+    {
+      "tab": "staff-directory",
+      "module": "Staff Management",
+      "label": "Staff Directory",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "ADMISSIONS"
+      ]
+    },
+    {
+      "tab": "staff-leave",
+      "module": "Staff Management",
+      "label": "Staff Leave",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "ADMISSIONS",
+        "BURSAR",
+        "ACCOUNTANT",
+        "TEACHER",
+        "CURRICULUM_TEACHER"
+      ]
+    },
+    {
+      "tab": "staff-messages",
+      "module": "Digital Diary & Media",
+      "label": "Staff Messages",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "ADMISSIONS",
+        "BURSAR",
+        "ACCOUNTANT",
+        "TEACHER"
+      ]
+    },
+    {
+      "tab": "staff-verifications",
+      "module": "Staff Management",
+      "label": "Staff Verification / Approval",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER"
+      ]
+    },
+    {
+      "tab": "student-fee-search",
+      "module": "Finance & Billing",
+      "label": "Fee Collection & Accounts",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "ADMISSIONS",
+        "BURSAR",
+        "ACCOUNTANT"
+      ]
+    },
+    {
+      "tab": "students-guardians",
+      "module": "Academics & Learners",
+      "label": "Learners & Guardians",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "ADMISSIONS",
+        "TEACHER"
+      ]
+    },
+    {
+      "tab": "summative-assessments",
+      "module": "CBE Competencies & Grading",
+      "label": "Summative (Terminal Exams)",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "TEACHER"
+      ]
+    },
+    {
+      "tab": "syllabus-coverage-plan",
+      "module": "Curriculum & Timetable",
+      "label": "Syllabus Planning",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "TEACHER",
+        "CURRICULUM_TEACHER"
+      ]
+    },
+    {
+      "tab": "system-logs",
+      "module": "Administration & System",
+      "label": "System Audit Logs",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN"
+      ]
+    },
+    {
+      "tab": "teacher-profile",
+      "module": "Staff Management",
+      "label": "My Teacher Profile",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "TEACHER"
+      ]
+    },
+    {
+      "tab": "teachers",
+      "module": "App route / alias",
+      "label": "teachers",
+      "inApp": true,
+      "inNavigation": false,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "ADMISSIONS"
+      ]
+    },
+    {
+      "tab": "teachers-staff",
+      "module": "Staff Management",
+      "label": "Teaching Staff",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "ADMISSIONS"
+      ]
+    },
+    {
+      "tab": "teaching-staff",
+      "module": "App route / alias",
+      "label": "teaching-staff",
+      "inApp": true,
+      "inNavigation": false,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "ADMISSIONS"
+      ]
+    },
+    {
+      "tab": "teaching-workspace",
+      "module": "Curriculum & Timetable",
+      "label": "My Teaching Workspace",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "TEACHER"
+      ]
+    },
+    {
+      "tab": "timetable",
+      "module": "Curriculum & Timetable",
+      "label": "Class Timetable",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "ADMISSIONS",
+        "TEACHER",
+        "PARENT",
+        "GUARDIAN",
+        "STUDENT"
+      ]
+    },
+    {
+      "tab": "user-management",
+      "module": "Administration & System",
+      "label": "User Management & Access",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN"
+      ]
+    },
+    {
+      "tab": "visual-CBC",
+      "module": "Digital Diary & Media",
+      "label": "Visual CBE & Help Desk",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN",
+        "HEAD_TEACHER",
+        "DEPUTY_HEAD_TEACHER",
+        "TEACHER",
+        "PARENT",
+        "GUARDIAN"
+      ]
+    },
+    {
+      "tab": "whatsapp-bot",
+      "module": "Digital Diary & Media",
+      "label": "WhatsApp Parent Desk",
+      "inApp": true,
+      "inNavigation": true,
+      "roles": [
+        "SUPER_ADMIN",
+        "ADMIN",
+        "SCHOOL_ADMIN"
+      ]
+    }
+  ],
+  "components": [
+    {
+      "file": "Frontend/smartshule/src/App.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/Header.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": [
+        "w-[130px]",
+        "w-[110px]",
+        "w-[110px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/components/Sidebar.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": [
+        "min-w-[220px]",
+        "w-[280px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/components/admissions/EnquiryReplyComposer.tsx",
+      "tables": [],
+      "breakAll": 3,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/assessments/FormativeBroadsheet.tsx",
+      "tables": [
+        {
+          "line": 136,
+          "scrollAncestor": true,
+          "minimumWidth": true
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": [
+        "min-w-[680px]",
+        "min-w-[220px]",
+        "min-w-[150px]",
+        "w-[220px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/components/auth/ChangePasswordPage.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/auth/LoginPage.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/common/AppErrorBoundary.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/common/ArchiveRetentionSettings.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/common/AssessmentRubricsCard.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/common/CurriculumSuiteSwitcher.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/common/DailyAttendanceOverviewCard.tsx",
+      "tables": [
+        {
+          "line": 707,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        },
+        {
+          "line": 768,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/common/DataLoadNotice.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/common/DocumentSigningModal.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": [
+        "w-[240px]",
+        "w-[180px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/components/common/FacultyAttendanceCard.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/common/LearnerAttendanceRow.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/common/LearnerProfileSections.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/common/LearnerSupportNotifications.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/common/ParentDetailsFields.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/common/ReportCardSignatory.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/common/ResponsiveData.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/common/SchoolLocationMap.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/common/SchoolPrintLetterhead.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/common/SchoolStamp.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/common/StaffRosterDetails.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/common/TeacherLearnerRoster.tsx",
+      "tables": [
+        {
+          "line": 42,
+          "scrollAncestor": true,
+          "minimumWidth": true
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": [
+        "min-w-[960px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/components/common/TermClosingDateEditor.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/common/TimetableDayAgenda.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/common/ViewLoadingSkeleton.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/curriculum/ApprovedSchemePicker.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/curriculum/ClassCoverageSummary.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/curriculum/CoverageAllocationCard.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/curriculum/CoverageProgressBar.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/curriculum/CurriculumActivityOverview.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/curriculum/CurriculumListFilters.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/curriculum/CurriculumProposalReview.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/curriculum/DeleteCurriculumPlanButton.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/curriculum/LearnerSupportForms.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/curriculum/LearnerSupportRegister.tsx",
+      "tables": [
+        {
+          "line": 9,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/curriculum/LessonLearnerAssessmentRecord.tsx",
+      "tables": [
+        {
+          "line": 18,
+          "scrollAncestor": true,
+          "minimumWidth": true
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": [
+        "min-w-[760px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/components/curriculum/LessonLearnerRubricEditor.tsx",
+      "tables": [
+        {
+          "line": 35,
+          "scrollAncestor": true,
+          "minimumWidth": true
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": [
+        "min-w-[850px]",
+        "min-w-[210px]",
+        "min-w-[240px]",
+        "min-w-[125px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/components/curriculum/LessonPlanDocument.tsx",
+      "tables": [
+        {
+          "line": 55,
+          "scrollAncestor": true,
+          "minimumWidth": true
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": [
+        "min-w-[650px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/components/curriculum/LessonPlanPreview.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/curriculum/LessonStageEditor.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/curriculum/MyTeachingWorkspace.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/curriculum/PciIntegrationEditor.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/curriculum/PlanningDocumentCard.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/curriculum/PlanningEditorNavigation.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/curriculum/PlanningRoadmap.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/curriculum/RecordOfWorkDocument.tsx",
+      "tables": [
+        {
+          "line": 34,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": [
+        "min-w-[900px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/components/curriculum/SavedSyllabusPlans.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/curriculum/SchemeApprovalActions.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/curriculum/SchemeOfWorkDocument.tsx",
+      "tables": [
+        {
+          "line": 29,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": [
+        "min-w-[1250px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/components/curriculum/SchoolCalendarEditor.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": [
+        "min-w-[160px]",
+        "min-w-[140px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/components/curriculum/SchoolDocumentHeader.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/curriculum/SubStrandSchemePlanner.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/curriculum/SubjectCoverageProgress.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/curriculum/SyllabusTeachingProgress.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/curriculum/TeachingMonthCalendar.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/curriculum/TeachingProgressChecks.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/curriculum/TermCoveragePlanner.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/curriculum/WeeklyMonitoringRegister.tsx",
+      "tables": [
+        {
+          "line": 39,
+          "scrollAncestor": true,
+          "minimumWidth": true
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": [
+        "min-w-[1000px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/components/curriculum/WeeklySchemePlanner.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/landing/AdmissionsPage.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/landing/ClayRobotCard.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/landing/CloudSky.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/landing/EnquiryPage.tsx",
+      "tables": [],
+      "breakAll": 2,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/landing/FindUsPage.tsx",
+      "tables": [],
+      "breakAll": 1,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/landing/InteractiveLearningLab.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/landing/LandingPage.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": [
+        "w-[1440px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/components/landing/ProgrammesPage.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/landing/SchoolInteractiveMap.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": [
+        "w-[240px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/components/legal/CookieBanner.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/legal/LegalModal.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/AcademicTermsModal.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/AddBookModal.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/AddTimetableSlotModal.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/AdminInitiateCreditUtilizationModal.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/AdminReviewReversalModal.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/AdmitLearnerModal.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/ArchivedStudentsModal.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/BiometricDevicesModal.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/CBCFormativeModal.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/ChangePasswordModal.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/CreateFeeStructureModal.tsx",
+      "tables": [
+        {
+          "line": 557,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/CreateLessonPlanModal.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/CreateLinkedRecordOfWorkModal.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/CreateRecordOfWorkModal.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/CreateSchemeModal.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/EditRecordOfWorkModal.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/EditStudentModal.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/EditTeacherProfileModal.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/ExportReportModal.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/FeeCreditReceiptModal.tsx",
+      "tables": [
+        {
+          "line": 402,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        },
+        {
+          "line": 476,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/FeeStatementModal.tsx",
+      "tables": [
+        {
+          "line": 138,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        },
+        {
+          "line": 181,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/FinancialSegmentReportModal.tsx",
+      "tables": [
+        {
+          "line": 78,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        },
+        {
+          "line": 103,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/ForwardPaymentModal.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/GenerateInvoicesModal.tsx",
+      "tables": [
+        {
+          "line": 590,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": [
+        "w-[150px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/InvoiceDetailsModal.tsx",
+      "tables": [
+        {
+          "line": 350,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/IssueBookModal.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/KnecSyncModal.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/LearnerProfileModal.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/LessonAfterClassModal.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/OnboardSchoolModal.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/OnboardTeacherModal.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/ParentLinkingModal.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/PromoteStudentModal.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/ReceiptViewModal.tsx",
+      "tables": [],
+      "breakAll": 1,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/RecordExpenseModal.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/RecordIncomeModal.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/RecordPaymentModal.tsx",
+      "tables": [
+        {
+          "line": 2284,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/RecordTeachingSessionModal.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/RequestTransactionReversalModal.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/ReturnBookModal.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/ReversalReceiptModal.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/SendSmsModal.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/StationeryRequirementsModal.tsx",
+      "tables": [
+        {
+          "line": 600,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        },
+        {
+          "line": 640,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/UploadMarksModal.tsx",
+      "tables": [
+        {
+          "line": 2214,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        },
+        {
+          "line": 2633,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": [
+        "min-w-[160px]",
+        "min-w-[200px]",
+        "w-[1px]",
+        "w-[1px]",
+        "w-[1px]",
+        "w-[1px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/ViewCurriculumTrackerModal.tsx",
+      "tables": [
+        {
+          "line": 157,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": [
+        "min-w-[200px]",
+        "min-w-[160px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/ViewDailyLogModal.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/ViewRecordOfWorkModal.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/ViewSchemeModal.tsx",
+      "tables": [
+        {
+          "line": 197,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": [
+        "min-w-[220px]",
+        "min-w-[160px]",
+        "min-w-[200px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/ViewTrackerWeekModal.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/modals/WholeTermSchoolReportModal.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/teacher/TeacherTodaySummary.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/AdminConsentManagementView.tsx",
+      "tables": [
+        {
+          "line": 337,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        },
+        {
+          "line": 706,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 1,
+      "fixedWidths": [
+        "min-w-[140px]",
+        "w-[180px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/AdmissionsDashboardView.tsx",
+      "tables": [
+        {
+          "line": 186,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/AdmissionsEnquiriesView.tsx",
+      "tables": [],
+      "breakAll": 2,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/AdmissionsEnrolmentHubView.tsx",
+      "tables": [
+        {
+          "line": 59,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/AnnouncementsView.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": [
+        "w-[120px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/AppSyllabusCoveragePlanView.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/ArchivedRecordsView.tsx",
+      "tables": [
+        {
+          "line": 487,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        },
+        {
+          "line": 655,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/ArrearsView.tsx",
+      "tables": [
+        {
+          "line": 571,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        },
+        {
+          "line": 848,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": [
+        "min-w-[200px]",
+        "min-w-[220px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/AssessmentsView.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/AttendanceRegisterView.tsx",
+      "tables": [
+        {
+          "line": 740,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/BursarDashboardView.tsx",
+      "tables": [
+        {
+          "line": 218,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/CashFlowLedgerView.tsx",
+      "tables": [
+        {
+          "line": 661,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/ClassesView.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": [
+        "min-w-[34px]",
+        "min-w-[34px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/ClinicManagementView.tsx",
+      "tables": [
+        {
+          "line": 388,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/CompetencyAnalyticsView.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/ComplaintsView.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/ConcernsView.tsx",
+      "tables": [
+        {
+          "line": 622,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": [
+        "w-[180px]",
+        "w-[180px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/CurriculumTrackerView.tsx",
+      "tables": [
+        {
+          "line": 960,
+          "scrollAncestor": true,
+          "minimumWidth": true
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/DashboardView.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/DatabaseOperationsView.tsx",
+      "tables": [
+        {
+          "line": 106,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 2,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/DeputyDashboardView.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/DisciplineClubsView.tsx",
+      "tables": [
+        {
+          "line": 411,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/DocumentSerializationView.tsx",
+      "tables": [
+        {
+          "line": 341,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 1,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/DocumentSigningCenterView.tsx",
+      "tables": [
+        {
+          "line": 608,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        },
+        {
+          "line": 721,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/EDiaryView.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/ExpensesView.tsx",
+      "tables": [
+        {
+          "line": 515,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/FacultyAttendanceRosterCard.tsx",
+      "tables": [
+        {
+          "line": 422,
+          "scrollAncestor": true,
+          "minimumWidth": true
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": [
+        "min-w-[1100px]",
+        "w-[180px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/FeeDeadlineBannerManagementView.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/FeeStructureView.tsx",
+      "tables": [
+        {
+          "line": 582,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        },
+        {
+          "line": 703,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/FinancialReportsView.tsx",
+      "tables": [
+        {
+          "line": 897,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/FormativeAssessmentsView.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/ForwardedPaymentsView.tsx",
+      "tables": [
+        {
+          "line": 608,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": [
+        "w-[150px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/GeofenceManagementSection.tsx",
+      "tables": [
+        {
+          "line": 456,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/GeofenceView.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/HeadTeacherDashboardView.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/InventoryManagementView.tsx",
+      "tables": [
+        {
+          "line": 755,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        },
+        {
+          "line": 863,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        },
+        {
+          "line": 1014,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        },
+        {
+          "line": 1090,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        },
+        {
+          "line": 1203,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        },
+        {
+          "line": 1283,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/InvoicesMpesaView.tsx",
+      "tables": [
+        {
+          "line": 522,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        },
+        {
+          "line": 756,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        },
+        {
+          "line": 894,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": [
+        "min-w-[200px]",
+        "w-[160px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/LearnerFeeCollectionDesk.tsx",
+      "tables": [
+        {
+          "line": 1632,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        },
+        {
+          "line": 1714,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/LearnerProfilesView.tsx",
+      "tables": [
+        {
+          "line": 137,
+          "scrollAncestor": true,
+          "minimumWidth": true
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": [
+        "min-w-[640px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/LearnerSupportView.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/LearningAreasView.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/LibraryView.tsx",
+      "tables": [
+        {
+          "line": 496,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        },
+        {
+          "line": 627,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        },
+        {
+          "line": 719,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        },
+        {
+          "line": 788,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/LunchFeeManagementView.tsx",
+      "tables": [
+        {
+          "line": 1323,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        },
+        {
+          "line": 1629,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        },
+        {
+          "line": 1958,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        },
+        {
+          "line": 2055,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        },
+        {
+          "line": 2097,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": [
+        "min-w-[240px]",
+        "min-w-[240px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/MasterBroadsheetView.tsx",
+      "tables": [
+        {
+          "line": 732,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        },
+        {
+          "line": 860,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        },
+        {
+          "line": 908,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        },
+        {
+          "line": 952,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": [
+        "w-[130px]",
+        "w-[88px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/MyDigitalSignatureView.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/OccurrenceBookView.tsx",
+      "tables": [
+        {
+          "line": 1308,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/ParentConsentView.tsx",
+      "tables": [],
+      "breakAll": 1,
+      "fixedWidths": [
+        "w-[200px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/ParentDashboardView.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/ParentProfileView.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/PayrollManagementView.tsx",
+      "tables": [
+        {
+          "line": 1211,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        },
+        {
+          "line": 1652,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        },
+        {
+          "line": 1727,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": [
+        "w-[120px]",
+        "w-[120px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/RecordsOfWorkView.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/ReportCardsView.tsx",
+      "tables": [
+        {
+          "line": 1946,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 1,
+      "fixedWidths": [
+        "min-w-[240px]",
+        "w-[260px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/SchemesView.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/SchoolCalendarPlanView.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/SponsoredStudentsView.tsx",
+      "tables": [
+        {
+          "line": 594,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/StaffLeaveView.tsx",
+      "tables": [
+        {
+          "line": 62,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        },
+        {
+          "line": 65,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/StaffMessagesView.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/StandaloneArchivedRecordsPage.tsx",
+      "tables": [
+        {
+          "line": 654,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        },
+        {
+          "line": 809,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        },
+        {
+          "line": 943,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": [
+        "w-[1720px]",
+        "w-[1720px]",
+        "w-[200px]",
+        "w-[1720px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/StrandsView.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/StudentFeeCheckerView.tsx",
+      "tables": [
+        {
+          "line": 1463,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        },
+        {
+          "line": 2092,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        },
+        {
+          "line": 2142,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        },
+        {
+          "line": 2260,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        },
+        {
+          "line": 2408,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        },
+        {
+          "line": 2484,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/StudentsView.tsx",
+      "tables": [
+        {
+          "line": 422,
+          "scrollAncestor": true,
+          "minimumWidth": true
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": [
+        "min-w-[880px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/SummativeAssessmentsView.tsx",
+      "tables": [
+        {
+          "line": 1146,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": [
+        "min-w-[140px]",
+        "min-w-[70px]",
+        "w-[65px]",
+        "min-w-[170px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/SuperAdminDashboardView.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/SyllabusCoveragePlanView.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/SyllabusCoverageSelection.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/SystemLogsView.tsx",
+      "tables": [
+        {
+          "line": 417,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": [
+        "w-[150px]",
+        "w-[140px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/TeacherDashboardView.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/TeacherGeofenceClockInCard.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/TeacherProfileView.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/TeacherSalaryAcknowledgementCard.tsx",
+      "tables": [
+        {
+          "line": 130,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/TeacherSalaryAcknowledgementView.tsx",
+      "tables": [
+        {
+          "line": 428,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": [
+        "w-[140px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/TeachersView.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": [
+        "w-[220px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/TimetableView.tsx",
+      "tables": [
+        {
+          "line": 1665,
+          "scrollAncestor": true,
+          "minimumWidth": true
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": [
+        "min-w-[960px]",
+        "w-[75px]",
+        "min-w-[140px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/TransactionReversalsView.tsx",
+      "tables": [
+        {
+          "line": 287,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/UserManagementView.tsx",
+      "tables": [
+        {
+          "line": 561,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": [
+        "w-[120px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/VisualCBCView.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/WebSyllabusCoveragePlanView.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/components/views/WhatsAppBotView.tsx",
+      "tables": [
+        {
+          "line": 1304,
+          "scrollAncestor": true,
+          "minimumWidth": false
+        }
+      ],
+      "breakAll": 0,
+      "fixedWidths": [
+        "min-w-[280px]"
+      ]
+    },
+    {
+      "file": "Frontend/smartshule/src/context/AuthContext.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/index.css",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/main.tsx",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    },
+    {
+      "file": "Frontend/smartshule/src/styles/responsive.css",
+      "tables": [],
+      "breakAll": 0,
+      "fixedWidths": []
+    }
+  ],
+  "notes": [
+    "Non-teaching staff is a staff directory category, not a separate UserRole or portal.",
+    "Director maps to ADMIN; bursar and accountant and parent and guardian have explicit aliases.",
+    "Several documents linked in AI_CONTEXT/INDEX.md are absent; routing and source are authoritative."
+  ]
+}

@@ -1,3 +1,4 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { AcademicTerm, AcademicYear, AssessmentRecord, Student } from '../../types';
 import { apiService } from '../../services/api';
@@ -131,7 +132,7 @@ export const FormativeBroadsheet: React.FC<Props> = ({ assessments, students, re
         <span className="text-on-surface-variant">Counts reflect the latest cells shown.</span>
       </div>
       {sheet.rows.length ? <>
-        <div role="region" aria-label="Formative class broadsheet, scroll horizontally for more learning areas" tabIndex={0} className="hidden max-h-[65vh] overflow-auto md:block print:block print:max-h-none">
+        <ResponsiveTable role="region" aria-label="Formative class broadsheet, scroll horizontally for more learning areas" tabIndex={0} className="hidden max-h-[65vh] overflow-auto md:block print:block print:max-h-none">
           <table className="w-full min-w-[680px] border-collapse text-sm print:min-w-0">
             <caption className="sr-only">Learner formative results. A dash means no assessment recorded. Select a learner to view observation history.</caption>
             <thead className="sticky top-0 z-20 bg-slate-50 text-left text-xs text-slate-700"><tr>
@@ -150,7 +151,7 @@ export const FormativeBroadsheet: React.FC<Props> = ({ assessments, students, re
               <td className="p-3 text-center text-xs tabular-nums">{sheet.columns.length ? `${row.cells.size} / ${sheet.columns.length}` : 'Not assessed'}</td>
             </tr>)}</tbody>
           </table>
-        </div>
+        </ResponsiveTable>
         <div className="divide-y divide-slate-200 md:hidden print:hidden">{sheet.rows.map(row => <article key={row.id} className="p-4">
           <button type="button" className="flex min-h-11 w-full items-center justify-between gap-3 text-left text-primary" aria-expanded={row.id === expandedLearner} aria-controls="formative-learner-history" onClick={() => setExpandedLearner(row.id === expandedLearner ? null : row.id)}><span className="min-w-0 font-semibold">{row.name}<span className="mt-1 block text-xs font-normal text-slate-600">{row.admNo}{row.stream ? ` · ${row.stream}` : ''}</span></span><span className="shrink-0 text-xs font-semibold">View history</span></button>
           <dl className="mt-3 space-y-2">{sheet.columns.map(column => <div key={column.key} className="flex items-center justify-between gap-3 text-sm"><dt className="min-w-0 break-words">{column.label}</dt><dd className="shrink-0">{row.cells.get(column.key)?.[0] ? <FormativeRating rating={row.cells.get(column.key)![0].rating} /> : <span className="text-xs text-slate-500">Not assessed</span>}</dd></div>)}</dl>

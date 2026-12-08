@@ -1,0 +1,59 @@
+{
+  "phase": "after",
+  "widths": [
+    320
+  ],
+  "roles": [
+    "CURRICULUM_TEACHER"
+  ],
+  "buildFingerprint": "e3d6b5b83673e5605b79bd87344a844c246697a1b34cab97b90e5246fcf9e174",
+  "complete": true,
+  "results": [
+    {
+      "role": "CURRICULUM_TEACHER",
+      "tab": "schemes-lesson-plans",
+      "width": 320,
+      "height": 640,
+      "orientation": "portrait",
+      "pass": true,
+      "pageWidth": 320,
+      "viewport": 320,
+      "overflow": false,
+      "outside": [],
+      "clipped": [],
+      "overlaps": [],
+      "narrowWords": [],
+      "buttons": 6,
+      "shortTargets": 0,
+      "tables": 0,
+      "rows": 0,
+      "cards": 0,
+      "error": false,
+      "text": 255,
+      "errors": []
+    },
+    {
+      "role": "CURRICULUM_TEACHER",
+      "tab": "schemes-lesson-plans",
+      "width": 320,
+      "height": 240,
+      "orientation": "landscape",
+      "pass": true,
+      "pageWidth": 320,
+      "viewport": 320,
+      "overflow": false,
+      "outside": [],
+      "clipped": [],
+      "overlaps": [],
+      "narrowWords": [],
+      "buttons": 6,
+      "shortTargets": 0,
+      "tables": 0,
+      "rows": 0,
+      "cards": 0,
+      "error": false,
+      "text": 255,
+      "errors": []
+    }
+  ]
+}

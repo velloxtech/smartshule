@@ -1,3 +1,4 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
 import React, { useState, useEffect, useMemo } from 'react';
 import { ConcernRecord, ConcernMessage, ConcernAttachment, UserRole } from '../../types';
 import { apiService } from '../../services/api';
@@ -617,7 +618,7 @@ export const ConcernsView: React.FC = () => {
             </div>
           ) : (
             <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 shadow-sm overflow-hidden">
-              <div className="overflow-x-auto">
+              <ResponsiveTable className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="bg-surface border-b border-outline-variant/30 text-on-surface-variant font-bold">
@@ -748,7 +749,7 @@ export const ConcernsView: React.FC = () => {
                     })}
                   </tbody>
                 </table>
-              </div>
+              </ResponsiveTable>
             </div>
           )}
         </div>

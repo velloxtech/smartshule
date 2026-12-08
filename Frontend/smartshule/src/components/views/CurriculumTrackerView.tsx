@@ -1,3 +1,4 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
 import React, { useState, useEffect, useMemo } from 'react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -955,7 +956,7 @@ export const CurriculumTrackerView: React.FC<CurriculumTrackerViewProps> = ({ on
       {/* WEEKLY TAB */}
       {activeTab === 'weekly' && selectedTracker && (
         <div className="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl shadow-sm overflow-hidden print-full-width">
-          <div className="overflow-x-auto">
+          <ResponsiveTable className="overflow-x-auto">
             <table className="min-w-full text-left text-sm print-table">
               <thead className="bg-surface/80 border-b border-outline-variant/30">
                 <tr>
@@ -1069,7 +1070,7 @@ export const CurriculumTrackerView: React.FC<CurriculumTrackerViewProps> = ({ on
                 })}
               </tbody>
             </table>
-          </div>
+          </ResponsiveTable>
         </div>
       )}
 

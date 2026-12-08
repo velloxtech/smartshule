@@ -1,3 +1,4 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
 import {LearnerIdentity} from '../common/LearnerProfileSections';
 import {LearnerProfileModal} from '../modals/LearnerProfileModal';
 import {printSchoolDocument} from '../../utils/documents/printSchoolDocument';
@@ -133,12 +134,12 @@ export const LearnerProfilesView: React.FC = () => {
                   <div><p className="font-bold text-primary">{schoolName}</p><h3 className="text-lg font-bold">{opened.academicYearName} · {opened.termName} Report Card</h3><p className="text-sm">{resolveGradeName(opened.gradeLevel)} · {label(opened.overallPerformanceLevel)}</p></div>
                   <button onClick={() => void printSchoolDocument()} className="no-print self-start bg-primary text-white px-4 py-2 rounded-xl text-sm">Print / Save PDF</button>
                 </div>
-                <div className="overflow-x-auto" role="region" aria-label="Report card learning areas" tabIndex={0}><table className="w-full min-w-[640px] print:min-w-0 text-sm text-left">
+                <ResponsiveTable className="overflow-x-auto" role="region" aria-label="Report card learning areas" tabIndex={0}><table className="w-full min-w-[640px] print:min-w-0 text-sm text-left">
                   <thead><tr><th className="p-2">Learning area</th><th className="p-2">Score</th><th className="p-2">Performance</th><th className="p-2">Remarks</th></tr></thead>
                   <tbody>{opened.learningAreaAssessments.map((area, i) => <tr key={`${area.learningAreaId}-${i}`}>
                     <td className="p-2">{area.learningAreaName}</td><td className="p-2">{area.score ?? '—'}</td><td className="p-2">{label(area.performanceLevel)}</td><td className="p-2">{area.teacherRemarks || '—'}</td>
                   </tr>)}</tbody>
-                </table></div>
+                </table></ResponsiveTable>
                 <div className="flex flex-wrap gap-6 text-sm">
                   {opened.meanGrade && <p><strong>Mean grade:</strong> {opened.meanGrade}</p>}
                   {opened.totalMarks != null && <p><strong>Total marks:</strong> {opened.totalMarks}</p>}

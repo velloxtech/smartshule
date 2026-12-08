@@ -1,0 +1,52 @@
+{
+  "phase": "before",
+  "widths": [
+    320
+  ],
+  "roles": [
+    "TEACHER"
+  ],
+  "complete": true,
+  "results": [
+    {
+      "role": "TEACHER",
+      "tab": "attendance-register",
+      "width": 320,
+      "height": 640,
+      "orientation": "portrait",
+      "pass": true,
+      "pageWidth": 320,
+      "viewport": 320,
+      "overflow": false,
+      "outside": [],
+      "narrowWords": [],
+      "buttons": 21,
+      "shortTargets": 0,
+      "tables": 0,
+      "rows": 0,
+      "error": false,
+      "text": 807,
+      "errors": []
+    },
+    {
+      "role": "TEACHER",
+      "tab": "attendance-register",
+      "width": 320,
+      "height": 240,
+      "orientation": "landscape",
+      "pass": true,
+      "pageWidth": 320,
+      "viewport": 320,
+      "overflow": false,
+      "outside": [],
+      "narrowWords": [],
+      "buttons": 21,
+      "shortTargets": 0,
+      "tables": 0,
+      "rows": 0,
+      "error": false,
+      "text": 807,
+      "errors": []
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
 import React, { useState, useEffect } from 'react';
 import { apiService } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -336,7 +337,7 @@ export function DocumentSerializationView() {
           </div>
 
           {rows.length > 0 ? (
-            <div className="overflow-x-auto">
+            <ResponsiveTable className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-sm">
                 <thead>
                   <tr className="border-b border-stone-200 bg-stone-50/90 text-xs font-semibold uppercase tracking-wider text-stone-500">
@@ -381,7 +382,7 @@ export function DocumentSerializationView() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ResponsiveTable>
           ) : (
             <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
               <div className="rounded-full bg-rose-950/10 p-3 text-rose-900">

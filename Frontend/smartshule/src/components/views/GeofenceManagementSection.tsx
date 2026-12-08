@@ -1,3 +1,4 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
 import React, { useState, useEffect, useCallback } from 'react';
 import { apiService } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -451,7 +452,7 @@ export const GeofenceManagementSection: React.FC<GeofenceManagementSectionProps>
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <ResponsiveTable className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b border-surface-container bg-surface-container/50 text-on-surface-variant uppercase tracking-wider text-[10px]">
@@ -507,7 +508,7 @@ export const GeofenceManagementSection: React.FC<GeofenceManagementSectionProps>
                 ))}
               </tbody>
             </table>
-          </div>
+          </ResponsiveTable>
         )}
       </div>
     </div>

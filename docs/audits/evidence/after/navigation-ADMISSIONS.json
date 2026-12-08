@@ -1,0 +1,25 @@
+{
+  "role": "ADMISSIONS",
+  "tabs": [
+    "dashboard",
+    "classes-streams",
+    "attendance-register",
+    "students-guardians",
+    "staff-directory",
+    "onboard-staff",
+    "teachers-staff",
+    "non-teaching-staff",
+    "staff-leave",
+    "admissions-dashboard",
+    "admissions-enquiries",
+    "application-review",
+    "admit-learner",
+    "admission-reports",
+    "timetable",
+    "student-fee-search",
+    "announcements",
+    "staff-messages",
+    "digital-signature",
+    "document-signing"
+  ]
+}

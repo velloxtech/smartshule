@@ -1,3 +1,4 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
 import {downloadSchoolCSV} from '../../utils/documents/downloadSchoolCSV';
 import {printSchoolDocument} from '../../utils/documents/printSchoolDocument';
 import React, { useState, useEffect, useMemo } from 'react';
@@ -1318,7 +1319,7 @@ export const LunchFeeManagementView: React.FC = () => {
 
           {/* Roster Table */}
           <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/30 shadow-xs overflow-hidden">
-            <div className="overflow-x-auto">
+            <ResponsiveTable className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="bg-surface-container-low/60 text-on-surface-variant font-semibold border-b border-outline-variant/30">
@@ -1484,7 +1485,7 @@ export const LunchFeeManagementView: React.FC = () => {
                   )}
                 </tbody>
               </table>
-            </div>
+            </ResponsiveTable>
           </div>
         </div>
       )}
@@ -1624,7 +1625,7 @@ export const LunchFeeManagementView: React.FC = () => {
 
           {/* Expenses Table */}
           <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/30 shadow-xs overflow-hidden">
-            <div className="overflow-x-auto">
+            <ResponsiveTable className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="bg-surface-container-low/60 text-on-surface-variant font-semibold border-b border-outline-variant/30">
@@ -1757,7 +1758,7 @@ export const LunchFeeManagementView: React.FC = () => {
                   )}
                 </tbody>
               </table>
-            </div>
+            </ResponsiveTable>
           </div>
         </div>
       )}
@@ -1953,7 +1954,7 @@ export const LunchFeeManagementView: React.FC = () => {
                     Daily Collection Audit ({weeklyReport.startDate} to {weeklyReport.endDate})
                   </h4>
                 </div>
-                <div className="overflow-x-auto">
+                <ResponsiveTable className="overflow-x-auto">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
                       <tr className="bg-surface-container-low/60 text-on-surface-variant font-semibold border-b border-outline-variant/30">
@@ -1984,7 +1985,7 @@ export const LunchFeeManagementView: React.FC = () => {
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </ResponsiveTable>
               </div>
             </div>
           )}
@@ -2050,7 +2051,7 @@ export const LunchFeeManagementView: React.FC = () => {
                     Monthly Calendar Week Reconciliations ({monthlyReport.monthName} {monthlyReport.year})
                   </h4>
                 </div>
-                <div className="overflow-x-auto">
+                <ResponsiveTable className="overflow-x-auto">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
                       <tr className="bg-surface-container-low/60 text-on-surface-variant font-semibold border-b border-outline-variant/30">
@@ -2073,7 +2074,7 @@ export const LunchFeeManagementView: React.FC = () => {
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </ResponsiveTable>
               </div>
             </div>
           )}
@@ -2092,7 +2093,7 @@ export const LunchFeeManagementView: React.FC = () => {
               </div>
             </div>
 
-            <div className="overflow-x-auto">
+            <ResponsiveTable className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="bg-surface-container-low/60 text-on-surface-variant font-semibold border-b border-outline-variant/30">
@@ -2168,7 +2169,7 @@ export const LunchFeeManagementView: React.FC = () => {
                   )}
                 </tbody>
               </table>
-            </div>
+            </ResponsiveTable>
           </div>
         </div>
       )}

@@ -1,3 +1,4 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
 import { outputReport } from '../../utils/documents/reportOutput';
 import { broadsheetReport } from '../../utils/documents/adminReports';
 import { useAuth } from '../../context/AuthContext';
@@ -468,9 +469,9 @@ export const MasterBroadsheetView: React.FC = () => {
         <div className="border-t border-[#D5D9E2]" />
 
         {/* Row 2: Aligned Controls */}
-        <div className="flex flex-wrap lg:flex-nowrap items-end gap-3.5">
+        <div className="grid grid-cols-1 items-end gap-3.5 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
           {/* Stream Dropdown */}
-          <div className="flex-1 min-w-[200px]">
+          <div className="min-w-0">
             <div className="flex items-center justify-between mb-1.5">
               <label className="text-[12px] text-[#526174] font-normal">Stream</label>
               <span
@@ -483,7 +484,7 @@ export const MasterBroadsheetView: React.FC = () => {
             <select
               value={selectedStreamId}
               onChange={(e) => setSelectedStreamId(e.target.value)}
-              className="w-full h-[38px] px-3 py-2 rounded-lg border border-[#D5D9E2] bg-white text-[14px] font-medium text-[#172033] hover:border-[#791329]/40 focus:outline-none focus:ring-2 focus:ring-[#791329]/20 focus:border-[#791329] transition-colors cursor-pointer"
+              className="w-full min-h-11 px-3 py-2 rounded-lg border border-[#D5D9E2] bg-white text-[14px] font-medium text-[#172033] hover:border-[#791329]/40 focus:outline-none focus:ring-2 focus:ring-[#791329]/20 focus:border-[#791329] transition-colors cursor-pointer"
             >
               <option value="all">
                 {user?.role === 'TEACHER' ? 'Permitted streams' : 'All streams'}
@@ -497,12 +498,12 @@ export const MasterBroadsheetView: React.FC = () => {
           </div>
 
           {/* Assessment Type Dropdown */}
-          <div className="flex-1 min-w-[200px]">
+          <div className="min-w-0">
             <label className="text-[12px] text-[#526174] font-normal mb-1.5 block">Assessment Type</label>
             <select
               value={selectedExamType}
               onChange={(e) => setSelectedExamType(e.target.value)}
-              className="w-full h-[38px] px-3 py-2 rounded-lg border border-[#D5D9E2] bg-white text-[14px] font-medium text-[#172033] hover:border-[#791329]/40 focus:outline-none focus:ring-2 focus:ring-[#791329]/20 focus:border-[#791329] transition-colors cursor-pointer"
+              className="w-full min-h-11 px-3 py-2 rounded-lg border border-[#D5D9E2] bg-white text-[14px] font-medium text-[#172033] hover:border-[#791329]/40 focus:outline-none focus:ring-2 focus:ring-[#791329]/20 focus:border-[#791329] transition-colors cursor-pointer"
             >
               <option value="End of Term Examination">End of Term Examination</option>
               <option value="Mid-Term Assessment">Mid-Term Assessment</option>
@@ -512,9 +513,9 @@ export const MasterBroadsheetView: React.FC = () => {
           </div>
 
           {/* Merged Term & Year Control */}
-          <div className="flex-1 min-w-[230px]">
+          <div className="min-w-0">
             <label className="text-[12px] text-[#526174] font-normal mb-1.5 block">Term</label>
-            <div className="flex h-[38px] rounded-lg border border-[#D5D9E2] bg-white overflow-hidden hover:border-[#791329]/40 focus-within:ring-2 focus-within:ring-[#791329]/20 focus-within:border-[#791329] transition-colors">
+            <div className="flex min-h-11 rounded-lg border border-[#D5D9E2] bg-white overflow-hidden hover:border-[#791329]/40 focus-within:ring-2 focus-within:ring-[#791329]/20 focus-within:border-[#791329] transition-colors">
               <select
                 value={selectedTerm}
                 onChange={(e) => setSelectedTerm(e.target.value)}
@@ -547,7 +548,7 @@ export const MasterBroadsheetView: React.FC = () => {
             <button
               type="button"
               onClick={() => fetchBroadsheetData(selectedStreamId)}
-              className="h-[38px] px-4 rounded-lg bg-[#791329] hover:bg-[#5F0D20] text-white text-[13px] font-medium flex items-center justify-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+              className="w-full min-h-11 px-4 rounded-lg bg-[#791329] hover:bg-[#5F0D20] text-white text-[13px] font-medium flex items-center justify-center gap-1.5 shadow-xs transition-colors cursor-pointer"
             >
               <span className="material-symbols-outlined text-[18px]">refresh</span>
               <span>Recalculate Broadsheet</span>
@@ -727,7 +728,7 @@ export const MasterBroadsheetView: React.FC = () => {
             {/* 1. MARKSHEET TABLE */}
             {activeTab === 'marksheet' && (
               <div className="border border-slate-200 rounded-xl overflow-hidden shadow-sm bg-surface-container-lowest">
-                <div className="w-full overflow-x-auto">
+                <ResponsiveTable className="w-full overflow-x-auto">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
                       <tr className="bg-surface-container-low text-slate-800 font-bold border-b border-slate-300 text-center">
@@ -840,7 +841,7 @@ export const MasterBroadsheetView: React.FC = () => {
                       </tr>
                     </tbody>
                   </table>
-                </div>
+                </ResponsiveTable>
               </div>
             )}
 
@@ -855,7 +856,7 @@ export const MasterBroadsheetView: React.FC = () => {
                     {scopeFilter === 'SCHOOL' ? 'Every grade ranked against the entire school' : 'Streams ranked within current grade cohort'}
                   </p>
                 </div>
-                <div className="overflow-x-auto">
+                <ResponsiveTable className="overflow-x-auto">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
                       <tr className="bg-surface-container-low text-slate-800 font-bold border-b border-slate-200">
@@ -892,7 +893,7 @@ export const MasterBroadsheetView: React.FC = () => {
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </ResponsiveTable>
               </div>
             )}
 
@@ -903,7 +904,7 @@ export const MasterBroadsheetView: React.FC = () => {
                   <h3 className="text-base font-extrabold text-slate-900">Best Performing Class Per Subject</h3>
                   <p className="text-xs text-slate-500 mt-0.5">Top performing streams for each learning area</p>
                 </div>
-                <div className="overflow-x-auto">
+                <ResponsiveTable className="overflow-x-auto">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
                       <tr className="bg-surface-container-low text-slate-800 font-bold border-b border-slate-200">
@@ -932,7 +933,7 @@ export const MasterBroadsheetView: React.FC = () => {
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </ResponsiveTable>
               </div>
             )}
 
@@ -947,7 +948,7 @@ export const MasterBroadsheetView: React.FC = () => {
                     {scopeFilter === 'SCHOOL' ? 'Highest scoring learners across all classes in the school' : 'Subject champions within this grade cohort'}
                   </p>
                 </div>
-                <div className="overflow-x-auto">
+                <ResponsiveTable className="overflow-x-auto">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
                       <tr className="bg-surface-container-low text-slate-800 font-bold border-b border-slate-200">
@@ -972,7 +973,7 @@ export const MasterBroadsheetView: React.FC = () => {
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </ResponsiveTable>
               </div>
             )}
           </div>

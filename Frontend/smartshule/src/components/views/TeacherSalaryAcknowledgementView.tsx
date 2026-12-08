@@ -1,3 +1,4 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
 import {printSchoolDocument} from '../../utils/documents/printSchoolDocument';
 import React, { useState, useEffect, useRef } from 'react';
 import {
@@ -423,7 +424,7 @@ export const TeacherSalaryAcknowledgementView: React.FC = () => {
         </div>
       ) : (
         <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 overflow-hidden shadow-xs">
-          <div className="overflow-x-auto">
+          <ResponsiveTable className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-surface text-on-surface-variant uppercase font-bold border-b border-outline-variant/30 text-[10px] tracking-wider">
                 <tr>
@@ -547,7 +548,7 @@ export const TeacherSalaryAcknowledgementView: React.FC = () => {
                 })}
               </tbody>
             </table>
-          </div>
+          </ResponsiveTable>
         </div>
       )}
 

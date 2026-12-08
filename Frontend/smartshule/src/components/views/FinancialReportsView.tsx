@@ -1,3 +1,4 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
 import { outputReport } from '../../utils/documents/reportOutput';
 import { financialReport } from '../../utils/documents/adminReports';
 import React, { useState, useEffect, useMemo } from 'react';
@@ -892,7 +893,7 @@ export const FinancialReportsView: React.FC = () => {
               </div>
             </div>
 
-            <div className="overflow-x-auto mt-4">
+            <ResponsiveTable className="overflow-x-auto mt-4">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="border-b border-outline-variant/30 bg-surface-variant/20 text-on-surface-variant uppercase tracking-wider font-bold">
@@ -920,7 +921,7 @@ export const FinancialReportsView: React.FC = () => {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ResponsiveTable>
           </div>
         </div>
       )}

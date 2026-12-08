@@ -1,3 +1,4 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { Student, Teacher } from '../../types';
@@ -181,7 +182,7 @@ export const AdmissionsDashboardView: React.FC<AdmissionsDashboardViewProps> = (
             <span>Click &ldquo;Admit New Learner&rdquo; to process your first student intake.</span>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <ResponsiveTable className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-surface-container-low text-on-surface-variant uppercase text-[10px] font-bold border-b border-outline-variant/30">
                 <tr>
@@ -226,7 +227,7 @@ export const AdmissionsDashboardView: React.FC<AdmissionsDashboardViewProps> = (
                 ))}
               </tbody>
             </table>
-          </div>
+          </ResponsiveTable>
         )}
       </div>
 

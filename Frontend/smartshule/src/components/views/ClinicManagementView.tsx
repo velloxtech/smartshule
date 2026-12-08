@@ -361,7 +361,7 @@ export const ClinicManagementView: React.FC = () => {
  placeholder="Search student, symptom, treatment..."
  value={searchQuery}
  onChange={(e) => setSearchQuery(e.target.value)}
- className="pl-8 pr-3 py-1.5 rounded-lg border border-outline-variant/30 bg-surface text-sm text-on-surface "
+ className="w-full min-w-0 pl-8 pr-3 py-1.5 rounded-lg border border-outline-variant/30 bg-surface text-sm text-on-surface "
  />
  </div>
  </div>

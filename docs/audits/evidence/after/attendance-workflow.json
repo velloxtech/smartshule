@@ -1,0 +1,179 @@
+{
+  "role": "TEACHER",
+  "tab": "attendance-register",
+  "restored": true,
+  "saved": true,
+  "syncEvent": 1,
+  "requests": [
+    {
+      "path": "/api/v1/auth/profile",
+      "query": {},
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/academics/context",
+      "query": {},
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/academics/school",
+      "query": {},
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/learner-support/summary",
+      "query": {},
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/staff-messages/conversations",
+      "query": {},
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/students",
+      "query": {},
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/geofence",
+      "query": {},
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/geofence/today",
+      "query": {},
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/teachers/me/profile",
+      "query": {},
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/academics/classes",
+      "query": {},
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/teachers",
+      "query": {},
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/academics/streams/by-class/class",
+      "query": {},
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/CBC/formative",
+      "query": {},
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/academics/teacher/authorized-context",
+      "query": {
+        "academicYearId": "year",
+        "termId": "term"
+      },
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/timetables/teacher",
+      "query": {
+        "teacherId": "fixture-teacher",
+        "termId": "term",
+        "academicYearId": "year"
+      },
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/curriculum/schemes",
+      "query": {
+        "teacherId": "fixture-teacher"
+      },
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/curriculum/lesson-plans",
+      "query": {
+        "teacherId": "fixture-teacher"
+      },
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/CBC/summative",
+      "query": {},
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/CBC/formative",
+      "query": {},
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/students",
+      "query": {
+        "limit": "50"
+      },
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/academics/years",
+      "query": {},
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/academics/terms/by-year/year",
+      "query": {},
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/teachers",
+      "query": {},
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/academics/class-teacher",
+      "query": {},
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/academics/years",
+      "query": {},
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/teachers/me/profile",
+      "query": {},
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/students",
+      "query": {
+        "streamId": "stream"
+      },
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/attendance/daily",
+      "query": {
+        "date": "2026-12-08",
+        "type": "DAILY_MORNING",
+        "streamId": "stream",
+        "classRoomId": "class"
+      },
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/staff-messages/conversations",
+      "query": {},
+      "method": "GET"
+    },
+    {
+      "path": "/api/v1/attendance",
+      "query": {},
+      "method": "POST"
+    }
+  ]
+}

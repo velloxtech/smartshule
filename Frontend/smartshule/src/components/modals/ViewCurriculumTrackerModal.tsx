@@ -1,3 +1,4 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
 import React, { useState } from 'react';
 import { CurriculumTracker, CurriculumTrackerWeekItem, CurriculumTrackerDailyLog } from '../../types';
 import { ViewTrackerWeekModal } from './ViewTrackerWeekModal';
@@ -153,7 +154,7 @@ export const ViewCurriculumTrackerModal: React.FC<ViewCurriculumTrackerModalProp
                 </div>
               ) : (
                 <div className="border border-slate-200 rounded-xl overflow-hidden shadow-xs">
-                  <div className="ui-table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}><table className="w-full text-left border-collapse">
+                  <ResponsiveTable className="ui-table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}><table className="w-full text-left border-collapse">
                     <thead>
                       <tr className="bg-surface-container-low text-slate-700 font-black border-b border-slate-200 text-[11px] uppercase tracking-wider">
                         <th className="py-2.5 px-3 w-16 text-center">Week</th>
@@ -234,7 +235,7 @@ export const ViewCurriculumTrackerModal: React.FC<ViewCurriculumTrackerModalProp
                         );
                       })}
                     </tbody>
-                  </table></div>
+                  </table></ResponsiveTable>
                 </div>
               )}
             </div>

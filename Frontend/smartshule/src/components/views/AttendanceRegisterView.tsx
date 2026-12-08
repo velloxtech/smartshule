@@ -1,3 +1,5 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
+import {LearnerAttendanceRow} from '../common/LearnerAttendanceRow';
 import {ATTENDANCE_STATUSES,attendanceLabels,attendanceMeaning,registerCounts,RegisterStatus} from '../../utils/attendanceStatus';
 import React, { useState, useEffect } from 'react';
 import jsPDF from 'jspdf';
@@ -622,7 +624,7 @@ export const AttendanceRegisterView: React.FC<AttendanceRegisterViewProps> = ({
       <div className="space-y-6 pb-12 font-body">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 font-label-md text-label-md text-on-surface-variant">
+            <div className="flex flex-wrap items-center gap-2 font-label-md text-label-md text-on-surface-variant">
               <span>Home</span>
               <span>/</span>
               <span>Parent Portal</span>
@@ -639,7 +641,7 @@ export const AttendanceRegisterView: React.FC<AttendanceRegisterViewProps> = ({
 
           <div className="flex items-center gap-2 flex-wrap">
             {parentChildren.length > 1 && (
-              <div className="flex items-center gap-2">
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <span className="text-xs font-bold text-on-surface-variant">Select Child:</span>
                 <select
                   value={selectedChildId}
@@ -675,7 +677,7 @@ export const AttendanceRegisterView: React.FC<AttendanceRegisterViewProps> = ({
                 <h2 className="text-base font-bold text-on-surface">
                   {activeChild.firstName} {activeChild.lastName}
                 </h2>
-                <div className="flex items-center gap-2 text-xs text-on-surface-variant mt-0.5">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-on-surface-variant mt-0.5">
                   <span className="font-data-mono">Adm: {activeChild.admissionNumber}</span>
                   <span>•</span>
                   <span>{activeChild.gradeLevel ? activeChild.gradeLevel.replace('_', ' ') : 'Primary'}</span>
@@ -720,8 +722,8 @@ export const AttendanceRegisterView: React.FC<AttendanceRegisterViewProps> = ({
           </div>
         </div>
 
-        <div className="bg-surface-container-lowest rounded-xl shadow-xs border border-outline-variant/30 p-6 space-y-4">
-          <div className="flex items-center justify-between border-b border-surface-container pb-3">
+        <div className="bg-surface-container-lowest rounded-xl shadow-xs border border-outline-variant/30 p-3 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-surface-container pb-3">
             <div>
               <h3 className="font-bold text-base text-primary">Term Roll-Call Check-in History</h3>
               <p className="text-xs text-on-surface-variant">Daily morning roll-call logs recorded by class educator</p>
@@ -734,7 +736,7 @@ export const AttendanceRegisterView: React.FC<AttendanceRegisterViewProps> = ({
           {parentLoading ? (
             <div className="py-8 text-center text-xs text-on-surface-variant">Loading attendance logs...</div>
           ) : history.length > 0 ? (
-            <div className="overflow-x-auto">
+            <ResponsiveTable className="overflow-x-auto">
               <table className="w-full text-xs text-left">
                 <thead className="bg-surface-container-low text-on-surface-variant uppercase font-bold border-b border-outline-variant/20">
                   <tr>
@@ -771,7 +773,7 @@ export const AttendanceRegisterView: React.FC<AttendanceRegisterViewProps> = ({
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ResponsiveTable>
           ) : (
             <div className="py-8 text-center text-on-surface-variant text-xs space-y-1">
               <span className="material-symbols-outlined text-3xl text-emerald-600">verified</span>
@@ -790,7 +792,7 @@ export const AttendanceRegisterView: React.FC<AttendanceRegisterViewProps> = ({
     <div className="space-y-6 pb-12">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 font-label-md text-label-md text-on-surface-variant">
+          <div className="flex flex-wrap items-center gap-2 font-label-md text-label-md text-on-surface-variant">
             <span>Home</span>
             <span>/</span>
             <span>Attendance & Daily Roll</span>
@@ -942,8 +944,9 @@ export const AttendanceRegisterView: React.FC<AttendanceRegisterViewProps> = ({
       </div>
 
       {/* Active Class Register Table */}
-      <div className="bg-surface-container-lowest rounded-xl shadow-xs border border-outline-variant/30 p-6 space-y-4">
-        <div className="flex items-center justify-between border-b border-surface-container pb-3">
+      <p aria-live="polite" className="text-sm text-on-surface-variant">Excused: {counts.excused} · Sick: {counts.sick} · Not recorded: {counts.unmarked}</p>
+      <div className="bg-surface-container-lowest rounded-xl shadow-xs border border-outline-variant/30 p-3 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-surface-container pb-3">
           <div>
             <h3 className="font-bold text-base text-primary">Daily Morning Roll-Call Register</h3>
             <p className="text-xs text-on-surface-variant">{teacherDisplayName} · {getAssignedDisplayName()}</p>
@@ -955,68 +958,7 @@ export const AttendanceRegisterView: React.FC<AttendanceRegisterViewProps> = ({
 
         {students.length > 0 ? (
           <div className="space-y-2">
-            {students.map((st) => {
-              const currentStatus = attendanceEntries[st.id] || 'NOT_RECORDED';
-              const displayName = st.fullName || `${st.firstName || ''} ${st.lastName || ''}`.trim() || st.name || 'Learner';
-              return (
-                <div
-                  key={st.id}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 rounded-xl bg-surface-container-low text-xs gap-3"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center font-bold text-xs">
-                      {displayName.split(' ').map((n: string) => n[0]).join('')}
-                    </div>
-                    <div>
-                      <div className="font-bold text-sm text-on-surface">{displayName}</div>
-                      <div className="text-[11px] text-outline font-data-mono">{st.admissionNumber || st.admNo}</div>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col sm:flex-row items-end sm:items-center gap-2 self-end sm:self-auto">
-                    {(['ABSENT','EXCUSED','SICK'].includes(currentStatus)) && (
-                      <input
-                        type="text"
-                        placeholder={currentStatus === 'ABSENT' ? 'Absence note (optional)' : currentStatus==='SICK'?'Sickness note (optional)':'Approved absence note (optional)'}
-                        value={attendanceRemarks[st.id] || ''}
-                        onChange={(e) => setAttendanceRemarks((prev) => ({ ...prev, [st.id]: e.target.value }))}
-                        className="px-2.5 py-1 text-xs border border-outline-variant/60 rounded-lg bg-surface-container-lowest text-on-surface w-48 focus:w-64 transition-all"
-                      />
-                    )}
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {currentStatus==='NOT_RECORDED'&&<span className="text-xs font-semibold text-amber-800">Not recorded</span>}
-                      {ATTENDANCE_STATUSES.map((status) => {
-                        const isSelected = currentStatus === status;
-                        return (
-                          <button
-                            key={status}
-                            type="button"
-                            aria-pressed={isSelected}
-                            aria-label={`${displayName}: ${attendanceLabels[status]}`}
-                            title={attendanceMeaning[status]}
-                            disabled={isSaving||registerLoading}
-                            onClick={() => handleStatusChange(st.id, status)}
-                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                              isSelected
-                                ? status === 'PRESENT'
-                                  ? 'bg-primary text-white shadow-xs'
-                                  : status === 'ABSENT'
-                                  ? 'bg-error text-white shadow-xs'
-                                  : status === 'LATE'
-                                  ? 'bg-primary text-white shadow-xs'
-                                  : 'bg-primary text-white shadow-xs'
-                                : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high'
-                            }`}
-                          >
-                            {attendanceLabels[status]}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+            {students.map(st=><LearnerAttendanceRow key={st.id} student={st} status={attendanceEntries[st.id]||'NOT_RECORDED'} remarks={attendanceRemarks[st.id]||''} disabled={isSaving||registerLoading} onStatus={status=>handleStatusChange(st.id,status)} onRemarks={value=>setAttendanceRemarks(prev=>({...prev,[st.id]:value}))}/>)}
           </div>
         ) : (
           <div className="py-12 text-center text-on-surface-variant text-xs space-y-2">
@@ -1026,6 +968,7 @@ export const AttendanceRegisterView: React.FC<AttendanceRegisterViewProps> = ({
           </div>
         )}
       </div>
+      {students.length>0&&<div className="ui-toolbar rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-3"><div className="min-w-0"><p className="text-sm text-on-surface-variant">{getAssignedDisplayName()} · {registerDate} · {counts.marked} / {students.length} marked</p>{saveMessage&&<p role="status" className="mt-2 text-sm font-semibold text-success">{saveMessage}</p>}</div><button type="button" onClick={handleSaveRegister} disabled={isSaving||registerLoading||Boolean(registerError)||!counts.marked} className="ui-button ui-button-primary">{isSaving?'Saving…':'Save marked attendance'}</button></div>}
     </div>
   );
 };

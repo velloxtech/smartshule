@@ -1,3 +1,4 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
 import React, { useState, useEffect, useMemo } from 'react';
 import { apiService } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -482,7 +483,7 @@ export const ArchivedRecordsView: React.FC<ArchivedRecordsViewProps> = ({
                 </p>
               </div>
             ) : (
-              <div className="overflow-x-auto">
+              <ResponsiveTable className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="bg-surface-container-low border-b border-outline-variant/20 text-on-surface-variant font-bold">
@@ -574,7 +575,7 @@ export const ArchivedRecordsView: React.FC<ArchivedRecordsViewProps> = ({
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </ResponsiveTable>
             )}
           </div>
         )}
@@ -650,7 +651,7 @@ export const ArchivedRecordsView: React.FC<ArchivedRecordsViewProps> = ({
               </span>
             </div>
 
-            <div className="overflow-x-auto">
+            <ResponsiveTable className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="bg-surface-container-low border-b border-outline-variant/20 text-on-surface-variant font-bold">
@@ -689,7 +690,7 @@ export const ArchivedRecordsView: React.FC<ArchivedRecordsViewProps> = ({
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ResponsiveTable>
           </div>
         )}
 

@@ -1,3 +1,4 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
 import {useDialogFocus} from '../../hooks/useDialogFocus';
 import { SchemeApprovalActions } from '../curriculum/SchemeApprovalActions';
 import { canReviewCurriculum, canPrepareCurriculum } from '../../utils/curriculumPermissions';
@@ -192,7 +193,7 @@ export const ViewSchemeModal: React.FC<ViewSchemeModalProps> = ({
             </div>
           ) : (
             <div className="border border-slate-200 rounded-xl overflow-hidden shadow-xs">
-              <div className="overflow-x-auto">
+              <ResponsiveTable className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="bg-surface-container-low/90 text-slate-700 font-black border-b border-slate-200 text-[11px] uppercase tracking-wider">
@@ -285,7 +286,7 @@ export const ViewSchemeModal: React.FC<ViewSchemeModalProps> = ({
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </ResponsiveTable>
             </div>
           )}
         </div>

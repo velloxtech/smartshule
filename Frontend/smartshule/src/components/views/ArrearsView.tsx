@@ -1,3 +1,4 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
 import {downloadSchoolCSV} from '../../utils/documents/downloadSchoolCSV';
 import {printSchoolDocument} from '../../utils/documents/printSchoolDocument';
 import React, { useState, useEffect, useMemo } from 'react';
@@ -488,9 +489,9 @@ export const ArrearsView: React.FC<ArrearsViewProps> = ({
         <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 shadow-xs overflow-hidden">
           {/* Filter Bar */}
           <div className="p-4 border-b border-outline-variant/20 flex flex-wrap items-center justify-between gap-3 bg-surface-container-low/30">
-            <div className="flex flex-wrap items-center gap-3 flex-1 min-w-[280px]">
+            <div className="flex flex-wrap items-center gap-3 flex-1 min-w-0 w-full">
               {/* Search Box */}
-              <div className="relative flex-1 min-w-[200px] max-w-md">
+              <div className="relative flex-1 min-w-0 w-full sm:min-w-[200px] max-w-md">
                 <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[18px]">
                   search
                 </span>
@@ -566,7 +567,7 @@ export const ArrearsView: React.FC<ArrearsViewProps> = ({
           </div>
 
           {/* Learners Arrears Table */}
-          <div className="overflow-x-auto">
+          <ResponsiveTable className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-outline-variant/20 bg-surface-container-low/50 text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">
@@ -746,7 +747,7 @@ export const ArrearsView: React.FC<ArrearsViewProps> = ({
                 )}
               </tbody>
             </table>
-          </div>
+          </ResponsiveTable>
         </div>
       )}
 
@@ -843,7 +844,7 @@ export const ArrearsView: React.FC<ArrearsViewProps> = ({
               <span>{batchStudents.length} learners in roster</span>
             </div>
 
-            <div className="overflow-x-auto max-h-[600px] overflow-y-auto">
+            <ResponsiveTable className="overflow-x-auto max-h-[600px] overflow-y-auto">
               <table className="w-full text-left border-collapse">
                 <thead className="sticky top-0 z-10 bg-surface-container-low text-[11px] font-bold text-on-surface-variant uppercase tracking-wider border-b border-outline-variant/20">
                   <tr>
@@ -951,7 +952,7 @@ export const ArrearsView: React.FC<ArrearsViewProps> = ({
                   })}
                 </tbody>
               </table>
-            </div>
+            </ResponsiveTable>
           </div>
         </div>
       )}

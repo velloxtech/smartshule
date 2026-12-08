@@ -1,0 +1,44 @@
+[
+  {
+    "label": "Brain Quest",
+    "pageWidth": 320,
+    "viewport": 320,
+    "overflow": false,
+    "outside": [],
+    "narrowWords": [],
+    "buttons": 31,
+    "shortTargets": 12,
+    "tables": 0,
+    "rows": 0,
+    "error": false,
+    "text": 5650
+  },
+  {
+    "label": "Age Simulator",
+    "pageWidth": 320,
+    "viewport": 320,
+    "overflow": false,
+    "outside": [],
+    "narrowWords": [],
+    "buttons": 33,
+    "shortTargets": 12,
+    "tables": 0,
+    "rows": 0,
+    "error": false,
+    "text": 5955
+  },
+  {
+    "label": "Core Competencies",
+    "pageWidth": 320,
+    "viewport": 320,
+    "overflow": false,
+    "outside": [],
+    "narrowWords": [],
+    "buttons": 32,
+    "shortTargets": 12,
+    "tables": 0,
+    "rows": 0,
+    "error": false,
+    "text": 5917
+  }
+]

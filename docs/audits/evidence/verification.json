@@ -1,0 +1,111 @@
+{
+  "date": "2026-12-08",
+  "checks": [
+    {
+      "check": "Frontend lint / TypeScript",
+      "result": "passed",
+      "command": "npm --prefix Frontend/smartshule run lint",
+      "scope": "tsc --noEmit; no separate ESLint configuration exists"
+    },
+    {
+      "check": "Production build",
+      "result": "passed",
+      "command": "npm run build:all; npm run build:frontend",
+      "scope": "Backend and frontend built; frontend rebuilt after the final UI and route fixes"
+    },
+    {
+      "check": "Frontend regression files",
+      "result": "passed",
+      "command": "node --import tsx --test --test-concurrency=2 tests/*.test.ts tests/*.test.tsx",
+      "scope": "53 files passed; curriculum role and assignment files passed again after the landing fix"
+    },
+    {
+      "check": "Backend attendance, geofence and role isolation",
+      "result": "passed",
+      "command": "npm test -- --runTestsByPath tests/integration/teacher_admin_attendance_sync.test.ts tests/integration/geofence_api.test.ts tests/integration/access_controls_and_roles.test.ts tests/unit/security/parent_finance_boundaries.test.ts tests/unit/attendance_status_interpretation.test.ts",
+      "scope": "5 suites; 92 tests; isolated in-memory fixtures"
+    },
+    {
+      "check": "Shared navigation, dialog and calendar",
+      "result": "passed",
+      "command": "npm --prefix Frontend/smartshule run test:responsive",
+      "scope": "24 viewport/orientation cases; modal footer, drawer focus and scroll locking"
+    },
+    {
+      "check": "Button contrast audit",
+      "result": "passed",
+      "command": "npm --prefix Frontend/smartshule run audit:buttons",
+      "scope": "1696 statically checked buttons; zero contrast issues; 194 runtime-dependent cases are not certified by that static check"
+    },
+    {
+      "check": "Main browser matrix",
+      "result": "passed",
+      "evidence": "verified-matrix.json",
+      "scope": "Consolidated full portal run plus scoped corrections; original failure artifacts retained"
+    },
+    {
+      "check": "Control clipping and overlap",
+      "result": "passed",
+      "evidence": "after-control-bounds/results-SUPER_ADMIN.json",
+      "scope": "396 checks including vertical/horizontal hidden-container clipping and intersecting controls; final rerun after broadsheet repair"
+    },
+    {
+      "check": "Brave browser",
+      "result": "passed",
+      "evidence": "after-brave/results-SUPER_ADMIN_TEACHER_PARENT.json",
+      "scope": "432 checks; representative workflow/report modules"
+    },
+    {
+      "check": "Public/authentication/standalone components",
+      "result": "passed",
+      "evidence": "after-extra/results-SUPER_ADMIN.json",
+      "scope": "240 checks; learning-lab modes additionally exercised"
+    },
+    {
+      "check": "Populated master broadsheet",
+      "result": "passed",
+      "evidence": "after-populated-broadsheet",
+      "scope": "48 checks, three fictional learners, six learning areas"
+    },
+    {
+      "check": "Large-class attendance and directory",
+      "result": "passed",
+      "evidence": "after-large-class/attendance-workflow.json; after-large-class/directory-workflow.json",
+      "scope": "25 fictional learners; saved entries, all status options, remarks, bulk submission, corrections, sync event, save feedback, pagination and search"
+    },
+    {
+      "check": "Android configuration",
+      "result": "passed",
+      "evidence": "after-chrome-android",
+      "scope": "48 Chromium engine checks with Android user-agent/touch emulation"
+    },
+    {
+      "check": "iPhone configuration",
+      "result": "passed in emulation only",
+      "evidence": "after-ios-emulation",
+      "scope": "24 checks; Chromium engine, not native Safari/WebKit"
+    },
+    {
+      "check": "Native Safari/WebKit / physical devices",
+      "result": "BLOCKED",
+      "scope": "Unavailable engine/devices; no native claim"
+    },
+    {
+      "check": "Exhaustive record-specific staging states and external integrations",
+      "result": "BLOCKED",
+      "scope": "Requires isolated staging records/accounts and service configuration; production data untouched"
+    },
+    {
+      "check": "Production release",
+      "result": "Approved for publication",
+      "scope": "User requested Push; publication and rollout status are reported separately. Native-engine and staging verification limitations remain documented."
+    }
+  ],
+  "publication": {
+    "approved": true,
+    "date": "2026-12-08",
+    "action": "Push",
+    "branch": "main",
+    "note": "User approved publication; pushing main can trigger the existing Render automatic deployment. Deployment success is reported separately."
+  }
+}

@@ -1,3 +1,4 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
 import React, { useState, useEffect } from 'react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -398,7 +399,7 @@ export const FeeCreditReceiptModal: React.FC<FeeCreditReceiptModalProps> = ({
                     Financial Balance &amp; Allocation Breakdown
                   </div>
                   <div className="border border-slate-200 rounded-lg overflow-hidden">
-                    <div className="ui-table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}><table className="w-full text-left text-xs font-mono">
+                    <ResponsiveTable className="ui-table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}><table className="w-full text-left text-xs font-mono">
                       <thead className="bg-surface text-slate-700 font-semibold border-b border-slate-200 font-sans">
                         <tr>
                           <th className="p-2">Fee Obligation</th>
@@ -461,7 +462,7 @@ export const FeeCreditReceiptModal: React.FC<FeeCreditReceiptModalProps> = ({
                           </td>
                         </tr>
                       </tbody>
-                    </table></div>
+                    </table></ResponsiveTable>
                   </div>
                 </div>
 
@@ -472,7 +473,7 @@ export const FeeCreditReceiptModal: React.FC<FeeCreditReceiptModalProps> = ({
                       Settled Invoices Breakdown
                     </div>
                     <div className="border border-slate-200 rounded-lg overflow-hidden">
-                      <div className="ui-table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}><table className="w-full text-left text-xs font-mono">
+                      <ResponsiveTable className="ui-table-scroll" role="region" aria-label="Scrollable table" tabIndex={0}><table className="w-full text-left text-xs font-mono">
                         <thead className="bg-surface text-slate-600 font-semibold border-b border-slate-200 font-sans text-[11px]">
                           <tr>
                             <th className="p-2">Invoice #</th>
@@ -491,7 +492,7 @@ export const FeeCreditReceiptModal: React.FC<FeeCreditReceiptModalProps> = ({
                             </tr>
                           ))}
                         </tbody>
-                      </table></div>
+                      </table></ResponsiveTable>
                     </div>
                   </div>
                 )}

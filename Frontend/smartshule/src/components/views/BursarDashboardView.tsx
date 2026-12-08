@@ -1,3 +1,4 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
 import React, { useState, useEffect } from 'react';
 import { apiService } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -213,7 +214,7 @@ export const BursarDashboardView: React.FC<BursarDashboardViewProps> = ({
               <span>No outstanding balances found for current term.</span>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <ResponsiveTable className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="bg-surface-container-low text-on-surface-variant uppercase text-[10px] font-bold border-b border-outline-variant/30">
                   <tr>
@@ -251,7 +252,7 @@ export const BursarDashboardView: React.FC<BursarDashboardViewProps> = ({
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ResponsiveTable>
           )}
         </div>
 

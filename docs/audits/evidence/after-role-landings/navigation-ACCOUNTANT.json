@@ -1,0 +1,24 @@
+{
+  "role": "ACCOUNTANT",
+  "tabs": [
+    "dashboard",
+    "staff-leave",
+    "fee-structure",
+    "sponsored-students",
+    "lunch-fee-management",
+    "fee-deadline-banner",
+    "student-fee-search",
+    "forwarded-payments",
+    "invoices-mpesa",
+    "arrears",
+    "expenses-management",
+    "payroll",
+    "financial-reports",
+    "inventory",
+    "announcements",
+    "staff-messages",
+    "document-serialization",
+    "digital-signature",
+    "document-signing"
+  ]
+}

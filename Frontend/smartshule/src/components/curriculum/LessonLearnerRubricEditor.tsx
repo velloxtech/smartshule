@@ -1,3 +1,4 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
 import React,{useEffect,useState} from 'react';
 import {Search,ChevronDown,ChevronUp,RotateCcw} from 'lucide-react';
 import {LessonPlan,LearnerRubricInput,LearnerRubricAssessment} from '../../types';
@@ -30,7 +31,7 @@ export function LessonLearnerRubricEditor({rubric:providedRubric,students,rows,o
       <div className="grid gap-2 border-b border-stone-200 bg-stone-50/60 p-4 sm:grid-cols-2 xl:grid-cols-4">{LESSON_RUBRIC_LEVELS.map(level=><div key={level.code} className="rounded-xl border border-stone-200 bg-white p-3"><p className={`text-xs font-bold ${level.color}`}>{level.code} <span className="font-medium">· {level.label}</span></p><p className="mt-1.5 text-[11px] leading-relaxed text-stone-500">{criterion?.[level.descriptor]}</p></div>)}</div>
       {error&&<div role="alert" className="m-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{error}<button type="button" onClick={retry} className="ml-3 font-semibold underline">Retry learner list</button></div>}
       {!loading&&!error&&missing.length>0&&<div className="m-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900"><p className="font-semibold">{missing.length} saved assessment{missing.length===1?' is':'s are'} outside the lesson’s active class roster.</p><p className="mt-1">Earlier submitted copies are retained. Remove these entries from the revised report before submitting.</p><ul className="mt-3 space-y-2">{missing.map(student=><li key={student.id} className="flex flex-wrap items-center justify-between gap-2"><span>{student.name}{student.admissionNumber?` · Adm. ${student.admissionNumber}`:''}</span><button type="button" disabled={disabled} onClick={()=>onChange(rows.filter(row=>row.studentId!==student.id))} className="font-semibold underline disabled:opacity-50">Remove from revised report</button></li>)}</ul></div>}
-      <div className="overflow-x-auto rounded-b-2xl">
+      <ResponsiveTable className="overflow-x-auto rounded-b-2xl">
         <table className="w-full min-w-[850px] border-collapse text-left text-xs">
           <caption className="sr-only">Class assessment register · {criterion?.criterion} · Choose EE, ME, AE or BE for each learner</caption>
           <thead className="sticky top-0 z-20 bg-stone-100 shadow-sm"><tr><th scope="col" className="min-w-[210px] px-4 py-3 font-semibold text-stone-600">Learner / admission number</th>{LESSON_RUBRIC_LEVELS.map(level=><th key={level.code} scope="col" className={`w-16 px-2 py-3 text-center text-sm font-bold ${level.color}`} title={level.label}>{level.code}</th>)}<th scope="col" className="min-w-[240px] px-4 py-3 font-semibold text-stone-600">Evidence / observation</th><th scope="col" className="min-w-[125px] px-3 py-3 font-semibold text-stone-600">Progress</th></tr></thead>
@@ -47,7 +48,7 @@ export function LessonLearnerRubricEditor({rubric:providedRubric,students,rows,o
             </tr>{open&&row&&<tr className="bg-stone-50"><td colSpan={7} className="px-4 py-3"><label className="block text-xs font-semibold text-stone-600">Support / follow-up for {student.name}<textarea aria-label={`Follow-up for ${student.name}`} disabled={disabled} rows={2} value={row.followUp||''} maxLength={4000} onChange={e=>patch(student.id,{followUp:e.target.value})} className={`${field} mt-1.5`} placeholder="Support, further practice or extension for this learner"/></label></td></tr>}</React.Fragment>;
           })}</tbody>
         </table>
-      </div>
+      </ResponsiveTable>
     </div>
     <p className="text-[11px] leading-relaxed text-stone-500">Complete every criterion and an observation for each assessed learner before submitting. Blank learners receive no level. These lesson observations do not automatically change report-card marks.</p>
   </div>;

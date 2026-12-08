@@ -1,3 +1,4 @@
+import {ResponsiveTable} from '../common/ResponsiveData';
 import {downloadSchoolCSV} from '../../utils/documents/downloadSchoolCSV';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
@@ -1141,7 +1142,7 @@ export const SummativeAssessmentsView: React.FC<SummativeAssessmentsViewProps> =
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <ResponsiveTable className="overflow-x-auto">
             <table className="w-full text-left text-xs text-gray-800 border-collapse">
               <thead>
                 <tr className="bg-surface-container-low text-gray-700 font-bold border-b-2 border-gray-300">
@@ -1294,7 +1295,7 @@ export const SummativeAssessmentsView: React.FC<SummativeAssessmentsViewProps> =
                 </tr>
               </tfoot>
             </table>
-          </div>
+          </ResponsiveTable>
         )}
       </div>
     </div>
