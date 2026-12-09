@@ -1,3 +1,4 @@
+import { AcademicAccessService } from '../academic-features/AcademicAccessService';
 import { normalizeAdmissionFamily } from './AdmissionFamily';
 import { FormativeAssessment, SummativeAssessment, CBCReportCard } from '../../core/domain/cbc/CbcAssessment';
 import { LunchEnrollment } from '../../core/domain/finance/LunchEnrollment';
@@ -154,6 +155,7 @@ export interface UpdateStudentDTO {
 }
 
 export class StudentUseCases {
+  public academicAccess?: AcademicAccessService;
   public readonly archiveRetention?: ArchiveRetentionService;
   constructor(
     private readonly studentRepository: IStudentRepository,
@@ -2251,10 +2253,16 @@ export class StudentUseCases {
           latestEvaluations: [] as any[]
         };
         if (this.CBCRepository) {
-          const [summatives, formatives] = await Promise.all([
+          let [summatives, formatives] = await Promise.all([
             this.CBCRepository.findSummatives({ studentId: s.id }),
             this.CBCRepository.findFormatives({ studentId: s.id })
           ]);
+
+          if(this.academicAccess&&!deniedAcademics.has(s.id)){
+            const actor={userId,role:'PARENT',schoolId:s.schoolId};
+            summatives=await this.academicAccess.parentRecords(actor,s.id,'summative',summatives);
+            formatives=await this.academicAccess.parentRecords(actor,s.id,'formative',formatives);
+          }else{summatives=[];formatives=[];}
 
           const hydratedFormatives = await Promise.all(
             formatives.map(async f => {
@@ -2356,6 +2364,7 @@ export class StudentUseCases {
           creditBalance: deniedFinance.has(s.id) ? null : feeInfo.creditBalance,
           fee: deniedFinance.has(s.id) ? null : feeInfo,
           CBC: deniedAcademics.has(s.id) ? null : CBCSummary,
+          academicAccess: this.academicAccess&&!deniedAcademics.has(s.id)?await this.academicAccess.status({userId,role:'PARENT',schoolId:s.schoolId},s.id):undefined,
           attendance: attendanceStats,
           lunch: deniedFinance.has(s.id) ? null : lunchInfo
         };

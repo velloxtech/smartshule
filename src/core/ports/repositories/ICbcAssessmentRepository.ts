@@ -24,6 +24,8 @@ export interface SummativeFilterCriteria {
 
 export interface ICBCAssessmentRepository {
   // Strands
+  findStrandsByIds?(ids:string[]):Promise<Strand[]>;
+  findSubStrandsByIds?(ids:string[]):Promise<SubStrand[]>;
   findStrandById(id: string): Promise<Strand | null>;
   findStrandsByLearningArea(learningAreaId: string, gradeLevel?: CBCGradeLevel): Promise<Strand[]>;
   saveStrand(strand: Strand): Promise<void>;

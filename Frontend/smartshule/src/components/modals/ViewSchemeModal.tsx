@@ -1,3 +1,4 @@
+import {academicRequest,downloadAcademicFile} from '../../services/api';
 import {ResponsiveTable} from '../common/ResponsiveData';
 import {useDialogFocus} from '../../hooks/useDialogFocus';
 import { SchemeApprovalActions } from '../curriculum/SchemeApprovalActions';
@@ -298,6 +299,8 @@ export const ViewSchemeModal: React.FC<ViewSchemeModalProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {scheme.planningState?.sourceFileId&&<button className="ui-button" onClick={()=>downloadAcademicFile(scheme.planningState!.sourceFileId!,scheme.planningState!.sourceFileName||'original-scheme-source').catch((error:any)=>window.alert(error.message))}>Original import document</button>}
+            {scheme.planningState?.sourceImportId&&canEditScheme&&scheme.status==='DRAFT'&&<button className="ui-button" onClick={async()=>{try{await academicRequest(`/imported-schemes/${scheme.id}/align`,{method:'POST',body:JSON.stringify({revision:scheme.planningState?.revision||0})});await onRefresh();}catch(error:any){window.alert(error.message);}}}>Align imported lessons with calendar</button>}
             {canEditScheme && <button type="button" className="ui-button" onClick={()=>{if(weeklyDirty&&!window.confirm('Discard unsaved lesson details?'))return;setWeeklyDirty(false);setEditing(!editing);}}>{editing?'View document':'Edit scheme'}</button>}
             {onDownloadPDF && activeEntries.length > 0 && (
               <button

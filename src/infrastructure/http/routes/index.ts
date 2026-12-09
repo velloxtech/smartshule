@@ -1,3 +1,4 @@
+import { academicFeaturesRouter } from './academicFeatures';
 import {canReadLearnerSupportDocument} from '../../../core/domain/learner-support/LearnerSupport';
 import {LearnerSupportController,CreateSupportSchema,SupportEntrySchema,HomeActivitySchema,SupportFeedbackSchema,SupportReviewSchema} from '../controllers/LearnerSupportController';
 import { createOnboardingRouter } from './onboarding';
@@ -277,6 +278,8 @@ export function createApiRouter(container: AppContainer): Router {
   },createAccessBoundary(container));
   router.use(['/curriculum','/curriculum-tracker','/curriculum-trackers','/syllabus-coverage','/students','/academics','/CBC','/attendance','/timetables','/broadsheets','/ediary','/clinic','/discipline','/library','/media','/occurrences','/occurrence-book','/analytics'],optionalAuthMiddleware,teacherAssignmentGuard(container));
 
+  router.use('/academic-features',authMiddleware,academicFeaturesRouter(container));
+
   // Generated reports and payment receipts share the permanent issuance register.
   router.use(documentSerialization(container.documentRegistry));
   const support = new LearnerSupportController(container.learnerSupportUseCases, container.documentRegistry);
@@ -524,6 +527,7 @@ export function createApiRouter(container: AppContainer): Router {
   // 5. CBC CURRICULUM & ASSESSMENT ROUTES
   // ==========================================
   const CBCRouter = Router();
+  CBCRouter.use((_req,res,next)=>{res.setHeader('Cache-Control','private, no-store');next();});
   
   // ADDED UserRole.TEACHER to strand creation and deletion
   CBCRouter.post('/strands', authMiddleware, requireRoles(UserRole.TEACHER, UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.HEAD_TEACHER, UserRole.DEPUTY_HEAD_TEACHER), validateBody(CreateStrandSchema), CBCController.createStrand);

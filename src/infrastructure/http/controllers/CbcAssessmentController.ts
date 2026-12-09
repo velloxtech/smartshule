@@ -1,3 +1,4 @@
+import {ForbiddenError} from '../../../core/domain/shared/Errors';
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { CBCAssessmentUseCases } from '../../../application/cbc/CbcAssessmentUseCases';
@@ -51,6 +52,7 @@ export const UpdateSubStrandSchema = z.object({
 });
 
 export const RecordFormativeSchema = z.object({
+  learningDetails: z.object({assessmentActivity:z.string().max(2000).optional(),areasForImprovement:z.string().max(4000).optional(),recommendations:z.string().max(4000).optional(),evidenceIds:z.array(z.string().uuid()).max(20).optional(),rawScore:z.number().nonnegative().optional(),maxScore:z.number().positive().optional(),sourceLessonPlanId:z.string().max(160).optional()}).strict().refine(v=>v.rawScore===undefined||(v.maxScore!==undefined&&v.rawScore<=v.maxScore),'Provide a valid maximum score at least equal to the raw score.').optional(),
   studentId: z.string().min(1, 'Student ID is required'),
   teacherId: z.string().optional(),
   learningAreaId: z.string().min(1, 'Learning area is required'),
@@ -82,7 +84,7 @@ export const RecordSummativeSchema = z.object({
     })
   ).default([]),
   overallPerformanceLevel: z.nativeEnum(PerformanceLevel),
-  teacherRemarks: z.string().optional().default('Meeting CBC curriculum learning expectations.'),
+  teacherRemarks: z.string().optional(),
   evaluationDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date format must be YYYY-MM-DD').optional()
 });
 
@@ -196,6 +198,7 @@ export class CBCAssessmentController {
       if (user?.role === UserRole.TEACHER && user?.userId) {
         teacherId = user.userId;
       }
+      if(req.body.learningDetails)await this.CBCUseCases.academicAccess?.validateDetails(user,req.body.studentId,req.body.learningAreaId,req.body.learningDetails);
       const assessment = await this.CBCUseCases.recordFormativeAssessment({
         ...req.body,
         teacherId

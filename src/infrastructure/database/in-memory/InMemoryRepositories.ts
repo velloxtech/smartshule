@@ -519,6 +519,9 @@ export class InMemoryAcademicRepository implements IAcademicRepository {
 }
 
 export class InMemoryCBCAssessmentRepository implements ICBCAssessmentRepository {
+  public async findStrandsByIds(ids:string[]):Promise<Strand[]>{return [...this.strands.values()].filter(strand=>ids.includes(strand.id));}
+  public async findSubStrandsByIds(ids:string[]):Promise<SubStrand[]>{return [...this.subStrands.values()].filter(sub=>ids.includes(sub.id));}
+
   private strands: Map<string, Strand> = new Map();
   private subStrands: Map<string, SubStrand> = new Map();
   private formatives: Map<string, FormativeAssessment> = new Map();

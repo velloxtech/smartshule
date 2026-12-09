@@ -1,7 +1,7 @@
 import React from 'react';
 import type {Student} from '../../types';
 
-export type LearnerProfileSection='overview'|'contacts'|'support'|'fees';
+export type LearnerProfileSection='overview'|'contacts'|'support'|'fees'|'portfolio'|'academic-access';
 export const learnerProfileFeeAccess=(role?:string)=>['SUPER_ADMIN','ADMIN','SCHOOL_ADMIN','HEAD_TEACHER','DEPUTY_HEAD_TEACHER','ADMISSIONS','ACCOUNTANT','BURSAR','PARENT','GUARDIAN'].includes(role||'');
 const levels:Record<string,string>={EE:'Exceeding expectations',ME:'Meeting expectations',AE:'Approaching expectations',BE:'Below expectations'};
 const display=(value:unknown)=>typeof value==='string'&&value.trim()?value.trim():'Not recorded';

@@ -70,8 +70,10 @@ export function createAccessBoundary(c:AppContainer) {
         return next();
       }
       if(!parentRoles.includes(actor.role))return next();
+      res.setHeader('Cache-Control','private, no-store');
       const read=req.method==='GET';
       const allowed =
+        (read&&/^\/academic-features\/(learners\/[^/]+\/(portfolio|access)|files\/[^/]+)$/.test(path)) ||
         (read&&/^\/learner-support(?:\/(?:summary|[^/]+))?$/.test(path)) ||
         (req.method==='POST'&&/^\/learner-support\/[^/]+\/parent-feedback$/.test(path)) ||
         /^\/auth\/(profile|change-password|webauthn\/credentials(?:\/[^/]+)?|webauthn\/register\/(options|verify))$/.test(path) ||
@@ -91,7 +93,7 @@ export function createAccessBoundary(c:AppContainer) {
         /^\/(concerns|complaints)(?:\/|$)/.test(path) ||
         /^\/parent-consents\/(my-consents|respond)$/.test(path);
       if(!allowed)throw new ForbiddenError('This function is not available in the parent portal.');
-      const academicScope=/^\/(cbc|attendance|ediary|timetables|media|learner-support)(?:\/|$)/.test(path);
+      const academicScope=/^\/(academic-features|cbc|attendance|ediary|timetables|media|learner-support)(?:\/|$)/.test(path);
       const children = await c.feeUseCases.getLinkedStudentIdsForUser(actor.userId,academicScope?'academics':undefined);
       const deniedFinance=new Set((await c.studentRepository.findParentPermissions?.(actor.userId)||[]).filter(p=>!p.canViewFinances).map(p=>p.studentId));
       if(deniedFinance.size){

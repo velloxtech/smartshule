@@ -1,0 +1,185 @@
+import {ILessonPlanRepository} from '../../core/ports/repositories/ISchemeOfWorkRepository';
+import {AcademicSchemeReplacement} from './AcademicRepository';
+import {extractSchemePdf} from './SchemePdfExtraction';
+import { createHash,randomUUID } from 'crypto';
+import { Worker } from 'worker_threads';
+import path from 'path';
+import { AcademicAccessService, ACADEMIC_STAFF, ACADEMIC_MANAGERS, assessmentFingerprint } from './AcademicAccessService';
+import { AcademicFileService } from './AcademicFileService';
+import { AcademicActor, TeachingScope } from '../shared/TeacherAssignmentAccess';
+import { CalendarPlanningService } from '../planning/CalendarPlanningService';
+import { ICBCAssessmentRepository } from '../../core/ports/repositories/ICbcAssessmentRepository';
+import { IAcademicRepository } from '../../core/ports/repositories/IAcademicRepository';
+import { ISchemeOfWorkRepository } from '../../core/ports/repositories/ISchemeOfWorkRepository';
+import { SchemeOfWork,SchemeOfWorkEntry,SchemeStatus,TermAllocation } from '../../core/domain/curriculum-plan/SchemeOfWork';
+import { ConflictError,ForbiddenError,NotFoundError,ValidationError } from '../../core/domain/shared/Errors';
+import type { ExtractedSchemeDocument } from './SchemeDocumentParser';
+
+export interface ImportLesson {sourceRow:number;termNumber:number|null;weekNumber:number;lessonNumber:number;strand:string;subStrand:string;specificLearningOutcomes:string[];keyInquiryQuestions:string[];learningExperiences:string[];learningResources:string[];assessmentMethods:string[];reflection?:string;sourceExtras:Record<string,string>}
+export interface ImportConflictChoice {mode:'NEW_DRAFT'|'MERGE_AS_NEW_DRAFT'|'REPLACE_DRAFT';schemeId?:string;expectedFingerprint?:string;selectedEntryIds?:string[]}
+export interface ImportScope {academicYearId:string;classRoomId:string;streamId?:string;learningAreaId:string}
+const normalize=(value:string)=>value.trim().toLowerCase().replace(/[^a-z0-9]/g,'');
+const curriculumKey=(value:string)=>value.normalize('NFKC').toLowerCase().replace(/\s+/g,' ').trim();
+const termNumber=(value:string):number|null=>{const match=value.trim().match(/^(?:term[\s:._-]*)?(1|2|3|one|two|three|i|ii|iii)$/i)||value.match(/\bterm\s*(one|two|three|[123]|iii|ii|i)\b/i);return match?({one:1,two:2,three:3,i:1,ii:2,iii:3} as any)[match[1].toLowerCase()]||Number(match[1]):null;};
+const array=(value:string)=>value.split(/\n|\s*;\s*/).map(v=>v.trim()).filter(Boolean);
+const aliases:Record<string,string[]>={termNumber:['term','termnumber'],weekNumber:['week','weeknumber'],lessonNumber:['lesson','lessonnumber','period'],strand:['strand','strandtitle','strandid'],subStrand:['substrand','substrandtitle','substrandid'],specificLearningOutcomes:['specificlearningoutcomes','learningoutcomes','specificlearningoutcome','outcomes'],keyInquiryQuestions:['keyinquiryquestions','inquiryquestions'],learningExperiences:['learningexperiences','learningactivities','activities'],learningResources:['learningresources','resources'],assessmentMethods:['assessmentmethods','assessmentmethod','assessment'],reflection:['reflection','remarks']};
+export const SCHEME_IMPORT_COLUMNS=Object.keys(aliases);
+export function mapSchemeTables(document:ExtractedSchemeDocument,mapping:Record<string,string>={}):ImportLesson[]{
+ const result:ImportLesson[]=[];let rowNumber=0;
+ for(const table of document.tables){let headers:string[]=[];let sectionTerm=termNumber(table.label);
+  for(const row of table.rows){rowNumber++;
+   if(row.filter(Boolean).length===1&&termNumber(row.find(Boolean)||'')){sectionTerm=termNumber(row.find(Boolean)||'');continue;}
+   const normalized=row.map(normalize);
+   if(normalized.some((v,i)=>aliases.strand.includes(v)||mapping.strand===row[i])&&normalized.some((v,i)=>aliases.subStrand.includes(v)||mapping.subStrand===row[i])){headers=row;continue;}
+   if(!headers.length){if(row.some(Boolean))continue;}
+   else{
+    const item:any={sourceRow:rowNumber,sourceExtras:{}};
+    for(let index=0;index<row.length;index++){const header=headers[index]||`Column ${index+1}`;const key=Object.keys(aliases).find(key=>mapping[key]?mapping[key]===header:aliases[key].includes(normalize(header)));if(key){if(item[key]!==undefined)throw new ValidationError(`Two columns map to ${key}; correct the mapping.`);item[key]=row[index];}else if(row[index])item.sourceExtras[header]=row[index];}
+    result.push({sourceRow:rowNumber,termNumber:termNumber(item.termNumber||'')||sectionTerm,weekNumber:/^\d+$/.test(item.weekNumber||'')?Number(item.weekNumber):0,lessonNumber:/^\d+$/.test(item.lessonNumber||'')?Number(item.lessonNumber):0,strand:item.strand||'',subStrand:item.subStrand||'',specificLearningOutcomes:array(item.specificLearningOutcomes||''),keyInquiryQuestions:array(item.keyInquiryQuestions||''),learningExperiences:array(item.learningExperiences||''),learningResources:array(item.learningResources||''),assessmentMethods:array(item.assessmentMethods||''),reflection:item.reflection,sourceExtras:item.sourceExtras});
+   }
+  }
+ }
+ if(!result.length)throw new ValidationError('No lesson rows were found. Use columns for Strand and Sub-strand, or correct the document headers.');
+ return result;
+}
+let activeExtractions=0;
+export async function extractSchemeOffThread(name:string,bytes:Buffer):Promise<ExtractedSchemeDocument>{
+ if(activeExtractions>=2)throw new ConflictError('Two documents are currently being analysed. Retry shortly; your source file is retained.');
+ activeExtractions++;
+ const extension=__filename.endsWith('.ts')?'.ts':'.js';
+ try{return await new Promise<ExtractedSchemeDocument>((resolve,reject)=>{
+  const worker=new Worker(`const {parentPort,workerData}=require('worker_threads');try{const {extractSchemeDocument}=require(workerData.module);parentPort.postMessage({data:extractSchemeDocument(workerData.name,Buffer.from(workerData.bytes))});}catch(error){parentPort.postMessage({error:error.message});}`,{eval:true,execArgv:extension==='.ts'?['-r','ts-node/register/transpile-only']:[],workerData:{module:path.join(__dirname,'SchemeDocumentParser'+extension),name,bytes},resourceLimits:{maxOldGenerationSizeMb:128,maxYoungGenerationSizeMb:16}});
+  const timer=setTimeout(()=>{void worker.terminate();reject(new ValidationError('Document extraction exceeded the time limit. Reduce the document size and retry.'));},15000);
+  worker.once('message',message=>{clearTimeout(timer);void worker.terminate();if(message.error)reject(new ValidationError(message.error));else resolve(message.data);});worker.once('error',error=>{clearTimeout(timer);reject(new ValidationError('Document extraction failed: '+(error instanceof Error?error.message:'Unknown extraction failure')));});worker.once('exit',code=>{if(code!==0){clearTimeout(timer);reject(new ValidationError('Document extraction could not complete.'));}});
+ });}finally{activeExtractions--;}
+}
+export class SchemeImportService {
+ constructor(private access:AcademicAccessService,private files:AcademicFileService,private planning:CalendarPlanningService,private academic:IAcademicRepository,private curriculum:ICBCAssessmentRepository,private schemes:ISchemeOfWorkRepository,private lessons:ILessonPlanRepository){}
+ async authorize(actor:AcademicActor,scope:ImportScope){
+  if(!ACADEMIC_STAFF.includes(actor.role))throw new ForbiddenError('Scheme import requires authorized academic staff.');
+  const year=await this.academic.findYearById(scope.academicYearId);if(!year||year.schoolId!==actor.schoolId)throw new ForbiddenError('Academic year access denied.');
+  const terms=await this.academic.findTermsByYear(year.id);const selected=terms.find(term=>term.isCurrent)||terms.sort((a,b)=>a.termNumber-b.termNumber)[0];
+  if(!selected)throw new ValidationError('Configure the academic year terms before importing a scheme.');
+  await this.planning.access.assertSubjectTeaching(actor,{...scope,termId:selected.id});
+ }
+ async session(actor:AcademicActor,id:string){const session=await this.access.repository.get(actor.schoolId!,'import:'+id);if(!session||session.kind!=='IMPORT')throw new NotFoundError('Import',id);if(session.data.ownerId!==actor.userId&&!ACADEMIC_MANAGERS.includes(actor.role))throw new ForbiddenError('Another teacher owns this import.');await this.authorize(actor,session.data.scope);return session;}
+ async create(actor:AcademicActor,fileId:string,scope:ImportScope,mapping:Record<string,string>={}){
+  await this.authorize(actor,scope);const {file,bytes}=await this.files.bytes(actor,fileId,true);
+  const id=createHash('sha256').update(JSON.stringify([actor.schoolId,actor.userId,file.data.sha256,scope.academicYearId,scope.classRoomId,scope.streamId||'',scope.learningAreaId])).digest('hex');
+  const existing=await this.access.repository.get(actor.schoolId!,'import:'+id);if(existing)return {...existing,validation:await this.validate(actor,scope,existing.data.rows)};
+  const source=/\.pdf$/i.test(file.data.name)?await extractSchemePdf(bytes):await extractSchemeOffThread(file.data.name,bytes);let rows:ImportLesson[]=[];try{rows=mapSchemeTables(source,mapping);}catch(error){if(!(error instanceof ValidationError))throw error;source.warnings.push(error.message);}
+  const detected={academicYears:[...new Set(source.text.match(/\b20\d{2}\b/g)||[])],grades:[...new Set([...source.text.matchAll(/\b(?:grade\s*[1-9]|pp\s*[12])\b/gi)].map(match=>match[0]))],learningAreas:(await this.academic.findAllLearningAreas({schoolId:actor.schoolId})).filter(area=>source.text.toLowerCase().includes(area.name.toLowerCase())).map(area=>({id:area.id,name:area.name})),termNumbers:[...new Set(rows.map(row=>row.termNumber).filter(Boolean))]};
+  const document={id:'import:'+id,schoolId:actor.schoolId!,kind:'IMPORT' as const,revision:1,data:{ownerId:actor.userId,fileId,fileName:file.data.name,scope,source,detected,rows,mapping,status:'PREVIEW',createdAt:new Date().toISOString(),schemeIds:[]}};
+  try{await this.access.save(actor,document,0,'SCHEME_IMPORT_PREVIEW_CREATED',{fileId,rowCount:rows.length});}catch(error){if(error instanceof ConflictError){const concurrent=await this.access.repository.get(actor.schoolId!,document.id);if(concurrent)return {...concurrent,validation:await this.validate(actor,scope,concurrent.data.rows)};}throw error;}
+  return {...document,validation:await this.validate(actor,scope,rows)};
+ }
+ async update(actor:AcademicActor,id:string,revision:number,rows:ImportLesson[],mapping?:Record<string,string>){
+  const session=await this.session(actor,id);if(session.data.status==='COMMITTED')throw new ConflictError('This import has already generated drafts. Edit those drafts in Schemes of Work.');
+  const updated=mapping?mapSchemeTables(session.data.source,mapping):rows;
+  const next={...session,revision:revision+1,data:{...session.data,rows:updated,mapping:mapping||session.data.mapping}};
+  await this.access.save(actor,next,revision,'SCHEME_IMPORT_PREVIEW_SAVED',{rowCount:updated.length});return {...next,validation:await this.validate(actor,session.data.scope,updated)};
+ }
+ async validate(actor:AcademicActor,scope:ImportScope,rows:ImportLesson[]){
+  await this.authorize(actor,scope);
+  const classroom=await this.academic.findClassById(scope.classRoomId);
+  const strands=await this.curriculum.findStrandsByLearningArea(scope.learningAreaId,classroom!.gradeLevel);
+  const subs=(await Promise.all(strands.map(s=>this.curriculum.findSubStrandsByStrand(s.id)))).flat();
+  const strandIndex=new Map<string,typeof strands>();const subIndex=new Map<string,typeof subs>();
+  for(const strand of strands)for(const value of [strand.code,strand.title]){const key=curriculumKey(value);strandIndex.set(key,[...(strandIndex.get(key)||[]).filter(item=>item.id!==strand.id),strand]);}
+  for(const sub of subs)for(const value of [sub.code,sub.title]){const key=sub.strandId+':'+curriculumKey(value);subIndex.set(key,[...(subIndex.get(key)||[]).filter(item=>item.id!==sub.id),sub]);}
+  const outcomeIndex=new Map(subs.map(sub=>[sub.id,new Set(sub.specificLearningOutcomes.map(curriculumKey))]));
+  const terms=await this.academic.findTermsByYear(scope.academicYearId);const issues:{row:number;field:string;message:string}[]=[];const seen=new Set<string>();
+  const mapped:SchemeOfWorkEntry[]=[];if(!rows.length)issues.push({row:0,field:'mapping',message:'Map the source columns to extract at least one lesson.'});
+  for(const row of rows){
+   const strandCandidates=strandIndex.get(curriculumKey(row.strand))||[];
+   const strand=strands.find(s=>s.id===row.strand.trim())||(strandCandidates.length===1?strandCandidates[0]:undefined);
+   const subCandidates=subIndex.get(strand?.id+':'+curriculumKey(row.subStrand))||[];
+   const sub=subs.find(s=>s.strandId===strand?.id&&s.id===row.subStrand.trim())||(subCandidates.length===1?subCandidates[0]:undefined);
+   const issue=(field:string,message:string)=>issues.push({row:row.sourceRow,field,message});
+   if(!row.termNumber||!terms.some(t=>t.termNumber===row.termNumber))issue('termNumber','Confirm the term boundary and configure the selected academic year term.');
+   if(!Number.isSafeInteger(row.weekNumber)||row.weekNumber<1||row.weekNumber>52)issue('weekNumber','Choose a week from 1 to 52.');
+   if(!Number.isSafeInteger(row.lessonNumber)||row.lessonNumber<1||row.lessonNumber>50)issue('lessonNumber','Choose a lesson from 1 to 50.');
+   const key=[row.termNumber,row.weekNumber,row.lessonNumber].join(':');if(seen.has(key))issue('lessonNumber','Duplicate term/week/lesson position.');seen.add(key);
+   if(!strand)issue('strand',strandCandidates.length>1?'Ambiguous strand name. Select its exact curriculum ID.':'Unmatched strand. Select an existing curriculum entry.');
+   if(!sub)issue('subStrand',subCandidates.length>1?'Ambiguous sub-strand name. Select its exact curriculum ID.':'Unmatched sub-strand or invalid strand relationship.');
+   if(!row.specificLearningOutcomes.length)issue('specificLearningOutcomes','Provide a learning outcome.');
+   if(sub&&row.specificLearningOutcomes.some(outcome=>!outcomeIndex.get(sub.id)!.has(curriculumKey(outcome))))issue('specificLearningOutcomes','Learning outcomes must match the selected curriculum dictionary. Preserve additional source notes under unmapped information.');
+   if(!row.learningExperiences.length)issue('learningExperiences','Provide learning experiences.');
+   if(!row.assessmentMethods.length)issue('assessmentMethods','Provide assessment methods.');
+   mapped.push({id:randomUUID(),weekNumber:row.weekNumber,lessonNumber:row.lessonNumber,strandId:strand?.id,strandTitle:strand?.title||row.strand,subStrandId:sub?.id,subStrandTitle:sub?.title||row.subStrand,specificLearningOutcomes:row.specificLearningOutcomes,keyInquiryQuestions:row.keyInquiryQuestions,learningExperiences:row.learningExperiences,learningResources:row.learningResources,assessmentMethods:row.assessmentMethods,reflection:row.reflection,sourceExtras:row.sourceExtras});
+  }
+  const schedules:any[]=[];
+  for(const number of [...new Set(rows.map(r=>r.termNumber).filter((n):n is number=>n!==null))]){
+   const term=terms.find(t=>t.termNumber===number);if(!term)continue;
+   const selectedScope={...scope,termId:term.id};await this.planning.access.assertSubjectTeaching(actor,selectedScope);
+   const schedule=await this.planning.draftSchedule(actor,selectedScope);
+   const count=rows.filter(r=>r.termNumber===number).length;
+   const existing=await this.schemes.findAll({...scope,termId:term.id});
+   schedules.push({termNumber:number,termId:term.id,lessons:count,availablePeriods:schedule.slots.length,setupRequired:schedule.setupRequired,insufficient:!schedule.setupRequired&&count>schedule.slots.length,excessPeriods:Math.max(0,schedule.slots.length-count),fingerprint:schedule.fingerprint,slots:schedule.slots,existing:existing.filter(s=>(s.streamId||'')===(scope.streamId||'')).map(s=>({id:s.id,title:s.title,status:s.status,teacherId:s.teacherId,fingerprint:assessmentFingerprint(s.toJSON()),entries:s.entries.map(entry=>({id:entry.id,weekNumber:entry.weekNumber,lessonNumber:entry.lessonNumber,subStrandTitle:entry.subStrandTitle}))}))});
+  }
+  return {issues,schedules,canSaveDraft:issues.length===0,canAlign:issues.length===0&&schedules.every(s=>!s.setupRequired&&!s.insufficient),dictionary:strands.map(s=>({id:s.id,title:s.title,subStrands:subs.filter(sub=>sub.strandId===s.id).map(sub=>({id:sub.id,title:sub.title,outcomes:sub.specificLearningOutcomes}))})),mapped};
+ }
+ async get(actor:AcademicActor,id:string){const session=await this.session(actor,id);return {...session,validation:await this.validate(actor,session.data.scope,session.data.rows)};}
+ async list(actor:AcademicActor){if(!ACADEMIC_STAFF.includes(actor.role))throw new ForbiddenError('Scheme import access denied.');const sessions=await this.access.repository.list(actor.schoolId!,'IMPORT');return sessions.filter(s=>s.data.ownerId===actor.userId||ACADEMIC_MANAGERS.includes(actor.role)).map(s=>({id:s.id.slice(7),revision:s.revision,status:s.data.status,createdAt:s.data.createdAt,fileId:s.data.fileId,scope:s.data.scope,schemeIds:s.data.schemeIds}));}
+ async commit(actor:AcademicActor,id:string,input:{revision:number;reviewConfirmed:boolean;mode:'NEW_DRAFT';alignCalendar:boolean;calendarFingerprints:Record<string,string>;conflicts?:Record<string,ImportConflictChoice>}){
+  const session=await this.session(actor,id);if(session.data.status==='COMMITTED')return {schemeIds:session.data.schemeIds,idempotent:true};
+  if(!input.reviewConfirmed)throw new ValidationError('Review and confirm every extracted value and unmapped source field before saving.');
+  const validation=await this.validate(actor,session.data.scope,session.data.rows);
+  if(!validation.canSaveDraft)throw new ValidationError('Resolve all curriculum, term and lesson validation errors before import.');
+  if(input.alignCalendar&&!validation.canAlign)throw new ConflictError('Resolve missing calendar/timetable setup or insufficient periods. You may save all content as an unaligned draft.');
+  const teacher=await this.planning.access.assignments(actor,{...session.data.scope,termId:validation.schedules[0]?.termId});
+  if(!teacher)throw new ValidationError('A linked teacher profile is required to own imported schemes.');
+  const schemes:SchemeOfWork[]=[];const replacements:AcademicSchemeReplacement[]=[];const replacedSnapshots:any[]=[];
+  for(const schedule of validation.schedules){
+   if(input.alignCalendar&&input.calendarFingerprints[schedule.termId]!==schedule.fingerprint)throw new ConflictError('The calendar or timetable changed. Review the latest alignment before confirming.');
+   const selected:ImportLesson[]=session.data.rows.filter((r:ImportLesson)=>r.termNumber===schedule.termNumber);
+   let entries:SchemeOfWorkEntry[]=selected.map(row=>validation.mapped[session.data.rows.indexOf(row)]).sort((a:SchemeOfWorkEntry,b:SchemeOfWorkEntry)=>a.weekNumber-b.weekNumber||a.lessonNumber-b.lessonNumber).map((entry:SchemeOfWorkEntry,index:number)=>input.alignCalendar?{...entry,slotId:schedule.slots[index].id,weekNumber:schedule.slots[index].weekNumber,lessonNumber:schedule.slots[index].lessonNumber,scheduledDate:schedule.slots[index].date,scheduledStartTime:schedule.slots[index].startTime,scheduledEndTime:schedule.slots[index].endTime}:{...entry,slotId:`scheme:w${entry.weekNumber}:l${entry.lessonNumber}`});
+   const choice=input.conflicts?.[schedule.termId]||{mode:'NEW_DRAFT'};
+   let target:SchemeOfWork|null=null;
+   if(choice.mode!=='NEW_DRAFT'){
+    if(!choice.schemeId)throw new ValidationError('Choose an existing scheme for the selected conflict action.');
+    target=await this.schemes.findById(choice.schemeId);
+    if(!target||target.classRoomId!==session.data.scope.classRoomId||target.learningAreaId!==session.data.scope.learningAreaId||target.academicYearId!==session.data.scope.academicYearId||target.termId!==schedule.termId||(target.streamId||'')!==(session.data.scope.streamId||''))throw new ForbiddenError('The target scheme does not match this import scope.');
+    await this.planning.access.assert(actor,target.toJSON(),true);
+    if(choice.expectedFingerprint!==assessmentFingerprint(target.toJSON()))throw new ConflictError('The existing scheme changed. Reload the preview before merging or replacing.');
+    if(choice.mode==='REPLACE_DRAFT'&&(target.status!==SchemeStatus.DRAFT||target.planningState?.locked||target.planningState?.approvedEntryIds?.length))throw new ForbiddenError('Approved, submitted or locked schemes cannot be replaced.');
+    if(choice.mode==='REPLACE_DRAFT'){const plans=await this.lessons.findAll({classRoomId:target.classRoomId,streamId:target.streamId,learningAreaId:target.learningAreaId});if(plans.some(plan=>target!.entries.some(entry=>entry.id===plan.toJSON().schemeOfWorkEntryId)))throw new ConflictError('This draft already has linked lesson plans. Preserve it and save a new draft version.');}
+    if(choice.mode==='MERGE_AS_NEW_DRAFT'){
+     const chosen=target.entries.filter(entry=>!entry.archivedAt&&choice.selectedEntryIds?.includes(entry.id));
+     if(!chosen.length)throw new ValidationError('Select existing lesson entries to merge into the new draft.');
+     const occupied=new Set(entries.map((entry:SchemeOfWorkEntry)=>`${entry.weekNumber}:${entry.lessonNumber}`));
+     for(const entry of chosen){if(occupied.has(`${entry.weekNumber}:${entry.lessonNumber}`))throw new ConflictError('Merged lessons have duplicate week/lesson positions. Adjust the imported preview before merging.');occupied.add(`${entry.weekNumber}:${entry.lessonNumber}`);}
+     entries=[...entries,...chosen.map(entry=>({...entry,id:randomUUID(),slotId:entry.slotId||`scheme:w${entry.weekNumber}:l${entry.lessonNumber}`,sourceExtras:{...entry.sourceExtras,'Merged source scheme':target!.id,'Merged source lesson':entry.id}}))].sort((a,b)=>a.weekNumber-b.weekNumber||a.lessonNumber-b.lessonNumber);
+     if(input.alignCalendar){if(entries.length>schedule.slots.length)throw new ConflictError('Merged content exceeds available teaching periods. Adjust lesson allocation or save an unaligned draft.');entries=entries.map((entry,index)=>{const slot=schedule.slots[index];return {...entry,slotId:slot.id,weekNumber:slot.weekNumber,lessonNumber:slot.lessonNumber,scheduledDate:slot.date,scheduledStartTime:slot.startTime,scheduledEndTime:slot.endTime};});}
+    }
+   }
+   const allocations:TermAllocation[]=[...new Set(entries.map((entry:SchemeOfWorkEntry)=>entry.subStrandId!))].map(subStrandId=>{const selected=entries.filter((entry:SchemeOfWorkEntry)=>entry.subStrandId===subStrandId);return {subStrandId,lessons:selected.length,slotIds:selected.map((entry:SchemeOfWorkEntry)=>entry.slotId!),specificLearningOutcomes:[...new Set<string>(selected.flatMap((entry:SchemeOfWorkEntry)=>entry.specificLearningOutcomes))]};});
+   const draft=SchemeOfWork.create({teacherId:choice.mode==='REPLACE_DRAFT'?target!.teacherId:teacher.teacher.id,...session.data.scope,termId:schedule.termId,title:choice.mode==='REPLACE_DRAFT'?target!.title:`Imported scheme — Term ${schedule.termNumber}`,entries,status:SchemeStatus.DRAFT,planningState:{revision:0,locked:false,allocations,weeklyPlanningStarted:true,coverageReviewStatus:'SAVED',scheduleFingerprint:input.alignCalendar?schedule.fingerprint:'pending-schedule',history:[],sourceImportId:id,sourceFileId:session.data.fileId,sourceFileName:session.data.fileName,calendarAligned:input.alignCalendar}},choice.mode==='REPLACE_DRAFT'?target!.id:randomUUID(),choice.mode==='REPLACE_DRAFT'?target!.createdAt:undefined);
+   if(choice.mode==='REPLACE_DRAFT'&&target){
+    const snapshot=target.toJSON();replacedSnapshots.push(snapshot);
+    draft.setPlanningState({...draft.planningState!,revision:(target.planningState?.revision||0)+1});
+    replacements.push({scheme:draft,expectedEntries:structuredClone(target.entries),expectedRevision:target.planningState?.revision||0,expectedTeacherId:target.teacherId});
+   }else schemes.push(draft);
+  }
+  const next={...session,revision:input.revision+1,data:{...session.data,status:'COMMITTED',schemeIds:[...schemes.map(s=>s.id),...replacements.map(r=>r.scheme.id)],replacedSnapshots,conflicts:input.conflicts||{},committedAt:new Date().toISOString(),calendarAligned:input.alignCalendar}};
+  await this.access.repository.save(next,input.revision,{id:randomUUID(),documentId:session.id,schoolId:actor.schoolId!,actorId:actor.userId,at:new Date().toISOString(),action:'SCHEME_IMPORT_COMMITTED',details:{schemeIds:next.data.schemeIds,sourceFileId:session.data.fileId,calendarAligned:input.alignCalendar,replacedSchemeIds:replacements.map(r=>r.scheme.id)}},schemes,replacements);
+  return {schemeIds:next.data.schemeIds,idempotent:false};
+ }
+ async alignDraft(actor:AcademicActor,id:string,revision:number){
+  const scheme=await this.schemes.findById(id);if(!scheme)throw new NotFoundError('Scheme',id);
+  await this.planning.access.assert(actor,scheme.toJSON(),true);await this.planning.access.assertSubjectTeaching(actor,scheme.toJSON());
+  const state=scheme.planningState;
+  if((state?.revision||0)!==revision)throw new ConflictError('Planning changed; reload before aligning.');
+  if(!state?.sourceImportId||scheme.status!==SchemeStatus.DRAFT||state.locked||state.approvedEntryIds?.length)throw new ConflictError('Only an unlocked, unapproved imported draft can be aligned.');
+  const linked=await this.lessons.findAll({classRoomId:scheme.classRoomId,streamId:scheme.streamId,learningAreaId:scheme.learningAreaId});
+  if(linked.some(plan=>scheme.entries.some(entry=>entry.id===plan.toJSON().schemeOfWorkEntryId)))throw new ConflictError('Reschedule linked lesson plans through the existing planning workflow before realigning this draft.');
+  const schedule=await this.planning.slots(actor,scheme.toJSON());const active=scheme.entries.filter(entry=>!entry.archivedAt).sort((a,b)=>a.weekNumber-b.weekNumber||a.lessonNumber-b.lessonNumber);
+  if(active.length>schedule.slots.length)throw new ConflictError('There are more imported lessons than available instructional periods. Adjust the draft before alignment.');
+  const entries=active.map((entry,index)=>{const slot=schedule.slots[index];return {...entry,sourceExtras:{...entry.sourceExtras,'Source planning week':entry.sourceExtras?.['Source planning week']||String(entry.weekNumber),'Source lesson number':entry.sourceExtras?.['Source lesson number']||String(entry.lessonNumber)},slotId:slot.id,weekNumber:slot.weekNumber,lessonNumber:slot.lessonNumber,scheduledDate:slot.date,scheduledStartTime:slot.startTime,scheduledEndTime:slot.endTime};});
+  const allocations=state.allocations.map(allocation=>({...allocation,slotIds:entries.filter(e=>e.subStrandId===allocation.subStrandId).map(e=>e.slotId)}));
+  const original=structuredClone(scheme.entries);
+  scheme.setPlanningState({...state,revision:revision+1,calendarAligned:true,scheduleFingerprint:schedule.fingerprint,allocations,history:[...state.history,{at:new Date().toISOString(),actorId:actor.userId,action:'PACING_ADJUSTED',reason:'Imported lessons aligned to the published calendar and actual timetable.',allocations,scheduleFingerprint:schedule.fingerprint}]},[...entries,...scheme.entries.filter(entry=>entry.archivedAt)]);
+  if(this.schemes.savePlanning)await this.schemes.savePlanning(scheme,revision,original);else await this.schemes.update(scheme);return scheme.toJSON();
+ }
+
+}

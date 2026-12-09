@@ -1,3 +1,4 @@
+import {SchemeImportWizard} from '../academic/SchemeImportWizard';
 import {LessonPlanPreview} from '../curriculum/LessonPlanPreview';
 import {savedLessonPlanView,withLessonAuthor} from '../../utils/savedLessonPlanView';
 import {PlanningDocumentCard,PlanningMoreActions} from '../curriculum/PlanningDocumentCard';
@@ -51,6 +52,7 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
   const navigatePlanningTab = (tab: string) => {
     if (onNavigateTab) onNavigateTab(tab === 'schemes' ? 'schemes-lesson-plans' : tab);
   };
+  const [importOpen,setImportOpen]=useState(false);
   const [schemes, setSchemes] = useState<SchemeOfWork[]>([]);
   const deleteInProgress=useRef(false);
   const [deletingId,setDeletingId]=useState('');
@@ -302,7 +304,8 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
           </h1>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {activeTab==='schemes'&&canPrepareCurriculum(user?.role)&&<button className="ui-button ui-button-secondary" onClick={()=>setImportOpen(true)}>Import Scheme of Work</button>}
           {activeTab === 'schemes' ? (
             <button
               onClick={() => setIsCreateSchemeOpen(true)}
@@ -521,6 +524,7 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
       )}
 
       {/* Modals */}
+      {importOpen&&<SchemeImportWizard classes={planClasses} areas={planAreas} years={planYears} onClose={()=>setImportOpen(false)} onImported={()=>void loadCurriculum()}/>}
       <CreateSchemeModal
         isOpen={isCreateSchemeOpen}
         onOpenSyllabus={onNavigateTab ? () => { setIsCreateSchemeOpen(false); onNavigateTab('syllabus-coverage-plan'); } : undefined}

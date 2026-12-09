@@ -163,6 +163,7 @@ model SubStrand {
 }
 
 model FormativeAssessment {
+  learningDetails Json? @map("learning_details")
   id                    String   @id @default(uuid())
   studentId             String
   teacherId             String
@@ -608,4 +609,32 @@ model BiometricCredential {
 
   @@index([userId], map: "idx_biometric_user_id")
   @@map("biometric_credentials")
+}
+
+// Runtime PostgreSQL repositories own these additive metadata tables. The source
+// learner and assessment entities remain in the existing repositories/tables.
+model AcademicFeatureDocument {
+  schoolId  String @map("school_id")
+  id        String
+  studentId String? @map("student_id")
+  kind      String
+  revision  Int
+  data      Json @default("{}")
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz
+  events    AcademicFeatureEvent[]
+  @@id([schoolId, id])
+  @@index([schoolId, studentId, kind], map: "academic_feature_documents_learner_idx")
+  @@map("academic_feature_documents")
+}
+model AcademicFeatureEvent {
+  id         String @id
+  schoolId   String @map("school_id")
+  documentId String @map("document_id")
+  actorId    String @map("actor_id")
+  action     String
+  at         DateTime @default(now()) @db.Timestamptz
+  details    Json @default("{}")
+  document   AcademicFeatureDocument @relation(fields: [schoolId, documentId], references: [schoolId, id])
+  @@index([schoolId, documentId, at], map: "academic_feature_events_history_idx")
+  @@map("academic_feature_events")
 }

@@ -865,11 +865,12 @@ const coreApiService = {
     });
   },
 
-  getLearningAreas: async (params?: { gradeLevel?: string; schoolId?: string; classroomId?: string; globalSubjectId?: string;academicYearId?:string;termId?:string }): Promise<ApiResponse<BackendLearningArea[]>> => {
+  getLearningAreas: async (params?: { gradeLevel?: string; schoolId?: string; classroomId?: string; streamId?:string; globalSubjectId?: string;academicYearId?:string;termId?:string }): Promise<ApiResponse<BackendLearningArea[]>> => {
     const q = new URLSearchParams();
     if (params?.gradeLevel) q.append('gradeLevel', params.gradeLevel);
     if (params?.schoolId) q.append('schoolId', params.schoolId);
     if (params?.classroomId) q.append('classroomId', params.classroomId);
+    if(params?.streamId)q.append('streamId',params.streamId);
     if (params?.globalSubjectId) q.append('globalSubjectId', params.globalSubjectId);
     if(params?.academicYearId)q.append('academicYearId',params.academicYearId);if(params?.termId)q.append('termId',params.termId);
     return apiFetch<ApiResponse<BackendLearningArea[]>>(`/academics/learning-areas?${q.toString()}`);
@@ -1489,6 +1490,7 @@ const coreApiService = {
   },
 
   recordFormativeAssessment: async (data: {
+    learningDetails?:AssessmentRecord['learningDetails'];
     studentId: string;
     teacherId: string;
     learningAreaId: string;
@@ -5046,3 +5048,21 @@ export default apiService;
 
 
 
+
+/** Academic reads must recheck current publication and learner restrictions. */
+export function academicRequest<T=any>(endpoint:string,options:RequestInit={}):Promise<{success:boolean;data:T;message?:string}>{
+ return apiFetch(`/academic-features${endpoint}`,{cache:'no-store',...options});
+}
+export async function downloadAcademicFile(id:string,name:string){
+ const scope=captureApiRequestScope();
+ const response=await fetch(`${API_BASE_URL}/academic-features/files/${encodeURIComponent(id)}`,{headers:getHeaders(),cache:'no-store'});
+ if(!response.ok){const body=await response.json().catch(()=>({}));throw new Error(body.message||'This file is not available.');}
+ const blob=await response.blob();if(!scope())throw new DOMException('Account or portal changed','AbortError');
+ const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+export async function downloadSchemeImportTemplate(format:string){
+ const response=await fetch(`${API_BASE_URL}/academic-features/scheme-template/${encodeURIComponent(format)}`,{headers:getHeaders(),cache:'no-store'});
+ if(!response.ok)throw new Error('The import template could not be downloaded.');
+ const url=URL.createObjectURL(await response.blob());const link=document.createElement('a');link.href=url;link.download=`SmartShule-scheme-template.${format}`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}

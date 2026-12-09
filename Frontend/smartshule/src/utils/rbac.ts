@@ -530,6 +530,7 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
           UserRole.GUARDIAN,
         ],
       },
+      {id:'learner-academic-portfolio',label:'Academic Portfolio',icon:'folder_open',allowedRoles:[UserRole.PARENT,UserRole.GUARDIAN]},
       {
         id: 'summative-assessments',
         label: 'Summative (Terminal Exams)',
@@ -1071,7 +1072,7 @@ export function getFilteredNavModules(role?: UserRole): NavModuleDef[] {
     const allowedItems = module.items.filter((item) => {
       if (item.id === 'teacher-profile' && ![UserRole.TEACHER, UserRole.HEAD_TEACHER, UserRole.DEPUTY_HEAD_TEACHER].includes(role!)) return false;
       return item.allowedRoles.some((r) => activeRoles.includes(r));
-    });
+    }).map(item=>item.id==='formative-assessments'&&[UserRole.PARENT,UserRole.GUARDIAN].includes(role!)?{...item,label:'Daily Learning Assessment'}:item);
 
     if (allowedItems.length === 0) return null;
 

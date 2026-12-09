@@ -1,3 +1,4 @@
+import {AcademicRestrictedNotice} from '../academic/AcademicPortfolio';
 import React, { useState, useEffect, lazy } from 'react';
 import { apiService } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -30,7 +31,6 @@ export const ParentDashboardView: React.FC<ParentDashboardViewProps> = ({
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isForwardPaymentModalOpen, setIsForwardPaymentModalOpen] = useState(false);
   const [isClearanceModalOpen, setIsClearanceModalOpen] = useState(false);
-  const [clearanceModalTarget, setClearanceModalTarget] = useState<'REPORT_CARD' | 'FORMATIVE'>('REPORT_CARD');
   const [selectedPaymentForReceipt, setSelectedPaymentForReceipt] = useState<any | null>(null);
   const [selectedCreditReceiptPayload, setSelectedCreditReceiptPayload] = useState<FeeCreditUtilizationReceiptPayload | null>(null);
   const [selectedCreditReceiptNumber, setSelectedCreditReceiptNumber] = useState<string | null>(null);
@@ -159,7 +159,8 @@ export const ParentDashboardView: React.FC<ParentDashboardViewProps> = ({
     currentChildFee?.hasInvoices
   );
   const isUnbilled = !isSponsored && !hasInvoices && feeBalance === 0;
-  const isFeeCleared = isSponsored || isUnbilled || (hasInvoices && feeBalance <= 0);
+  const hasReportAccess = currentChild?.canViewAcademics!==false&&!currentChild?.academicAccess?.categories?.PROGRESS_REPORTS&&!currentChild?.academicAccess?.categories?.REPORT_DOWNLOADS;
+  const hasDailyAccess = currentChild?.canViewAcademics!==false&&!currentChild?.academicAccess?.categories?.DAILY&&!currentChild?.academicAccess?.categories?.FORMATIVE;
   const arrearsAmount = isSponsored ? 0 : (currentChildFee?.arrearsAmount || (currentChild as any)?.priorArrears || 0);
   const feeBannerConfig: FeeBannerConfig | null = portalData?.feeBanner || null;
   const rawDueDate = feeBannerConfig?.deadlineDate || currentChildFee?.dueDate || currentChildFee?.invoices?.[0]?.dueDate || null;
@@ -339,7 +340,7 @@ export const ParentDashboardView: React.FC<ParentDashboardViewProps> = ({
                 <span>Full Profile & Edit Records</span>
               </button>
 
-              {isFeeCleared ? (
+              {hasReportAccess ? (
                 <button
                   onClick={() => onViewReportCard({
                     id: currentChild.id,
@@ -364,17 +365,17 @@ export const ParentDashboardView: React.FC<ParentDashboardViewProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    setClearanceModalTarget('REPORT_CARD');
                     setIsClearanceModalOpen(true);
                   }}
                   className="inline-flex items-center gap-1.5 px-3 py-2 bg-primary/15 hover:bg-primary-container/25 text-on-primary-fixed rounded-lg text-xs font-bold border border-primary/30 transition-all cursor-pointer shadow-2xs"
-                  title="Report Card Withheld · Outstanding Fee Balance Required"
+                  title="Academic records access restricted"
                 >
                   <span className="material-symbols-outlined text-[16px] text-on-primary-fixed">lock</span>
-                  <span>Report Card (Uncleared)</span>
+                  <span>Report Card (Restricted)</span>
                 </button>
               )}
 
+              {onNavigateTab&&<button className="ui-button ui-button-secondary" onClick={()=>onNavigateTab('learner-academic-portfolio')}>Academic Portfolio</button>}
               {onNavigateTab && (
                 <button
                   onClick={() => onNavigateTab('concerns')}
@@ -1178,68 +1179,15 @@ export const ParentDashboardView: React.FC<ParentDashboardViewProps> = ({
             <div className="bg-surface-container-lowest rounded-xl p-5 shadow-xs border border-outline-variant/30 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-surface-container pb-3 gap-2">
                 <div className="flex items-center gap-2">
-                  <span className={`material-symbols-outlined ${isFeeCleared ? 'text-success' : 'text-amber-800'} text-[20px]`}>
-                    {isFeeCleared ? 'grading' : 'lock'}
+                  <span className={`material-symbols-outlined ${hasDailyAccess ? 'text-success' : 'text-amber-800'} text-[20px]`}>
+                    {hasDailyAccess ? 'grading' : 'lock'}
                   </span>
                   <h3 className="font-bold text-sm text-on-surface uppercase tracking-wider">CBE Assessment Portfolio</h3>
                 </div>
-                {!isFeeCleared ? (
-                  <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
-                    Fee Clearance Required
-                  </span>
-                ) : onNavigateTab ? (
-                  <button
-                    onClick={() => onNavigateTab('formative-assessments')}
-                    className="text-xs font-bold text-primary hover:underline flex items-center gap-1 self-start sm:self-auto cursor-pointer"
-                  >
-                    <span>Full Formative Rubric Records</span>
-                    <span className="material-symbols-outlined text-sm">arrow_forward</span>
-                  </button>
-                ) : null}
+                {onNavigateTab&&<button className="ui-button" onClick={()=>onNavigateTab('formative-assessments')}>Daily Learning Assessment</button>}
               </div>
-
-              {!isFeeCleared ? (
-                <div className="p-4 sm:p-5 rounded-xl bg-amber-50/70 border border-amber-300/80 space-y-3">
-                  <div className="flex items-start gap-3.5">
-                    <div className="w-11 h-11 rounded-2xl bg-primary-fixed-dim text-on-primary-fixed flex items-center justify-center shrink-0 shadow-2xs">
-                      <span className="material-symbols-outlined text-[24px]">lock_person</span>
-                    </div>
-                    <div className="space-y-1">
-                      <h4 className="font-bold text-sm text-on-primary-fixed">
-                        Formative Progress &amp; Rubric Records Withheld
-                      </h4>
-                      <p className="text-xs text-amber-900/90 leading-relaxed">
-                        Continuous classroom observation rubrics, CAT scores, and strand competency evaluations for <strong>{currentChild.firstName} {currentChild.lastName}</strong> are withheld pending fee clearance. The outstanding ledger balance is <strong className="font-data-mono text-primary font-bold">KES {feeBalance.toLocaleString()}</strong>.
-                      </p>
-                      <p className="text-xs text-amber-900/80">
-                        Kindly clear the balance or request clearance details and authorization from the <strong>Head Teacher</strong> or <strong>School Director</strong> below.
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-amber-200/80">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setClearanceModalTarget('FORMATIVE');
-                        setIsClearanceModalOpen(true);
-                      }}
-                      className="px-3.5 py-2 rounded-lg bg-primary hover:bg-primary-container text-white text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
-                    >
-                      <span className="material-symbols-outlined text-sm">support_agent</span>
-                      <span>Request Clearance / Contact Leadership</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setIsForwardPaymentModalOpen(true)}
-                      className="px-3.5 py-2 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface text-xs font-bold border border-outline-variant/30 transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
-                    >
-                      <span className="material-symbols-outlined text-sm text-primary">forward_to_inbox</span>
-                      <span>Forward Payment Confirmation</span>
-                    </button>
-                  </div>
-                </div>
+              {!hasDailyAccess ? (
+                <AcademicRestrictedNotice contact={currentChild.academicAccess?.contact}/>
               ) : (
                 <>
                   {/* Sub-tab navigation: Formative vs Summative */}
@@ -1640,206 +1588,7 @@ export const ParentDashboardView: React.FC<ParentDashboardViewProps> = ({
           }}
         />
       )}
-      {/* Fee Clearance Authorization & Leadership Contact Modal */}
-      {isClearanceModalOpen && currentChild && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-fade-in">
-          <div className="bg-surface-container-lowest w-full max-w-xl rounded-2xl shadow-2xl border border-outline-variant/30 overflow-hidden flex flex-col max-h-[90vh]">
-            {/* Modal Header */}
-            <div className="p-5 bg-gradient-to-r from-primary to-primary-container text-white flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center">
-                  <span className="material-symbols-outlined text-2xl text-primary-fixed-dim">lock_reset</span>
-                </div>
-                <div>
-                  <h3 className="font-extrabold text-base leading-tight">
-                    Fee Clearance Authorization Required
-                  </h3>
-                  <p className="text-xs text-white/80">
-                    {clearanceModalTarget === 'REPORT_CARD'
-                      ? 'Official CBE Term Report Card Withheld'
-                      : 'Formative Assessment & CAT Rubric Portfolio Withheld'}
-                  </p>
-                </div>
-              </div>
-              <button aria-label="Close" title="Close"
-                type="button"
-                onClick={() => setIsClearanceModalOpen(false)}
-                className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white cursor-pointer transition-colors"
-              >
-                <span className="material-symbols-outlined text-[18px]">close</span>
-              </button>
-            </div>
-
-            {/* Modal Body */}
-            <div className="p-5 space-y-4 overflow-y-auto">
-              {/* Learner & Ledger Snapshot Card */}
-              <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-300/80 space-y-2">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <span className="text-[10px] font-bold text-amber-800 uppercase tracking-wider block">
-                      Learner Account
-                    </span>
-                    <strong className="text-sm font-bold text-on-surface">
-                      {currentChild.fullName || `${currentChild.firstName} ${currentChild.lastName}`}
-                    </strong>
-                    <div className="text-xs text-on-surface-variant font-data-mono">
-                      Adm: {currentChild.admissionNumber} · {resolveGradeName(currentChild.gradeLevel)}
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <span className="text-[10px] font-bold text-amber-800 uppercase tracking-wider block">
-                      Outstanding Fee Balance
-                    </span>
-                    <span className="text-lg font-black font-data-mono text-primary">
-                      KES {feeBalance.toLocaleString()}
-                    </span>
-                  </div>
-                </div>
-                <p className="text-xs text-amber-950/90 pt-1 border-t border-amber-200/80 leading-relaxed">
-                  In accordance with Grace Seeds School financial policies, academic dossiers and formative competency rubrics are accessible once fees are fully cleared or authorized by leadership.
-                </p>
-              </div>
-
-              {/* Leadership Contact Cards */}
-              <div className="space-y-3">
-                <div className="text-xs font-bold text-on-surface uppercase tracking-wider flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-sm text-primary">support_agent</span>
-                  <span>Request Authorization from Leadership</span>
-                </div>
-
-                {/* 1. Head Teacher */}
-                <div className="p-3.5 rounded-xl bg-surface-container-low border border-outline-variant/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                      <span className="material-symbols-outlined text-xl">school</span>
-                    </div>
-                    <div>
-                      <h4 className="font-bold text-xs text-on-surface">Head Teacher&apos;s Office</h4>
-                      <p className="text-[11px] text-on-surface-variant">
-                        For academic progress clearance and permission
-                      </p>
-                      <div className="text-[11px] text-primary font-bold mt-0.5">
-                        0745436312 · headteacher@smartshule.ac.ke
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <a
-                      href={`https://wa.me/254745436312?text=${encodeURIComponent(
-                        `Hello Head Teacher, I am requesting fee clearance details and authorization to access the ${
-                          clearanceModalTarget === 'REPORT_CARD' ? 'report card' : 'formative progress records'
-                        } for my child ${currentChild.fullName || currentChild.firstName} (Adm: ${currentChild.admissionNumber}, Grade: ${resolveGradeName(currentChild.gradeLevel)}) at Grace Seeds School.`
-                      )}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-3 py-1.5 rounded-lg bg-primary hover:bg-primary-container text-white text-xs font-bold flex items-center gap-1 shadow-xs transition-colors"
-                    >
-                      <span className="material-symbols-outlined text-[16px]">chat</span>
-                      <span>WhatsApp</span>
-                    </a>
-                    <a
-                      href={`mailto:headteacher@smartshule.ac.ke?subject=${encodeURIComponent(
-                        `Fee Clearance Request - ${currentChild.fullName || currentChild.firstName} (${currentChild.admissionNumber})`
-                      )}&body=${encodeURIComponent(
-                        `Dear Head Teacher,\n\nI am requesting fee clearance authorization and access to the ${
-                          clearanceModalTarget === 'REPORT_CARD' ? 'term report card' : 'formative progress records'
-                        } for my child ${currentChild.fullName || currentChild.firstName} (Adm: ${currentChild.admissionNumber}, Grade: ${resolveGradeName(currentChild.gradeLevel)}) at Grace Seeds School.\n\nThank you,\n${guardianUser?.name || 'Parent'}`
-                      )}`}
-                      className="px-3 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface text-xs font-bold border border-outline-variant/30 flex items-center gap-1 transition-colors"
-                    >
-                      <span className="material-symbols-outlined text-[16px]">mail</span>
-                      <span>Email</span>
-                    </a>
-                  </div>
-                </div>
-
-                {/* 2. School Director */}
-                <div className="p-3.5 rounded-xl bg-surface-container-low border border-outline-variant/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-primary/10 text-on-primary-fixed flex items-center justify-center shrink-0">
-                      <span className="material-symbols-outlined text-xl">admin_panel_settings</span>
-                    </div>
-                    <div>
-                      <h4 className="font-bold text-xs text-on-surface">School Director</h4>
-                      <p className="text-[11px] text-on-surface-variant">
-                        For fee balance arrangements, bursaries &amp; clearances
-                      </p>
-                      <div className="text-[11px] text-primary font-bold mt-0.5">
-                        0745436312 · schoolgraceseeds@gmail.com
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <a
-                      href={`https://wa.me/254745436312?text=${encodeURIComponent(
-                        `Hello Director, I am requesting fee clearance details and authorization to access the ${
-                          clearanceModalTarget === 'REPORT_CARD' ? 'report card' : 'formative progress records'
-                        } for my child ${currentChild.fullName || currentChild.firstName} (Adm: ${currentChild.admissionNumber}, Grade: ${resolveGradeName(currentChild.gradeLevel)}) at Grace Seeds School.`
-                      )}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-3 py-1.5 rounded-lg bg-primary hover:bg-primary-container text-white text-xs font-bold flex items-center gap-1 shadow-xs transition-colors"
-                    >
-                      <span className="material-symbols-outlined text-[16px]">chat</span>
-                      <span>WhatsApp</span>
-                    </a>
-                    <a
-                      href={`mailto:schoolgraceseeds@gmail.com?subject=${encodeURIComponent(
-                        `Fee Clearance Request - ${currentChild.fullName || currentChild.firstName} (${currentChild.admissionNumber})`
-                      )}&body=${encodeURIComponent(
-                        `Dear School Director,\n\nI am requesting fee clearance authorization and access to the ${
-                          clearanceModalTarget === 'REPORT_CARD' ? 'term report card' : 'formative progress records'
-                        } for my child ${currentChild.fullName || currentChild.firstName} (Adm: ${currentChild.admissionNumber}, Grade: ${resolveGradeName(currentChild.gradeLevel)}) at Grace Seeds School.\n\nThank you,\n${guardianUser?.name || 'Parent'}`
-                      )}`}
-                      className="px-3 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface text-xs font-bold border border-outline-variant/30 flex items-center gap-1 transition-colors"
-                    >
-                      <span className="material-symbols-outlined text-[16px]">mail</span>
-                      <span>Email</span>
-                    </a>
-                  </div>
-                </div>
-              </div>
-
-              {/* Remittance Option */}
-              <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="space-y-0.5">
-                  <div className="font-bold text-xs text-emerald-950 flex items-center gap-1.5">
-                    <span className="material-symbols-outlined text-[16px] text-primary">payments</span>
-                    <span>Already made a fee payment?</span>
-                  </div>
-                  <p className="text-[11px] text-emerald-900/80">
-                    Forward your M-Pesa or bank slip message to clear your ledger instantly.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsClearanceModalOpen(false);
-                    setIsForwardPaymentModalOpen(true);
-                  }}
-                  className="px-3.5 py-1.5 rounded-lg bg-primary hover:bg-primary-container text-white text-xs font-bold flex items-center justify-center gap-1 shadow-xs shrink-0 cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-[16px]">forward_to_inbox</span>
-                  <span>Forward Payment</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Modal Footer */}
-            <div className="p-4 bg-surface-container-low border-t border-outline-variant/20 flex items-center justify-end">
-              <button
-                type="button"
-                onClick={() => setIsClearanceModalOpen(false)}
-                className="px-4 py-2 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface text-xs font-bold border border-outline-variant/30 cursor-pointer transition-colors"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {isClearanceModalOpen&&currentChild&&<div className="ui-dialog-backdrop"><section role="dialog" aria-modal="true" aria-label="Academic access" className="ui-dialog max-w-lg"><div className="ui-dialog-body"><AcademicRestrictedNotice contact={currentChild.academicAccess?.contact}/><button className="ui-button mt-3" onClick={()=>setIsClearanceModalOpen(false)}>Close</button></div></section></div>}
 
       {/* Parent Digital Sign & Acknowledge Modal for eDiary */}
       {acknowledgingEdiaryId && (

@@ -159,8 +159,13 @@ export class SubStrand extends Entity<SubStrandProps> {
   }
 }
 
+export interface DailyLearningDetails {
+ assessmentActivity?: string; areasForImprovement?: string; recommendations?: string;
+ evidenceIds?: string[]; rawScore?: number; maxScore?: number; sourceLessonPlanId?: string;
+}
 // 3. Formative Assessment Record
 export interface FormativeAssessmentProps {
+  learningDetails?: DailyLearningDetails;
   studentId: string;
   teacherId: string;
   learningAreaId: string;
@@ -178,6 +183,7 @@ export interface FormativeAssessmentProps {
 }
 
 export class FormativeAssessment extends Entity<FormativeAssessmentProps> {
+  public get learningDetails():DailyLearningDetails|undefined { return this._props.learningDetails; }
   public static create(props: FormativeAssessmentProps, id: string, createdAt?: Date, updatedAt?: Date): FormativeAssessment {
     return new FormativeAssessment(props, id, createdAt, updatedAt);
   }
@@ -242,6 +248,7 @@ export class FormativeAssessment extends Entity<FormativeAssessmentProps> {
     return {
       id: this.id,
       studentId: this.studentId,
+      learningDetails: this.learningDetails,
       teacherId: this.teacherId,
       learningAreaId: this.learningAreaId,
       subStrandId: this.subStrandId,

@@ -1,3 +1,4 @@
+import { ACADEMIC_FEATURES_SCHEMA } from './AcademicFeatureSchema';
 import { ArchiveRetentionPolicy } from '../../../core/domain/user/ArchiveRetentionPolicy';
 import {ensureDocumentRegistrySchema} from './PostgresDocumentRegistrySchema';
 import { Pool } from 'pg';
@@ -1430,6 +1431,7 @@ export class PostgresDatabaseInitializer {
 
     await pool.query(ddl);
     await ensurePlanningSchema(pool);
+    await pool.query(ACADEMIC_FEATURES_SCHEMA);
     await ensureDocumentRegistrySchema(pool);
 
     // Schema migrations for lesson_plans status & reviews, nullability, and foreign key constraint fixes
@@ -2882,6 +2884,9 @@ export class PostgresAcademicRepository implements IAcademicRepository {
 }
 
 export class PostgresCBCAssessmentRepository implements ICBCAssessmentRepository {
+  public async findStrandsByIds(ids:string[]):Promise<Strand[]>{if(!ids.length)return [];const result=await this.pool.query('SELECT * FROM strands WHERE id=ANY($1::text[])',[ids]);return result.rows.map(r=>Strand.create({learningAreaId:r.learning_area_id,gradeLevel:r.grade_level,code:r.code,title:r.title,description:r.description},r.id,r.created_at,r.updated_at));}
+  public async findSubStrandsByIds(ids:string[]):Promise<SubStrand[]>{if(!ids.length)return [];const result=await this.pool.query('SELECT * FROM sub_strands WHERE id=ANY($1::text[])',[ids]);return result.rows.map(r=>SubStrand.create({strandId:r.strand_id,code:r.code,title:r.title,specificLearningOutcomes:typeof r.specific_learning_outcomes==='string'?JSON.parse(r.specific_learning_outcomes):r.specific_learning_outcomes,suggestedExperiences:r.suggested_experiences},r.id,r.created_at,r.updated_at));}
+
   constructor(private pool: Pool) {}
   public async findStrandById(id: string): Promise<Strand | null> {
     const res = await this.pool.query('SELECT * FROM strands WHERE id = $1 OR code = $1 LIMIT 1', [id]);
@@ -2974,7 +2979,7 @@ export class PostgresCBCAssessmentRepository implements ICBCAssessmentRepository
     const res = await this.pool.query('SELECT * FROM formative_assessments WHERE id = $1', [id]);
     if (!res.rows.length) return null;
     const r = res.rows[0];
-    return FormativeAssessment.create({ studentId: r.student_id, teacherId: r.teacher_id, learningAreaId: r.learning_area_id, subStrandId: r.sub_strand_id, termId: r.term_id, academicYearId: r.academic_year_id, assessmentDate: r.assessment_date, assessmentMethod: r.assessment_method, performanceLevel: r.performance_level, specificOutcomeTested: r.specific_outcome_tested, teacherRemarks: r.teacher_remarks, evidenceNotes: r.evidence_notes, targetedCompetencies: r.targeted_competencies, valuesObserved: r.values_observed }, r.id, r.created_at, r.updated_at);
+    return FormativeAssessment.create({ studentId: r.student_id, teacherId: r.teacher_id, learningAreaId: r.learning_area_id, subStrandId: r.sub_strand_id, termId: r.term_id, academicYearId: r.academic_year_id, assessmentDate: r.assessment_date, assessmentMethod: r.assessment_method, performanceLevel: r.performance_level, specificOutcomeTested: r.specific_outcome_tested, teacherRemarks: r.teacher_remarks, evidenceNotes: r.evidence_notes, learningDetails:r.learning_details||undefined, targetedCompetencies: r.targeted_competencies, valuesObserved: r.values_observed }, r.id, r.created_at, r.updated_at);
   }
   private static readonly LEGACY_SUBJECT_ALIASES: Record<string, string> = {
     'la-lan': 'LAN',
@@ -3059,14 +3064,15 @@ export class PostgresCBCAssessmentRepository implements ICBCAssessmentRepository
       specificOutcomeTested: r.specific_outcome_tested,
       teacherRemarks: r.teacher_remarks,
       evidenceNotes: r.evidence_notes,
+      learningDetails: r.learning_details||undefined,
       targetedCompetencies: typeof r.targeted_competencies === 'string' ? JSON.parse(r.targeted_competencies) : r.targeted_competencies,
       valuesObserved: typeof r.values_observed === 'string' ? JSON.parse(r.values_observed) : r.values_observed
     }, r.id, r.created_at, r.updated_at));
   }
   public async saveFormative(f: FormativeAssessment): Promise<void> {
-    const q = `INSERT INTO formative_assessments (id, student_id, teacher_id, learning_area_id, sub_strand_id, term_id, academic_year_id, assessment_date, assessment_method, performance_level, specific_outcome_tested, teacher_remarks, evidence_notes, targeted_competencies, values_observed, created_at, updated_at)
-               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
-               ON CONFLICT (id) DO UPDATE SET performance_level = EXCLUDED.performance_level, teacher_remarks = EXCLUDED.teacher_remarks, updated_at = NOW()`;
+    const q = `INSERT INTO formative_assessments (id, student_id, teacher_id, learning_area_id, sub_strand_id, term_id, academic_year_id, assessment_date, assessment_method, performance_level, specific_outcome_tested, teacher_remarks, evidence_notes, targeted_competencies, values_observed, created_at, updated_at, learning_details)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+               ON CONFLICT (id) DO UPDATE SET performance_level = EXCLUDED.performance_level, teacher_remarks = EXCLUDED.teacher_remarks, evidence_notes = EXCLUDED.evidence_notes, learning_details=EXCLUDED.learning_details, updated_at = NOW()`;
     await this.pool.query(q, [
       f.id,
       f.studentId,
@@ -3084,7 +3090,8 @@ export class PostgresCBCAssessmentRepository implements ICBCAssessmentRepository
       JSON.stringify(f.targetedCompetencies || []),
       JSON.stringify(f.valuesObserved || []),
       f.createdAt,
-      f.updatedAt
+      f.updatedAt,
+      f.learningDetails?JSON.stringify(f.learningDetails):null
     ]);
   }
   public async updateFormative(f: FormativeAssessment): Promise<void> { await this.saveFormative(f); }
@@ -3344,8 +3351,8 @@ export class PostgresSchemeOfWorkRepository implements ISchemeOfWorkRepository {
     return res.rows.map(r => SchemeOfWork.create({ teacherId: r.teacher_id, learningAreaId: r.learning_area_id, classRoomId: r.classroom_id, streamId: r.stream_id, academicYearId: r.academic_year_id, termId: r.term_id, title: r.title, entries: typeof r.entries === 'string' ? JSON.parse(r.entries) : r.entries, status: r.status as SchemeStatus, planningState:r.planning_state || undefined,submittedAt:r.submitted_at||undefined,reviewedByUserId:r.reviewed_by_user_id||undefined,reviewedAt:r.reviewed_at||undefined,reviewRemarks:r.review_remarks||undefined }, r.id, r.created_at, r.updated_at));
   }
   public async save(s: SchemeOfWork): Promise<void> {
-    const q = `INSERT INTO schemes_of_work (id, teacher_id, learning_area_id, classroom_id, stream_id, academic_year_id, term_id, title, entries, status, submitted_at, reviewed_by_user_id, reviewed_at, review_remarks, created_at, updated_at)
-               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+    const q = `INSERT INTO schemes_of_work (id, teacher_id, learning_area_id, classroom_id, stream_id, academic_year_id, term_id, title, entries, status, submitted_at, reviewed_by_user_id, reviewed_at, review_remarks, created_at, updated_at, planning_state)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
                ON CONFLICT (id) DO UPDATE SET entries = CASE WHEN coalesce((schemes_of_work.planning_state->>'locked')::boolean,false) THEN schemes_of_work.entries ELSE EXCLUDED.entries END, status = CASE WHEN coalesce((schemes_of_work.planning_state->>'locked')::boolean,false) AND EXCLUDED.status='DRAFT' THEN schemes_of_work.status ELSE EXCLUDED.status END, submitted_at=EXCLUDED.submitted_at, reviewed_by_user_id=EXCLUDED.reviewed_by_user_id, reviewed_at=EXCLUDED.reviewed_at, review_remarks=EXCLUDED.review_remarks, updated_at = NOW()`;
     await this.pool.query(q, [
       s.id,
@@ -3363,7 +3370,8 @@ export class PostgresSchemeOfWorkRepository implements ISchemeOfWorkRepository {
       (s as any)._props.reviewedAt || null,
       s.reviewRemarks || null,
       s.createdAt,
-      s.updatedAt
+      s.updatedAt,
+      s.planningState?JSON.stringify(s.planningState):null
     ]);
   }
   public async update(s: SchemeOfWork): Promise<void> { await this.save(s); }

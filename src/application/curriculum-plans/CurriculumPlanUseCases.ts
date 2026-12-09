@@ -202,6 +202,7 @@ export class CurriculumPlanUseCases {
     }
 
     const state=scheme.planningState;
+    if(state?.sourceImportId){if(!state.calendarAligned||!this.planning)throw new ValidationError('Align this imported scheme with the published academic calendar before submission.');const schedule=await this.planning.slots(actor!,scheme.toJSON());if(state.scheduleFingerprint!==schedule.fingerprint||this.planning.validate(scheme.entries,schedule.slots).conflicts.length)throw new ValidationError('Calendar alignment changed. Re-align the imported draft before submission.');}
     const selected=state?.weeklyPlanningStarted?selectWeeklySubmission(state,scheme.entries):scheme.entries;
     if(state&&(state.weeklyPlanningStarted||state.coverageReviewStatus))assertWeeklyCoverage(state,[...scheme.entries.filter(entry=>state.approvedEntryIds?.includes(entry.id)),...selected]);
     await this.validateEntries(scheme.toJSON(),selected,actor,true,Boolean(state?.weeklyPlanningStarted));

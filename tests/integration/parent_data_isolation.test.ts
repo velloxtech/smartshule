@@ -30,7 +30,7 @@ describe('Strict Multi-Tenant Parent Data Isolation', () => {
     // 2. Parent login (linked to student-001 by testFixtures)
     const parentLogin = await request(app)
       .post('/api/v1/auth/login')
-      .send({ email: 'parent@smartshule.ac.ke', password: 'Parent@123' });
+      .send({ email: 'mary.kariuki@gmail.com', password: 'Guardian@123' });
     expect(parentLogin.status).toBe(200);
     parentToken = parentLogin.body.data.accessToken;
 
@@ -148,15 +148,12 @@ describe('Strict Multi-Tenant Parent Data Isolation', () => {
       expect(res.status).toBe(403);
     });
 
-    it('GET /api/v1/attendance/daily returns only linked child entries', async () => {
-      const res = await request(app)
-        .get('/api/v1/attendance/daily?streamId=stream-001&date=2026-03-01')
-        .set('Authorization', `Bearer ${parentToken}`);
-
+    it('parent attendance uses learner history and rejects class-wide registers', async () => {
+      const classRegister=await request(app).get('/api/v1/attendance/daily?streamId=stream-g7-east&date=2026-03-01').set('Authorization',`Bearer ${parentToken}`);
+      expect(classRegister.status).toBe(403);
+      const res=await request(app).get('/api/v1/attendance/student/student-001?termId=term-2026-1&academicYearId=year-2026').set('Authorization',`Bearer ${parentToken}`);
       expect(res.status).toBe(200);
-      if (res.body.data) {
-        expect(res.body.data.entries.every((entry: any) => entry.studentId === 'student-001')).toBe(true);
-      }
+      expect(JSON.stringify(res.body)).not.toContain(testStudentId);
     });
 
     it('GET /api/v1/attendance/student/:studentId rejects access to unlinked child with 403', async () => {

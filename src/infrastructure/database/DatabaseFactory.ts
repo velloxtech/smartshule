@@ -1,3 +1,5 @@
+import { AcademicRepository, UnavailableAcademicRepository } from '../../application/academic-features/AcademicRepository';
+import { PostgresAcademicFeaturesRepository } from './postgres/PostgresAcademicFeaturesRepository';
 import {ILearnerSupportRepository} from '../../core/ports/repositories/ILearnerSupportRepository';
 import {InMemoryLearnerSupportRepository} from './in-memory/InMemoryLearnerSupportRepository';
 import {PostgresLearnerSupportRepository, LEARNER_SUPPORT_SCHEMA} from './postgres/PostgresLearnerSupportRepository';
@@ -134,6 +136,7 @@ import { InMemoryParentConsentRepository } from './in-memory/InMemoryParentConse
 import { PostgresParentConsentRepository } from './postgres/PostgresParentConsentRepository';
 
 export interface RepositoryBundle {
+  academicFeaturesRepository?: AcademicRepository;
   learnerSupportRepository?: ILearnerSupportRepository;
   enquiryRepository?: IEnquiryRepository;
   databaseOperations?: DatabaseOperations;
@@ -185,6 +188,7 @@ export class DatabaseFactory {
       console.log('[Database] MongoDB connected and collections initialized successfully.');
 
       return {
+        academicFeaturesRepository:new UnavailableAcademicRepository(),
         userRepository: new MongoUserRepository(),
         staffMessageRepository: new MongoStaffMessageRepository(),
         learnerSupportRepository: new MongoLearnerSupportRepository(),
@@ -252,6 +256,7 @@ export class DatabaseFactory {
 
       return {
         databaseOperations,
+        academicFeaturesRepository: new PostgresAcademicFeaturesRepository(pool),
         userRepository: new PostgresUserRepository(pool),
         staffMessageRepository: new PostgresStaffMessageRepository(pool),
         learnerSupportRepository: new PostgresLearnerSupportRepository(pool),

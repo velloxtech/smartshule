@@ -294,6 +294,7 @@ const FormativeAssessmentSchema = new Schema({
   specificOutcomeTested: { type: String, required: true },
   teacherRemarks: String,
   evidenceNotes: String,
+  learningDetails: mongoose.Schema.Types.Mixed,
   targetedCompetencies: [String],
   valuesObserved: [String],
   createdAt: { type: Date, default: Date.now },
@@ -954,6 +955,9 @@ export class MongoAcademicRepository implements IAcademicRepository {
 }
 
 export class MongoCBCAssessmentRepository implements ICBCAssessmentRepository {
+  public async findStrandsByIds(ids:string[]):Promise<Strand[]>{const docs=await StrandModel.find({_id:{$in:ids}}).lean();return docs.map((d:any)=>Strand.create(d,d._id,d.createdAt,d.updatedAt));}
+  public async findSubStrandsByIds(ids:string[]):Promise<SubStrand[]>{const docs=await SubStrandModel.find({_id:{$in:ids}}).lean();return docs.map((d:any)=>SubStrand.create(d,d._id,d.createdAt,d.updatedAt));}
+
   public async findStrandById(id: string): Promise<Strand | null> {
     const doc = await StrandModel.findById(id).lean();
     if (!doc) return null;

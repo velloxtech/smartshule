@@ -41,6 +41,7 @@ const GeofenceView = lazy(() => import('./components/views/GeofenceView').then(m
 const ClassesView = lazy(() => import('./components/views/ClassesView').then(m => ({ default: m.ClassesView })));
 const LearningAreasView = lazy(() => import('./components/views/LearningAreasView').then(m => ({ default: m.LearningAreasView })));
 const AssessmentsView = lazy(() => import('./components/views/AssessmentsView').then(m => ({ default: m.AssessmentsView })));
+const ParentAcademicView=lazy(()=>import('./components/academic/ParentAcademicView').then(module=>({default:module.ParentAcademicView})));
 const FormativeAssessmentsView = lazy(() => import('./components/views/FormativeAssessmentsView').then(m => ({ default: m.FormativeAssessmentsView })));
 const SummativeAssessmentsView = lazy(() => import('./components/views/SummativeAssessmentsView').then(m => ({ default: m.SummativeAssessmentsView })));
 const StrandsView = lazy(() => import('./components/views/StrandsView').then(m => ({ default: m.StrandsView })));
@@ -706,14 +707,13 @@ export default function App() {
   };
 
   // CBC Formative Assessment Save Handler
-  const handleSaveAssessment = (assessment: Omit<AssessmentRecord, 'id' | 'date'>) => {
+  const handleSaveAssessment = async (assessment: Omit<AssessmentRecord, 'id' | 'date'>) => {
     const newRecord: AssessmentRecord = {
       ...assessment,
       id: `ass-${Date.now()}`,
       date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
     };
 
-    setAssessments([newRecord, ...assessments]);
 
     // Save to Backend API
     const levelMap: Record<string, string> = {
@@ -726,7 +726,7 @@ export default function App() {
     const activeTermId = currentContext?.currentTerm?.id || '';
     const activeYearId = currentContext?.currentYear?.id || '';
 
-    apiService
+    const response=await apiService
       .recordFormativeAssessment({
         studentId: assessment.studentId,
         teacherId: (assessment as any).teacherId || activeTeacherId,
@@ -734,14 +734,18 @@ export default function App() {
         subStrandId: (assessment as any).subStrandId || '',
         termId: (assessment as any).termId || activeTermId,
         academicYearId: (assessment as any).academicYearId || activeYearId,
-        assessmentDate: new Date().toISOString().split('T')[0],
-        assessmentMethod: 'OBSERVATION',
+        assessmentDate: assessment.assessmentDate||new Date().toISOString().split('T')[0],
+        assessmentMethod: (assessment.assessmentMethod||'OBSERVATION') as any,
+        learningDetails:assessment.learningDetails,
+        targetedCompetencies:assessment.targetedCompetencies,
+        valuesObserved:assessment.valuesObserved,
         performanceLevel: levelMap[assessment.rating] || 'ME',
-        specificOutcomeTested: `${assessment.strand} - ${assessment.subStrand}`,
-        teacherRemarks: assessment.evidence || 'Demonstrated proficiency in core competency.',
+        specificOutcomeTested: assessment.specificOutcomeTested||`${assessment.strand} - ${assessment.subStrand}`,
+        teacherRemarks: assessment.evidence,
         evidenceNotes: assessment.evidence,
-      })
-      .catch(() => {});
+      });
+    if(!response.success||!response.data)throw new Error(response.message||'Assessment could not be saved.');
+    setAssessments(previous=>[{...newRecord,id:response.data.id},...previous]);
 
     // Update student's CBC rating in state
     setStudents((prev) =>
@@ -1371,6 +1375,7 @@ export default function App() {
 
           {currentTab === 'learning-areas' && <LearningAreasView onNavigateTab={tab=>setCurrentTab(tab as any)} />}
 
+          {currentTab==='learner-academic-portfolio'&&<ParentAcademicView/>}
           {(currentTab === 'assessments' || currentTab === 'formative-assessments') && (
             <FormativeAssessmentsView
               key={dataScopeKey}
@@ -1379,6 +1384,7 @@ export default function App() {
               loading={formativeStatus.scope !== dataScopeKey || formativeStatus.loading || rosterStatus.scope !== dataScopeKey || rosterStatus.loading}
               error={formativeStatus.scope === dataScopeKey ? formativeStatus.error || (rosterStatus.scope === dataScopeKey && rosterStatus.error ? 'The learner roster could not be loaded. Refresh the page to try again.' : '') : ''}
               onRetry={() => { setMarksRefreshTrigger(value => value + 1); void refreshStudentsAndFees(); }}
+              onOpenDailyAssessment={()=>handleOpenCBC()}
               onOpenNewAssessment={() => {
                 setUploadMarksInitialType('FORMATIVE');
                 setUploadMarksModalOpen(true);

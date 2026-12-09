@@ -1,3 +1,4 @@
+import { AcademicAccessService } from '../academic-features/AcademicAccessService';
 import { assessmentScore, assessmentResults } from '../../core/domain/cbc/AssessmentScore';
 import {
   ICBCAssessmentRepository,
@@ -113,6 +114,7 @@ export interface RecordFormativeDTO {
   evidenceNotes?: string;
   targetedCompetencies?: CoreCompetency[];
   valuesObserved?: CoreValue[];
+  learningDetails?: import('../../core/domain/cbc/CbcAssessment').DailyLearningDetails;
 }
 
 export interface RecordSummativeDTO {
@@ -138,6 +140,7 @@ export interface GenerateReportCardDTO {
 }
 
 export class CBCAssessmentUseCases {
+  public academicAccess?: AcademicAccessService;
   private broadsheetUseCases?: BroadsheetUseCases;
 
   constructor(
@@ -350,6 +353,8 @@ export class CBCAssessmentUseCases {
       await this.CBCRepository.saveSubStrand(subStrand);
     }
 
+    if(dto.learningDetails&&subStrand){const strand=await this.CBCRepository.findStrandById(subStrand.strandId);if(!strand||strand.learningAreaId!==dto.learningAreaId)throw new ValidationError('The selected sub-strand does not belong to this learning area.');}
+
     let termId = dto.termId;
     let academicYearId = dto.academicYearId;
     if (!academicYearId || !termId) {
@@ -406,6 +411,12 @@ export class CBCAssessmentUseCases {
       targetRecords = await this.CBCRepository.findFormatives(filters);
     }
 
+    if(isParent && filters.requestingUser){
+      if(!this.academicAccess)throw new ForbiddenError('Academic publication verification is unavailable.');
+      const visible:FormativeAssessment[]=[];
+      for(const id of [...new Set(targetRecords.map(r=>r.studentId))])visible.push(...await this.academicAccess.parentRecords(filters.requestingUser,id,'formative',targetRecords.filter(r=>r.studentId===id),Boolean(filters.studentId)));
+      targetRecords=visible;
+    }
     return Promise.all(
       targetRecords.map(async r => {
         const json = r.toJSON();
@@ -692,7 +703,7 @@ export class CBCAssessmentUseCases {
         academicYearId: academicYearId || 'year-default',
         strandScores,
         overallPerformanceLevel: dto.overallPerformanceLevel,
-        teacherRemarks: dto.teacherRemarks || 'Meeting CBC curriculum learning expectations.',
+        teacherRemarks: dto.teacherRemarks || '',
         evaluationDate: dto.evaluationDate || new Date().toISOString().split('T')[0]
       },
       assessmentId
@@ -729,11 +740,15 @@ export class CBCAssessmentUseCases {
           });
           results.push(...studentSummatives);
         }
-        return assessmentResults(results.map(r => r.toJSON()));
+        if(!this.academicAccess)throw new ForbiddenError('Academic publication verification is unavailable.');
+        const visible:SummativeAssessment[]=[];
+        for(const id of childIds)visible.push(...await this.academicAccess.parentRecords(filters.requestingUser,id,'summative',results.filter(r=>r.studentId===id)));
+        return assessmentResults(visible.map(r=>r.toJSON()));
       }
     }
 
-    const records = await this.CBCRepository.findSummatives(filters);
+    let records = await this.CBCRepository.findSummatives(filters);
+    if(isParent && filters.requestingUser){if(!this.academicAccess)throw new ForbiddenError('Academic publication verification is unavailable.');records=await this.academicAccess.parentRecords(filters.requestingUser,filters.studentId!,'summative',records,true);}
     return assessmentResults(records.map(r => r.toJSON()));
   }
 
@@ -1103,7 +1118,7 @@ export class CBCAssessmentUseCases {
         term1Score: isTerm1 ? pct : undefined,
         term2Score: isTerm2 ? pct : undefined,
         term3Score: isTerm3 ? pct : undefined,
-        teacherRemarks: summ.teacherRemarks || 'Demonstrates strong understanding and mastery of core strand learning outcomes.'
+        teacherRemarks: summ.teacherRemarks || ''
       };
 
       if (!assessmentsMap.has(canonKey)) {
@@ -1504,16 +1519,12 @@ export class CBCAssessmentUseCases {
         throw new ForbiddenError('Access denied: You are only permitted to view report cards for your registered children.');
       }
 
-      const student = await this.studentRepository.findById(studentId);
-      const isExempt = Boolean((student as any)?.isChargeExempt);
-      if (student && !isExempt && this.feeRepository) {
-        const invoices = await this.feeRepository.findInvoices({ studentId });
-        const activeInvoices = invoices.filter(inv => (inv.status as any) !== 'CARRIED_FORWARD' && (inv.status as any) !== 'PAID');
-        const activeBalance = activeInvoices.reduce((sum, inv) => sum + (Number(inv.balance) || 0), 0);
-        if (activeBalance > 0) {
-          throw new ForbiddenError(`Fee clearance required to access report card. Outstanding balance: KES ${activeBalance.toLocaleString()}. Please contact the Head Teacher (0745436312) or Director (schoolgraceseeds@gmail.com) for clearance authorization.`);
-        }
-      }
+      if(!this.academicAccess)throw new ForbiddenError('Academic publication verification is unavailable.');
+      await this.academicAccess.assertParentAccess(requestingUser,studentId,['PROGRESS_REPORTS','REPORT_DOWNLOADS']);
+      const saved=await this.CBCRepository.findReportCard(studentId,termId,academicYearId);
+      if(!saved||(await this.academicAccess.parentRecords(requestingUser,studentId,'report',[saved],true)).length===0)throw new ForbiddenError('This report has not been published.');
+      // Parents receive the approved snapshot; never synthesize or refresh a report during a read.
+      return saved.toJSON();
     }
 
     const currentSummatives = await this.CBCRepository.findSummatives({studentId, termId, academicYearId});
@@ -1535,8 +1546,8 @@ export class CBCAssessmentUseCases {
             studentId,
             termId,
             academicYearId,
-            classTeacherRemarks: 'Recommended for steady academic development and holistic learning growth.',
-            headTeacherRemarks: 'Shows admirable effort and character progression.'
+            classTeacherRemarks: '',
+            headTeacherRemarks: ''
           });
           reportCard = await this.CBCRepository.findReportCard(studentId, termId, academicYearId);
         }
@@ -2342,7 +2353,7 @@ export class CBCAssessmentUseCases {
           }
         ],
         overallPerformanceLevel: preview.performanceLevel,
-        teacherRemarks: preview.teacherRemarks || 'Meeting CBC curriculum learning expectations.',
+        teacherRemarks: preview.teacherRemarks || '',
         evaluationDate: new Date().toISOString().split('T')[0]
       });
 

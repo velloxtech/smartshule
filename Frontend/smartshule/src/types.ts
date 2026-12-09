@@ -9,6 +9,7 @@ export type TabType =
   | 'learning-areas'
   | 'assessments'
   | 'formative-assessments'
+  | 'learner-academic-portfolio'
   | 'summative-assessments'
   | 'competencies-strands'
   | 'report-cards'
@@ -602,6 +603,8 @@ export interface LearningArea {
 }
 
 export interface AssessmentRecord {
+  assessmentDate?:string; assessmentMethod?:string; specificOutcomeTested?:string;
+  learningDetails?:{assessmentActivity?:string;areasForImprovement?:string;recommendations?:string;evidenceIds?:string[];rawScore?:number;maxScore?:number};
   id: string;
   createdAt?: string;
   updatedAt?: string;
@@ -965,6 +968,7 @@ export interface CBCReportCardData {
 }
 
 export interface SchemeEntry {
+  sourceExtras?:Record<string,string>;
   id?: string;
   archivedAt?: string;
   weekNumber: number;
@@ -1000,6 +1004,7 @@ export interface SchemeOfWork {
   reviewRemarks?: string;
   createdAt?: string;
   planningState?: {
+    sourceImportId?:string;sourceFileId?:string;sourceFileName?:string;calendarAligned?:boolean;
     pacing?: {weeks:number;lessonsPerWeek:number};
     revision?: number;
     coverageReviewStatus?: 'SAVED' | 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'REJECTED';

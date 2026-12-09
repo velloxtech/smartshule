@@ -8,6 +8,7 @@ export enum SchemeStatus {
 }
 
 export interface SchemeOfWorkEntry {
+  sourceExtras?: Record<string,string>;
   slotId?: string;
   archivedAt?: string;
   archivedReason?: string;
@@ -43,6 +44,7 @@ export interface PlanningChange {
   allocations: TermAllocation[]; scheduleFingerprint: string;
 }
 export interface SchemePlanningState {
+  sourceImportId?:string; sourceFileId?:string; sourceFileName?:string; calendarAligned?:boolean;
   pacing?: {weeks:number;lessonsPerWeek:number};
   revision: number; locked: boolean; allocations: TermAllocation[];
   scheduleFingerprint: string; history: PlanningChange[];

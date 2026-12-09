@@ -287,6 +287,7 @@ export class TermAllocationService {
 
   async submitWeekly(actor:AcademicActor,id:string,revision:number,entryIds?:string[]) {
     const scheme=await this.editableWeekly(actor,id,revision);
+    if(scheme.planningState?.sourceImportId){const actual=await this.c.calendarPlanning.slots(actor,scheme.toJSON());if(!scheme.planningState.calendarAligned||scheme.planningState.scheduleFingerprint!==actual.fingerprint||this.c.calendarPlanning.validate(scheme.entries,actual.slots).conflicts.length)throw new ValidationError('Align this imported draft with the current published calendar before submission.');}
     const schedule=await this.c.calendarPlanning.schemeSchedule(actor,scheme.toJSON(),scheme.planningState?.pacing,scheme.entries);
     if(!schedule.slots.length||!scheme.entries.some(entry=>!entry.archivedAt))throw new ValidationError('A weekly scheme needs eligible scheduled lessons before submission.');
     const selected=selectWeeklySubmission(scheme.planningState!,scheme.entries,entryIds);

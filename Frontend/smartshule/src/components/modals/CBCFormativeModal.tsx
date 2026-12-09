@@ -1,16 +1,17 @@
+import {CBC_CORE_COMPETENCIES,CBC_CORE_VALUES} from '../../utils/assessmentOptions';
 import React, { useState, useEffect } from 'react';
 import { Student, CBCRubric, LearningArea, AssessmentRecord, BackendStrand, BackendSubStrand } from '../../types';
-import { apiService } from '../../services/api';
+import { apiService,captureApiRequestScope } from '../../services/api';
 import { matchGradeLevels } from '../../utils/formatters';
 
 interface CBCFormativeModalProps {
   isOpen: boolean;
-  onClose: () => void;
+  onClose: () => void | Promise<void>;
   students: Student[];
   initialStudent?: Student;
   learningAreas?: LearningArea[];
-  onSave?: (record: Omit<AssessmentRecord, 'id' | 'date'>) => void;
-  onSaveAssessment?: (record: Omit<AssessmentRecord, 'id' | 'date'>) => void;
+  onSave?: (record: Omit<AssessmentRecord, 'id' | 'date'>) => void | Promise<void>;
+  onSaveAssessment?: (record: Omit<AssessmentRecord, 'id' | 'date'>) => void | Promise<void>;
 }
 
 export const CBCFormativeModal: React.FC<CBCFormativeModalProps> = ({
@@ -29,8 +30,8 @@ export const CBCFormativeModal: React.FC<CBCFormativeModalProps> = ({
   const currentStudent = students.find((s) => s.id === studentId) || initialStudent || students[0];
   const studentGradeFormat = currentStudent?.gradeLevel || currentStudent?.grade?.toUpperCase().replace(' ', '_') || '';
 
-  // ALL subjects are global now, no need to filter availableLearningAreas by grade!
-  const availableLearningAreas = learningAreas;
+  const [remoteAreas,setRemoteAreas]=useState<LearningArea[]>([]),[areaError,setAreaError]=useState('');
+  const availableLearningAreas = learningAreas.length?learningAreas:remoteAreas;
   const [learningAreaId, setLearningAreaId] = useState<string>('');
   
   const [strands, setStrands] = useState<BackendStrand[]>([]);
@@ -49,7 +50,12 @@ export const CBCFormativeModal: React.FC<CBCFormativeModalProps> = ({
   const [rating, setRating] = useState<CBCRubric>('ME');
   const [evidence, setEvidence] = useState('');
   const [saved, setSaved] = useState(false);
+  const [saving,setSaving]=useState(false),[saveError,setSaveError]=useState('');
+  const [assessmentDate,setAssessmentDate]=useState(new Date().toISOString().slice(0,10)),[assessmentMethod,setAssessmentMethod]=useState('OBSERVATION'),[specificOutcome,setSpecificOutcome]=useState('');
+  const [competencies,setCompetencies]=useState<string[]>([]),[values,setValues]=useState<string[]>([]),[rawScore,setRawScore]=useState(''),[maxScore,setMaxScore]=useState('');
+  const [activity,setActivity]=useState(''),[improvement,setImprovement]=useState(''),[recommendations,setRecommendations]=useState('');
 
+  useEffect(()=>{if(isOpen){setSaveError('');setSaved(false);setActivity('');setImprovement('');setRecommendations('');setEvidence('');setSpecificOutcome('');setCompetencies([]);setValues([]);setRawScore('');setMaxScore('');}},[isOpen,initialStudent?.id]);
   useEffect(() => {
     if (initialStudent) {
       setStudentId(initialStudent.id);
@@ -64,6 +70,11 @@ export const CBCFormativeModal: React.FC<CBCFormativeModalProps> = ({
     }
   }, [availableLearningAreas, learningAreaId]);
 
+  useEffect(()=>{
+    if(!isOpen||learningAreas.length)return;let live=true;const scope=captureApiRequestScope();setRemoteAreas([]);setLearningAreaId('');setAreaError('');
+    apiService.getLearningAreas({gradeLevel:studentGradeFormat,classroomId:currentStudent?.classroomId,streamId:currentStudent?.streamId}).then(result=>{if(live&&scope())setRemoteAreas((result.data||[]).map(area=>({...area,code:area.code||''})));}).catch(error=>{if(live&&scope())setAreaError(error.message||'Learning areas could not be loaded.');});return()=>{live=false;};
+  },[isOpen,learningAreas.length,currentStudent?.id,currentStudent?.classroomId,currentStudent?.streamId,studentGradeFormat]);
+
   // SMART DB FETCHING: Fetch and match Strands by Grade and Learning Area
   useEffect(() => {
     if (!isOpen || !learningAreaId) {
@@ -73,9 +84,11 @@ export const CBCFormativeModal: React.FC<CBCFormativeModalProps> = ({
       return;
     }
 
+    let live=true;const scope=captureApiRequestScope();
     setLoadingStrands(true);
     apiService.getStrandsByLearningArea(learningAreaId, studentGradeFormat)
       .then(res => {
+        if(!live||!scope())return;
         if (res.success && res.data && res.data.length > 0) {
           const matchingStrands = res.data.filter(s => !s.gradeLevel || matchGradeLevels(s.gradeLevel, studentGradeFormat));
           const effectiveStrands = matchingStrands.length > 0 ? matchingStrands : res.data;
@@ -105,12 +118,14 @@ export const CBCFormativeModal: React.FC<CBCFormativeModalProps> = ({
         }
       })
       .catch(() => {
+        if(!live||!scope())return;
         setStrands([]);
         setStrandId('');
         setStrandTitle('');
         setIsCustomStrand(true);
       })
-      .finally(() => setLoadingStrands(false));
+      .finally(() => {if(live&&scope())setLoadingStrands(false);});
+    return()=>{live=false;};
   }, [learningAreaId, studentGradeFormat, isOpen]);
 
   useEffect(() => {
@@ -122,8 +137,10 @@ export const CBCFormativeModal: React.FC<CBCFormativeModalProps> = ({
       return;
     }
 
+    let live=true;const scope=captureApiRequestScope();
     apiService.getSubStrandsByStrand(strandId)
       .then(res => {
+        if(!live||!scope())return;
         if (res.success && res.data && res.data.length > 0) {
           const seen = new Set<string>();
           const uniqueSubs: BackendSubStrand[] = [];
@@ -149,16 +166,20 @@ export const CBCFormativeModal: React.FC<CBCFormativeModalProps> = ({
         }
       })
       .catch(() => {
+        if(!live||!scope())return;
         setSubStrands([]);
         setSubStrandId('');
         setSubStrandTitle('');
         setIsCustomSubStrand(true);
       });
+    return()=>{live=false;};
   }, [strandId, isOpen, isCustomStrand]);
+
+  useEffect(()=>{const selected=subStrands.find(sub=>sub.id===subStrandId);setSpecificOutcome(selected?.specificLearningOutcomes?.[0]||'');},[subStrandId,subStrands]);
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentStudent) return;
 
@@ -198,11 +219,13 @@ export const CBCFormativeModal: React.FC<CBCFormativeModalProps> = ({
       subStrandId: isCustomSubStrand ? undefined : subStrandId,
       subStrand: finalSubStrand.trim(),
       rating,
-      evidence: evidence || 'Demonstrated expected competency level.',
+      evidence,assessmentDate,assessmentMethod,specificOutcomeTested:specificOutcome||`${finalStrand} - ${finalSubStrand}`,
+      targetedCompetencies:competencies,valuesObserved:values,
+      learningDetails:{assessmentActivity:activity,areasForImprovement:improvement,recommendations,rawScore:rawScore!==''?Number(rawScore):undefined,maxScore:maxScore!==''?Number(maxScore):undefined},
     };
 
-    if (onSave) onSave(recordPayload as any);
-    if (onSaveAssessment) onSaveAssessment(recordPayload as any);
+    setSaving(true);setSaveError('');
+    try{if(onSave)await onSave(recordPayload as any);else if(onSaveAssessment)await onSaveAssessment(recordPayload as any);}catch(error:any){setSaveError(error.message||'Assessment could not be saved. Your entries remain available.');return;}finally{setSaving(false);}
 
     setSaved(true);
     setTimeout(() => {
@@ -387,6 +410,15 @@ export const CBCFormativeModal: React.FC<CBCFormativeModalProps> = ({
               </div>
             </div>
 
+            {areaError&&<p role="alert" className="text-sm text-red-800">{areaError}</p>}
+            {saveError&&<p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{saveError}</p>}
+            <div className="grid gap-3 sm:grid-cols-2"><label className="text-sm">Assessment date<input className="ui-field mt-1 w-full" type="date" required value={assessmentDate} onChange={e=>setAssessmentDate(e.target.value)}/></label><label className="text-sm">Assessment method<select className="ui-field mt-1 w-full" value={assessmentMethod} onChange={e=>setAssessmentMethod(e.target.value)}>{['OBSERVATION','WRITTEN_TEST','PRACTICAL_WORK','PROJECT','PORTFOLIO','ORAL_QUESTIONING','SELF_PEER_ASSESSMENT'].map(method=><option key={method} value={method}>{method.replaceAll('_',' ')}</option>)}</select></label></div>
+            <label className="block text-sm">Specific learning outcome<textarea required className="ui-field mt-1 w-full" value={specificOutcome} onChange={e=>setSpecificOutcome(e.target.value)} placeholder="Select or record the specific outcome assessed"/></label>
+            <details className="rounded-xl border p-3"><summary className="cursor-pointer py-2 text-sm font-semibold">Competencies, values and activity scores</summary><div className="mt-2 grid gap-3 sm:grid-cols-2">{[['Competencies assessed',CBC_CORE_COMPETENCIES,competencies,setCompetencies],['Values observed',CBC_CORE_VALUES,values,setValues]].map(([title,options,selected,setSelected])=><fieldset key={String(title)}><legend className="text-sm font-semibold">{String(title)}</legend>{(options as typeof CBC_CORE_COMPETENCIES).map(option=><label className="flex min-h-11 items-center gap-2 text-sm" key={option.value}><input type="checkbox" checked={(selected as string[]).includes(option.value)} onChange={e=>(setSelected as React.Dispatch<React.SetStateAction<string[]>>)(previous=>e.target.checked?[...previous,option.value]:previous.filter(value=>value!==option.value))}/>{option.label}</label>)}</fieldset>)}</div><div className="mt-3 grid gap-3 sm:grid-cols-2"><label className="text-sm">Optional activity score<input className="ui-field mt-1 w-full" type="number" min="0" step="any" value={rawScore} onChange={e=>setRawScore(e.target.value)}/></label><label className="text-sm">Maximum score<input className="ui-field mt-1 w-full" type="number" min="0.01" step="any" required={rawScore!==''} value={maxScore} onChange={e=>setMaxScore(e.target.value)}/></label></div></details>
+            <label className="block text-sm">Assessment activity<textarea className="ui-field mt-1 w-full" value={activity} maxLength={2000} onChange={e=>setActivity(e.target.value)}/></label>
+            <label className="block text-sm">Areas requiring improvement<textarea className="ui-field mt-1 w-full" value={improvement} maxLength={4000} onChange={e=>setImprovement(e.target.value)}/></label>
+            <label className="block text-sm">Teacher recommendations<textarea className="ui-field mt-1 w-full" value={recommendations} maxLength={4000} onChange={e=>setRecommendations(e.target.value)}/></label>
+            <p className="text-xs">Saved assessments remain drafts. Attach supporting files and submit for publication from the learner’s Academic Portfolio.</p>
             <div>
               <label className="block text-xs font-semibold uppercase text-on-surface-variant mb-1">Teacher Observation Evidence</label>
               <textarea rows={2} value={evidence} onChange={(e) => setEvidence(e.target.value)} className="w-full bg-surface-container-low border border-outline-variant/40 rounded-lg p-2.5 text-sm text-on-surface focus:outline-primary" placeholder="Learner demonstrated exceptional problem-solving..." />
@@ -394,9 +426,9 @@ export const CBCFormativeModal: React.FC<CBCFormativeModalProps> = ({
 
             <div className="pt-3 flex items-center justify-end gap-2 shrink-0 border-t border-outline-variant/20 mt-2">
               <button type="button" onClick={onClose} className="px-4 py-2 text-sm font-medium hover:bg-surface-container rounded-lg cursor-pointer">Cancel</button>
-              <button type="submit" disabled={!learningAreaId} className="px-5 py-2.5 bg-primary text-white text-sm font-semibold rounded-lg hover:bg-primary-container shadow-md transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50">
+              <button type="submit" disabled={!learningAreaId||saving||loadingStrands} className="px-5 py-2.5 bg-primary text-white text-sm font-semibold rounded-lg hover:bg-primary-container shadow-md transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50">
                 <span className="material-symbols-outlined text-[18px]">save</span>
-                <span>Save CBE Assessment</span>
+                <span>{saving?'Saving…':'Save draft assessment'}</span>
               </button>
             </div>
           </form>

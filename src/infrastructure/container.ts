@@ -1,3 +1,8 @@
+import { SchemeImportService } from '../application/academic-features/SchemeImportService';
+import { AcademicFileService } from '../application/academic-features/AcademicFileService';
+import { AcademicAccessService } from '../application/academic-features/AcademicAccessService';
+import { AcademicPortfolioService } from '../application/academic-features/AcademicPortfolioService';
+import { AcademicRepository, MemoryAcademicRepository } from '../application/academic-features/AcademicRepository';
 import {ILearnerSupportRepository} from '../core/ports/repositories/ILearnerSupportRepository';
 import {InMemoryLearnerSupportRepository} from './database/in-memory/InMemoryLearnerSupportRepository';
 import {LearnerSupportUseCases} from '../application/learner-support/LearnerSupportUseCases';
@@ -207,6 +212,11 @@ export class AppContainer {
   public analyticsUseCases!: AnalyticsUseCases;
   public visualMediaUseCases!: VisualMediaUseCases;
   public ediaryUseCases!: EDiaryUseCases;
+  public schemeImports!: SchemeImportService;
+  public academicFiles!: AcademicFileService;
+  public academicAccess!: AcademicAccessService;
+  public academicPortfolio!: AcademicPortfolioService;
+  public academicFeaturesRepository: AcademicRepository;
   public recordOfWorkUseCases!: RecordOfWorkUseCases; // <-- Added Property
   public complaintUseCases!: ComplaintUseCases;
   public systemLogUseCases!: SystemLogUseCases;
@@ -235,6 +245,7 @@ export class AppContainer {
     this.academicRepository = customRepositories?.academicRepository || new InMemoryAcademicRepository();
     this.CBCAssessmentRepository = customRepositories?.CBCAssessmentRepository || new InMemoryCBCAssessmentRepository();
     this.schemeOfWorkRepository = customRepositories?.schemeOfWorkRepository || new InMemorySchemeOfWorkRepository();
+    this.academicFeaturesRepository = customRepositories?.academicFeaturesRepository || new MemoryAcademicRepository(this.schemeOfWorkRepository);
     this.lessonPlanRepository = customRepositories?.lessonPlanRepository || new InMemoryLessonPlanRepository();
     this.timetableRepository = customRepositories?.timetableRepository || new InMemoryTimetableRepository();
     this.attendanceRepository = customRepositories?.attendanceRepository || new InMemoryAttendanceRepository();
@@ -356,6 +367,12 @@ export class AppContainer {
     );
     this.assignmentAccess = new TeacherAssignmentAccess(this.academicRepository,this.teacherRepository);
     this.calendarPlanning = new CalendarPlanningService(this.planningRepository,this.academicRepository,this.timetableRepository,this.schemeOfWorkRepository,this.assignmentAccess);
+    this.academicAccess = new AcademicAccessService(this.academicFeaturesRepository,this.studentRepository,this.academicRepository,this.CBCAssessmentRepository,this.assignmentAccess,userId=>this.CBCUseCases.getLinkedStudentIdsForUser(userId),this.lessonPlanRepository);
+    this.academicFiles = new AcademicFileService(this.academicAccess);
+    this.schemeImports = new SchemeImportService(this.academicAccess,this.academicFiles,this.calendarPlanning,this.academicRepository,this.CBCAssessmentRepository,this.schemeOfWorkRepository,this.lessonPlanRepository);
+    this.academicPortfolio = new AcademicPortfolioService(this.academicAccess,this.CBCAssessmentRepository,this.academicRepository,this.assignmentAccess,this.attendanceRepository);
+    this.CBCUseCases.academicAccess = this.academicAccess;
+    this.studentUseCases.academicAccess = this.academicAccess;
     this.curriculumUseCases = new CurriculumPlanUseCases(
       this.schemeOfWorkRepository,
       this.lessonPlanRepository,

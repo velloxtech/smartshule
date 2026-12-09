@@ -1,3 +1,4 @@
+import {AcademicRestrictedNotice} from '../academic/AcademicPortfolio';
 import {ResponsiveTable} from '../common/ResponsiveData';
 import { reportCardClassStanding } from '../../utils/reportCardStanding';
 import {printHTMLDocument,runDocumentOutput} from '../../utils/documents/reportOutput';
@@ -238,9 +239,7 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
 
   const student = (students || []).find((s) => s.id === selectedId) || initialStudent || students?.[0];
   const matchedPortalChild = guardianPortalData?.children?.find((c: any) => c.id === student?.id) || guardianPortalData?.children?.[0];
-  const currentFeeBalance = matchedPortalChild?.fee?.balance ?? (student as any)?.feeBalance ?? (student as any)?.fee?.balance ?? 0;
-  const isChargeExempt = Boolean(matchedPortalChild?.isChargeExempt || (student as any)?.isChargeExempt);
-  const isFeeCleared = !isParent || isChargeExempt || currentFeeBalance <= 0;
+  const isAcademicAccessAvailable = !isParent || (matchedPortalChild?.canViewAcademics!==false && !matchedPortalChild?.academicAccess?.categories?.PROGRESS_REPORTS && !matchedPortalChild?.academicAccess?.categories?.REPORT_DOWNLOADS);
 
   const reportRequest = useRef(0);
 
@@ -251,7 +250,7 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
     setReportCardData(null);
     setBroadsheetData(null);
     if (!stdId) { setLoading(false); return; }
-    if (isParent && !isFeeCleared) {
+    if (isParent && !isAcademicAccessAvailable) {
       setReportCardData(null);
       setBroadsheetData(null);
       return;
@@ -300,7 +299,7 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
 
   useEffect(() => {
     if (isParent && checkingClearance) return;
-    if (isParent && !isFeeCleared) {
+    if (isParent && !isAcademicAccessAvailable) {
       setReportCardData(null);
       setBroadsheetData(null);
       return;
@@ -311,7 +310,7 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
       loadReportCard(student.id, activeTermId, termYearId);
     }
     return () => { reportRequest.current++; };
-  }, [student?.id, selectedTermId, currentTerm?.id, currentYear?.id, availableTerms, student?.streamId, student?.classroomId, student?.grade, isParent, isFeeCleared, checkingClearance]);
+  }, [student?.id, selectedTermId, currentTerm?.id, currentYear?.id, availableTerms, student?.streamId, student?.classroomId, student?.grade, isParent, isAcademicAccessAvailable, checkingClearance]);
 
   const activeTerm = availableTerms.find(t => t.id === selectedTermId) || currentTerm;
 
@@ -1474,7 +1473,7 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
     return (
       <div className="flex flex-col items-center justify-center min-h-[50vh] gap-3">
         <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
-        <p className="text-xs font-semibold text-primary font-body">Verifying fee clearance status with Grace Seeds School...</p>
+        <p className="text-xs font-semibold text-primary font-body">Checking published academic records…</p>
       </div>
     );
   }
@@ -1515,101 +1514,7 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
     );
   }
 
-  if (isParent && !isFeeCleared) {
-    const balance = currentFeeBalance;
-    const studentName = student?.name || 'Learner';
-    const admNo = student?.admNo || 'N/A';
-    const grade = student?.grade || 'Grade';
-    const waText = encodeURIComponent(
-      `Hello, I am requesting fee clearance authorization and access to the term report card for my child ${studentName} (Adm: ${admNo}, ${grade}) at Grace Seeds School.`
-    );
-
-    return (
-      <div className="max-w-2xl mx-auto py-10 px-4 space-y-6">
-        <div className="bg-surface-container-lowest p-6 sm:p-8 rounded-2xl border-2 border-amber-400/60 shadow-md text-center space-y-5">
-          <div className="w-16 h-16 rounded-2xl bg-amber-100 text-amber-900 mx-auto flex items-center justify-center shadow-xs">
-            <span className="material-symbols-outlined text-4xl">lock</span>
-          </div>
-
-          <div>
-            <span className="px-3 py-1 rounded-full text-[11px] font-extrabold bg-primary text-white uppercase tracking-wider">
-              Fee Clearance Required
-            </span>
-            <h2 className="text-xl sm:text-2xl font-black text-on-surface mt-2.5">
-              Official CBE Term Report Card Withheld
-            </h2>
-            <p className="text-xs sm:text-sm text-on-surface-variant max-w-lg mx-auto mt-1 leading-relaxed">
-              In accordance with Grace Seeds School policy, academic term report cards are released once all term levies are settled in full or authorized by school leadership.
-            </p>
-          </div>
-
-          {students && students.length > 1 && (
-            <div className="bg-amber-100/60 p-2.5 rounded-xl border border-amber-300/60 max-w-md mx-auto">
-              <span className="text-[10px] uppercase font-bold text-amber-900 block mb-1 text-left">Switch Child:</span>
-              <div className="flex items-center gap-1.5 flex-wrap">
-                {students.map((c) => (
-                  <button
-                    key={c.id}
-                    onClick={() => setSelectedId(c.id)}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                      (student?.id === c.id)
-                        ? 'bg-primary text-white shadow-xs'
-                        : 'bg-white text-on-primary-fixed hover:bg-primary-fixed-dim/50'
-                    }`}
-                  >
-                    {c.name}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-left space-y-2 max-w-md mx-auto">
-            <div className="flex justify-between text-xs font-bold text-on-surface">
-              <span>Learner Name:</span>
-              <span className="text-primary">{studentName}</span>
-            </div>
-            <div className="flex justify-between text-xs text-on-surface-variant">
-              <span>Admission / Grade:</span>
-              <span className="font-data-mono">{admNo} · {grade}</span>
-            </div>
-            <div className="flex justify-between text-xs font-bold pt-2 border-t border-amber-200">
-              <span className="text-amber-950">Outstanding Balance:</span>
-              <span className="font-data-mono text-base text-primary font-black">
-                KES {balance.toLocaleString()}
-              </span>
-            </div>
-          </div>
-
-          <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
-            <a
-              href={`https://wa.me/254745436312?text=${waText}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-container text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all"
-            >
-              <span className="material-symbols-outlined text-[18px]">chat</span>
-              <span>Request Clearance from Head Teacher</span>
-            </a>
-
-            <a
-              href={`https://wa.me/254745436312?text=${waText}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-container text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-all"
-            >
-              <span className="material-symbols-outlined text-[18px]">support_agent</span>
-              <span>Request Clearance from Director</span>
-            </a>
-          </div>
-
-          <div className="text-[11px] text-on-surface-variant pt-2 border-t border-outline-variant/20">
-            For direct inquiries, reach Grace Seeds School office at <strong className="text-primary">0745436312</strong> or <strong className="text-primary">schoolgraceseeds@gmail.com</strong>.
-          </div>
-        </div>
-      </div>
-    );
-  }
+  if(isParent&&!isAcademicAccessAvailable)return <AcademicRestrictedNotice contact={matchedPortalChild?.academicAccess?.contact}/>;
 
   return (
     <div className="space-y-6 pb-12 font-body print:space-y-0 print:p-0 print:m-0 print:w-full">
