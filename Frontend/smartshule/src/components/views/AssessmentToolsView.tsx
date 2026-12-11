@@ -450,90 +450,90 @@ export const AssessmentToolsView: React.FC = () => {
 
       {/* A. Summary Dashboard */}
       <section aria-label="Assessment summary metrics" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
-        <div className="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-4 shadow-2xs">
+        <div className="rounded-2xl border border-rose-200 bg-primary-fixed p-4 shadow-2xs">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-primary">
               Assigned Learners
             </span>
-            <span className="w-8 h-8 rounded-lg bg-rose-50 text-primary flex items-center justify-center">
+            <span className="w-8 h-8 rounded-lg bg-primary text-white flex items-center justify-center">
               <span className="material-symbols-outlined text-[18px]">groups</span>
             </span>
           </div>
-          <div className="text-2xl font-black font-data-mono text-on-surface mt-2">
+          <div className="text-2xl font-black font-data-mono text-primary mt-2">
             {loading ? '—' : summary?.totalLearners ?? 0}
           </div>
-          <p className="text-[11px] text-on-surface-variant mt-1">
+          <p className="text-[11px] text-on-primary-fixed mt-1">
             {summary?.assessedLearners ?? 0} assessed this term
           </p>
         </div>
 
-        <div className="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-4 shadow-2xs">
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 shadow-2xs">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-900">
               Conducted This Term
             </span>
-            <span className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
+            <span className="w-8 h-8 rounded-lg bg-emerald-700 text-white flex items-center justify-center">
               <span className="material-symbols-outlined text-[18px]">fact_check</span>
             </span>
           </div>
-          <div className="text-2xl font-black font-data-mono text-emerald-800 mt-2">
+          <div className="text-2xl font-black font-data-mono text-emerald-900 mt-2">
             {loading ? '—' : summary?.assessmentsConducted ?? 0}
           </div>
-          <p className="text-[11px] text-on-surface-variant mt-1">
+          <p className="text-[11px] text-emerald-800 mt-1">
             {summary?.toolSessionsConducted ?? 0} tool sessions submitted
           </p>
         </div>
 
-        <div className="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-4 shadow-2xs">
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 shadow-2xs">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-amber-950">
               Assessments Pending
             </span>
-            <span className="w-8 h-8 rounded-lg bg-amber-50 text-amber-800 flex items-center justify-center">
+            <span className="w-8 h-8 rounded-lg bg-amber-700 text-white flex items-center justify-center">
               <span className="material-symbols-outlined text-[18px]">pending_actions</span>
             </span>
           </div>
-          <div className="text-2xl font-black font-data-mono text-amber-900 mt-2">
+          <div className="text-2xl font-black font-data-mono text-amber-950 mt-2">
             {loading ? '—' : summary?.assessmentsPending ?? 0}
           </div>
-          <p className="text-[11px] text-on-surface-variant mt-1">
+          <p className="text-[11px] text-amber-900 mt-1">
             Drafts, in-progress, or awaiting review
           </p>
         </div>
 
-        <div className="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-4 shadow-2xs">
+        <div className="rounded-2xl border border-sky-200 bg-sky-50 p-4 shadow-2xs">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-sky-950">
               Completion Rate
             </span>
-            <span className="w-8 h-8 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center">
+            <span className="w-8 h-8 rounded-lg bg-sky-700 text-white flex items-center justify-center">
               <span className="material-symbols-outlined text-[18px]">donut_large</span>
             </span>
           </div>
-          <div className="text-2xl font-black font-data-mono text-blue-800 mt-2">
+          <div className="text-2xl font-black font-data-mono text-sky-900 mt-2">
             {loading ? '—' : `${summary?.completionPercentage ?? 0}%`}
           </div>
-          <div className="w-full h-1.5 rounded-full bg-slate-100 mt-2 overflow-hidden">
+          <div className="w-full h-1.5 rounded-full bg-white mt-2 overflow-hidden">
             <div
-              className="h-full bg-blue-700 rounded-full"
+              className="h-full bg-sky-700 rounded-full"
               style={{ width: `${summary?.completionPercentage ?? 0}%` }}
             />
           </div>
         </div>
 
-        <div className="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-4 shadow-2xs">
+        <div className="rounded-2xl border border-purple-200 bg-purple-50 p-4 shadow-2xs">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-purple-950">
               Competency Progress
             </span>
-            <span className="w-8 h-8 rounded-lg bg-rose-50 text-primary flex items-center justify-center">
+            <span className="w-8 h-8 rounded-lg bg-purple-700 text-white flex items-center justify-center">
               <span className="material-symbols-outlined text-[18px]">trending_up</span>
             </span>
           </div>
-          <div className="text-2xl font-black font-data-mono text-primary mt-2">
+          <div className="text-2xl font-black font-data-mono text-purple-950 mt-2">
             {loading ? '—' : `${summary?.competencyProgressPercentage ?? 0}%`}
           </div>
-          <p className="text-[11px] text-on-surface-variant mt-1">
+          <p className="text-[11px] text-purple-900 mt-1">
             EE + ME ratings share across class
           </p>
         </div>
@@ -684,17 +684,17 @@ export const AssessmentToolsView: React.FC = () => {
 
           {/* E. Recent Assessments */}
           <section className="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest overflow-hidden">
-            <div className="p-4 sm:p-5 border-b border-outline-variant/25 flex flex-wrap items-center justify-between gap-2">
+            <div className="bg-primary px-4 py-3 text-white flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-sm font-extrabold text-primary">Recent Assessments</h2>
-                <p className="text-xs text-on-surface-variant">
+                <h2 className="text-sm font-extrabold text-white">Recent Assessments</h2>
+                <p className="text-xs text-rose-100">
                   Latest recorded assessment tool sessions in the selected term.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setActiveTab('my-assessments')}
-                className="text-xs font-bold text-primary hover:underline cursor-pointer"
+                className="rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-primary hover:bg-primary-fixed cursor-pointer"
               >
                 View All Assessments →
               </button>

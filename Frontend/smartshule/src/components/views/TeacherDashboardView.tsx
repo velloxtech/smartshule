@@ -53,6 +53,8 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
   const [mySchemes, setMySchemes] = useState<SchemeOfWork[]>([]);
   const [myLessonPlans, setMyLessonPlans] = useState<LessonPlan[]>([]);
   const [myAssessmentsCount, setMyAssessmentsCount] = useState<number>(0);
+  const [notices, setNotices] = useState<any[]>([]);
+  const [areaPerformance, setAreaPerformance] = useState<Array<{ name: string; pct: number; count: number }>>([]);
   const [currentContext, setCurrentContext] = useState<any>(null);
   const [schoolInfo, setSchoolInfo] = useState<any>(null);
   const [resolvedAssignedClass, setResolvedAssignedClass] = useState<string>('Assigned Subject Teacher');
@@ -178,7 +180,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
         const termId = ctx?.currentTerm?.id;
 
         // 2. Parallel data fetching
-        const [stRes, regRes, ttRes, schRes, lpRes, formRes, sumRes] = await Promise.all([
+        const [stRes, regRes, ttRes, schRes, lpRes, formRes, sumRes, annRes] = await Promise.all([
           hasAssignment&&canViewClassRoster ? apiService.getStudents({ classroomId:assignedClassId, streamId:assignedStreamId, academicYearId:web?ctx?.currentYear?.id:undefined, termId:web?ctx?.currentTerm?.id:undefined }).catch(error=>{if(!cancelled)setClassError('Your assignments are loaded, but the class learner roster could not be loaded. '+(error.message||''));return null;}) : Promise.resolve(null),
           canViewClassRoster&&assignedStreamId ? apiService.getDailyRegister(assignedStreamId, todayDate).catch(() => null) : Promise.resolve(null),
           teacherId ? apiService.getTeacherTimetable(teacherId, termId,web?ctx?.currentYear?.id:undefined).catch(() => {if(!cancelled)setTimetableUnavailable(true);return null;}) : Promise.resolve(null),
@@ -186,6 +188,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
           teacherId ? apiService.getLessonPlans({ teacherId }).catch(() => null) : Promise.resolve(null),
           apiService.listFormatives().catch(() => null),
           apiService.listSummatives().catch(() => null),
+          apiService.getAnnouncements().catch(() => null),
         ]);
 
         if (isStale()) return;
@@ -239,8 +242,35 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
           setMyLessonPlans([]);
         }
 
-        const totalAssessments = (formRes?.data?.length || 0) + (sumRes?.data?.length || 0);
+        const formativesList = Array.isArray(formRes?.data) ? formRes.data : [];
+        const summativesList = Array.isArray(sumRes?.data) ? sumRes.data : [];
+        const totalAssessments = formativesList.length + summativesList.length;
         setMyAssessmentsCount(totalAssessments);
+
+        const areaMap = new Map<string, { name: string; total: number; positive: number }>();
+        const levelWeight: Record<string, number> = { EE: 100, ME: 75, AE: 50, BE: 25 };
+        for (const item of [...formativesList, ...summativesList]) {
+          const areaName = item.learningAreaName || item.name || item.learningAreaId || 'Learning Area';
+          const level = item.performanceLevel || item.overallPerformanceLevel;
+          const entry = areaMap.get(areaName) || { name: areaName, total: 0, positive: 0 };
+          entry.total += 1;
+          if (level && levelWeight[level]) {
+            entry.positive += levelWeight[level];
+          } else {
+            entry.positive += 75;
+          }
+          areaMap.set(areaName, entry);
+        }
+        setAreaPerformance(
+          Array.from(areaMap.values())
+            .slice(0, 4)
+            .map((a) => ({
+              name: a.name,
+              count: a.total,
+              pct: Math.round(a.positive / Math.max(1, a.total)),
+            }))
+        );
+        setNotices(Array.isArray(annRes?.data) ? annRes.data.slice(0, 3) : []);
       } catch (err) {
         if (!cancelled) {
           setClassError(err instanceof Error ? err.message : 'Could not load your assigned class.');
@@ -276,6 +306,21 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
 
   const boysCount = myStudents.filter((s) => s.gender === 'Boy').length;
   const girlsCount = myStudents.filter((s) => s.gender === 'Girl').length;
+  const absentCount = hasRegisterToday ? Math.max(0, totalInClass - presentCount) : 0;
+  const onTrackCount = myStudents.filter((s) => s.CBCRating === 'EE' || s.CBCRating === 'ME').length;
+  const needsSupportCount = myStudents.filter((s) => s.CBCRating === 'AE' || s.CBCRating === 'BE').length;
+
+  const weekdayNames = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
+  const todayWeekday = weekdayNames[new Date().getDay()];
+  const todaySlots = mySlots.filter((s) => String(s.dayOfWeek || '').toUpperCase() === todayWeekday);
+  const displayedSlots = (todaySlots.length > 0 ? todaySlots : mySlots).slice(0, 4);
+  const nowHHMM = new Date().toTimeString().slice(0, 5);
+  const formattedTodayHeader = new Date().toLocaleDateString('en-KE', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
 
   const downloadRosterPDF = async () => {
     if (myStudents.length === 0) {
@@ -414,445 +459,501 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
   return (
     <div className="space-y-6 pb-12">
 
-      {/* Teacher Welcome & Profile Banner */}
-      <div className="bg-surface-container-lowest rounded-2xl p-5 sm:p-6 shadow-xs border border-outline-variant/30 flex flex-col lg:flex-row lg:items-start justify-between gap-5 sm:gap-6">
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="font-headline-lg text-2xl font-bold text-on-surface tracking-tight">
-              Welcome, Tr. {teacherName}
-            </h1>
-            {teacherProfile?.tscNumber && (
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-data-mono font-semibold bg-surface-container text-on-surface-variant">
-                TSC: {teacherProfile.tscNumber}
-              </span>
-            )}
+      {/* Burgundy Teacher Welcome Header Strip */}
+      <div className="rounded-2xl bg-primary px-4 py-3.5 text-white shadow-sm sm:px-5">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex items-start gap-3 min-w-0">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-primary shadow-2xs">
+              <span className="material-symbols-outlined text-[22px]" aria-hidden="true">home</span>
+            </span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-lg sm:text-xl font-extrabold tracking-tight text-white">
+                  Welcome, Tr. {teacherName}!
+                </h1>
+                {teacherProfile?.tscNumber && (
+                  <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold font-data-mono text-primary">
+                    TSC: {teacherProfile.tscNumber}
+                  </span>
+                )}
+              </div>
+              <p className="mt-0.5 text-xs text-rose-100 flex flex-wrap items-center gap-2">
+                <span>{assignedClass}</span>
+                <span>·</span>
+                <span>{formattedTodayHeader}</span>
+                {currentContext?.currentTerm?.name && (
+                  <>
+                    <span>·</span>
+                    <span className="font-semibold text-white">
+                      {currentContext.currentTerm.name}
+                      {currentContext.currentYear?.year ? `, ${currentContext.currentYear.year}` : ''}
+                    </span>
+                  </>
+                )}
+              </p>
+            </div>
           </div>
-          {currentContext?.currentTerm?.name && (
-            <p className="text-xs text-on-surface-variant mt-1.5 flex items-center gap-2 flex-wrap">
-              <span className="inline-flex items-center gap-1 font-data-mono text-primary font-semibold">
-                {currentContext.currentTerm.name}{currentContext.currentYear?.year ? `, ${currentContext.currentYear.year}` : ''}
-              </span>
-            </p>
-          )}
-        </div>
 
-        {/* Quick Action Buttons Header */}
-        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 max-w-full lg:justify-end">
-          <button
-            onClick={() => setIsEditProfileOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface text-xs font-semibold shadow-xs border border-outline-variant/30 transition-all cursor-pointer"
-            title="Edit your teacher profile, contact information, or learning areas"
-          >
-            <span className="material-symbols-outlined text-[16px] text-primary">edit_note</span>
-            <span>Edit Profile</span>
-          </button>
-          <button
-            onClick={() => onNavigateTab('attendance-register')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg bg-primary text-white hover:bg-primary-container text-xs font-semibold shadow-xs transition-all cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-[16px]">how_to_reg</span>
-            <span>Take Roll Call</span>
-          </button>
-          <button
-            onClick={() => onNavigateTab('occurrence-records')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface text-xs font-semibold shadow-xs border border-outline-variant/30 transition-all cursor-pointer"
-            title="Log or view today's incidents in the Daily Occurrence Book"
-          >
-            <span className="material-symbols-outlined text-[16px] text-primary">event_note</span>
-            <span>Occurrence Book</span>
-          </button>
-          <button
-            onClick={() => onNavigateTab('curriculum-tracker')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg bg-primary-fixed hover:bg-primary-fixed text-on-primary-fixed border border-primary text-xs font-semibold shadow-xs transition-all cursor-pointer"
-            title="Track weekly syllabus progress & confirm coverage"
-          >
-            <span className="material-symbols-outlined text-[16px] text-primary">fact_check</span>
-            <span>Syllabus Coverage Plan</span>
-          </button>
-          <button
-            onClick={() => onOpenUploadMarks()}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg bg-primary text-white hover:bg-primary-container text-xs font-semibold shadow-xs transition-all cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-[16px]">grade</span>
-            <span>Upload Marks</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsEditProfileOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-primary hover:bg-primary-fixed transition-colors cursor-pointer"
+              title="Edit your teacher profile, contact information, or learning areas"
+            >
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">edit_note</span>
+              <span>Edit Profile</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('attendance-register')}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-primary hover:bg-primary-fixed transition-colors cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">how_to_reg</span>
+              <span>Take Roll Call</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenUploadMarks()}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-primary hover:bg-primary-fixed transition-colors cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">grade</span>
+              <span>Upload Marks</span>
+            </button>
+          </div>
         </div>
       </div>
 
       {/* Clock Station Card */}
       <TeacherGeofenceClockInCard teacherName={teacherName} compact={true} />
 
-      {/* 4 Core Teacher KPI Cards */}
-      <div className={`grid grid-cols-1 sm:grid-cols-2 ${canViewSelectedRoster?'lg:grid-cols-4':'lg:grid-cols-3'} gap-4`}>
-        {/* 1. My Class Enrollment */}
-        {canViewSelectedRoster&&<div
-          onClick={() => onNavigateTab('students-guardians')}
-          className="rounded-xl bg-surface-container-lowest p-5 flex flex-col justify-between shadow-xs border border-outline-variant/30 relative overflow-hidden group hover:shadow-md transition-all cursor-pointer"
-        >
-          <div>
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-on-surface-variant uppercase tracking-wider">
-                My Class Learners
-              </span>
-              <span className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
-                <span className="material-symbols-outlined text-[18px]">groups</span>
-              </span>
-            </div>
-            <div className="flex items-baseline gap-1 mt-2">
-              <span className="text-3xl font-bold font-data-mono text-on-surface">
-                {totalInClass}
-              </span>
-              <span className="text-xs text-on-surface-variant">learners ({assignedClass})</span>
-            </div>
-          </div>
-          <div className="mt-4 pt-3 border-t border-surface-container flex items-center justify-between text-xs">
-            <span className="font-semibold text-primary">{boysCount} Boys</span>
-            <span className="text-outline">·</span>
-            <span className="font-semibold text-success">{girlsCount} Girls</span>
-          </div>
-        </div>}
-        {/* 2. Today's Roll Call Status */}
-        <div
-          onClick={() => onNavigateTab('attendance-register')}
-          className="rounded-xl bg-surface-container-lowest p-5 flex flex-col justify-between shadow-xs border border-outline-variant/30 relative overflow-hidden group hover:shadow-md transition-all cursor-pointer"
-        >
-          <div>
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-on-surface-variant uppercase tracking-wider">
-                Today's Roll Call
-              </span>
-              <span className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-                hasRegisterToday ? 'bg-success-container text-on-success-container' : 'bg-amber-100 text-amber-800'
-              }`}>
-                <span className="material-symbols-outlined text-[18px]">
-                  {hasRegisterToday ? 'checklist_rtl' : 'pending_actions'}
-                </span>
-              </span>
-            </div>
-            <div className="flex items-baseline gap-1 mt-2">
-              <span className="text-2xl font-bold font-data-mono text-on-surface">
-                {hasRegisterToday ? `${attendancePct}% Present` : 'Not Marked'}
-              </span>
-            </div>
-          </div>
-          <div className="mt-4 pt-3 border-t border-surface-container flex items-center justify-between text-xs">
-            <span className={`font-semibold ${hasRegisterToday ? 'text-success' : 'text-amber-700'}`}>
-              {hasRegisterToday ? `${presentCount}/${totalInClass} Recorded` : 'Click to Take Roll Call →'}
+      {/* 4 Pastel Teacher KPI Cards */}
+      <div className={`grid grid-cols-1 sm:grid-cols-2 ${canViewSelectedRoster ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-4`}>
+        {canViewSelectedRoster && (
+          <button
+            type="button"
+            onClick={() => onNavigateTab('students-guardians')}
+            className="rounded-2xl border border-rose-200 bg-primary-fixed p-4 text-left shadow-xs hover:border-primary transition-all cursor-pointer flex items-center gap-3.5"
+          >
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary text-white">
+              <span className="material-symbols-outlined text-[24px]" aria-hidden="true">groups</span>
             </span>
-          </div>
-        </div>
-
-        {/* 3. CBC Assessment Entries */}
-        <div
-          onClick={() => onOpenUploadMarks()}
-          className="rounded-xl bg-surface-container-lowest p-5 flex flex-col justify-between shadow-xs border border-outline-variant/30 relative overflow-hidden group hover:shadow-md transition-all cursor-pointer"
-        >
-          <div>
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-on-surface-variant uppercase tracking-wider">
-                CBC Marks Recorded
-              </span>
-              <span className="w-8 h-8 rounded-lg bg-primary-fixed text-on-primary-fixed flex items-center justify-center">
-                <span className="material-symbols-outlined text-[18px]">fact_check</span>
-              </span>
+            <div className="min-w-0">
+              <div className="text-2xl font-black font-data-mono text-primary leading-none">{totalInClass}</div>
+              <div className="mt-1 text-xs font-bold text-on-surface truncate">Learners in {assignedClass}</div>
+              <div className="text-[11px] text-on-surface-variant">{boysCount} Boys · {girlsCount} Girls</div>
             </div>
-            <div className="flex items-baseline gap-1 mt-2">
-              <span className="text-3xl font-bold font-data-mono text-primary">
-                {myAssessmentsCount}
-              </span>
-              <span className="text-xs text-on-surface-variant">evaluations logged</span>
-            </div>
-          </div>
-          <div className="mt-4 pt-3 border-t border-surface-container flex items-center justify-between text-xs">
-            <span className="text-primary font-semibold hover:underline">
-              Upload Marks & Evaluate Remarks →
-            </span>
-          </div>
-        </div>
-
-        {/* 4. Schemes & Lesson Plans */}
-        <div
-          onClick={() => onNavigateTab('schemes-lesson-plans')}
-          className="rounded-xl bg-surface-container-lowest p-5 flex flex-col justify-between shadow-xs border border-outline-variant/30 relative overflow-hidden group hover:shadow-md transition-all cursor-pointer"
-        >
-          <div>
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-on-surface-variant uppercase tracking-wider">
-                Curriculum Work Plans
-              </span>
-              <span className="w-8 h-8 rounded-lg bg-surface-container text-on-surface flex items-center justify-center">
-                <span className="material-symbols-outlined text-[18px]">menu_book</span>
-              </span>
-            </div>
-            <div className="flex items-baseline gap-1 mt-2">
-              <span className="text-3xl font-bold font-data-mono text-on-surface">
-                {mySchemes.length + myLessonPlans.length}
-              </span>
-              <span className="text-xs text-on-surface-variant">active plans</span>
-            </div>
-          </div>
-          <div className="mt-4 pt-3 border-t border-surface-container flex items-center justify-between text-xs">
-            <span className="text-on-surface-variant font-medium">
-              {mySchemes.length} Schemes · {myLessonPlans.length} Lesson Plans
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Teacher Quick Action Tiles */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-3">
-        <button
-          onClick={() => onNavigateTab('assessment-tools')}
-          className="p-4 rounded-xl bg-surface-container-lowest border border-primary/30 hover:border-primary hover:shadow-sm transition-all text-left flex flex-col justify-between gap-3 cursor-pointer group"
-        >
-          <div className="w-9 h-9 rounded-lg bg-rose-50 text-primary flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-colors">
-            <span className="material-symbols-outlined text-[20px]">assignment_turned_in</span>
-          </div>
-          <div>
-            <div className="font-bold text-xs text-on-surface">Assessment Tools</div>
-            <div className="text-[11px] text-on-surface-variant">7 CBC tools &amp; portfolios</div>
-          </div>
-        </button>
+          </button>
+        )}
 
         <button
-          onClick={() => onNavigateTab('attendance-register')}
-          className="p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/30 hover:border-primary hover:shadow-sm transition-all text-left flex flex-col justify-between gap-3 cursor-pointer group"
-        >
-          <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-colors">
-            <span className="material-symbols-outlined text-[20px]">how_to_reg</span>
-          </div>
-          <div>
-            <div className="font-bold text-xs text-on-surface">Class Roll Call</div>
-            <div className="text-[11px] text-on-surface-variant">Mark today's attendance</div>
-          </div>
-        </button>
-
-        <button
-          onClick={() => onOpenUploadMarks()}
-          className="p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/30 hover:border-primary hover:shadow-sm transition-all text-left flex flex-col justify-between gap-3 cursor-pointer group"
-        >
-          <div className="w-9 h-9 rounded-lg bg-primary-fixed text-on-primary-fixed flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-colors">
-            <span className="material-symbols-outlined text-[20px]">add_chart</span>
-          </div>
-          <div>
-            <div className="font-bold text-xs text-on-surface">Upload Marks</div>
-            <div className="text-[11px] text-on-surface-variant">Auto-evaluate CBC remarks</div>
-          </div>
-        </button>
-
-        <button
-          onClick={() => onNavigateTab('curriculum-tracker')}
-          className="p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/30 hover:border-primary hover:shadow-sm transition-all text-left flex flex-col justify-between gap-3 cursor-pointer group"
-        >
-          <div className="w-9 h-9 rounded-lg bg-primary-fixed text-primary flex items-center justify-center group-hover:bg-primary-container group-hover:text-white transition-colors">
-            <span className="material-symbols-outlined text-[20px]">fact_check</span>
-          </div>
-          <div>
-            <div className="font-bold text-xs text-on-surface">Syllabus Coverage Plan</div>
-            <div className="text-[11px] text-on-surface-variant">Weekly syllabus progress</div>
-          </div>
-        </button>
-
-        <button
-          onClick={() => onOpenNewLessonPlan()}
-          className="p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/30 hover:border-primary hover:shadow-sm transition-all text-left flex flex-col justify-between gap-3 cursor-pointer group"
-        >
-          <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-colors">
-            <span className="material-symbols-outlined text-[20px]">post_add</span>
-          </div>
-          <div>
-            <div className="font-bold text-xs text-on-surface">Work Plan / Lesson</div>
-            <div className="text-[11px] text-on-surface-variant">40-min CBC lesson guide</div>
-          </div>
-        </button>
-
-        <button
-          onClick={() => onOpenNewScheme()}
-          className="p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/30 hover:border-primary hover:shadow-sm transition-all text-left flex flex-col justify-between gap-3 cursor-pointer group"
-        >
-          <div className="w-9 h-9 rounded-lg bg-surface-container text-on-surface flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-colors">
-            <span className="material-symbols-outlined text-[20px]">edit_calendar</span>
-          </div>
-          <div>
-            <div className="font-bold text-xs text-on-surface">Scheme of Work</div>
-            <div className="text-[11px] text-on-surface-variant">Weekly syllabus entry</div>
-          </div>
-        </button>
-
-        <button
+          type="button"
           onClick={() => onNavigateTab('timetable')}
-          className="p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/30 hover:border-primary hover:shadow-sm transition-all text-left flex flex-col justify-between gap-3 cursor-pointer group"
+          className="rounded-2xl border border-indigo-200 bg-indigo-50 p-4 text-left shadow-xs hover:border-indigo-400 transition-all cursor-pointer flex items-center gap-3.5"
         >
-          <div className="w-9 h-9 rounded-lg bg-surface-container text-on-surface flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-colors">
-            <span className="material-symbols-outlined text-[20px]">calendar_view_week</span>
-          </div>
-          <div>
-            <div className="font-bold text-xs text-on-surface">{web?'My Timetable':'Edit Timetable'}</div>
-            <div className="text-[11px] text-on-surface-variant">{web?'View my teaching and class schedules':'Manage periods & rooms'}</div>
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-indigo-700 text-white">
+            <span className="material-symbols-outlined text-[24px]" aria-hidden="true">event_note</span>
+          </span>
+          <div className="min-w-0">
+            <div className="text-2xl font-black font-data-mono text-indigo-950 leading-none">
+              {todaySlots.length > 0 ? todaySlots.length : mySlots.length}
+            </div>
+            <div className="mt-1 text-xs font-bold text-indigo-950">
+              {todaySlots.length > 0 ? 'Lessons Today' : 'Weekly Lessons'}
+            </div>
+            <div className="text-[11px] text-indigo-800">
+              {timetableUnavailable ? 'Timetable unavailable' : `${mySlots.length} total weekly slots`}
+            </div>
           </div>
         </button>
 
         <button
-          onClick={() => onNavigateTab('occurrence-records')}
-          className="p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/30 hover:border-primary hover:shadow-sm transition-all text-left flex flex-col justify-between gap-3 cursor-pointer group"
+          type="button"
+          onClick={() => onNavigateTab('attendance-register')}
+          className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-left shadow-xs hover:border-emerald-400 transition-all cursor-pointer flex items-center gap-3.5"
         >
-          <div className="w-9 h-9 rounded-lg bg-rose-50 text-primary flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-colors">
-            <span className="material-symbols-outlined text-[20px]">event_note</span>
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-700 text-white">
+            <span className="material-symbols-outlined text-[24px]" aria-hidden="true">check_circle</span>
+          </span>
+          <div className="min-w-0">
+            <div className="text-2xl font-black font-data-mono text-emerald-950 leading-none">
+              {hasRegisterToday ? `${attendancePct}%` : 'Pending'}
+            </div>
+            <div className="mt-1 text-xs font-bold text-emerald-950">Attendance (Today)</div>
+            <div className="text-[11px] text-emerald-800">
+              {hasRegisterToday ? `${presentCount}/${totalInClass} Present` : 'Tap to take roll call'}
+            </div>
           </div>
-          <div>
-            <div className="font-bold text-xs text-on-surface">Occurrence Book</div>
-            <div className="text-[11px] text-on-surface-variant">Log daily incident</div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigateTab('assessment-tools')}
+          className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-left shadow-xs hover:border-amber-400 transition-all cursor-pointer flex items-center gap-3.5"
+        >
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-amber-700 text-white">
+            <span className="material-symbols-outlined text-[24px]" aria-hidden="true">assignment_turned_in</span>
+          </span>
+          <div className="min-w-0">
+            <div className="text-2xl font-black font-data-mono text-amber-950 leading-none">{myAssessmentsCount}</div>
+            <div className="mt-1 text-xs font-bold text-amber-950">CBC Assessments</div>
+            <div className="text-[11px] text-amber-900">
+              {mySchemes.length} Schemes · {myLessonPlans.length} Plans
+            </div>
           </div>
         </button>
       </div>
 
-      {/* Grid: Teaching Schedule & Active Work Plans */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Teaching Schedule Widget */}
-        <div className="bg-surface-container-lowest rounded-xl p-5 shadow-xs border border-outline-variant/30 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between border-b border-surface-container pb-3">
-              <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-primary text-[20px]">schedule</span>
-                <h3 className="font-bold text-sm text-on-surface">My Teaching Schedule</h3>
+      {/* 2-Column Main Row: My Class Overview + Today's Activities */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {/* My Class Overview with Attendance Donut */}
+        <div className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest shadow-xs overflow-hidden flex flex-col">
+          <div className="bg-primary px-4 py-2.5 text-white flex items-center justify-between gap-2">
+            <h2 className="text-sm font-bold flex items-center gap-2">
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">menu_book</span>
+              <span>My Class Overview – {assignedClass}</span>
+            </h2>
+            {canViewSelectedRoster && (
+              <span className="text-xs font-semibold text-rose-100">{totalInClass} Learners</span>
+            )}
+          </div>
+          <div className="p-4 sm:p-5 flex-1 grid grid-cols-1 sm:grid-cols-[1.2fr_auto] gap-4 items-center">
+            <dl className="divide-y divide-outline-variant/25 text-xs">
+              <div className="flex items-center justify-between py-2">
+                <dt className="font-semibold text-on-surface">Total Learners</dt>
+                <dd className="font-bold font-data-mono text-on-surface">{totalInClass}</dd>
               </div>
-              <button
-                onClick={() => onNavigateTab('timetable')}
-                className="text-xs font-semibold text-primary hover:underline flex items-center gap-1 cursor-pointer"
-              >
-                <span>Full Timetable</span>
-                <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
-              </button>
+              <div className="flex items-center justify-between py-2">
+                <dt className="font-semibold text-on-surface">Present Today</dt>
+                <dd className="font-bold font-data-mono text-emerald-700">
+                  {hasRegisterToday ? `${presentCount} (${attendancePct}%)` : 'Not marked'}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between py-2">
+                <dt className="font-semibold text-on-surface">Absent Today</dt>
+                <dd className="font-bold font-data-mono text-primary">
+                  {hasRegisterToday ? `${absentCount} (${100 - attendancePct}%)` : '—'}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between py-2">
+                <dt className="font-semibold text-on-surface">On Track (EE / ME)</dt>
+                <dd className="font-bold font-data-mono text-emerald-700">{onTrackCount}</dd>
+              </div>
+              <div className="flex items-center justify-between py-2">
+                <dt className="font-semibold text-on-surface">Needs Support (AE / BE)</dt>
+                <dd className="font-bold font-data-mono text-amber-800">{needsSupportCount}</dd>
+              </div>
+            </dl>
+
+            <div className="flex flex-col items-center justify-center">
+              <div className="relative h-28 w-28">
+                <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden="true">
+                  <circle cx="50" cy="50" r="38" fill="none" stroke="#e2e8f0" strokeWidth="11" />
+                  {hasRegisterToday && (
+                    <circle
+                      cx="50"
+                      cy="50"
+                      r="38"
+                      fill="none"
+                      stroke="#15803d"
+                      strokeWidth="11"
+                      strokeLinecap="round"
+                      strokeDasharray={238.76}
+                      strokeDashoffset={238.76 * (1 - attendancePct / 100)}
+                    />
+                  )}
+                </svg>
+                <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                  <span className="text-lg font-black font-data-mono text-emerald-800 leading-none">
+                    {hasRegisterToday ? `${attendancePct}%` : '—'}
+                  </span>
+                  <span className="mt-1 text-[11px] font-bold text-emerald-900">
+                    {hasRegisterToday ? 'Present' : 'Unmarked'}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Today's Activities / My Teaching Schedule */}
+        <div className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest shadow-xs overflow-hidden flex flex-col justify-between">
+          <div>
+            <div className="bg-primary px-4 py-2.5 text-white flex items-center justify-between gap-2">
+              <h2 className="text-sm font-bold flex items-center gap-2">
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">calendar_today</span>
+                <span>{todaySlots.length > 0 ? "Today's Activities" : 'My Teaching Schedule'}</span>
+              </h2>
+              <span className="text-xs font-semibold text-rose-100">
+                {todaySlots.length > 0 ? `${todaySlots.length} period(s) today` : 'KICD Curriculum'}
+              </span>
             </div>
 
-            <div className="mt-4 space-y-2.5">
-              {mySlots.length > 0 ? (
-                mySlots.slice(0, 5).map((s) => (
-                  <div
-                    key={s.id}
-                    className="flex items-center justify-between p-3 rounded-lg bg-surface-container-low text-xs"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-data-mono font-bold">
-                        P{s.periodNumber}
-                      </div>
-                      <div>
-                        <div className="font-bold text-on-surface">
-                          {s.learningAreaName || s.label || 'Subject'}
+            <div className="p-4 space-y-2.5">
+              {displayedSlots.length > 0 ? (
+                displayedSlots.map((s) => {
+                  const isToday = String(s.dayOfWeek || '').toUpperCase() === todayWeekday;
+                  const statusLabel = !isToday
+                    ? String(s.dayOfWeek || 'Scheduled').slice(0, 3)
+                    : s.endTime && s.endTime <= nowHHMM
+                    ? 'Completed'
+                    : s.startTime && s.startTime <= nowHHMM
+                    ? 'In Progress'
+                    : 'Pending';
+                  const pillStyle =
+                    statusLabel === 'Completed'
+                      ? 'bg-emerald-700 text-white'
+                      : statusLabel === 'In Progress'
+                      ? 'bg-sky-700 text-white'
+                      : 'bg-surface-container text-on-surface border border-outline-variant/40';
+                  return (
+                    <div
+                      key={s.id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-outline-variant/25 bg-surface-container-low px-3 py-2.5 text-xs"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="rounded-lg bg-primary-fixed px-2 py-1 font-data-mono font-bold text-primary whitespace-nowrap">
+                          {s.startTime} – {s.endTime}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="font-bold text-on-surface truncate">
+                            {s.learningAreaName || s.label || `Period ${s.periodNumber}`}
+                          </p>
+                          <p className="text-[11px] text-on-surface-variant truncate">
+                            P{s.periodNumber} · {s.roomName || 'Classroom'}
+                          </p>
                         </div>
-                        <div className="text-[11px] text-on-surface-variant">
-                          {s.dayOfWeek} · {s.roomName || 'Classroom'}
-                        </div>
                       </div>
+                      <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${pillStyle}`}>
+                        {statusLabel}
+                      </span>
                     </div>
-                    <div className="font-data-mono font-bold text-primary">
-                      {s.startTime} - {s.endTime}
-                    </div>
-                  </div>
-                ))
+                  );
+                })
               ) : (
                 <div className="py-8 text-center text-on-surface-variant text-xs space-y-1">
-                  <span className="material-symbols-outlined text-3xl text-outline">event_busy</span>
+                  <span className="material-symbols-outlined text-3xl text-outline" aria-hidden="true">event_busy</span>
                   <p className="font-semibold text-on-surface">No timetable periods scheduled</p>
-                  <p className="text-[11px]">{web?'Ask the administrator to check your timetable lesson assignments.':'Click "Edit Timetable" to assign learning area slots.'}</p>
+                  <p className="text-[11px]">
+                    {web
+                      ? 'Ask the administrator to check your timetable lesson assignments.'
+                      : 'Click "Edit Timetable" to assign learning area slots.'}
+                  </p>
                 </div>
               )}
             </div>
           </div>
 
-          <div className="mt-4 pt-3 border-t border-surface-container flex items-center justify-between text-xs text-on-surface-variant">
-            <span>KICD Curriculum Compliant</span>
+          <div className="px-4 pb-4 flex items-center justify-between gap-2">
+            <span className="text-[11px] text-on-surface-variant">KICD Curriculum Compliant</span>
             <button
+              type="button"
               onClick={() => onNavigateTab('timetable')}
-              className="font-bold text-primary hover:underline cursor-pointer"
+              className="ui-button ui-button-primary"
             >
-              {web?'Open my timetable':'+ Add / Edit Slot'}
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">calendar_view_week</span>
+              <span>{web ? 'View Full Schedule' : 'Edit Timetable'}</span>
             </button>
           </div>
         </div>
+      </div>
 
-        {/* My Schemes of Work & Lesson Plans Widget */}
-        <div className="bg-surface-container-lowest rounded-xl p-5 shadow-xs border border-outline-variant/30 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between border-b border-surface-container pb-3">
-              <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-primary text-[20px]">assignment</span>
-                <h3 className="font-bold text-sm text-on-surface">My Curriculum Work Plans</h3>
-              </div>
+      {/* 3-Column Bottom Row: Quick Links, Latest Notices, Performance Snapshot */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        {/* Quick Links (6-tile grid + planning shortcuts) */}
+        <div className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest shadow-xs overflow-hidden flex flex-col">
+          <div className="bg-primary px-4 py-2.5 text-white flex items-center gap-2">
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">apps</span>
+            <h3 className="text-sm font-bold">Quick Links</h3>
+          </div>
+          <div className="p-4 grid grid-cols-2 sm:grid-cols-3 gap-2.5 flex-1">
+            {[
+              { label: 'Create Lesson Plan', icon: 'post_add', onClick: () => onOpenNewLessonPlan() },
+              { label: 'Assessment Tools', icon: 'assignment_turned_in', onClick: () => onNavigateTab('assessment-tools') },
+              { label: 'Take Attendance', icon: 'how_to_reg', onClick: () => onNavigateTab('attendance-register') },
+              { label: 'Syllabus Coverage', icon: 'fact_check', onClick: () => onNavigateTab('curriculum-tracker') },
+              { label: 'Scheme of Work', icon: 'edit_calendar', onClick: () => onOpenNewScheme() },
+              { label: 'Occurrence Book', icon: 'event_note', onClick: () => onNavigateTab('occurrence-records') },
+            ].map((item) => (
               <button
-                onClick={() => onNavigateTab('schemes-lesson-plans')}
-                className="text-xs font-semibold text-primary hover:underline flex items-center gap-1 cursor-pointer"
+                key={item.label}
+                type="button"
+                onClick={item.onClick}
+                className="rounded-xl border border-primary/20 bg-primary-fixed hover:bg-primary-fixed-dim p-3 text-center flex flex-col items-center justify-center gap-1.5 text-on-surface transition-colors cursor-pointer"
               >
-                <span>View All</span>
-                <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
+                <span className="material-symbols-outlined text-[22px] text-primary" aria-hidden="true">{item.icon}</span>
+                <span className="text-[11px] font-bold leading-tight">{item.label}</span>
               </button>
-            </div>
+            ))}
+          </div>
+        </div>
 
-            <div className="mt-4 space-y-3">
-              {mySchemes.length > 0 || myLessonPlans.length > 0 ? (
-                <>
-                  {mySchemes.slice(0, 2).map((scheme) => (
-                    <div
-                      key={scheme.id}
-                      className="p-3 rounded-lg bg-surface-container-low border border-outline-variant/20 text-xs space-y-1.5"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-on-surface truncate pr-2">{scheme.title}</span>
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                          scheme.status === 'APPROVED'
-                            ? 'bg-success-container text-on-success-container'
-                            : scheme.status === 'SUBMITTED'
-                            ? 'bg-amber-100 text-amber-800'
-                            : 'bg-surface-container text-outline'
-                        }`}>
-                          {scheme.status}
-                        </span>
-                      </div>
-                      <div className="text-[11px] text-on-surface-variant flex items-center justify-between">
-                        <span>{scheme.entries?.length || 0} Week Entries</span>
-                        <span className="font-data-mono">{scheme.id}</span>
-                      </div>
+        {/* Latest Notices */}
+        <div className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest shadow-xs overflow-hidden flex flex-col">
+          <div className="bg-primary px-4 py-2.5 text-white flex items-center justify-between gap-2">
+            <h3 className="text-sm font-bold flex items-center gap-2">
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">campaign</span>
+              <span>Latest Notices</span>
+            </h3>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('announcements')}
+              className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-primary hover:bg-primary-fixed cursor-pointer"
+            >
+              View All →
+            </button>
+          </div>
+          <div className="p-4 flex-1 space-y-2.5">
+            {notices.length > 0 ? (
+              notices.map((notice: any) => {
+                const d = notice.createdAt ? new Date(notice.createdAt) : null;
+                const day = d && !isNaN(d.getTime()) ? String(d.getDate()).padStart(2, '0') : '—';
+                const month = d && !isNaN(d.getTime()) ? d.toLocaleString('en-US', { month: 'short' }) : '';
+                return (
+                  <div
+                    key={notice.id}
+                    className="flex items-start gap-3 rounded-xl border border-outline-variant/25 bg-surface-container-low p-2.5 text-xs"
+                  >
+                    <div className="w-11 shrink-0 rounded-lg bg-primary px-1.5 py-1 text-center text-white">
+                      <div className="text-sm font-extrabold leading-none">{day}</div>
+                      <div className="text-[10px] uppercase">{month || 'Info'}</div>
                     </div>
-                  ))}
+                    <div className="min-w-0">
+                      <p className="font-bold text-on-surface line-clamp-1">{notice.title}</p>
+                      <p className="text-[11px] text-on-surface-variant line-clamp-2">{notice.content}</p>
+                    </div>
+                  </div>
+                );
+              })
+            ) : (
+              <div className="py-8 text-center text-xs text-on-surface-variant">
+                No school notices published yet.
+              </div>
+            )}
+          </div>
+        </div>
 
-                  {myLessonPlans.slice(0, 2).map((plan) => (
-                    <div
-                      key={plan.id}
-                      className="p-3 rounded-lg bg-surface-container-low border border-outline-variant/20 text-xs space-y-1.5"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-on-surface truncate pr-2">
-                          Lesson: {plan.strand}
-                        </span>
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-primary-fixed text-on-primary-fixed">
-                          {plan.durationMinutes} Mins
-                        </span>
-                      </div>
-                      <div className="text-[11px] text-on-surface-variant flex items-center justify-between">
-                        <span>Sub-strand: {plan.subStrand}</span>
-                        <span className="font-data-mono">{plan.lessonDate}</span>
-                      </div>
-                    </div>
-                  ))}
-                </>
-              ) : (
-                <div className="py-8 text-center text-on-surface-variant text-xs space-y-1">
-                  <span className="material-symbols-outlined text-3xl text-outline">note_add</span>
-                  <p className="font-semibold text-on-surface">No schemes or lesson plans prepared yet</p>
-                  <p className="text-[11px]">Click below to create your first CBC syllabus scheme.</p>
+        {/* Performance Snapshot */}
+        <div className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest shadow-xs overflow-hidden flex flex-col">
+          <div className="bg-primary px-4 py-2.5 text-white flex items-center justify-between gap-2">
+            <h3 className="text-sm font-bold flex items-center gap-2">
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">bar_chart</span>
+              <span>Performance Snapshot</span>
+            </h3>
+            <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold text-primary">This Term</span>
+          </div>
+          <div className="p-4 flex-1 space-y-3">
+            {areaPerformance.length > 0 ? (
+              areaPerformance.map((area) => (
+                <div key={area.name} className="space-y-1 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-on-surface truncate">{area.name}</span>
+                    <span className="font-bold font-data-mono text-primary shrink-0">{area.pct}%</span>
+                  </div>
+                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-container-high">
+                    <div className="h-full rounded-full bg-primary" style={{ width: `${area.pct}%` }} />
+                  </div>
                 </div>
-              )}
-            </div>
+              ))
+            ) : (
+              <div className="py-8 text-center text-xs text-on-surface-variant space-y-2">
+                <p>No assessment scores logged yet for this term.</p>
+                <button
+                  type="button"
+                  onClick={() => onOpenUploadMarks()}
+                  className="ui-button ui-button-secondary"
+                >
+                  Upload Marks
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* My Schemes of Work & Lesson Plans Widget */}
+      <div className="bg-surface-container-lowest rounded-2xl shadow-xs border border-outline-variant/40 overflow-hidden flex flex-col justify-between">
+        <div className="bg-primary px-4 py-2.5 text-white flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">assignment</span>
+            <h3 className="font-bold text-sm">My Curriculum Work Plans</h3>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigateTab('schemes-lesson-plans')}
+            className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-primary hover:bg-primary-fixed flex items-center gap-1 cursor-pointer"
+          >
+            <span>View All</span>
+            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">arrow_forward</span>
+          </button>
+        </div>
+        <div className="p-4 sm:p-5">
+          <div className="space-y-3">
+            {mySchemes.length > 0 || myLessonPlans.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {mySchemes.slice(0, 2).map((scheme) => (
+                  <div
+                    key={scheme.id}
+                    className="p-3 rounded-xl bg-surface-container-low border border-outline-variant/25 text-xs space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-on-surface truncate pr-2">{scheme.title}</span>
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                        scheme.status === 'APPROVED'
+                          ? 'bg-success-container text-on-success-container'
+                          : scheme.status === 'SUBMITTED'
+                          ? 'bg-amber-100 text-amber-800'
+                          : 'bg-surface-container text-outline'
+                      }`}>
+                        {scheme.status}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-on-surface-variant flex items-center justify-between">
+                      <span>{scheme.entries?.length || 0} Week Entries</span>
+                      <span className="font-data-mono">{scheme.id}</span>
+                    </div>
+                  </div>
+                ))}
+
+                {myLessonPlans.slice(0, 2).map((plan) => (
+                  <div
+                    key={plan.id}
+                    className="p-3 rounded-xl bg-surface-container-low border border-outline-variant/25 text-xs space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-on-surface truncate pr-2">
+                        Lesson: {plan.strand}
+                      </span>
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-primary-fixed text-on-primary-fixed">
+                        {plan.durationMinutes} Mins
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-on-surface-variant flex items-center justify-between">
+                      <span>Sub-strand: {plan.subStrand}</span>
+                      <span className="font-data-mono">{plan.lessonDate}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="py-6 text-center text-on-surface-variant text-xs space-y-1">
+                <span className="material-symbols-outlined text-3xl text-outline" aria-hidden="true">note_add</span>
+                <p className="font-semibold text-on-surface">No schemes or lesson plans prepared yet</p>
+                <p className="text-[11px]">Click below to create your first CBC syllabus scheme.</p>
+              </div>
+            )}
           </div>
 
           <div className="mt-4 pt-3 border-t border-surface-container flex items-center justify-between text-xs">
             <button
+              type="button"
               onClick={() => onOpenNewScheme()}
               className="font-bold text-primary hover:underline cursor-pointer"
             >
               + New Scheme
             </button>
             <button
+              type="button"
               onClick={() => onOpenNewLessonPlan()}
               className="font-bold text-primary hover:underline cursor-pointer"
             >

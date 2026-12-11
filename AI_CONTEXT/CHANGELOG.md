@@ -1,5 +1,16 @@
 # Change History
 
+## 2026-12-11 — Teachers Portal UI alignment (Phase 2: Teacher Dashboard & Assessment Tools Hub)
+
+- **Requested feature:** Continue implementing the proposed UI screenshots (`/home/don/Pictures/Screenshots/`) for the Teachers Portal (`teacher`).
+- **Description:** Redesigned `TeacherDashboardView.tsx` to match the Teachers Portal dashboard screenshot: added a burgundy welcome strip with class/term/date context and header actions, 4 pastel KPI tiles (`Learners`, `Lessons Today`, `Attendance (Today)`, `CBC Assessments`), a 2-column `My Class Overview` card (real counts + SVG attendance donut ring) and `Today's Activities` schedule card (with live `Completed` / `In Progress` / `Pending` status pills), and a 3-column bottom row (`Quick Links` 6-tile grid, `Latest Notices` fed by `apiService.getAnnouncements()`, and `Performance Snapshot` learning-area progress bars). Updated `AssessmentToolsView.tsx` summary KPI tiles to matching pastel cards and styled the `Recent Assessments` section header in burgundy.
+- **Files inspected & modified:** `Frontend/smartshule/src/components/views/TeacherDashboardView.tsx`, `Frontend/smartshule/src/components/views/AssessmentToolsView.tsx`, `docs/audits/evidence/academic-features/`, and `AI_CONTEXT/CHANGELOG.md`.
+- **Dependencies affected:** None; reuses existing `apiService` endpoints and RBAC/roster guards.
+- **API impact:** None.
+- **Database impact:** None.
+- **Testing:** `npm --prefix Frontend/smartshule run lint` (`tsc --noEmit`), `npm run build:frontend` (`vite build`), `npm --prefix Frontend/smartshule run audit:buttons` (0 contrast issues, 0 unlabelled), all 54 frontend unit test files (`195/195` tests), `npm --prefix Frontend/smartshule run test:responsive` (24/24 viewport/orientation checks), and `Frontend/smartshule/tests/browser/academic-features.test.cjs` (120 layout checks, 5 workflows, 0 runtime errors) passed. `TEACHER` and `PARENT` live dashboard loads in `portal-pages.test.cjs` passed with 0 errors.
+- **Status:** Completed and verified for Teachers Portal (Phase 2); Admin Portal Dashboard (`16-40-41.png`) remains for Phase 3 if requested.
+
 ## 2026-12-11 — Parent Portal UI alignment (Phase 1: Dashboard, Fee Summary, Learner Portfolio, Daily Learning Assessment)
 
 - **Requested feature:** Implement the proposed UI screenshots (`/home/don/Pictures/Screenshots/`), starting with the Parent Portal first.
