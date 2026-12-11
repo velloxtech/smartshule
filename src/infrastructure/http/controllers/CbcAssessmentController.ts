@@ -93,13 +93,18 @@ export const RecordSummativeBatchSchema = z.object({
 });
 
 export const ValidateMarksUploadSchema = z.object({
+  assessmentType: z.enum(['SUMMATIVE','FORMATIVE']).optional(),
+  subStrandId: z.string().min(1).optional(),
+  specificOutcomeTested: z.string().trim().min(1).max(4000).optional(),
+  assessmentDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  assessmentMethod: z.nativeEnum(AssessmentMethod).optional(),
   schoolId: z.string().optional(),
   academicYearId: z.string().min(1),
   termId: z.string().min(1),
   classRoomId: z.string().min(1),
   streamId: z.string().optional(),
   learningAreaId: z.string().min(1),
-  maxScore: z.number().optional().default(100),
+  maxScore: z.number().positive().optional().default(100),
   rows: z.array(
     z.object({
       admissionNumber: z.string().min(1),
@@ -109,7 +114,7 @@ export const ValidateMarksUploadSchema = z.object({
       performanceLevel: z.string().optional(),
       teacherRemarks: z.string().optional()
     })
-  ).min(1, 'At least one learner row is required')
+  ).min(1, 'At least one learner row is required').max(1000)
 });
 
 export const CommitMarksUploadSchema = ValidateMarksUploadSchema;

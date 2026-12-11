@@ -248,7 +248,7 @@ export const ParentDashboardView: React.FC<ParentDashboardViewProps> = ({
 
   if (!children.length) {
     return (
-      <div className="space-y-6 pb-12">
+      <div className="reference-dashboard reference-parent space-y-6 pb-12">
         <div className="p-8 rounded-2xl bg-surface-container-lowest border border-outline-variant/30 text-center max-w-lg mx-auto my-12 space-y-3">
           <span className="material-symbols-outlined text-5xl text-outline">family_restroom</span>
           <h2 className="text-lg font-bold text-on-surface">No Linked Learners Found</h2>
@@ -263,7 +263,7 @@ export const ParentDashboardView: React.FC<ParentDashboardViewProps> = ({
   return (
     <div className="space-y-6 pb-12">
       {/* Top Welcome Header */}
-      <div className="bg-gradient-to-r from-primary to-[#500b1a] text-white p-6 rounded-2xl shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="parent-welcome bg-gradient-to-r from-primary to-[#500b1a] text-white p-6 rounded-2xl shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 text-white text-[11px] font-semibold tracking-wider uppercase">
             <span className="w-2 h-2 rounded-full bg-success animate-pulse"></span>
@@ -303,7 +303,7 @@ export const ParentDashboardView: React.FC<ParentDashboardViewProps> = ({
       {currentChild && (
         <>
           {/* Top 2-Column Hero: Learner Information & Fee Summary */}
-          <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+          <div className="parent-overview grid grid-cols-1 xl:grid-cols-12 gap-5">
             {/* Learner Information Card */}
             <div className="xl:col-span-5 rounded-2xl border border-outline-variant/40 bg-surface-container-lowest shadow-xs overflow-hidden flex flex-col">
               <div className="bg-primary px-4 py-2.5 text-white flex items-center justify-between gap-2">
@@ -691,7 +691,7 @@ export const ParentDashboardView: React.FC<ParentDashboardViewProps> = ({
               </div>
             </div>
           ) : feeBalance <= 0 ? (
-            <div className="bg-emerald-500/10 border-2 border-emerald-500/30 rounded-2xl p-4 sm:p-5 shadow-xs flex items-center justify-between gap-4 animate-fade-in">
+            <div className="parent-fee-status bg-emerald-500/10 border-2 border-emerald-500/30 rounded-2xl p-4 sm:p-5 shadow-xs flex items-center justify-between gap-4 animate-fade-in">
               <div className="flex items-center gap-3.5">
                 <div className="w-11 h-11 rounded-2xl bg-primary/20 text-on-primary-fixed border border-primary/30 flex items-center justify-center font-bold shrink-0">
                   <span className="material-symbols-outlined text-[26px]">task_alt</span>
@@ -718,6 +718,204 @@ export const ParentDashboardView: React.FC<ParentDashboardViewProps> = ({
           ) : null}
 
           </>}
+
+          {/* Payment History Table + Action Cards */}
+          {canViewFinances && (
+            <div className="parent-payment-history space-y-4">
+              <div className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest shadow-xs overflow-hidden">
+                <div className="bg-primary px-4 py-2.5 text-white flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold tracking-tight flex items-center gap-2">
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">receipt_long</span>
+                    <span>Payment History</span>
+                  </h3>
+                  <span className="text-xs font-semibold text-rose-100">
+                    {currentChild.fee?.payments?.length || 0} recorded payment(s)
+                  </span>
+                </div>
+                {currentChild.fee?.payments?.length > 0 ? (
+                  <>
+                    <div className="md:hidden divide-y divide-outline-variant/20">
+                      {currentChild.fee.payments.map((pay: any) => {
+                        const isPending = pay.status === 'PENDING' || pay.receiptNumber?.startsWith('FWD-');
+                        return (
+                          <div key={pay.id} className="p-3.5 space-y-2 text-xs">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <p className="font-bold text-primary font-data-mono break-all">{pay.receiptNumber || '—'}</p>
+                                <p className="text-[11px] text-on-surface-variant">
+                                  {pay.paymentDate ? String(pay.paymentDate).slice(0, 10) : '—'} · {pay.paymentMethod || 'M-Pesa'}
+                                </p>
+                              </div>
+                              <span className={`shrink-0 inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                                isPending
+                                  ? 'bg-amber-100 text-amber-950 border border-amber-300'
+                                  : 'bg-emerald-600 text-white'
+                              }`}>
+                                {isPending ? 'Under Review' : 'Paid'}
+                              </span>
+                            </div>
+                            <p className="font-medium text-on-surface break-words">
+                              {pay.notes || `School Fees (${pay.transactionReference || 'Payment'})`}
+                            </p>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-bold font-data-mono text-on-surface">
+                                KSh {Number(pay.amount || 0).toLocaleString()}
+                              </span>
+                              {!isPending && (
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedPaymentForReceipt(pay)}
+                                  className="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1 text-[11px] font-bold text-white hover:bg-primary-container cursor-pointer"
+                                >
+                                  <span className="material-symbols-outlined text-[14px]" aria-hidden="true">print</span>
+                                  <span>Receipt</span>
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <div className="hidden md:block overflow-x-auto">
+                      <table className="w-full text-left text-xs border-collapse">
+                        <thead>
+                          <tr className="border-b border-outline-variant/30 bg-surface-container-low text-on-surface-variant uppercase text-[11px] font-bold">
+                            <th className="px-4 py-2.5">Date</th>
+                            <th className="px-4 py-2.5">Description</th>
+                            <th className="px-4 py-2.5">Amount (KSh)</th>
+                            <th className="px-4 py-2.5">Payment Mode</th>
+                            <th className="px-4 py-2.5">Receipt No.</th>
+                            <th className="px-4 py-2.5">Status</th>
+                            <th className="px-4 py-2.5 text-right">Action</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-outline-variant/20">
+                          {currentChild.fee.payments.map((pay: any) => {
+                            const isPending = pay.status === 'PENDING' || pay.receiptNumber?.startsWith('FWD-');
+                            return (
+                              <tr key={pay.id} className="hover:bg-surface-container-low/60">
+                                <td className="px-4 py-2.5 font-data-mono whitespace-nowrap text-on-surface-variant">
+                                  {pay.paymentDate ? String(pay.paymentDate).slice(0, 10) : '—'}
+                                </td>
+                                <td className="px-4 py-2.5 font-medium text-on-surface">
+                                  {pay.notes || `School Fees (${pay.transactionReference || 'Payment'})`}
+                                </td>
+                                <td className="px-4 py-2.5 font-bold font-data-mono text-on-surface whitespace-nowrap">
+                                  {Number(pay.amount || 0).toLocaleString()}
+                                </td>
+                                <td className="px-4 py-2.5 text-on-surface-variant whitespace-nowrap">
+                                  {pay.paymentMethod || 'M-Pesa'}
+                                </td>
+                                <td className="px-4 py-2.5 font-bold font-data-mono text-primary whitespace-nowrap">
+                                  {pay.receiptNumber || '—'}
+                                </td>
+                                <td className="px-4 py-2.5 whitespace-nowrap">
+                                  <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                                    isPending
+                                      ? 'bg-amber-100 text-amber-950 border border-amber-300'
+                                      : 'bg-emerald-600 text-white'
+                                  }`}>
+                                    {isPending ? 'Under Review' : 'Paid'}
+                                  </span>
+                                </td>
+                                <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                                  {!isPending && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setSelectedPaymentForReceipt(pay)}
+                                      className="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1 text-[11px] font-bold text-white hover:bg-primary-container cursor-pointer"
+                                    >
+                                      <span className="material-symbols-outlined text-[14px]" aria-hidden="true">print</span>
+                                      <span>Receipt</span>
+                                    </button>
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
+                ) : (
+                  <div className="p-6 text-center text-xs text-on-surface-variant">
+                    No fee payments recorded for this learner yet.
+                  </div>
+                )}
+              </div>
+
+              {/* Bottom 3 Parent Quick-Support Cards */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest p-4 shadow-xs flex items-center gap-4">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary-fixed text-primary">
+                    <span className="material-symbols-outlined text-[26px]" aria-hidden="true">description</span>
+                  </span>
+                  <div className="min-w-0 space-y-2">
+                    <div>
+                      <h4 className="text-sm font-bold text-on-surface">Download Receipt</h4>
+                      <p className="text-xs text-on-surface-variant">Get your payment receipt in PDF format.</p>
+                    </div>
+                    {(() => {
+                      const latestReceipt = (currentChild.fee?.payments || []).find(
+                        (p: any) => p.status !== 'PENDING' && !p.receiptNumber?.startsWith('FWD-')
+                      );
+                      return (
+                        <button
+                          type="button"
+                          disabled={!latestReceipt}
+                          onClick={() => latestReceipt && setSelectedPaymentForReceipt(latestReceipt)}
+                          className="ui-button ui-button-primary"
+                        >
+                          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
+                          <span>{latestReceipt ? 'Download' : 'No Receipts Yet'}</span>
+                        </button>
+                      );
+                    })()}
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest p-4 shadow-xs flex items-center gap-4">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary-fixed text-primary">
+                    <span className="material-symbols-outlined text-[26px]" aria-hidden="true">credit_card</span>
+                  </span>
+                  <div className="min-w-0 space-y-2">
+                    <div>
+                      <h4 className="text-sm font-bold text-on-surface">Make Payment</h4>
+                      <p className="text-xs text-on-surface-variant">
+                        Pay school fees securely via M-Pesa Paybill {feeBannerConfig?.paybillNumber || '522533'}.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setIsForwardPaymentModalOpen(true)}
+                      className="ui-button ui-button-primary"
+                    >
+                      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">payments</span>
+                      <span>Pay Now</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest shadow-xs overflow-hidden flex flex-col">
+                  <div className="bg-primary px-4 py-2 text-white flex items-center gap-2">
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">support_agent</span>
+                    <h4 className="text-sm font-bold">Need Help?</h4>
+                  </div>
+                  <div className="p-4 text-xs space-y-1.5 text-on-surface">
+                    <p className="text-on-surface-variant">Contact the school office:</p>
+                    <p className="font-bold flex items-center gap-1.5">
+                      <span className="material-symbols-outlined text-[15px] text-primary" aria-hidden="true">call</span>
+                      <span>{portalData?.school?.phone || '0745 436312'}</span>
+                    </p>
+                    <p className="font-bold flex items-center gap-1.5 break-all">
+                      <span className="material-symbols-outlined text-[15px] text-primary" aria-hidden="true">mail</span>
+                      <span>{portalData?.school?.email || 'schoolgraceseeds@gmail.com'}</span>
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Quick Shortcuts for Parent Portal */}
           {onNavigateTab && (
@@ -1183,204 +1381,6 @@ export const ParentDashboardView: React.FC<ParentDashboardViewProps> = ({
               </div>
             )}
           </div>
-
-          {/* Payment History Table + Action Cards */}
-          {canViewFinances && (
-            <div className="space-y-4">
-              <div className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest shadow-xs overflow-hidden">
-                <div className="bg-primary px-4 py-2.5 text-white flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-bold tracking-tight flex items-center gap-2">
-                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">receipt_long</span>
-                    <span>Payment History</span>
-                  </h3>
-                  <span className="text-xs font-semibold text-rose-100">
-                    {currentChild.fee?.payments?.length || 0} recorded payment(s)
-                  </span>
-                </div>
-                {currentChild.fee?.payments?.length > 0 ? (
-                  <>
-                    <div className="md:hidden divide-y divide-outline-variant/20">
-                      {currentChild.fee.payments.map((pay: any) => {
-                        const isPending = pay.status === 'PENDING' || pay.receiptNumber?.startsWith('FWD-');
-                        return (
-                          <div key={pay.id} className="p-3.5 space-y-2 text-xs">
-                            <div className="flex items-start justify-between gap-2">
-                              <div className="min-w-0">
-                                <p className="font-bold text-primary font-data-mono break-all">{pay.receiptNumber || '—'}</p>
-                                <p className="text-[11px] text-on-surface-variant">
-                                  {pay.paymentDate ? String(pay.paymentDate).slice(0, 10) : '—'} · {pay.paymentMethod || 'M-Pesa'}
-                                </p>
-                              </div>
-                              <span className={`shrink-0 inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                                isPending
-                                  ? 'bg-amber-100 text-amber-950 border border-amber-300'
-                                  : 'bg-emerald-600 text-white'
-                              }`}>
-                                {isPending ? 'Under Review' : 'Paid'}
-                              </span>
-                            </div>
-                            <p className="font-medium text-on-surface break-words">
-                              {pay.notes || `School Fees (${pay.transactionReference || 'Payment'})`}
-                            </p>
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="font-bold font-data-mono text-on-surface">
-                                KSh {Number(pay.amount || 0).toLocaleString()}
-                              </span>
-                              {!isPending && (
-                                <button
-                                  type="button"
-                                  onClick={() => setSelectedPaymentForReceipt(pay)}
-                                  className="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1 text-[11px] font-bold text-white hover:bg-primary-container cursor-pointer"
-                                >
-                                  <span className="material-symbols-outlined text-[14px]" aria-hidden="true">print</span>
-                                  <span>Receipt</span>
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                    <div className="hidden md:block overflow-x-auto">
-                      <table className="w-full text-left text-xs border-collapse">
-                        <thead>
-                          <tr className="border-b border-outline-variant/30 bg-surface-container-low text-on-surface-variant uppercase text-[11px] font-bold">
-                            <th className="px-4 py-2.5">Date</th>
-                            <th className="px-4 py-2.5">Description</th>
-                            <th className="px-4 py-2.5">Amount (KSh)</th>
-                            <th className="px-4 py-2.5">Payment Mode</th>
-                            <th className="px-4 py-2.5">Receipt No.</th>
-                            <th className="px-4 py-2.5">Status</th>
-                            <th className="px-4 py-2.5 text-right">Action</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-outline-variant/20">
-                          {currentChild.fee.payments.map((pay: any) => {
-                            const isPending = pay.status === 'PENDING' || pay.receiptNumber?.startsWith('FWD-');
-                            return (
-                              <tr key={pay.id} className="hover:bg-surface-container-low/60">
-                                <td className="px-4 py-2.5 font-data-mono whitespace-nowrap text-on-surface-variant">
-                                  {pay.paymentDate ? String(pay.paymentDate).slice(0, 10) : '—'}
-                                </td>
-                                <td className="px-4 py-2.5 font-medium text-on-surface">
-                                  {pay.notes || `School Fees (${pay.transactionReference || 'Payment'})`}
-                                </td>
-                                <td className="px-4 py-2.5 font-bold font-data-mono text-on-surface whitespace-nowrap">
-                                  {Number(pay.amount || 0).toLocaleString()}
-                                </td>
-                                <td className="px-4 py-2.5 text-on-surface-variant whitespace-nowrap">
-                                  {pay.paymentMethod || 'M-Pesa'}
-                                </td>
-                                <td className="px-4 py-2.5 font-bold font-data-mono text-primary whitespace-nowrap">
-                                  {pay.receiptNumber || '—'}
-                                </td>
-                                <td className="px-4 py-2.5 whitespace-nowrap">
-                                  <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                                    isPending
-                                      ? 'bg-amber-100 text-amber-950 border border-amber-300'
-                                      : 'bg-emerald-600 text-white'
-                                  }`}>
-                                    {isPending ? 'Under Review' : 'Paid'}
-                                  </span>
-                                </td>
-                                <td className="px-4 py-2.5 text-right whitespace-nowrap">
-                                  {!isPending && (
-                                    <button
-                                      type="button"
-                                      onClick={() => setSelectedPaymentForReceipt(pay)}
-                                      className="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1 text-[11px] font-bold text-white hover:bg-primary-container cursor-pointer"
-                                    >
-                                      <span className="material-symbols-outlined text-[14px]" aria-hidden="true">print</span>
-                                      <span>Receipt</span>
-                                    </button>
-                                  )}
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  </>
-                ) : (
-                  <div className="p-6 text-center text-xs text-on-surface-variant">
-                    No fee payments recorded for this learner yet.
-                  </div>
-                )}
-              </div>
-
-              {/* Bottom 3 Parent Quick-Support Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest p-4 shadow-xs flex items-center gap-4">
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary-fixed text-primary">
-                    <span className="material-symbols-outlined text-[26px]" aria-hidden="true">description</span>
-                  </span>
-                  <div className="min-w-0 space-y-2">
-                    <div>
-                      <h4 className="text-sm font-bold text-on-surface">Download Receipt</h4>
-                      <p className="text-xs text-on-surface-variant">Get your payment receipt in PDF format.</p>
-                    </div>
-                    {(() => {
-                      const latestReceipt = (currentChild.fee?.payments || []).find(
-                        (p: any) => p.status !== 'PENDING' && !p.receiptNumber?.startsWith('FWD-')
-                      );
-                      return (
-                        <button
-                          type="button"
-                          disabled={!latestReceipt}
-                          onClick={() => latestReceipt && setSelectedPaymentForReceipt(latestReceipt)}
-                          className="ui-button ui-button-primary"
-                        >
-                          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
-                          <span>{latestReceipt ? 'Download' : 'No Receipts Yet'}</span>
-                        </button>
-                      );
-                    })()}
-                  </div>
-                </div>
-
-                <div className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest p-4 shadow-xs flex items-center gap-4">
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary-fixed text-primary">
-                    <span className="material-symbols-outlined text-[26px]" aria-hidden="true">credit_card</span>
-                  </span>
-                  <div className="min-w-0 space-y-2">
-                    <div>
-                      <h4 className="text-sm font-bold text-on-surface">Make Payment</h4>
-                      <p className="text-xs text-on-surface-variant">
-                        Pay school fees securely via M-Pesa Paybill {feeBannerConfig?.paybillNumber || '522533'}.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setIsForwardPaymentModalOpen(true)}
-                      className="ui-button ui-button-primary"
-                    >
-                      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">payments</span>
-                      <span>Pay Now</span>
-                    </button>
-                  </div>
-                </div>
-
-                <div className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest shadow-xs overflow-hidden flex flex-col">
-                  <div className="bg-primary px-4 py-2 text-white flex items-center gap-2">
-                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">support_agent</span>
-                    <h4 className="text-sm font-bold">Need Help?</h4>
-                  </div>
-                  <div className="p-4 text-xs space-y-1.5 text-on-surface">
-                    <p className="text-on-surface-variant">Contact the school office:</p>
-                    <p className="font-bold flex items-center gap-1.5">
-                      <span className="material-symbols-outlined text-[15px] text-primary" aria-hidden="true">call</span>
-                      <span>{portalData?.school?.phone || '0745 436312'}</span>
-                    </p>
-                    <p className="font-bold flex items-center gap-1.5 break-all">
-                      <span className="material-symbols-outlined text-[15px] text-primary" aria-hidden="true">mail</span>
-                      <span>{portalData?.school?.email || 'schoolgraceseeds@gmail.com'}</span>
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
 
           {/* Two-Column Section: Fee Statement & Continuous Assessments */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

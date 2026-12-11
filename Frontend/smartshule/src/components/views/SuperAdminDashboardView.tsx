@@ -54,7 +54,7 @@ export const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = (
   const totalFeeCollected = metrics.collected;
 
   return (
-    <div className="space-y-6 pb-12">
+    <div className="reference-dashboard reference-superadmin space-y-6 pb-12">
       <DataLoadNotice label="School totals" loading={loading} error={assessmentError} onRetry={() => setStatsAttempt(value => value + 1)} />
       {/* Super Admin Top Banner */}
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-primary-container via-primary to-maroon-light p-6 sm:p-8 text-white shadow-lg">
@@ -95,7 +95,7 @@ export const SuperAdminDashboardView: React.FC<SuperAdminDashboardViewProps> = (
       </div>
 
       {/* Infrastructure & Multi-Database Health Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="superadmin-summary grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="p-5 rounded-2xl bg-surface-container-lowest border border-outline-variant/30 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between text-on-surface-variant">
             <span className="text-xs font-bold uppercase tracking-wider">Active School Tenant</span>

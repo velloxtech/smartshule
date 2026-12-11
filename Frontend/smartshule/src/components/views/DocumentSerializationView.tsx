@@ -94,7 +94,7 @@ export function DocumentSerializationView() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8 p-6 sm:p-8">
+    <div className="w-full min-w-0 space-y-8">
       {/* Page Header */}
       <header className="flex flex-col gap-2 border-b border-stone-200 pb-6 sm:flex-row sm:items-center sm:justify-between">
         <div>

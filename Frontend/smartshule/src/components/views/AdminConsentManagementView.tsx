@@ -213,7 +213,7 @@ export const AdminConsentManagementView: React.FC = () => {
   });
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto p-4 md:p-6 pb-20">
+    <div className="w-full min-w-0 space-y-6 pb-20">
       {/* Top Banner */}
       <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 p-6 shadow-sm space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">

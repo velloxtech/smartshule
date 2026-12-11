@@ -927,7 +927,7 @@ export const AnnouncementsView: React.FC = () => {
   };
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto">
+    <div className="w-full min-w-0 space-y-6">
       {/* 1. Header Banner */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-gradient-to-r from-primary-container via-primary to-maroon-light p-6 rounded-2xl text-white shadow-xl">
         <div className="space-y-1">

@@ -56,6 +56,35 @@ describe('School, parent-view and finance authorization boundaries',()=>{
    await expect(c.feeUseCases.getStudentCredits(child,parent)).rejects.toBeInstanceOf(ForbiddenError);
   }
  });
+ it('allows parents to send their own receipts and limits recipients to their account',async()=>{
+  const dispatch=jest.spyOn(c.feeUseCases,'issuePaymentReceipt').mockResolvedValue({receipt:{} as any,delivery:{email:{sent:true},whatsApp:{sent:false},sms:{sent:false}}});
+  await c.feeUseCases.reissuePaymentReceipt('payment-own',parent,'email');
+  expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({channel:'email',recipientUserId:'parent',student:expect.objectContaining({id:'own'})}));
+  expect((await run(createFinanceAccessBoundary(c),'/payments/payment-own/issue-receipt',parent,'POST')).error).toBeUndefined();
+ });
+ it('blocks receipt dispatch for unrelated children, other schools and revoked finance permissions',async()=>{
+  const dispatch=jest.spyOn(c.feeUseCases,'issuePaymentReceipt');
+  for(const child of ['other','foreign','unowned']){
+   await expect(c.feeUseCases.reissuePaymentReceipt('payment-'+child,parent,'whatsapp')).rejects.toBeInstanceOf(ForbiddenError);
+   expect((await run(createFinanceAccessBoundary(c),'/payments/payment-'+child+'/issue-receipt',parent,'POST')).error).toBeInstanceOf(ForbiddenError);
+  }
+  await c.studentRepository.saveParentPermissions!('parent','own','school',{canViewFinances:false,canViewAcademics:true});
+  await expect(c.feeUseCases.reissuePaymentReceipt('payment-own',parent,'email')).rejects.toBeInstanceOf(ForbiddenError);
+  expect(dispatch).not.toHaveBeenCalled();
+ });
+ it.each(['email','whatsapp'] as const)('sends only the selected %s receipt channel to the requesting parent',async channel=>{
+  const service=c.feeUseCases as any;
+  const email=jest.spyOn(service.notificationService,'sendEmail').mockResolvedValue(undefined);
+  const sms=jest.spyOn(service.notificationService,'sendSms').mockResolvedValue(undefined);
+  const whatsapp=jest.fn().mockResolvedValue({success:true});
+  service.whatsAppClientManager={sendRealMessage:whatsapp};
+  await c.userRepository.save(User.create({schoolId:'school',firstName:'Parent',lastName:'Synthetic',role:UserRole.PARENT,status:UserStatus.ACTIVE,passwordHash:'test',phone:'+254700000001',email:'parent@example.test'},'parent'));
+  const result=await c.feeUseCases.reissuePaymentReceipt('payment-own',parent,channel);
+  expect(email).toHaveBeenCalledTimes(channel==='email'?1:0);
+  expect(whatsapp).toHaveBeenCalledTimes(channel==='whatsapp'?1:0);
+  expect(sms).not.toHaveBeenCalled();
+  expect(result.delivery[channel==='whatsapp'?'whatsApp':'email'].sent).toBe(true);
+ });
  it('limits school staff finance lists by their school even without a client school filter',async()=>{
   const payments=await c.feeUseCases.listPayments({requestingUser:staff});
   expect(payments.map(p=>p.studentId)).not.toContain('foreign');

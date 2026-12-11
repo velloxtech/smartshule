@@ -2681,6 +2681,8 @@ ${receipt.schoolName} Accounts Office | Tel: ${receipt.schoolPhone} | ${receipt.
     servedBy?: string;
     bankName?: string;
     slipNumber?: string;
+    channel?: 'email' | 'whatsapp';
+    recipientUserId?: string;
   }): Promise<{ receipt: PaymentReceiptPayload; delivery: ReceiptDeliveryInfo }> {
     const student = data.student;
     const payment = data.payment;
@@ -2718,14 +2720,16 @@ ${receipt.schoolName} Accounts Office | Tel: ${receipt.schoolPhone} | ${receipt.
       sms: { sent: false }
     };
 
-    const guardians = await this.guardianRepository.findByStudentId(student.id);
+    const guardians = data.recipientUserId
+      ? [{ userId: data.recipientUserId, emergencyContact: undefined }]
+      : await this.guardianRepository.findByStudentId(student.id);
     for (const g of guardians) {
       const u = await this.userRepository.findById(g.userId);
       const recipientPhone = u?.phone || g.emergencyContact;
       const recipientEmail = u?.email;
 
       // 1. Issue via Email
-      if (recipientEmail && recipientEmail.includes('@') && !recipientEmail.endsWith('@smartshule.local')) {
+      if ((!data.channel || data.channel === 'email') && recipientEmail && recipientEmail.includes('@') && !recipientEmail.endsWith('@smartshule.local')) {
         try {
           const emailSubject = `Official Fee Payment Receipt: ${receiptNumber} - ${student.fullName} (${student.admissionNumber})`;
           const emailHtml = this.generateReceiptHtml(receipt);
@@ -2738,7 +2742,7 @@ ${receipt.schoolName} Accounts Office | Tel: ${receipt.schoolPhone} | ${receipt.
       }
 
       // 2. Issue via WhatsApp
-      if (recipientPhone) {
+      if ((!data.channel || data.channel === 'whatsapp') && recipientPhone) {
         const whatsappText = this.generateReceiptWhatsAppText(receipt);
         if (this.whatsAppClientManager) {
           try {
@@ -2753,21 +2757,23 @@ ${receipt.schoolName} Accounts Office | Tel: ${receipt.schoolPhone} | ${receipt.
           }
         }
 
-        // 3. Issue via SMS
-        try {
-          const channelLabel = payment.paymentMethod === PaymentMethod.CASH
-            ? 'CASH'
-            : payment.paymentMethod === PaymentMethod.BANK_DEPOSIT
-            ? `Bank Deposit (${data.bankName || 'Deposit'}${data.slipNumber ? ` #${data.slipNumber}` : ''})`
-            : payment.paymentMethod;
-          const balMsg = data.remainingBalance > 0
-            ? `New balance: KES ${data.remainingBalance.toLocaleString()}.`
-            : `Fees fully settled. New balance: KES 0.`;
-          const smsText = `Grace Seeds School Receipt: Received KES ${paymentAmount.toLocaleString()} via ${channelLabel} (Ref: ${payment.transactionReference}) for ${student.fullName} (Adm: ${student.admissionNumber}). Receipt #${receiptNumber}. ${balMsg}`;
-          await this.notificationService.sendSms(recipientPhone, smsText);
-          delivery.sms = { sent: true, recipient: recipientPhone };
-        } catch (err: any) {
-          delivery.sms = { sent: false, recipient: recipientPhone, error: err.message };
+        // Automatic receipt issuance retains SMS; explicit sends use only the selected channel.
+        if (!data.channel) {
+          try {
+            const channelLabel = payment.paymentMethod === PaymentMethod.CASH
+              ? 'CASH'
+              : payment.paymentMethod === PaymentMethod.BANK_DEPOSIT
+              ? `Bank Deposit (${data.bankName || 'Deposit'}${data.slipNumber ? ` #${data.slipNumber}` : ''})`
+              : payment.paymentMethod;
+            const balMsg = data.remainingBalance > 0
+              ? `New balance: KES ${data.remainingBalance.toLocaleString()}.`
+              : `Fees fully settled. New balance: KES 0.`;
+            const smsText = `Grace Seeds School Receipt: Received KES ${paymentAmount.toLocaleString()} via ${channelLabel} (Ref: ${payment.transactionReference}) for ${student.fullName} (Adm: ${student.admissionNumber}). Receipt #${receiptNumber}. ${balMsg}`;
+            await this.notificationService.sendSms(recipientPhone, smsText);
+            delivery.sms = { sent: true, recipient: recipientPhone };
+          } catch (err: any) {
+            delivery.sms = { sent: false, recipient: recipientPhone, error: err.message };
+          }
         }
       }
     }
@@ -2775,9 +2781,10 @@ ${receipt.schoolName} Accounts Office | Tel: ${receipt.schoolPhone} | ${receipt.
     return { receipt, delivery };
   }
 
-  public async reissuePaymentReceipt(paymentId: string) {
+  public async reissuePaymentReceipt(paymentId: string, requestingUser?: UserContext, channel?: 'email' | 'whatsapp') {
     const payment = await this.feeRepository.findPaymentById(paymentId);
     if (!payment) throw new NotFoundError('Payment Record', paymentId);
+    await this.assertStudentFinanceAccess(payment.studentId, requestingUser);
 
     const student = await this.studentRepository.findById(payment.studentId);
     if (!student) throw new NotFoundError('Student', payment.studentId);
@@ -2795,7 +2802,9 @@ ${receipt.schoolName} Accounts Office | Tel: ${receipt.schoolPhone} | ${receipt.
       student,
       remainingBalance,
       invoice,
-      servedBy: payment.recordedByUserId
+      servedBy: payment.recordedByUserId,
+      channel,
+      recipientUserId: requestingUser && [UserRole.PARENT, UserRole.GUARDIAN].includes(requestingUser.role) ? requestingUser.userId : undefined
     });
   }
 

@@ -272,7 +272,7 @@ export const ForwardedPaymentsView: React.FC<ForwardedPaymentsViewProps> = ({
   };
 
   return (
-    <div className="space-y-6 animate-fade-in p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
+    <div className="w-full min-w-0 space-y-6 animate-fade-in">
       {/* Top Banner / Breadcrumb & Actions */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-outline-variant/30">
         <div>

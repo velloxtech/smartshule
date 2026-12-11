@@ -14,6 +14,7 @@ interface FormativeAssessmentsViewProps {
   onRetry?: () => void;
   onOpenNewAssessment: () => void;
   onOpenDailyAssessment?:()=>void;
+  onOpenImport?: () => void;
   onDeleteAssessment?: (id: string) => void;
   onNavigateTab?: (tab: string) => void;
 }
@@ -26,6 +27,7 @@ export const FormativeAssessmentsView: React.FC<FormativeAssessmentsViewProps> =
   onRetry,
   onOpenNewAssessment,
   onOpenDailyAssessment,
+  onOpenImport,
   onDeleteAssessment,
   onNavigateTab,
 }) => {
@@ -63,6 +65,7 @@ export const FormativeAssessmentsView: React.FC<FormativeAssessmentsViewProps> =
         <div className="flex flex-wrap gap-2 print:hidden">
           {onNavigateTab && !isParent && <button type="button" className="ui-button ui-button-secondary" onClick={() => onNavigateTab('assessment-tools')}>Assessment Tools Suite</button>}
           {onNavigateTab && <button type="button" className="ui-button ui-button-secondary" onClick={() => onNavigateTab('summative-assessments')}>Summative assessments</button>}
+          {!isParent && onOpenImport && <button type="button" className="ui-button ui-button-secondary" onClick={onOpenImport}>Import assessments</button>}
           {!isParent&&onOpenDailyAssessment&&<button type="button" className="ui-button ui-button-secondary" onClick={onOpenDailyAssessment}>Record daily learning</button>}
           {!isParent && <button type="button" className="ui-button ui-button-primary" onClick={onOpenNewAssessment}><span className="material-symbols-outlined" aria-hidden="true">add</span>Record assessment</button>}
         </div>

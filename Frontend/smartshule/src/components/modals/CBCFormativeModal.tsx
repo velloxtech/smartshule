@@ -243,8 +243,8 @@ export const CBCFormativeModal: React.FC<CBCFormativeModalProps> = ({
               <span className="material-symbols-outlined text-[24px]">rule</span>
             </div>
             <div>
-              <h3 className="font-semibold text-base leading-tight">Record CBE Formative Rubric</h3>
-              <p className="text-xs text-rose-100">KICD Competency Framework · 4-Level Assessment Scale</p>
+              <h3 className="font-semibold text-base leading-tight">Record formative assessment</h3>
+              <p className="text-xs text-rose-100">Record the learner’s outcome and assessment level.</p>
             </div>
           </div>
           <button aria-label="Close" title="Close" onClick={onClose} className="p-1 rounded-lg text-rose-100 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0">
@@ -271,7 +271,7 @@ export const CBCFormativeModal: React.FC<CBCFormativeModalProps> = ({
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold uppercase text-on-surface-variant mb-1">Global Subject</label>
+                <label className="block text-xs font-semibold uppercase text-on-surface-variant mb-1">Learning area</label>
                 <select value={learningAreaId} onChange={(e) => setLearningAreaId(e.target.value)} required className="w-full bg-surface-container-low border border-outline-variant/40 rounded-lg p-2.5 text-sm text-on-surface focus:outline-primary cursor-pointer">
                   {availableLearningAreas.map((la) => (
                     <option key={la.id} value={la.id}>{la.name}</option>
@@ -283,7 +283,7 @@ export const CBCFormativeModal: React.FC<CBCFormativeModalProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-semibold uppercase text-on-surface-variant">Grade-Specific Strand *</label>
+                  <label className="block text-xs font-semibold uppercase text-on-surface-variant">Strand *</label>
                   {strands.length > 0 && (
                     <button
                       type="button"
@@ -398,12 +398,11 @@ export const CBCFormativeModal: React.FC<CBCFormativeModalProps> = ({
                 ].map((btn) => {
                   const isSelected = rating === btn.key;
                   return (
-                    <button key={btn.key} type="button" onClick={() => setRating(btn.key as any)} className={`p-2.5 rounded-lg border text-left transition-all cursor-pointer ${isSelected ? btn.activeClass + ' shadow-md' : 'bg-surface-container-low border-outline-variant/30 text-on-surface hover:bg-surface-container'}`}>
+                    <button key={btn.key} type="button" aria-pressed={isSelected} onClick={() => setRating(btn.key as any)} className={`p-2.5 rounded-lg border text-left transition-all cursor-pointer ${isSelected ? btn.activeClass + ' shadow-md' : 'bg-surface-container-low border-outline-variant/30 text-on-surface hover:bg-surface-container'}`}>
                       <div className="font-bold text-xs flex items-center justify-between">
                         <span>{btn.label}</span>
                         {isSelected && <span className="material-symbols-outlined text-[16px]">check</span>}
                       </div>
-                      <div className={`text-[11px] mt-0.5 ${isSelected ? 'text-white/90' : 'text-on-surface-variant'}`}>{btn.desc}</div>
                     </button>
                   );
                 })}
@@ -415,9 +414,11 @@ export const CBCFormativeModal: React.FC<CBCFormativeModalProps> = ({
             <div className="grid gap-3 sm:grid-cols-2"><label className="text-sm">Assessment date<input className="ui-field mt-1 w-full" type="date" required value={assessmentDate} onChange={e=>setAssessmentDate(e.target.value)}/></label><label className="text-sm">Assessment method<select className="ui-field mt-1 w-full" value={assessmentMethod} onChange={e=>setAssessmentMethod(e.target.value)}>{['OBSERVATION','WRITTEN_TEST','PRACTICAL_WORK','PROJECT','PORTFOLIO','ORAL_QUESTIONING','SELF_PEER_ASSESSMENT'].map(method=><option key={method} value={method}>{method.replaceAll('_',' ')}</option>)}</select></label></div>
             <label className="block text-sm">Specific learning outcome<textarea required className="ui-field mt-1 w-full" value={specificOutcome} onChange={e=>setSpecificOutcome(e.target.value)} placeholder="Select or record the specific outcome assessed"/></label>
             <details className="rounded-xl border p-3"><summary className="cursor-pointer py-2 text-sm font-semibold">Competencies, values and activity scores</summary><div className="mt-2 grid gap-3 sm:grid-cols-2">{[['Competencies assessed',CBC_CORE_COMPETENCIES,competencies,setCompetencies],['Values observed',CBC_CORE_VALUES,values,setValues]].map(([title,options,selected,setSelected])=><fieldset key={String(title)}><legend className="text-sm font-semibold">{String(title)}</legend>{(options as typeof CBC_CORE_COMPETENCIES).map(option=><label className="flex min-h-11 items-center gap-2 text-sm" key={option.value}><input type="checkbox" checked={(selected as string[]).includes(option.value)} onChange={e=>(setSelected as React.Dispatch<React.SetStateAction<string[]>>)(previous=>e.target.checked?[...previous,option.value]:previous.filter(value=>value!==option.value))}/>{option.label}</label>)}</fieldset>)}</div><div className="mt-3 grid gap-3 sm:grid-cols-2"><label className="text-sm">Optional activity score<input className="ui-field mt-1 w-full" type="number" min="0" step="any" value={rawScore} onChange={e=>setRawScore(e.target.value)}/></label><label className="text-sm">Maximum score<input className="ui-field mt-1 w-full" type="number" min="0.01" step="any" required={rawScore!==''} value={maxScore} onChange={e=>setMaxScore(e.target.value)}/></label></div></details>
+            <details className="rounded-xl border border-outline-variant p-3"><summary className="cursor-pointer py-1 text-sm font-semibold">Additional notes (optional)</summary><div className="mt-3 space-y-3">
             <label className="block text-sm">Assessment activity<textarea className="ui-field mt-1 w-full" value={activity} maxLength={2000} onChange={e=>setActivity(e.target.value)}/></label>
             <label className="block text-sm">Areas requiring improvement<textarea className="ui-field mt-1 w-full" value={improvement} maxLength={4000} onChange={e=>setImprovement(e.target.value)}/></label>
             <label className="block text-sm">Teacher recommendations<textarea className="ui-field mt-1 w-full" value={recommendations} maxLength={4000} onChange={e=>setRecommendations(e.target.value)}/></label>
+            </div></details>
             <p className="text-xs">Saved assessments remain drafts. Attach supporting files and submit for publication from the learner’s Academic Portfolio.</p>
             <div>
               <label className="block text-xs font-semibold uppercase text-on-surface-variant mb-1">Teacher Observation Evidence</label>

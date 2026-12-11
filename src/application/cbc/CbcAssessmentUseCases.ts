@@ -117,6 +117,22 @@ export interface RecordFormativeDTO {
   learningDetails?: import('../../core/domain/cbc/CbcAssessment').DailyLearningDetails;
 }
 
+export interface MarksUploadDTO {
+  schoolId?: string;
+  academicYearId: string;
+  termId: string;
+  classRoomId: string;
+  streamId?: string;
+  learningAreaId: string;
+  maxScore?: number;
+  assessmentType?: 'SUMMATIVE' | 'FORMATIVE';
+  subStrandId?: string;
+  specificOutcomeTested?: string;
+  assessmentDate?: string;
+  assessmentMethod?: AssessmentMethod;
+  rows: Array<{ admissionNumber: string; learnerName?: string; score?: string | number; maxScore?: string | number; performanceLevel?: string; teacherRemarks?: string }>;
+}
+
 export interface RecordSummativeDTO {
   studentId: string;
   teacherId?: string;
@@ -2033,23 +2049,7 @@ export class CBCAssessmentUseCases {
   }
 
   public async validateMarksUpload(
-    dto: {
-      schoolId?: string;
-      academicYearId: string;
-      termId: string;
-      classRoomId: string;
-      streamId?: string;
-      learningAreaId: string;
-      maxScore?: number;
-      rows: Array<{
-        admissionNumber: string;
-        learnerName?: string;
-        score?: string | number;
-        maxScore?: string | number;
-        performanceLevel?: string;
-        teacherRemarks?: string;
-      }>;
-    },
+    dto: MarksUploadDTO,
     requestingUser?: UserContext
   ) {
     await this.assertTeacherAuthorizedForMarks(
@@ -2072,6 +2072,16 @@ export class CBCAssessmentUseCases {
     }
     if (!learningArea) throw new NotFoundError('Learning Area', dto.learningAreaId);
 
+    if (dto.assessmentDate && (!Number.isFinite(Date.parse(dto.assessmentDate)) || new Date(dto.assessmentDate).toISOString().slice(0,10) !== dto.assessmentDate)) throw new ValidationError('Choose a valid assessment date.');
+    const formative = dto.assessmentType === 'FORMATIVE';
+    if (formative) {
+      if (!dto.subStrandId || !dto.specificOutcomeTested?.trim() || !dto.assessmentDate || !/^\d{4}-\d{2}-\d{2}$/.test(dto.assessmentDate)) throw new ValidationError('Choose a sub-strand, learning outcome and assessment date for formative entry.');
+      const sub = await this.CBCRepository.findSubStrandById(dto.subStrandId);
+      const strand = sub ? await this.CBCRepository.findStrandById(sub.strandId) : null;
+      if (!sub || !strand || strand.learningAreaId !== learningArea.id || (strand.gradeLevel && strand.gradeLevel !== classRoom.gradeLevel)) throw new ValidationError('The sub-strand must belong to the selected learning area and grade.');
+      if (dto.assessmentMethod && !Object.values(AssessmentMethod).includes(dto.assessmentMethod)) throw new ValidationError('Choose a valid assessment method.');
+    }
+
     const allStudents = await this.studentRepository.findAll({
       classroomId: dto.classRoomId,
       streamId: dto.streamId,
@@ -2092,7 +2102,7 @@ export class CBCAssessmentUseCases {
       }
     }
 
-    const existingSummatives = await this.CBCRepository.findSummatives({
+    const existingSummatives = formative ? [] : await this.CBCRepository.findSummatives({
       learningAreaId: learningArea ? learningArea.id : dto.learningAreaId,
       termId: dto.termId,
       academicYearId: dto.academicYearId
@@ -2102,16 +2112,20 @@ export class CBCAssessmentUseCases {
       existingSummativeMap.set(s.studentId, s);
     }
 
+    const existingFormatives = formative ? await this.CBCRepository.findFormatives({ learningAreaId: learningArea.id, termId: dto.termId, academicYearId: dto.academicYearId, subStrandId: dto.subStrandId }) : [];
+    const existingFormativeStudents = new Map(existingFormatives.filter(record => record.assessmentDate === dto.assessmentDate && record.specificOutcomeTested.trim() === dto.specificOutcomeTested?.trim()).map(record => [record.studentId, record]));
     const previewRows: any[] = [];
     const errors: Array<{ rowNumber: number; admissionNumber: string; error: string }> = [];
     const seenAdmissionsInFile = new Set<string>();
 
+    const seenStudentIds = new Set<string>();
+    let unchangedRows = 0;
     let createsCount = 0;
     let updatesCount = 0;
     let missingRows = 0;
     let duplicatesCount = 0;
 
-    const defaultMaxScore = dto.maxScore || 100;
+    const defaultMaxScore = dto.maxScore ?? 100;
 
     for (let i = 0; i < dto.rows.length; i++) {
       const row = dto.rows[i];
@@ -2188,13 +2202,28 @@ export class CBCAssessmentUseCases {
         continue;
       }
 
+      if (seenStudentIds.has(student.id)) {
+        duplicatesCount++;
+        const error = 'The same learner appears more than once under different admission-number formats.';
+        errors.push({rowNumber:rowNum,admissionNumber:rawAdm,error});
+        previewRows.push({rowNumber:rowNum,studentId:student.id,admissionNumber:rawAdm,learnerName:student.fullName,status:'INVALID',action:'SKIP',error});
+        continue;
+      }
+      seenStudentIds.add(student.id);
       const learnerName = student.fullName;
       const rawScoreStr = row.score !== undefined && row.score !== null ? String(row.score).trim() : '';
       const rowMaxScore = row.maxScore !== undefined && row.maxScore !== null && String(row.maxScore).trim() !== ''
         ? Number(row.maxScore)
         : defaultMaxScore;
 
-      if (rawScoreStr === '') {
+      const rawPerf = (row.performanceLevel || '').trim().toUpperCase();
+      if (!Number.isFinite(rowMaxScore) || rowMaxScore <= 0 || (formative && rawPerf && !Object.values(PerformanceLevel).includes(rawPerf as PerformanceLevel))) {
+        const error = 'Use a positive maximum score and a valid EE, ME, AE or BE performance level.';
+        errors.push({rowNumber:rowNum,admissionNumber:rawAdm,error});
+        previewRows.push({rowNumber:rowNum,studentId:student.id,admissionNumber:rawAdm,learnerName,status:'INVALID',action:'SKIP',error});
+        continue;
+      }
+      if (rawScoreStr === '' && !(formative && Object.values(PerformanceLevel).includes((row.performanceLevel || '').trim().toUpperCase() as PerformanceLevel))) {
         missingRows++;
         previewRows.push({
           rowNumber: rowNum,
@@ -2212,8 +2241,8 @@ export class CBCAssessmentUseCases {
         continue;
       }
 
-      const scoreNum = Number(rawScoreStr);
-      if (isNaN(scoreNum) || scoreNum < 0 || scoreNum > rowMaxScore) {
+      const scoreNum = rawScoreStr === '' ? undefined : Number(rawScoreStr);
+      if (scoreNum !== undefined && (!Number.isFinite(scoreNum) || scoreNum < 0 || scoreNum > rowMaxScore)) {
         errors.push({
           rowNumber: rowNum,
           admissionNumber: rawAdm,
@@ -2234,17 +2263,28 @@ export class CBCAssessmentUseCases {
       }
 
       let perfLevel: PerformanceLevel;
-      const rawPerf = (row.performanceLevel || '').trim().toUpperCase();
       if (rawPerf && Object.values(PerformanceLevel).includes(rawPerf as PerformanceLevel)) {
         perfLevel = rawPerf as PerformanceLevel;
       } else {
-        const pct = (scoreNum / rowMaxScore) * 100;
+        const pct = ((scoreNum ?? 0) / rowMaxScore) * 100;
         if (pct >= 80) perfLevel = PerformanceLevel.EXCEEDING_EXPECTATIONS;
         else if (pct >= 65) perfLevel = PerformanceLevel.MEETING_EXPECTATIONS;
         else if (pct >= 50) perfLevel = PerformanceLevel.APPROACHING_EXPECTATIONS;
         else perfLevel = PerformanceLevel.BELOW_EXPECTATIONS;
       }
 
+      const existingFormative = existingFormativeStudents.get(student.id);
+      if (formative && existingFormative && existingFormative.performanceLevel === perfLevel && (existingFormative.teacherRemarks || '') === (row.teacherRemarks || '') && existingFormative.assessmentMethod === (dto.assessmentMethod || AssessmentMethod.OBSERVATION) && existingFormative.learningDetails?.rawScore === scoreNum && (scoreNum === undefined || existingFormative.learningDetails?.maxScore === rowMaxScore)) {
+        unchangedRows++;
+        previewRows.push({rowNumber:rowNum,studentId:student.id,admissionNumber:rawAdm,learnerName,score:scoreNum,maxScore:rowMaxScore,performanceLevel:perfLevel,status:'UNCHANGED',action:'SKIP',note:'Already saved; left unchanged.'});
+        continue;
+      }
+      if (formative && existingFormativeStudents.has(student.id)) {
+        const message = 'A formative assessment already exists for this learner, date, sub-strand and outcome. Edit the existing record instead of importing it again.';
+        errors.push({rowNumber: rowNum, admissionNumber: rawAdm, error: message});
+        previewRows.push({rowNumber: rowNum, studentId: student.id, admissionNumber: rawAdm, learnerName, status: 'INVALID', action: 'SKIP', error: message});
+        continue;
+      }
       const isUpdate = existingSummativeMap.has(student.id);
       if (isUpdate) updatesCount++;
       else createsCount++;
@@ -2267,6 +2307,7 @@ export class CBCAssessmentUseCases {
     const validRows = createsCount + updatesCount;
 
     return {
+      unchangedRows,
       totalRows: dto.rows.length,
       validRows,
       missingRows,
@@ -2280,23 +2321,7 @@ export class CBCAssessmentUseCases {
   }
 
   public async commitMarksUpload(
-    dto: {
-      schoolId?: string;
-      academicYearId: string;
-      termId: string;
-      classRoomId: string;
-      streamId?: string;
-      learningAreaId: string;
-      maxScore?: number;
-      rows: Array<{
-        admissionNumber: string;
-        learnerName?: string;
-        score?: string | number;
-        maxScore?: string | number;
-        performanceLevel?: string;
-        teacherRemarks?: string;
-      }>;
-    },
+    dto: MarksUploadDTO,
     requestingUser?: UserContext
   ) {
     const authInfo = await this.assertTeacherAuthorizedForMarks(
@@ -2334,11 +2359,20 @@ export class CBCAssessmentUseCases {
     let updated = 0;
 
     for (const preview of validation.previewRows) {
-      if (preview.status !== 'VALID' || preview.score === undefined) {
+      if (preview.status !== 'VALID' || (dto.assessmentType !== 'FORMATIVE' && preview.score === undefined)) {
         continue;
       }
 
-      await this.recordSummativeAssessment({
+      if (dto.assessmentType === 'FORMATIVE') {
+        await this.recordFormativeAssessment({
+          studentId: preview.studentId, teacherId: finalTeacherId, learningAreaId: commitLearningAreaId,
+          termId: dto.termId, academicYearId: dto.academicYearId, subStrandId: dto.subStrandId!,
+          assessmentDate: dto.assessmentDate!, assessmentMethod: dto.assessmentMethod || AssessmentMethod.OBSERVATION,
+          specificOutcomeTested: dto.specificOutcomeTested!.trim(), performanceLevel: preview.performanceLevel,
+          teacherRemarks: preview.teacherRemarks || '', evidenceNotes: preview.teacherRemarks || '',
+          learningDetails: preview.score === undefined ? {} : {rawScore: preview.score, maxScore: preview.maxScore},
+        }, requestingUser);
+      } else await this.recordSummativeAssessment({
         studentId: preview.studentId,
         teacherId: finalTeacherId,
         learningAreaId: commitLearningAreaId || dto.learningAreaId,
@@ -2354,7 +2388,7 @@ export class CBCAssessmentUseCases {
         ],
         overallPerformanceLevel: preview.performanceLevel,
         teacherRemarks: preview.teacherRemarks || '',
-        evaluationDate: new Date().toISOString().split('T')[0]
+        evaluationDate: dto.assessmentDate || new Date().toISOString().split('T')[0]
       });
 
       if (preview.action === 'CREATE') recorded++;
@@ -2367,7 +2401,8 @@ export class CBCAssessmentUseCases {
       recordedCount: recorded,
       updatedCount: updated,
       skippedMissingCount: validation.missingRows,
-      message: `Successfully saved marks: ${recorded} new record(s) created, ${updated} record(s) updated, and ${validation.missingRows} blank mark(s) preserved.`
+      skippedExistingCount: validation.unchangedRows,
+      message: `Successfully saved ${dto.assessmentType === 'FORMATIVE' ? 'formative assessments' : 'marks'}: ${recorded} new record(s) created, ${updated} record(s) updated, and ${validation.missingRows} blank mark(s) preserved.${validation.unchangedRows ? ` ${validation.unchangedRows} previously saved record(s) left unchanged.` : ''}`
     };
   }
 }

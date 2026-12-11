@@ -880,7 +880,7 @@ export function createApiRouter(container: AppContainer): Router {
   financeRouter.post('/payments/:id/reverse', authMiddleware, sensitiveFinanceLimiter, requireRoles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.HEAD_TEACHER), validateBody(ReversePaymentSchema), financeController.reversePayment);
   financeRouter.get('/payments', authMiddleware, financeController.listPayments); // Parent isolated
   financeRouter.get('/payments/:id/receipt', authMiddleware, financeController.getPaymentReceipt);
-  financeRouter.post('/payments/:id/issue-receipt', authMiddleware, requireRoles(...BILLING_AUTHORIZED_ROLES), financeController.reissueReceipt);
+  financeRouter.post('/payments/:id/issue-receipt', authMiddleware, sensitiveFinanceLimiter, requireRoles(...BILLING_AUTHORIZED_ROLES, UserRole.PARENT, UserRole.GUARDIAN), financeController.reissueReceipt);
   financeRouter.post('/payments/forward-transaction', authMiddleware, validateBody(ForwardPaymentTransactionSchema), financeController.forwardPaymentTransaction);
   financeRouter.get('/payments/forwarded', authMiddleware, financeController.getForwardedTransactions);
   financeRouter.post('/payments/forwarded/:id/verify', authMiddleware, requireRoles(...BILLING_AUTHORIZED_ROLES), validateBody(VerifyForwardedPaymentSchema), financeController.verifyForwardedTransaction);

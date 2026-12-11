@@ -1,0 +1,178 @@
+/* Screenshot-inspired portal presentation. Screen-only rules leave school documents intact. */
+@media screen {
+  .school-portal {
+    --portal-masthead-height: 104px;
+    --portal-toolbar-height: 56px;
+    --portal-brand: #790c2b;
+    --portal-brand-dark: #600c23;
+    --portal-line: #c5cad4;
+    --portal-canvas: #eceef2;
+    background: var(--portal-canvas);
+    --color-surface: var(--portal-canvas);
+  }
+  .school-masthead {
+    position: sticky;
+    top: 0;
+    z-index: 41;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    height: var(--portal-masthead-height);
+    min-height: var(--portal-masthead-height);
+    flex-shrink: 0;
+    padding: 8px 16px;
+    background: #fff;
+    color: var(--portal-brand);
+    border-bottom: 2px solid var(--portal-brand);
+  }
+  .school-masthead-identity { display: flex; flex: 1; align-items: center; gap: 22px; min-width: 0; }
+  .school-masthead-identity img { width: 90px; height: 84px; object-fit: contain; flex-shrink: 0; }
+  .school-masthead-identity > div { border-left: 1px solid var(--portal-brand); padding-left: 24px; min-width: 0; }
+  .school-masthead-name { font: bold clamp(24px, 3.2vw, 48px)/1.05 Georgia, 'Times New Roman', serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .school-masthead-identity p { margin-top: 4px; font: italic bold clamp(16px, 1.8vw, 26px)/1.2 Georgia, serif; }
+  .school-masthead-portal { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 12px 22px; border-radius: 10px; background: var(--portal-brand); color: white; font-size: clamp(16px, 1.7vw, 25px); font-weight: 700; flex-shrink: 0; }
+  .school-masthead-portal .material-symbols-outlined { font-size: 36px; }
+  .school-masthead-user { flex-shrink: 0; display: flex; align-items: center; gap: 12px; padding-left: 22px; border-left: 1px solid var(--portal-brand); color: #191827; max-width: 230px; }
+  .school-masthead-avatar { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; flex-shrink: 0; border-radius: 50%; background: var(--portal-brand); color: white; font-size: 32px; }
+  .school-masthead-user strong { display: block; font-size: 13px; }
+  .school-masthead-user div > span { display: block; font-size: 12px; margin-top: 3px; }
+  .school-portal .portal-viewport { background: var(--portal-canvas); }
+  .school-portal .portal-content { max-width: none; padding: 14px 16px 28px; }
+  .school-portal .portal-header { top: var(--portal-masthead-height); height: var(--portal-toolbar-height); min-height: var(--portal-toolbar-height); background: var(--portal-brand); box-shadow: none; }
+  .school-portal .portal-header > div { max-width: none; padding-inline: 16px; }
+  .school-portal .portal-footer { box-shadow: none; background: var(--portal-brand); padding-block: 13px; }
+  .school-portal #main-sidebar { background: linear-gradient(180deg, #790c2b, #650c26); border: 0; box-shadow: none; color: #fff; }
+  .school-portal #main-sidebar > div:first-child { background: transparent; border-color: #ffffff30; }
+  .school-portal #main-sidebar > div:first-child img { display: none; }
+  .school-portal #main-sidebar > div:first-child > div > div:last-child { display: none; }
+  .school-portal #main-sidebar :is(button, summary) { color: #fff; }
+  .school-portal #main-sidebar :is(button, summary) .material-symbols-outlined,
+  .school-portal #main-sidebar nav button span { color: inherit; }
+  .school-portal #main-sidebar nav { padding: 8px 6px; }
+  .school-portal #main-sidebar nav > div:first-child > button { min-height: 46px; border-radius: 5px; }
+  .school-portal #main-sidebar nav > div:first-child > button { padding-inline: 12px; }
+  .school-portal #main-sidebar nav > div:first-child > button span { font-size: 14px; }
+  .school-portal #main-sidebar nav > div:first-child > button .material-symbols-outlined { font-size: 25px; }
+  .school-portal #main-sidebar [aria-current="page"] { background: #af3d61; color: white; box-shadow: none; }
+  .school-portal #main-sidebar button:hover { background: #ffffff20; }
+  .school-portal #main-sidebar .portal-nav-module { min-height: 44px; border-radius: 6px; border-color: #ffffff30; }
+  .school-portal #main-sidebar .portal-nav-module[aria-expanded="true"] { background: #96304e; border-color: #ce7d96; }
+  .school-portal #main-sidebar .portal-nav-submenu { background: #fff0f4; border-color: #e3b8c5; border-left-color: #ce7d96; }
+  .school-portal #main-sidebar .portal-nav-flyout { background: #fff0f4; color: #3d1525; border-color: #ce7d96; }
+  .school-portal #main-sidebar .portal-nav-flyout span { color: inherit; }
+  .school-portal #main-sidebar :is(.portal-nav-submenu, .portal-nav-flyout) button { color: #3d1525; }
+  .school-portal #main-sidebar :is(.portal-nav-submenu, .portal-nav-flyout) button:hover { background: #efd3dd; }
+  .school-portal #main-sidebar :is(.portal-nav-submenu, .portal-nav-flyout) button[aria-current="page"] { background: #790c2b; color: #fff; }
+  .school-portal #main-sidebar nav button span.bg-white { color: #600c23; }
+
+
+  .school-portal #main-sidebar > div:last-child > div:last-child > div { background: transparent; color: white; border-color: #ffffff30; }
+  .school-portal #main-sidebar > div:last-child > div:last-child span { color: white; }
+  .school-portal #main-sidebar :focus-visible { outline-color: white; }
+
+  /* White cards remain distinct from the grey page canvas. */
+  .school-portal :is(.reference-dashboard, .reference-parent-academics, .reference-portfolio, .reference-assessments) :is(.bg-white, .bg-surface-container-lowest).border {
+    border-color: var(--portal-line);
+    box-shadow: 0 1px 3px rgb(30 24 40 / 8%);
+  }
+
+  /* Common panel rhythm used by each role in the references. */
+  :is(.reference-dashboard, .reference-parent-academics, .reference-portfolio, .reference-assessments) { gap: 14px; }
+  :is(.reference-dashboard, .reference-parent-academics, .reference-portfolio, .reference-assessments) :is(.rounded-2xl, .rounded-xl) { border-radius: 6px; }
+  :is(.reference-dashboard, .reference-parent-academics, .reference-portfolio, .reference-assessments) :is(.shadow-xs, .shadow-sm, .shadow-md, .shadow-lg) { box-shadow: none; }
+  :is(.reference-dashboard, .reference-parent-academics, .reference-portfolio, .reference-assessments) :is(.gap-5, .gap-6) { gap: 14px; }
+  :is(.reference-dashboard, .reference-parent-academics, .reference-portfolio, .reference-assessments) :is(h2, h3) { letter-spacing: normal; }
+  :is(.reference-dashboard, .reference-parent-academics, .reference-portfolio, .reference-assessments) .bg-primary { background-color: var(--portal-brand, #790c2b); }
+  :is(.reference-dashboard, .reference-parent-academics, .reference-portfolio, .reference-assessments) :is(th, td) { padding: 8px 12px; }
+  :is(.reference-dashboard, .reference-portfolio) thead { background: #eceaf1; color: #201c30; }
+  :is(.reference-dashboard, .reference-portfolio) tbody tr { border-bottom: 1px solid #e4e1e9; }
+  :is(.reference-dashboard, .reference-portfolio) tbody tr:nth-child(even) { background: #faf9fc; }
+  .reference-parent .parent-welcome { padding: 12px 16px; background: var(--portal-brand); }
+  .reference-parent .parent-welcome h1 { font-size: 18px; }
+  .reference-parent .parent-welcome p { margin-top: 4px; }
+  .reference-parent .parent-overview { gap: 16px; }
+  .reference-parent .parent-overview > div > div:first-child { padding: 10px 14px; }
+  .reference-parent .parent-overview h2 { font-size: 18px; }
+  .reference-parent .parent-overview dl { font-size: 13px; row-gap: 7px; }
+  .reference-parent .parent-payment-history > div:first-child > div:first-child h3 { font-size: 18px; }
+  .reference-parent .parent-fee-status { padding: 12px 18px; border-width: 1px; }
+  .reference-teacher > div:first-child { padding: 10px 16px; }
+  .reference-teacher .teacher-summary > button { min-height: 105px; }
+  .reference-teacher .teacher-summary > button > span { width: 60px; height: 60px; background: transparent; color: var(--portal-brand); }
+  .reference-teacher .teacher-summary > button > span .material-symbols-outlined { font-size: 48px; }
+  .reference-teacher :is(h2, h3) { font-size: 17px; }
+  .reference-admin .admin-summary > button:nth-child(1) { background: #fff5f8; }
+  .reference-admin .admin-summary > button:nth-child(2) { background: #f0f1fe; }
+  .reference-admin .admin-summary > button:nth-child(3) { background: #edf8f5; }
+  .reference-admin .admin-summary > button:nth-child(4) { background: #f6edfc; }
+  .reference-admin .admin-summary > button:nth-child(5) { background: #fff0e8; }
+  .reference-admin .admin-summary > button > div:first-child { min-height: 90px; }
+  .reference-admin .admin-summary > button > div:first-child > div:first-child { width: 56px; height: 56px; }
+  .reference-admin :is(h2, h3) { font-size: 16px; }
+  .reference-superadmin > div:nth-child(2) { padding: 18px 20px; background: var(--portal-brand); }
+  .reference-superadmin h1 { font-size: 25px; }
+  .reference-superadmin .superadmin-summary > div:nth-child(2n) { background: #f5f0fc; }
+  .reference-superadmin .superadmin-summary > div:nth-child(2n+1) { background: #fff4f7; }
+  .reference-assessments > header { padding: 14px 18px; background: var(--portal-brand, #790c2b); }
+  .reference-assessments > nav { gap: 6px; padding-bottom: 0; }
+  .reference-assessments > nav > button { flex: 1 1 170px; justify-content: center; border-radius: 6px 6px 0 0; }
+  .reference-assessments .assessment-template-list { border: 1px solid var(--portal-line, #d4cfdd); border-radius: 6px; overflow: hidden; background: #fff; }
+  .reference-assessments .assessment-template-list > div:first-child { background: var(--portal-brand, #790c2b); color: white; padding: 10px 14px; margin-bottom: 0; }
+  .reference-assessments .assessment-template-list > div:first-child h2 { color: white; font-size: 17px; }
+  .reference-assessments .assessment-template-list > div:first-child p { color: #f8dfe8; margin-top: 4px; }
+  .reference-assessments .assessment-template-list > .grid { grid-template-columns: 1fr; gap: 0; padding: 0 14px; }
+  .reference-assessments .assessment-template-list article { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 18px; padding: 14px 0; border: 0; border-bottom: 1px solid #e4e1e9; border-radius: 0; }
+  .reference-assessments .assessment-template-list article:last-child { border-bottom: 0; }
+  .reference-assessments .assessment-template-list article > button { width: auto; min-width: 130px; }
+  .reference-assessments .assessment-template-list article > div { display: grid; grid-template-columns: 44px minmax(0,1fr); gap: 4px 12px; }
+  .reference-assessments .assessment-template-list article > div > div:first-child { grid-row: 1 / 3; }
+  .reference-assessments .assessment-template-list article > div > div:first-child > span { display: none; }
+  .reference-assessments .assessment-template-list article > div > div { margin: 0; }
+  .reference-portfolio > div:has(> .grid) { padding: 12px; }
+  .reference-portfolio [role="tablist"] { flex: 1 1 100%; display: flex; gap: 6px; }
+  .reference-portfolio [role="tablist"] > button { flex: 1 1 130px; justify-content: center; border-radius: 5px; background: #efebf6; }
+  .reference-portfolio [role="tablist"] > button[aria-selected="true"] { background: var(--portal-brand, #790c2b); color: white; }
+  .reference-portfolio [role="tablist"] > button:not([aria-selected="true"]) { color: #272034; }
+}
+@media screen and (min-width: 80rem) {
+  .school-masthead { display: grid; grid-template-columns: minmax(0, 1fr) auto 208px; }
+  .school-masthead-user { width: 208px; max-width: none; min-width: 0; padding-left: 16px; }
+  .school-masthead-user > div { min-width: 0; }
+  .school-masthead-user strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .school-portal .portal-profile-toggle { width: 208px; justify-content: space-between; }
+  .school-portal .portal-profile-toggle > div:nth-child(2) { display: flex; flex: 1; min-width: 0; }
+  .school-portal #main-sidebar { top: var(--portal-masthead-height); }
+  .school-portal #main-sidebar > div:first-child { height: var(--portal-toolbar-height); justify-content: flex-end; }
+  .school-portal #main-sidebar > div:first-child > div { display: none; }
+  .reference-parent .parent-overview { grid-template-columns: minmax(320px, 0.9fr) minmax(0, 1.6fr); }
+  .reference-parent .parent-overview > div { grid-column: auto; }
+  .reference-parent .parent-overview > div:first-child > div:nth-child(2) { padding: 14px; }
+  .reference-parent .parent-overview > div:first-child > div:nth-child(2) > div:first-child > div:first-child { height: 120px; width: 96px; border-radius: 5px; }
+}
+@media screen and (max-width: 79.999rem) {
+  .school-portal { --portal-masthead-height: 88px; }
+  .school-masthead { gap: 14px; padding: 8px 16px; min-height: 88px; }
+  .school-masthead-identity { gap: 12px; }
+  .school-masthead-identity img { width: 66px; height: 70px; }
+  .school-masthead-identity > div { padding-left: 14px; }
+  .school-masthead-user { display: none; }
+  .school-masthead-portal { font-size: 16px; padding: 10px 14px; }
+  .school-portal .portal-header { top: 88px; }
+}
+@media screen and (max-width: 47.999rem) {
+  .school-portal { --portal-masthead-height: 76px; }
+  .school-masthead { min-height: 76px; gap: 8px; padding: 8px 12px; position: static; }
+  .school-masthead-identity { gap: 8px; }
+  .school-masthead-identity img { width: 44px; height: 54px; }
+  .school-masthead-identity > div { padding-left: 8px; }
+  .school-masthead-name { font-size: 22px; }
+  .school-masthead-identity p { font-size: 14px; }
+  .school-masthead-portal { display: none; }
+  .school-portal .portal-header { top: 0; height: calc(4rem + env(safe-area-inset-top)); }
+  .school-portal .portal-content { padding: 12px; }
+  .reference-parent .parent-welcome { padding: 14px; }
+  .reference-parent .parent-overview h2 { font-size: 16px; }
+  .reference-assessments .assessment-template-list article { grid-template-columns: minmax(0,1fr); gap: 10px; }
+  .reference-assessments .assessment-template-list article > button { justify-self: start; }
+}

@@ -141,6 +141,7 @@ export function createFinanceAccessBoundary(c:AppContainer) {
       if(isParent){
         const read=req.method==='GET';
         const allowed = (read&&/^(\/invoices(?:\/[^/]+)?|\/payments|\/payments\/[^/]+\/receipt|\/payments\/forwarded|\/summary|\/fee-banner|\/statements\/[^/]+|\/students\/[^/]+\/(fee-position|payment-preview|credit-receipts)|\/credits\/[^/]+|\/credit-receipts(?:\/[^/]+(?:\/pdf)?)?|\/kcb-buni\/status\/[^/]+)$/.test(path)) ||
+          (req.method==='POST'&&/^\/payments\/[^/]+\/issue-receipt$/.test(path)) ||
           (req.method==='POST'&&['/payments/preview-allocation','/payments/forward-transaction','/kcb-buni/stk-push','/mpesa/stk-push'].includes(path));
         if(!allowed)throw new ForbiddenError('Only your children’s fee records and payment actions are available in the parent portal.');
       }

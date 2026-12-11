@@ -183,7 +183,7 @@ export const ParentProfileView: React.FC<ParentProfileViewProps> = ({ onNavigate
   const guardianUser = guardian?.user || user;
 
   return (
-    <div className="space-y-6 pb-16 max-w-7xl mx-auto">
+    <div className="w-full min-w-0 space-y-6 pb-16">
       {/* Top Banner */}
       <div className="bg-gradient-to-r from-primary to-primary-container text-white p-6 rounded-2xl shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1">
