@@ -41,11 +41,8 @@ const GeofenceView = lazy(() => import('./components/views/GeofenceView').then(m
 const ClassesView = lazy(() => import('./components/views/ClassesView').then(m => ({ default: m.ClassesView })));
 const LearningAreasView = lazy(() => import('./components/views/LearningAreasView').then(m => ({ default: m.LearningAreasView })));
 const AssessmentsView = lazy(() => import('./components/views/AssessmentsView').then(m => ({ default: m.AssessmentsView })));
-<<<<<<< Updated upstream
 const ParentAcademicView=lazy(()=>import('./components/academic/ParentAcademicView').then(module=>({default:module.ParentAcademicView})));
-=======
 const AssessmentToolsView = lazy(() => import('./components/views/AssessmentToolsView').then(m => ({ default: m.AssessmentToolsView })));
->>>>>>> Stashed changes
 const FormativeAssessmentsView = lazy(() => import('./components/views/FormativeAssessmentsView').then(m => ({ default: m.FormativeAssessmentsView })));
 const SummativeAssessmentsView = lazy(() => import('./components/views/SummativeAssessmentsView').then(m => ({ default: m.SummativeAssessmentsView })));
 const StrandsView = lazy(() => import('./components/views/StrandsView').then(m => ({ default: m.StrandsView })));
@@ -1379,12 +1376,9 @@ export default function App() {
 
           {currentTab === 'learning-areas' && <LearningAreasView onNavigateTab={tab=>setCurrentTab(tab as any)} />}
 
-<<<<<<< Updated upstream
           {currentTab==='learner-academic-portfolio'&&<ParentAcademicView/>}
-=======
-          {currentTab === 'assessment-tools' && <AssessmentToolsView />}
 
->>>>>>> Stashed changes
+          {currentTab === 'assessment-tools' && <AssessmentToolsView />}
           {(currentTab === 'assessments' || currentTab === 'formative-assessments') && (
             <FormativeAssessmentsView
               key={dataScopeKey}

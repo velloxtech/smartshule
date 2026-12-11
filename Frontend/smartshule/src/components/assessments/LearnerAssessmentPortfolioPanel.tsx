@@ -110,7 +110,7 @@ export const LearnerAssessmentPortfolioPanel: React.FC<LearnerAssessmentPortfoli
       const ratings = Object.values(item.entry?.indicatorRatings || {});
       if (ratings.length > 0) {
         ratings.forEach((lvl) => {
-          if (lvl in counts) counts[lvl]++;
+          if (lvl === 'EE' || lvl === 'ME' || lvl === 'AE' || lvl === 'BE') counts[lvl]++;
         });
       } else if (item.entry?.overallLevel && item.entry.overallLevel in counts) {
         counts[item.entry.overallLevel]++;

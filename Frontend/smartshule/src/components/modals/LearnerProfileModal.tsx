@@ -53,11 +53,7 @@ export const LearnerProfileModal:React.FC<LearnerProfileModalProps>=({isOpen,stu
  if(!isOpen||!student)return null;
  const raw=details?.scopeKey===scopeKey&&details.value?.id===student.id?details.value:{};
  const fee=feePosition?.scopeKey===scopeKey&&feePosition.studentId===student.id?feePosition.value.financialPosition:null;
-<<<<<<< Updated upstream
- const sections:Array<{id:LearnerProfileSection;label:string}>=[{id:'overview',label:'Overview'},{id:'contacts',label:'Contacts'},{id:'support',label:'Health & support'},...(canReadAcademics?[{id:'portfolio' as const,label:'Academic Portfolio'}]:[]),...(canManageAcademicAccess?[{id:'academic-access' as const,label:'Academic Access Control'}]:[]),...(canReadFees?[{id:'fees' as const,label:'Fees'}]:[])];
-=======
- const sections:Array<{id:LearnerProfileSection;label:string}>=[{id:'overview',label:'Overview'},{id:'assessments',label:'Assessments & Portfolio'},{id:'contacts',label:'Contacts'},{id:'support',label:'Health & support'},...(canReadFees?[{id:'fees' as const,label:'Fees'}]:[])];
->>>>>>> Stashed changes
+ const sections:Array<{id:LearnerProfileSection;label:string}>=[{id:'overview',label:'Overview'},...(canReadAcademics?[{id:'assessments' as const,label:'Assessments & Portfolio'},{id:'portfolio' as const,label:'Academic Portfolio'}]:[]),...(canManageAcademicAccess?[{id:'academic-access' as const,label:'Academic Access Control'}]:[]),{id:'contacts',label:'Contacts'},{id:'support',label:'Health & support'},...(canReadFees?[{id:'fees' as const,label:'Fees'}]:[])];
  const amount=(value:unknown)=>value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value))?`KES ${Number(value).toLocaleString('en-KE')}`:'Not available';
  return <div className="ui-dialog-backdrop z-50">
   <section ref={dialog} role="dialog" aria-modal="true" aria-label={`Learner profile: ${student.name}`} className="ui-dialog max-w-4xl">
@@ -68,11 +64,7 @@ export const LearnerProfileModal:React.FC<LearnerProfileModalProps>=({isOpen,stu
    <div ref={body} className="ui-dialog-body">
     {loading&&<p role="status" className="text-sm text-on-surface-variant">Loading saved profile details…</p>}
     {error&&<div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{error} Roster details remain available.<button type="button" className="ui-button ml-2" onClick={()=>setAttempt(value=>value+1)}>Retry details</button></div>}
-<<<<<<< Updated upstream
-    {section==='portfolio'&&canReadAcademics?<AcademicPortfolio studentId={student.id}/>:section==='academic-access'&&canManageAcademicAccess?<AcademicAccessControl studentId={student.id}/>:section==='fees'&&canReadFees?<section className="ui-editor-panel"><h3 className="font-bold text-primary">Fee position</h3>
-=======
-    {section==='assessments'?<LearnerAssessmentPortfolioPanel studentId={student.id} isParentView={effectiveRole===UserRole.PARENT||effectiveRole===UserRole.GUARDIAN}/>:section==='fees'&&canReadFees?<section className="ui-editor-panel"><h3 className="font-bold text-primary">Fee position</h3>
->>>>>>> Stashed changes
+    {section==='assessments'&&canReadAcademics?<LearnerAssessmentPortfolioPanel studentId={student.id} isParentView={effectiveRole===UserRole.PARENT||effectiveRole===UserRole.GUARDIAN}/>:section==='portfolio'&&canReadAcademics?<AcademicPortfolio studentId={student.id}/>:section==='academic-access'&&canManageAcademicAccess?<AcademicAccessControl studentId={student.id}/>:section==='fees'&&canReadFees?<section className="ui-editor-panel"><h3 className="font-bold text-primary">Fee position</h3>
      {feeError?<div role="alert" className="text-sm text-on-error-container">{feeError}<button type="button" className="ui-button ml-2" onClick={()=>setFeeAttempt(value=>value+1)}>Retry fees</button></div>:feeLoading||!fee?<p role="status" className="text-sm text-on-surface-variant">Loading fee position…</p>:<>
       <p className="text-sm font-semibold text-primary">{fee.statusLabel||fee.status||'Status unavailable'}</p>
       <dl className="grid gap-3 sm:grid-cols-2">{[['Fees this term',fee.feesThisTerm],['Previous arrears',fee.previousBalance],['Total paid',fee.totalPaid],['Net balance',fee.outstandingBalance]].map(([label,value])=><div key={String(label)} className="rounded-xl border border-outline-variant/25 bg-slate-50 p-3"><dt className="text-xs text-on-surface-variant">{label}</dt><dd className="mt-1 text-lg font-bold text-on-surface">{amount(value)}</dd></div>)}</dl>

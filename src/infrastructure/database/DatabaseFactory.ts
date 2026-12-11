@@ -1,12 +1,9 @@
-<<<<<<< Updated upstream
 import { AcademicRepository, UnavailableAcademicRepository } from '../../application/academic-features/AcademicRepository';
 import { PostgresAcademicFeaturesRepository } from './postgres/PostgresAcademicFeaturesRepository';
-=======
 import { IAssessmentToolRepository } from '../../core/ports/repositories/IAssessmentToolRepository';
 import { InMemoryAssessmentToolRepository } from './in-memory/InMemoryAssessmentToolRepository';
 import { PostgresAssessmentToolRepository, ASSESSMENT_TOOLS_SCHEMA } from './postgres/PostgresAssessmentToolRepository';
 import { MongoAssessmentToolRepository } from './mongodb/MongoAssessmentToolRepository';
->>>>>>> Stashed changes
 import {ILearnerSupportRepository} from '../../core/ports/repositories/ILearnerSupportRepository';
 import {InMemoryLearnerSupportRepository} from './in-memory/InMemoryLearnerSupportRepository';
 import {PostgresLearnerSupportRepository, LEARNER_SUPPORT_SCHEMA} from './postgres/PostgresLearnerSupportRepository';
@@ -143,11 +140,8 @@ import { InMemoryParentConsentRepository } from './in-memory/InMemoryParentConse
 import { PostgresParentConsentRepository } from './postgres/PostgresParentConsentRepository';
 
 export interface RepositoryBundle {
-<<<<<<< Updated upstream
   academicFeaturesRepository?: AcademicRepository;
-=======
   assessmentToolRepository?: IAssessmentToolRepository;
->>>>>>> Stashed changes
   learnerSupportRepository?: ILearnerSupportRepository;
   enquiryRepository?: IEnquiryRepository;
   databaseOperations?: DatabaseOperations;
