@@ -1,5 +1,12 @@
+<<<<<<< Updated upstream
 import { AcademicRepository, UnavailableAcademicRepository } from '../../application/academic-features/AcademicRepository';
 import { PostgresAcademicFeaturesRepository } from './postgres/PostgresAcademicFeaturesRepository';
+=======
+import { IAssessmentToolRepository } from '../../core/ports/repositories/IAssessmentToolRepository';
+import { InMemoryAssessmentToolRepository } from './in-memory/InMemoryAssessmentToolRepository';
+import { PostgresAssessmentToolRepository, ASSESSMENT_TOOLS_SCHEMA } from './postgres/PostgresAssessmentToolRepository';
+import { MongoAssessmentToolRepository } from './mongodb/MongoAssessmentToolRepository';
+>>>>>>> Stashed changes
 import {ILearnerSupportRepository} from '../../core/ports/repositories/ILearnerSupportRepository';
 import {InMemoryLearnerSupportRepository} from './in-memory/InMemoryLearnerSupportRepository';
 import {PostgresLearnerSupportRepository, LEARNER_SUPPORT_SCHEMA} from './postgres/PostgresLearnerSupportRepository';
@@ -136,7 +143,11 @@ import { InMemoryParentConsentRepository } from './in-memory/InMemoryParentConse
 import { PostgresParentConsentRepository } from './postgres/PostgresParentConsentRepository';
 
 export interface RepositoryBundle {
+<<<<<<< Updated upstream
   academicFeaturesRepository?: AcademicRepository;
+=======
+  assessmentToolRepository?: IAssessmentToolRepository;
+>>>>>>> Stashed changes
   learnerSupportRepository?: ILearnerSupportRepository;
   enquiryRepository?: IEnquiryRepository;
   databaseOperations?: DatabaseOperations;
@@ -190,6 +201,7 @@ export class DatabaseFactory {
       return {
         academicFeaturesRepository:new UnavailableAcademicRepository(),
         userRepository: new MongoUserRepository(),
+        assessmentToolRepository: new MongoAssessmentToolRepository(),
         staffMessageRepository: new MongoStaffMessageRepository(),
         learnerSupportRepository: new MongoLearnerSupportRepository(),
         enquiryRepository: new MongoEnquiryRepository(),
@@ -232,6 +244,7 @@ export class DatabaseFactory {
         await PostgresDatabaseInitializer.initializeSchema(pool);
         await pool.query(STAFF_MESSAGE_SCHEMA);
         await pool.query(LEARNER_SUPPORT_SCHEMA);
+        await pool.query(ASSESSMENT_TOOLS_SCHEMA);
         await pool.query(ENQUIRY_SCHEMA);
         startPerformanceIndexMaintenance(pool);
         console.log('[Database] PostgreSQL connected and tables initialized successfully.');
@@ -258,6 +271,7 @@ export class DatabaseFactory {
         databaseOperations,
         academicFeaturesRepository: new PostgresAcademicFeaturesRepository(pool),
         userRepository: new PostgresUserRepository(pool),
+        assessmentToolRepository: new PostgresAssessmentToolRepository(pool),
         staffMessageRepository: new PostgresStaffMessageRepository(pool),
         learnerSupportRepository: new PostgresLearnerSupportRepository(pool),
         enquiryRepository: new PostgresEnquiryRepository(pool),
@@ -299,6 +313,7 @@ export class DatabaseFactory {
     console.log('[Database] Initializing In-Memory Database Adapters.');
     return {
       userRepository: new InMemoryUserRepository(),
+      assessmentToolRepository: new InMemoryAssessmentToolRepository(),
       staffMessageRepository: new InMemoryStaffMessageRepository(),
       learnerSupportRepository: new InMemoryLearnerSupportRepository(),
       enquiryRepository: new InMemoryEnquiryRepository(),

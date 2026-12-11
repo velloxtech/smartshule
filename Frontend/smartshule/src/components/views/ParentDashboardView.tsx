@@ -8,6 +8,7 @@ const ForwardPaymentModal=lazy(()=>import('../modals/ForwardPaymentModal').then(
 const ReceiptViewModal=lazy(()=>import('../modals/ReceiptViewModal').then(module=>({default:module.ReceiptViewModal})));
 const FeeCreditReceiptModal=lazy(()=>import('../modals/FeeCreditReceiptModal').then(module=>({default:module.FeeCreditReceiptModal})));
 import { FeeCreditUtilizationReceiptPayload } from '../../types';
+import { LearnerAssessmentPortfolioPanel } from '../assessments/LearnerAssessmentPortfolioPanel';
 import { resolveStreamName, resolveGradeName, resolveLearningAreaName } from '../../utils/formatters';
 
 interface ParentDashboardViewProps {
@@ -35,7 +36,7 @@ export const ParentDashboardView: React.FC<ParentDashboardViewProps> = ({
   const [selectedCreditReceiptPayload, setSelectedCreditReceiptPayload] = useState<FeeCreditUtilizationReceiptPayload | null>(null);
   const [selectedCreditReceiptNumber, setSelectedCreditReceiptNumber] = useState<string | null>(null);
   const [isCreditReceiptModalOpen, setIsCreditReceiptModalOpen] = useState(false);
-  const [activeCbcTab, setActiveCbcTab] = useState<'formative' | 'summative'>('formative');
+  const [activeCbcTab, setActiveCbcTab] = useState<'formative' | 'summative' | 'portfolio'>('formative');
   const [selectedFormativeRating, setSelectedFormativeRating] = useState<string>('All');
   const [selectedFormativeSubject, setSelectedFormativeSubject] = useState<string>('All');
   const [reopenAnnouncement, setReopenAnnouncement] = useState<any | null>(null);
@@ -1227,9 +1228,27 @@ export const ParentDashboardView: React.FC<ParentDashboardViewProps> = ({
                     {summativeEvaluations.length}
                   </span>
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveCbcTab('portfolio')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                    activeCbcTab === 'portfolio'
+                      ? 'bg-primary text-white shadow-xs'
+                      : 'bg-surface-container text-on-surface-variant hover:text-on-surface'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-sm">folder_shared</span>
+                  <span>Approved Assessment Portfolio</span>
+                </button>
               </div>
 
-              {activeCbcTab === 'formative' ? (
+              {activeCbcTab === 'portfolio' && currentChild?.id ? (
+                <LearnerAssessmentPortfolioPanel
+                  studentId={currentChild.id}
+                  isParentView={true}
+                />
+              ) : activeCbcTab === 'formative' ? (
                 <div className="space-y-3.5">
                   {/* Formative Level Breakdown Pills */}
                   {formativeAssessments.length > 0 && (

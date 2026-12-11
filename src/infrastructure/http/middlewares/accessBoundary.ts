@@ -82,7 +82,7 @@ export function createAccessBoundary(c:AppContainer) {
         /^\/students\/guardian\/me$/.test(path) ||
         (['GET','PUT'].includes(req.method)&&/^\/students\/(?:guardian\/students\/)?[^/]+$/.test(path)&&!['/students/deleted','/students/assessment-roster'].includes(path)) ||
         (read&&path==='/students') ||
-        (read&&/^\/cbc\/(formative|summative|report-cards|analytics|strands\/by-learning-area\/[^/]+|sub-strands\/by-strand\/[^/]+)$/.test(path)) ||
+        (read&&/^\/cbc\/(formative|summative|report-cards|analytics|strands\/by-learning-area\/[^/]+|sub-strands\/by-strand\/[^/]+|tools\/portfolio\/[^/]+)$/.test(path)) ||
         (read&&/^\/attendance\/student\/[^/]+$/.test(path)) ||
         (read&&path==='/timetables/stream') ||
         (read&&/^\/ediary\/(parent-feed|student\/[^/]+)$/.test(path)) ||
@@ -112,6 +112,7 @@ export function createAccessBoundary(c:AppContainer) {
       if(Array.isArray(req.body?.studentIds))req.body.studentIds.forEach(assertChild);
       const parts=req.path.split('/').filter(Boolean).map(part=>decodeURIComponent(part));
       if(parts[0]?.toLowerCase()==='students'&&parts.length===2&&parts[1]!=='guardian')assertChild(parts[1]);
+      if(parts[0]?.toLowerCase()==='cbc'&&parts[1]?.toLowerCase()==='tools'&&parts[2]?.toLowerCase()==='portfolio')assertChild(parts[3]);
       if(['attendance','ediary'].includes(parts[0]?.toLowerCase())&&parts[1]==='student')assertChild(parts[2]);
       if(path==='/timetables/stream'){
         const rows=await c.studentRepository.findByIds(children);

@@ -600,7 +600,20 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
       </div>
 
       {/* Teacher Quick Action Tiles */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-3">
+        <button
+          onClick={() => onNavigateTab('assessment-tools')}
+          className="p-4 rounded-xl bg-surface-container-lowest border border-primary/30 hover:border-primary hover:shadow-sm transition-all text-left flex flex-col justify-between gap-3 cursor-pointer group"
+        >
+          <div className="w-9 h-9 rounded-lg bg-rose-50 text-primary flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-colors">
+            <span className="material-symbols-outlined text-[20px]">assignment_turned_in</span>
+          </div>
+          <div>
+            <div className="font-bold text-xs text-on-surface">Assessment Tools</div>
+            <div className="text-[11px] text-on-surface-variant">7 CBC tools &amp; portfolios</div>
+          </div>
+        </button>
+
         <button
           onClick={() => onNavigateTab('attendance-register')}
           className="p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/30 hover:border-primary hover:shadow-sm transition-all text-left flex flex-col justify-between gap-3 cursor-pointer group"

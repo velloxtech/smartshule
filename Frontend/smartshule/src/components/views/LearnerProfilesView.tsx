@@ -1,6 +1,7 @@
 import {ResponsiveTable} from '../common/ResponsiveData';
 import {LearnerIdentity} from '../common/LearnerProfileSections';
 import {LearnerProfileModal} from '../modals/LearnerProfileModal';
+import {LearnerAssessmentPortfolioPanel} from '../assessments/LearnerAssessmentPortfolioPanel';
 import {printSchoolDocument} from '../../utils/documents/printSchoolDocument';
 import React, { useEffect, useMemo, useState } from 'react';
 import { apiService } from '../../services/api';
@@ -25,6 +26,7 @@ export const LearnerProfilesView: React.FC = () => {
   const [retry, setRetry] = useState(0);
   const [schoolName, setSchoolName] = useState('');
   const [profileOpen,setProfileOpen]=useState(false),[choosing,setChoosing]=useState(true);
+  const [learnerSection,setLearnerSection]=useState<'portfolio'|'reports'>('portfolio');
   useEffect(()=>{if(choosing&&student&&window.matchMedia('(max-width: 1023px)').matches)document.getElementById('learner-profile-search')?.focus();},[choosing]);
 
   useEffect(() => {
@@ -105,7 +107,12 @@ export const LearnerProfilesView: React.FC = () => {
             <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 p-4 sm:p-5 space-y-4">
               <LearnerIdentity student={student}/>
               <div className="no-print flex flex-wrap items-center gap-2"><button type="button" className="ui-button ui-button-primary" onClick={()=>setProfileOpen(true)}>Open full profile</button><button type="button" className="ui-button ui-button-secondary lg:hidden" onClick={()=>setChoosing(true)}>Change learner</button>{!loadingHistory&&!historyError&&<p className="text-xs text-on-surface-variant sm:ml-auto">{reports.length} report cards · {years.length} academic years</p>}</div>
+              <div className="no-print flex flex-wrap gap-2 pt-2 border-t border-outline-variant/20">
+                <button type="button" onClick={()=>setLearnerSection('portfolio')} className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border cursor-pointer ${learnerSection==='portfolio'?'bg-primary text-white border-primary':'bg-white text-on-surface border-outline-variant/40'}`}>Assessment Portfolio &amp; History</button>
+                <button type="button" onClick={()=>setLearnerSection('reports')} className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border cursor-pointer ${learnerSection==='reports'?'bg-primary text-white border-primary':'bg-white text-on-surface border-outline-variant/40'}`}>CBC Report Cards ({reports.length})</button>
+              </div>
             </div>
+            {learnerSection==='portfolio'?<LearnerAssessmentPortfolioPanel studentId={student.id}/>:<>
             {loadingHistory ? <p role="status" className="no-print">Loading report card history…</p> : historyError ? (
               <div role="alert" className="no-print rounded-xl bg-error-container p-4"><p>{historyError}</p><button onClick={() => setRetry(n => n + 1)} className="underline mt-2">Retry</button></div>
             ) : reports.length === 0 ? <div className="no-print bg-surface-container-lowest p-8 rounded-2xl text-center">No saved report cards for this learner yet. Reports will appear here once they have been generated.</div> : <>
@@ -153,6 +160,7 @@ export const LearnerProfilesView: React.FC = () => {
                 <div className="text-sm space-y-3"><p><strong>Class teacher remarks:</strong> {opened.classTeacherRemarks || '—'}</p><p><strong>Head teacher remarks:</strong> {opened.headTeacherRemarks || '—'}</p></div>
                 <p className="text-xs text-on-surface-variant">Closing date: {dateLabel(opened.closingDate)} · Next term opens: {dateLabel(opened.nextTermOpeningDate)}</p>
               </article>}
+            </>}
             </>}
           </>}
         </section>

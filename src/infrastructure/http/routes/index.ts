@@ -73,6 +73,12 @@ import {
 } from '../controllers/AcademicController';
 
 import {
+  AssessmentToolController,
+  CreateAssessmentToolSessionSchema,
+  UpdateAssessmentToolSessionSchema,
+  ReviewAssessmentToolSessionSchema,
+} from '../controllers/AssessmentToolController';
+import {
   CBCAssessmentController,
   CreateStrandSchema,
   UpdateStrandSchema,
@@ -333,6 +339,7 @@ export function createApiRouter(container: AppContainer): Router {
   const teacherController = new TeacherController(container.teacherUseCases);
   const academicController = new AcademicController(container.academicUseCases, container.systemLogUseCases);
   const CBCController = new CBCAssessmentController(container.CBCUseCases, container.systemLogUseCases);
+  const assessmentToolController = new AssessmentToolController(container.assessmentToolUseCases, container.systemLogUseCases);
   const curriculumController = new CurriculumPlanController(container.curriculumUseCases);
   const recordOfWorkController = new RecordOfWorkController(container.recordOfWorkUseCases);
   const timetableController = new TimetableController(container.timetableUseCases);
@@ -560,6 +567,31 @@ export function createApiRouter(container: AppContainer): Router {
   CBCRouter.get('/marks-template', authMiddleware, requireRoles(UserRole.TEACHER, UserRole.HEAD_TEACHER, UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN), CBCController.generateMarksTemplate);
   CBCRouter.post('/marks-upload/validate', authMiddleware, requireRoles(UserRole.TEACHER, UserRole.HEAD_TEACHER, UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN), validateBody(ValidateMarksUploadSchema), CBCController.validateMarksUpload);
   CBCRouter.post('/marks-upload/commit', authMiddleware, requireRoles(UserRole.TEACHER, UserRole.HEAD_TEACHER, UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN), validateBody(CommitMarksUploadSchema), CBCController.commitMarksUpload);
+
+  // 2027 CBC Assessment Tools Suite
+  const assessmentToolsAllowedRoles = requireRoles(
+    UserRole.TEACHER,
+    UserRole.HEAD_TEACHER,
+    UserRole.DEPUTY_HEAD_TEACHER,
+    UserRole.SUPER_ADMIN,
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN
+  );
+  const assessmentToolsReviewRoles = requireRoles(
+    UserRole.HEAD_TEACHER,
+    UserRole.DEPUTY_HEAD_TEACHER,
+    UserRole.SUPER_ADMIN,
+    UserRole.ADMIN,
+    UserRole.SCHOOL_ADMIN
+  );
+  CBCRouter.get('/tools/summary', authMiddleware, assessmentToolsAllowedRoles, assessmentToolController.summary);
+  CBCRouter.get('/tools/sessions', authMiddleware, assessmentToolsAllowedRoles, assessmentToolController.listSessions);
+  CBCRouter.get('/tools/sessions/:id', authMiddleware, assessmentToolsAllowedRoles, assessmentToolController.getSession);
+  CBCRouter.post('/tools/sessions', authMiddleware, assessmentToolsAllowedRoles, validateBody(CreateAssessmentToolSessionSchema), assessmentToolController.createSession);
+  CBCRouter.put('/tools/sessions/:id', authMiddleware, assessmentToolsAllowedRoles, validateBody(UpdateAssessmentToolSessionSchema), assessmentToolController.updateSession);
+  CBCRouter.post('/tools/sessions/:id/review', authMiddleware, assessmentToolsReviewRoles, validateBody(ReviewAssessmentToolSessionSchema), assessmentToolController.reviewSession);
+  CBCRouter.delete('/tools/sessions/:id', authMiddleware, assessmentToolsAllowedRoles, assessmentToolController.deleteSession);
+  CBCRouter.get('/tools/portfolio/:studentId', authMiddleware, assessmentToolController.learnerPortfolio);
   
   router.use('/CBC', CBCRouter);
   router.use('/cbc', CBCRouter);

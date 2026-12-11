@@ -14,6 +14,9 @@ import {
   TeacherProfileData,
   TeacherCorrectionRequest,
   TeacherEmergencyContact,
+  AssessmentToolSession,
+  AssessmentToolsSummaryData,
+  LearnerAssessmentPortfolio,
   AssessmentRecord,
   SchoolInfo,
   AcademicYear,
@@ -1687,6 +1690,79 @@ const coreApiService = {
     if (params?.termId) q.append('termId', params.termId);
     if (params?.academicYearId) q.append('academicYearId', params.academicYearId);
     return apiFetch<ApiResponse<any>>(`/CBC/analytics?${q.toString()}`);
+  },
+
+  // 5b. 2027 Assessment Tools Suite Endpoints
+  getAssessmentToolsSummary: async (params?: {
+    academicYearId?: string;
+    termId?: string;
+  }): Promise<ApiResponse<AssessmentToolsSummaryData>> => {
+    const q = new URLSearchParams();
+    if (params?.academicYearId) q.append('academicYearId', params.academicYearId);
+    if (params?.termId) q.append('termId', params.termId);
+    const qs = q.toString();
+    return apiFetch<ApiResponse<AssessmentToolsSummaryData>>(`/CBC/tools/summary${qs ? `?${qs}` : ''}`);
+  },
+
+  listAssessmentToolSessions: async (params?: {
+    academicYearId?: string;
+    termId?: string;
+    classRoomId?: string;
+    streamId?: string;
+    learningAreaId?: string;
+    toolType?: string;
+    status?: string;
+    studentId?: string;
+  }): Promise<ApiResponse<AssessmentToolSession[]>> => {
+    const q = new URLSearchParams();
+    if (params) {
+      Object.entries(params).forEach(([k, v]) => {
+        if (v) q.append(k, v);
+      });
+    }
+    const qs = q.toString();
+    return apiFetch<ApiResponse<AssessmentToolSession[]>>(`/CBC/tools/sessions${qs ? `?${qs}` : ''}`);
+  },
+
+  getAssessmentToolSession: async (id: string): Promise<ApiResponse<AssessmentToolSession>> => {
+    return apiFetch<ApiResponse<AssessmentToolSession>>(`/CBC/tools/sessions/${encodeURIComponent(id)}`);
+  },
+
+  createAssessmentToolSession: async (payload: Partial<AssessmentToolSession>): Promise<ApiResponse<AssessmentToolSession>> => {
+    return apiFetch<ApiResponse<AssessmentToolSession>>('/CBC/tools/sessions', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updateAssessmentToolSession: async (
+    id: string,
+    payload: Partial<AssessmentToolSession>
+  ): Promise<ApiResponse<AssessmentToolSession>> => {
+    return apiFetch<ApiResponse<AssessmentToolSession>>(`/CBC/tools/sessions/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  reviewAssessmentToolSession: async (
+    id: string,
+    payload: { decision: 'APPROVE' | 'RETURN_FOR_REVISION'; parentVisible?: boolean; reviewComments?: string }
+  ): Promise<ApiResponse<AssessmentToolSession>> => {
+    return apiFetch<ApiResponse<AssessmentToolSession>>(`/CBC/tools/sessions/${encodeURIComponent(id)}/review`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  deleteAssessmentToolSession: async (id: string): Promise<ApiResponse<void>> => {
+    return apiFetch<ApiResponse<void>>(`/CBC/tools/sessions/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+  },
+
+  getLearnerAssessmentPortfolio: async (studentId: string): Promise<ApiResponse<LearnerAssessmentPortfolio>> => {
+    return apiFetch<ApiResponse<LearnerAssessmentPortfolio>>(`/CBC/tools/portfolio/${encodeURIComponent(studentId)}`);
   },
 
   // 6. Schemes of Work & Lesson Plans Endpoints

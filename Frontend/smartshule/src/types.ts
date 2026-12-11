@@ -13,6 +13,7 @@ export type TabType =
   | 'summative-assessments'
   | 'competencies-strands'
   | 'report-cards'
+  | 'assessment-tools'
   | 'learner-profiles'
   | 'learner-support'
   | 'CBC-analytics'
@@ -908,6 +909,158 @@ export interface LearnerReportCardHistory extends Omit<CBCReportCardData, 'gener
   attendanceSummary?: { present: number; total: number; percentage: number };
   coreCompetencyAssessments?: Array<{ competency: string; performanceLevel: string; remarks?: string }>;
   valueAssessments?: Array<{ value: string; performanceLevel: string; remarks?: string }>;
+}
+
+export type AssessmentToolType =
+  | 'FORMATIVE'
+  | 'SUMMATIVE'
+  | 'COMPETENCY_CHECKLIST'
+  | 'LEARNER_OBSERVATION'
+  | 'READING'
+  | 'MATHEMATICS'
+  | 'SOCIAL_EMOTIONAL';
+
+export type AssessmentWorkflowStatus =
+  | 'DRAFT'
+  | 'IN_PROGRESS'
+  | 'SUBMITTED'
+  | 'PENDING_APPROVAL'
+  | 'APPROVED'
+  | 'RETURNED_FOR_REVISION';
+
+export interface AssessmentToolIndicator {
+  id: string;
+  title: string;
+  description?: string;
+  category?: string;
+  outcomeRef?: string;
+}
+
+export interface AssessmentToolLearnerEntry {
+  studentId: string;
+  studentName: string;
+  admissionNumber: string;
+  profilePhotoUrl?: string;
+  indicatorRatings: Record<string, CBCRubric>;
+  overallLevel?: CBCRubric;
+  generalObservations?: string;
+  strengths?: string;
+  areasRequiringSupport?: string;
+  recommendedIntervention?: string;
+  evidenceOfLearning?: string;
+  teacherRemarks?: string;
+  observationCategory?: string;
+  readingActivity?: string;
+  targetedCompetencies?: string[];
+  valuesObserved?: string[];
+  assessedAt?: string;
+}
+
+export interface AssessmentToolSession {
+  id: string;
+  schoolId: string;
+  teacherId: string;
+  teacherName?: string;
+  toolType: AssessmentToolType;
+  title: string;
+  isCustom?: boolean;
+  academicYearId: string;
+  termId: string;
+  classRoomId: string;
+  className?: string;
+  streamId?: string;
+  streamName?: string;
+  learningAreaId?: string;
+  learningAreaName?: string;
+  strandId?: string;
+  strandTitle?: string;
+  subStrandId?: string;
+  subStrandTitle?: string;
+  specificLearningOutcome?: string;
+  assessmentDate: string;
+  activityDescription?: string;
+  instructions?: string;
+  indicators: AssessmentToolIndicator[];
+  entries: AssessmentToolLearnerEntry[];
+  status: AssessmentWorkflowStatus;
+  parentVisible: boolean;
+  submittedAt?: string;
+  reviewedByUserId?: string;
+  reviewedByName?: string;
+  reviewedAt?: string;
+  reviewComments?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AssessmentToolsSummaryData {
+  academicYearId: string;
+  academicYearName: string;
+  termId: string;
+  termName: string;
+  totalLearners: number;
+  assessedLearners: number;
+  assessmentsConducted: number;
+  toolSessionsConducted: number;
+  assessmentsPending: number;
+  completionPercentage: number;
+  competencyProgressPercentage: number;
+  distribution: Record<CBCRubric, number>;
+  classMonitoring: Array<{
+    classRoomId: string;
+    className: string;
+    gradeLevel: string;
+    totalLearners: number;
+    assessedLearners: number;
+    completionPercentage: number;
+    sessionsCount: number;
+    approvedCount: number;
+    pendingCount: number;
+  }>;
+  teacherActivity: Array<{
+    teacherId: string;
+    teacherName: string;
+    totalSessions: number;
+    submittedOrApproved: number;
+    pendingApproval: number;
+    drafts: number;
+  }>;
+  pendingApprovalSessions: AssessmentToolSession[];
+}
+
+export interface LearnerAssessmentPortfolio {
+  student: {
+    id: string;
+    fullName: string;
+    admissionNumber: string;
+    gradeLevel: string;
+    classroomId?: string;
+    streamId?: string;
+    profilePhotoUrl?: string;
+  };
+  toolAssessments: Array<{
+    sessionId: string;
+    toolType: AssessmentToolType;
+    title: string;
+    assessmentDate: string;
+    academicYearId: string;
+    academicYearName: string;
+    termId: string;
+    termName: string;
+    learningAreaId?: string;
+    learningAreaName?: string;
+    strandTitle?: string;
+    subStrandTitle?: string;
+    specificLearningOutcome?: string;
+    teacherName: string;
+    status: AssessmentWorkflowStatus;
+    parentVisible: boolean;
+    indicators: AssessmentToolIndicator[];
+    entry: AssessmentToolLearnerEntry;
+  }>;
+  formativeAssessments: any[];
+  summativeAssessments: any[];
+  reportCards: LearnerReportCardHistory[];
 }
 
 export interface CBCReportCardData {

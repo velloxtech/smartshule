@@ -1,8 +1,14 @@
+<<<<<<< Updated upstream
 import { SchemeImportService } from '../application/academic-features/SchemeImportService';
 import { AcademicFileService } from '../application/academic-features/AcademicFileService';
 import { AcademicAccessService } from '../application/academic-features/AcademicAccessService';
 import { AcademicPortfolioService } from '../application/academic-features/AcademicPortfolioService';
 import { AcademicRepository, MemoryAcademicRepository } from '../application/academic-features/AcademicRepository';
+=======
+import { IAssessmentToolRepository } from '../core/ports/repositories/IAssessmentToolRepository';
+import { InMemoryAssessmentToolRepository } from './database/in-memory/InMemoryAssessmentToolRepository';
+import { AssessmentToolUseCases } from '../application/cbc/AssessmentToolUseCases';
+>>>>>>> Stashed changes
 import {ILearnerSupportRepository} from '../core/ports/repositories/ILearnerSupportRepository';
 import {InMemoryLearnerSupportRepository} from './database/in-memory/InMemoryLearnerSupportRepository';
 import {LearnerSupportUseCases} from '../application/learner-support/LearnerSupportUseCases';
@@ -180,6 +186,8 @@ export class AppContainer {
   public parentConsentRepository: IParentConsentRepository;
   public biometricCredentialRepository: IBiometricCredentialRepository;
 
+  public assessmentToolRepository: IAssessmentToolRepository;
+  public assessmentToolUseCases!: AssessmentToolUseCases;
   public learnerSupportRepository: ILearnerSupportRepository;
   public learnerSupportUseCases!: LearnerSupportUseCases;
 
@@ -233,6 +241,7 @@ export class AppContainer {
   public parentConsentUseCases!: ParentConsentUseCases;
 
   constructor(customRepositories?: Partial<RepositoryBundle>) {
+    this.assessmentToolRepository = customRepositories?.assessmentToolRepository || new InMemoryAssessmentToolRepository();
     this.learnerSupportRepository = customRepositories?.learnerSupportRepository || new InMemoryLearnerSupportRepository();
     this.enquiryRepository = customRepositories?.enquiryRepository || new InMemoryEnquiryRepository();
     this.staffMessageRepository = customRepositories?.staffMessageRepository || new InMemoryStaffMessageRepository();
@@ -364,6 +373,15 @@ export class AppContainer {
       this.userRepository,
       this.teacherRepository,
       this.feeRepository
+    );
+    this.assessmentToolUseCases = new AssessmentToolUseCases(
+      this.assessmentToolRepository,
+      this.CBCAssessmentRepository,
+      this.studentRepository,
+      this.academicRepository,
+      this.teacherRepository,
+      this.userRepository,
+      this.guardianRepository
     );
     this.assignmentAccess = new TeacherAssignmentAccess(this.academicRepository,this.teacherRepository);
     this.calendarPlanning = new CalendarPlanningService(this.planningRepository,this.academicRepository,this.timetableRepository,this.schemeOfWorkRepository,this.assignmentAccess);

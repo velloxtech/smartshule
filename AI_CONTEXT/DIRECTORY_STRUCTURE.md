@@ -54,7 +54,7 @@ Pure TypeScript entities, value types, policies, and domain errors (`Entity.ts`,
 - `announcement/`: `Announcement.ts`
 - `attendance/`: `Attendance.ts`, `GeofenceUtils.ts`, `TeacherClockIn.ts`
 - `auth/`: `BiometricCredential.ts`
-- `cbc/`: `AssessmentScore.ts`, `CbcAssessment.ts`
+- `cbc/`: `AssessmentScore.ts`, `AssessmentTool.ts`, `CbcAssessment.ts`
 - `complaint/`: `Complaint.ts`
 - `consent/`: `ParentConsentRequest.ts`, `ParentConsentResponse.ts`
 - `curriculum-plan/`: `LessonAssessment.ts`, `LessonPlan.ts`, `RecordOfWork.ts`, `SchemeOfWork.ts`
@@ -81,7 +81,7 @@ Pure TypeScript entities, value types, policies, and domain errors (`Entity.ts`,
 - `services/`: `IExternalServices.ts` (`IAuthTokenService`, `IPasswordHasher`, `IPaymentGateway`, `IKcbBuniPaymentGateway`, `INotificationService`), `IEmailService.ts`
 
 ### Application Layer (`src/application/`)
-- **Core Modules**: `academics/AcademicUseCases.ts`, `academics/BroadsheetUseCases.ts`, `analytics/AnalyticsUseCases.ts`, `analytics/wholeTermFinance.ts`, `announcements/AnnouncementUseCases.ts`, `archive/ArchiveRetentionService.ts`, `attendance/AttendanceUseCases.ts`, `attendance/GeofenceUseCases.ts`, `auth/AuthUseCases.ts`, `auth/WebAuthnUseCases.ts`, `cbc/CbcAssessmentUseCases.ts`, `complaints/ComplaintUseCases.ts`, `consent/ParentConsentUseCases.ts`, `curriculum-plans/CurriculumPlanUseCases.ts`, `curriculum-plans/RecordOfWorkUseCases.ts`, `curriculum-tracker/CurriculumTrackerUseCases.ts`, `discipline/DisciplineUseCases.ts`, `documents/DocumentRegistry.ts`, `ediary/EDiaryUseCases.ts`, `finance/FeeUseCases.ts`, `finance/FinancialApprovalUseCases.ts`, `finance/LunchFeeUseCases.ts`, `health/ClinicUseCases.ts`, `inventory/InventoryUseCases.ts`, `library/LibraryUseCases.ts`, `media/VisualMediaUseCases.ts`, `messaging/StaffMessagingUseCases.ts`, `occurrences/OccurrenceUseCases.ts`, `payroll/PayrollUseCases.ts`, `payroll/StaffLeaveService.ts`, `signature/SignatureUseCases.ts`, `sponsorship/StudentSponsorshipUseCases.ts`, `students/AdmissionFamily.ts`, `students/StudentUseCases.ts`, `system-logs/SystemLogUseCases.ts`, `teachers/TeacherUseCases.ts`, `timetables/TimetableUseCases.ts`
+- **Core Modules**: `academics/AcademicUseCases.ts`, `academics/BroadsheetUseCases.ts`, `analytics/AnalyticsUseCases.ts`, `analytics/wholeTermFinance.ts`, `announcements/AnnouncementUseCases.ts`, `archive/ArchiveRetentionService.ts`, `attendance/AttendanceUseCases.ts`, `attendance/GeofenceUseCases.ts`, `auth/AuthUseCases.ts`, `auth/WebAuthnUseCases.ts`, `cbc/AssessmentToolUseCases.ts`, `cbc/CbcAssessmentUseCases.ts`, `complaints/ComplaintUseCases.ts`, `consent/ParentConsentUseCases.ts`, `curriculum-plans/CurriculumPlanUseCases.ts`, `curriculum-plans/RecordOfWorkUseCases.ts`, `curriculum-tracker/CurriculumTrackerUseCases.ts`, `discipline/DisciplineUseCases.ts`, `documents/DocumentRegistry.ts`, `ediary/EDiaryUseCases.ts`, `finance/FeeUseCases.ts`, `finance/FinancialApprovalUseCases.ts`, `finance/LunchFeeUseCases.ts`, `health/ClinicUseCases.ts`, `inventory/InventoryUseCases.ts`, `library/LibraryUseCases.ts`, `media/VisualMediaUseCases.ts`, `messaging/StaffMessagingUseCases.ts`, `occurrences/OccurrenceUseCases.ts`, `payroll/PayrollUseCases.ts`, `payroll/StaffLeaveService.ts`, `signature/SignatureUseCases.ts`, `sponsorship/StudentSponsorshipUseCases.ts`, `students/AdmissionFamily.ts`, `students/StudentUseCases.ts`, `system-logs/SystemLogUseCases.ts`, `teachers/TeacherUseCases.ts`, `timetables/TimetableUseCases.ts`
 - **Calendar & Guided Syllabus Planning (`src/application/planning/`)**: `CalendarPlanningService.ts`, `CurriculumProposalService.ts`, `LessonRosterContext.ts`, `LessonRubricService.ts`, `PlanningReadContext.ts`, `PlanningRepository.ts`, `PlanningWorkflowService.ts`, `SyllabusCoverageProgress.ts`, `TermAllocationService.ts`, `WeeklyMonitoringRegister.ts`, `WeeklySchemePolicy.ts`
 - **Shared Policy Helpers (`src/application/shared/`)**: `AdministrativeAccess.ts`, `ClassTeacherAssignmentPolicy.ts`, `GuardianIdentityResolver.ts`, `LoadUsersByIds.ts`, `TeacherAssignmentAccess.ts`
 
@@ -138,6 +138,7 @@ Frontend/smartshule/
     │   ├── auth/                   # LoginPage.tsx, ChangePasswordPage.tsx
     │   ├── landing/                # LandingPage.tsx, ProgrammesPage.tsx, AdmissionsPage.tsx, EnquiryPage.tsx, FindUsPage.tsx, InteractiveLearningLab.tsx, SchoolInteractiveMap.tsx, CloudSky.tsx, ClayRobotCard.tsx
     │   ├── admissions/             # EnquiryReplyComposer.tsx
+    │   ├── assessments/            # FormativeBroadsheet.tsx, AssessmentToolWorkspace.tsx, AssessmentToolReports.tsx, LearnerAssessmentPortfolioPanel.tsx
     │   ├── common/                 # 12 shared UI components (AppErrorBoundary, SchoolPrintLetterhead, SchoolStamp, DocumentSigningModal, SchoolLocationMap, etc.)
     │   ├── curriculum/             # 24 guided curriculum planning & printable document components
     │   ├── teacher/                # TeacherTodaySummary.tsx

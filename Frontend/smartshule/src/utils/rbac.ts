@@ -516,6 +516,19 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
     ],
     items: [
       {
+        id: 'assessment-tools',
+        label: 'Assessment Tools Suite',
+        icon: 'assignment_turned_in',
+        allowedRoles: [
+          UserRole.SUPER_ADMIN,
+          UserRole.ADMIN,
+          UserRole.SCHOOL_ADMIN,
+          UserRole.HEAD_TEACHER,
+          UserRole.DEPUTY_HEAD_TEACHER,
+          UserRole.TEACHER,
+        ],
+      },
+      {
         id: 'formative-assessments',
         label: 'Formative (Continuous / CATs)',
         icon: 'fact_check',

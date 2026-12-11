@@ -79,6 +79,13 @@ export const HeadTeacherDashboardView: React.FC<HeadTeacherDashboardViewProps> =
               </button>
             )}
             <button
+              onClick={() => onNavigateTab('assessment-tools')}
+              className="px-4 py-2.5 rounded-xl bg-white text-on-surface font-extrabold text-xs hover:bg-surface-container-low shadow-md flex items-center gap-2 transition-all cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[18px] text-primary">assignment_turned_in</span>
+              <span>Assessment Tools Oversight</span>
+            </button>
+            <button
               onClick={() => onNavigateTab('schemes-lesson-plans')}
               className="px-4 py-2.5 rounded-xl bg-white text-on-surface font-extrabold text-xs hover:bg-surface-container-low shadow-md flex items-center gap-2 transition-all cursor-pointer"
             >
@@ -189,6 +196,13 @@ export const HeadTeacherDashboardView: React.FC<HeadTeacherDashboardViewProps> =
                 Browse lesson plans saved by teaching staff. Actual coverage is recorded in Records of Work.
               </p>
             </div>
+            <button
+              onClick={() => onNavigateTab('assessment-tools')}
+              className="px-4 py-2.5 rounded-xl bg-white text-on-surface font-extrabold text-xs hover:bg-surface-container-low shadow-md flex items-center gap-2 transition-all cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[18px] text-primary">assignment_turned_in</span>
+              <span>Assessment Tools Oversight</span>
+            </button>
             <button
               onClick={() => onNavigateTab('schemes-lesson-plans')}
               className="text-xs font-extrabold text-primary hover:text-primary-container flex items-center gap-1 cursor-pointer"

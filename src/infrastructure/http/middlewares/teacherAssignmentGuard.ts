@@ -31,6 +31,9 @@ export function teacherAssignmentGuard(c:AppContainer){return async(req:Request,
   // History authorizes the learner's current class-teacher assignment in its use case.
   // The generic response filter would remove reports from earlier years and terms.
   if(req.method==='GET' && segments.length===3 && segments[0]==='cbc' && segments[1]==='report-cards' && segments[2]==='history')return next();
+  // Assessment tools summary, sessions, mutations, and learner portfolios verify teacher assignments
+  // and cohort/ownership scope inside AssessmentToolUseCases across all academic years (including 2027).
+  if(segments[0]==='cbc' && segments[1]==='tools')return next();
   // BroadsheetUseCases calculates subject-limited totals and aggregates per stream.
   // Generic response filtering cannot safely recalculate those derived values.
   if(segments[0]==='broadsheets'&&segments[1]==='stream')return next();
