@@ -1,5 +1,16 @@
 # Change History
 
+## 2026-12-11 — Admin Portal Dashboard UI alignment (Phase 3: Executive KPI Cards & Bento Overview)
+
+- **Requested feature:** Implement the proposed Admin Dashboard UI screenshot (`/home/don/Pictures/Screenshots/Screenshot From 2026-12-11 16-40-41.png`).
+- **Description:** Redesigned `DashboardView.tsx` to match the proposed Admin Dashboard layout while keeping all existing reporting filters, Director approval workflows, attendance registers (`FacultyAttendanceRosterCard`, `DailyAttendanceOverviewCard`, `Daily Attendance by Grade Level`), `AssessmentRubricsCard`, and `Fee Collection Streams & Pending Balances` intact. Replaced the top metric strip with 5 pastel KPI cards (`Total Learners`, `Teachers`, `Sponsored Learners` fed by `apiService.getSponsorshipStats()` and active learner sponsorships, `Fees Paid`, `Outstanding Fees` with `Take Action →`), added the 3-column middle row (`Academic Performance Overview` grouped term/learning-area bar chart with term filter, `Learner Enrollment by Class` multi-color SVG donut + class breakdown, and 6-button blush `Quick Actions` card including `Backup Data`), and added the 3-column bottom row (`Recent Activities` with `View All →`, `Fee Collection Summary` SVG rate ring + collected/expected/balance breakdown, and live `System Notifications` fed from unpaid arrears, unverified forwarded payments, pending approvals, report cards, and unrecorded registers). Added `Frontend/smartshule/tests/admin-dashboard-ui.test.tsx`.
+- **Files inspected & modified:** `Frontend/smartshule/src/components/views/DashboardView.tsx`, `Frontend/smartshule/tests/admin-dashboard-ui.test.tsx`, `AI_CONTEXT/CHANGELOG.md`.
+- **Dependencies affected:** None; reuses existing `apiService.getDashboardAnalytics`, `getSponsorshipStats`, `getClasses`, and `getAttendanceReport`.
+- **API impact:** None.
+- **Database impact:** None.
+- **Testing:** `npm --prefix Frontend/smartshule run lint` (`tsc --noEmit`), `npm run build:frontend` (`vite build`), `npm --prefix Frontend/smartshule run audit:buttons` (0 contrast issues, 0 unlabelled), all frontend unit test files (`196/196` tests including `admin-dashboard-ui.test.tsx`), `npm --prefix Frontend/smartshule run test:responsive` (24/24 viewports), and `Frontend/smartshule/tests/browser/academic-features.test.cjs` (`pass:true`, `layouts:120`, `workflows:5`) passed.
+- **Status:** Completed and verified for Admin Portal Dashboard (Phase 3).
+
 ## 2026-12-11 — Teachers Portal UI alignment (Phase 2: Teacher Dashboard & Assessment Tools Hub)
 
 - **Requested feature:** Continue implementing the proposed UI screenshots (`/home/don/Pictures/Screenshots/`) for the Teachers Portal (`teacher`).

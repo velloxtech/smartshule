@@ -2,7 +2,7 @@ import { createRequestGate } from '../../utils/pageData';
 import { DataLoadNotice } from '../common/DataLoadNotice';
 import { AssessmentRubricsCard } from '../common/AssessmentRubricsCard';
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
-import { Student, Teacher, SystemActivity, DashboardSummary, UserRole } from '../../types';
+import { Student, Teacher, SystemActivity, DashboardSummary, SponsorshipStats } from '../../types';
 import { apiService, captureApiRequestScope } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { FacultyAttendanceRosterCard } from './FacultyAttendanceRosterCard';
@@ -23,6 +23,28 @@ interface DashboardViewProps {
   onNavigateTab: (tabId: any) => void;
 }
 
+interface TermAreaPerformanceSeries {
+  termId: string;
+  termName: string;
+  color: string;
+  byAreaName: Record<string, number>;
+}
+
+const ENROLLMENT_COLORS = [
+  '#2b9ce3',
+  '#8a1538',
+  '#631026',
+  '#efc120',
+  '#99c52b',
+  '#cf40a8',
+  '#b83280',
+  '#f59e0b',
+  '#0d9488',
+  '#6366f1',
+];
+
+const TERM_SERIES_COLORS = ['#7a1228', '#1d70b8', '#22a83a'];
+
 export const DashboardView: React.FC<DashboardViewProps> = ({
   students,
   teachers,
@@ -40,6 +62,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const { user } = useAuth();
   const [quickActionOpen, setQuickActionOpen] = useState(false);
   const [summaryData, setSummaryData] = useState<DashboardSummary | null>(null);
+  const [sponsorshipStats, setSponsorshipStats] = useState<SponsorshipStats | null>(null);
+  const [termSeries, setTermSeries] = useState<TermAreaPerformanceSeries[]>([]);
   const [availableClasses, setAvailableClasses] = useState<any[]>([]);
   const [todayRegisterMap, setTodayRegisterMap] = useState<Record<string, 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED' | 'SICK'>>({});
   const [selectedYearId, setSelectedYearId] = useState<string>('');
@@ -79,29 +103,89 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     const current = () => latest() && currentScope();
     setIsLoading(true);
     setSummaryData(null);
+    setSponsorshipStats(null);
+    setTermSeries([]);
     setTodayRegisterMap({});
     setAnalyticsError('');
     setAttendanceError('');
     setClassesError('');
     try {
-      const [res, cRes, attRes] = await Promise.all([
+      const [res, cRes, attRes, spRes] = await Promise.all([
         apiService.getDashboardAnalytics({ yearId, termId, date: effectiveDate }).catch(() => null),
         apiService.getClasses().catch(() => null),
         apiService.getAttendanceReport({ date: effectiveDate,type:'DAILY_MORNING' }).catch(() => null),
+        apiService.getSponsorshipStats().catch(() => null),
       ]);
 
       if (!current()) return;
       setAttendanceError(attRes?.success && attRes.data ? '' : 'Daily attendance could not be loaded.');
       setClassesError(cRes?.success && Array.isArray(cRes.data) ? '' : 'The class list could not be loaded.');
       setAnalyticsError(res?.success && res.data ? '' : 'Could not load assessment results. Please retry.');
+      if (spRes?.success && spRes.data) {
+        setSponsorshipStats(spRes.data);
+      }
       if (res?.success && res.data) {
-        setSummaryData(res.data);
-        setAvailablePeriods(res.data.availablePeriods);
-        if (res.data.academicPeriod?.academicYearId && !yearId) {
-          setSelectedYearId(res.data.academicPeriod.academicYearId);
+        const mainSummary = res.data;
+        setSummaryData(mainSummary);
+        setAvailablePeriods(mainSummary.availablePeriods);
+        const resolvedYearId = yearId || mainSummary.academicPeriod?.academicYearId || '';
+        const resolvedTermId = termId || mainSummary.academicPeriod?.termId || '';
+        if (mainSummary.academicPeriod?.academicYearId && !yearId) {
+          setSelectedYearId(mainSummary.academicPeriod.academicYearId);
         }
-        if (res.data.academicPeriod?.termId && !termId) {
-          setSelectedTermId(res.data.academicPeriod.termId);
+        if (mainSummary.academicPeriod?.termId && !termId) {
+          setSelectedTermId(mainSummary.academicPeriod.termId);
+        }
+
+        // Load real learning-area performance for sibling terms of the selected academic year
+        const yearTerms = (mainSummary.availablePeriods?.terms || [])
+          .filter((t) => !resolvedYearId || t.academicYearId === resolvedYearId)
+          .slice(0, 3);
+        const buildAreaMap = (items?: Array<{ name: string; averagePercentage: number; totalAssessments: number }>) => {
+          const map: Record<string, number> = {};
+          (items || []).forEach((item) => {
+            if (item.totalAssessments > 0) {
+              map[item.name] = item.averagePercentage;
+            }
+          });
+          return map;
+        };
+
+        if (yearTerms.length > 0) {
+          const siblingResults = await Promise.all(
+            yearTerms.map(async (t) => {
+              if (t.id === resolvedTermId) {
+                return { term: t, summary: mainSummary };
+              }
+              const sibling = await apiService
+                .getDashboardAnalytics({ yearId: resolvedYearId, termId: t.id, date: effectiveDate })
+                .catch(() => null);
+              return { term: t, summary: sibling?.success ? sibling.data : null };
+            })
+          );
+          if (current()) {
+            const loadedSeries: TermAreaPerformanceSeries[] = siblingResults
+              .map(({ term, summary }, idx) => ({
+                termId: term.id,
+                termName: term.name,
+                color: TERM_SERIES_COLORS[idx % TERM_SERIES_COLORS.length],
+                byAreaName: buildAreaMap(summary?.academicOverview?.learningAreaPerformance),
+              }))
+              .filter((series) => Object.keys(series.byAreaName).length > 0);
+            setTermSeries(loadedSeries);
+          }
+        } else {
+          const fallbackMap = buildAreaMap(mainSummary.academicOverview?.learningAreaPerformance);
+          if (Object.keys(fallbackMap).length > 0) {
+            setTermSeries([
+              {
+                termId: resolvedTermId || 'active',
+                termName: mainSummary.academicPeriod?.term || 'Current Term',
+                color: TERM_SERIES_COLORS[0],
+                byAreaName: fallbackMap,
+              },
+            ]);
+          }
         }
       }
       if (cRes?.data && Array.isArray(cRes.data)) {
@@ -406,6 +490,170 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     }));
   }, [summaryData, activities]);
 
+  // Real Sponsorship Count & Share
+  const sponsoredLearnersCount = useMemo(() => {
+    if (sponsorshipStats) {
+      return sponsorshipStats.activeCount ?? sponsorshipStats.totalSponsoredStudents ?? 0;
+    }
+    return students.filter((s) => s.sponsorship?.sponsorshipStatus === 'ACTIVE').length;
+  }, [sponsorshipStats, students]);
+
+  const sponsoredSharePct = useMemo(() => {
+    if (totalStudents <= 0) return '0.0';
+    return ((sponsoredLearnersCount / totalStudents) * 100).toFixed(1);
+  }, [sponsoredLearnersCount, totalStudents]);
+
+  // Top Learning Areas for Academic Performance Overview Chart (Strictly Real Data)
+  const academicChartSubjects = useMemo(() => {
+    const scoreTotals = new Map<string, { sum: number; count: number }>();
+    termSeries.forEach((series) => {
+      Object.entries(series.byAreaName).forEach(([areaName, avg]) => {
+        const currentEntry = scoreTotals.get(areaName) || { sum: 0, count: 0 };
+        currentEntry.sum += Number(avg) || 0;
+        currentEntry.count += 1;
+        scoreTotals.set(areaName, currentEntry);
+      });
+    });
+
+    if (scoreTotals.size > 0) {
+      return Array.from(scoreTotals.keys()).slice(0, 6);
+    }
+
+    return (summaryData?.academicOverview?.learningAreaPerformance || [])
+      .filter((item) => item.totalAssessments > 0)
+      .slice(0, 6)
+      .map((item) => item.name);
+  }, [termSeries, summaryData]);
+
+  // SVG Donut Data for Learner Enrollment by Class
+  const enrollmentDonutData = useMemo(() => {
+    const cohorts = gradeEnrollmentBreakdown.filter((c) => c.total > 0);
+    const totalInDonut = cohorts.reduce((acc, c) => acc + c.total, 0);
+    const radius = 52;
+    const circumference = 2 * Math.PI * radius;
+    let cumulative = 0;
+
+    const slices = cohorts.map((cohort, idx) => {
+      const fraction = totalInDonut > 0 ? cohort.total / totalInDonut : 0;
+      const strokeLength = fraction * circumference;
+      const dashOffset = -cumulative * circumference;
+      cumulative += fraction;
+      return {
+        ...cohort,
+        color: ENROLLMENT_COLORS[idx % ENROLLMENT_COLORS.length],
+        strokeLength,
+        dashOffset,
+      };
+    });
+
+    return {
+      slices,
+      totalInDonut: totalInDonut > 0 ? totalInDonut : totalStudents,
+      radius,
+      circumference,
+    };
+  }, [gradeEnrollmentBreakdown, totalStudents]);
+
+  // SVG Ring Math for Fee Collection Summary
+  const feeRingMath = useMemo(() => {
+    const clampedPct = Math.max(0, Math.min(100, Number(feePct) || 0));
+    const radius = 44;
+    const circumference = 2 * Math.PI * radius;
+    const dashOffset = circumference * (1 - clampedPct / 100);
+    return { clampedPct, radius, circumference, dashOffset };
+  }, [feePct]);
+
+  // Live System Notifications (Strictly Derived from Real Database Metrics)
+  const systemNotifications = useMemo(() => {
+    const items: Array<{
+      id: string;
+      icon: string;
+      iconBg: string;
+      title: string;
+      subtitle: string;
+      actionLabel?: string;
+      tab?: string;
+      meta: string;
+    }> = [];
+
+    if (feeArrears > 0 || defaultersCount > 0) {
+      items.push({
+        id: 'notif-arrears',
+        icon: 'priority_high',
+        iconBg: 'bg-rose-600 text-white',
+        title: `Outstanding fees for ${defaultersCount} learner${defaultersCount === 1 ? '' : 's'}`,
+        subtitle: `Balance: KES ${feeArrears.toLocaleString()}`,
+        actionLabel: 'Review',
+        tab: 'arrears',
+        meta: academicPeriodLabel,
+      });
+    }
+
+    if (unverifiedPaymentsCount > 0) {
+      items.push({
+        id: 'notif-unverified',
+        icon: 'receipt_long',
+        iconBg: 'bg-amber-600 text-white',
+        title: `${unverifiedPaymentsCount} forwarded fee receipt${unverifiedPaymentsCount === 1 ? '' : 's'} pending review`,
+        subtitle: `KES ${unverifiedPaymentsAmount.toLocaleString()} awaiting verification`,
+        actionLabel: 'Verify now',
+        tab: 'forwarded-payments',
+        meta: 'Action required',
+      });
+    }
+
+    if (pendingApprovals.pendingSignaturesCount > 0 || pendingApprovals.pendingCorrectionRequestsCount > 0) {
+      items.push({
+        id: 'notif-approvals',
+        icon: 'fact_check',
+        iconBg: 'bg-[#7a1228] text-white',
+        title: `${pendingApprovals.pendingSignaturesCount + pendingApprovals.pendingCorrectionRequestsCount} director approval item(s) waiting`,
+        subtitle: `${pendingApprovals.pendingSignaturesCount} signature(s), ${pendingApprovals.pendingCorrectionRequestsCount} profile correction(s)`,
+        actionLabel: 'Inspect',
+        tab: pendingApprovals.pendingSignaturesCount > 0 ? 'digital-signature' : 'students-guardians',
+        meta: 'Pending',
+      });
+    }
+
+    if ((summaryData?.academicOverview?.reportCardsCount ?? 0) > 0) {
+      items.push({
+        id: 'notif-reports',
+        icon: 'info',
+        iconBg: 'bg-sky-600 text-white',
+        title: `${academicPeriodLabel} assessment reports ready (${summaryData?.academicOverview?.reportCardsCount})`,
+        subtitle: 'Learner progress reports compiled',
+        actionLabel: 'Open reports',
+        tab: 'report-cards',
+        meta: 'Available',
+      });
+    }
+
+    if (!hasRegisterDataToday) {
+      items.push({
+        id: 'notif-attendance',
+        icon: 'how_to_reg',
+        iconBg: 'bg-indigo-600 text-white',
+        title: `Roll call not recorded for ${selectedAttendanceDate}`,
+        subtitle: 'Class teachers have not submitted daily morning registers yet',
+        actionLabel: 'Open register',
+        tab: 'attendance-register',
+        meta: 'Today',
+      });
+    }
+
+    return items;
+  }, [
+    feeArrears,
+    defaultersCount,
+    academicPeriodLabel,
+    unverifiedPaymentsCount,
+    unverifiedPaymentsAmount,
+    pendingApprovals,
+    summaryData,
+    hasRegisterDataToday,
+    selectedAttendanceDate,
+  ]);
+
   return (
     <div className="flex flex-col w-full pb-xl space-y-4">
       <DataLoadNotice label="Dashboard" loading={isLoading} error={analyticsError || attendanceError || classesError} onRetry={() => void loadDashboardStats(selectedYearId, selectedTermId, selectedAttendanceDate)} />
@@ -520,7 +768,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           <div className="relative" ref={quickActionRef}>
             <button
               onClick={() => setQuickActionOpen((prev) => !prev)}
-              className="inline-flex items-center gap-xs px-md py-sm rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:bg-primary/90 transition-all shadow-xs cursor-pointer"
+              className="inline-flex items-center gap-xs px-md py-sm rounded-lg bg-primary text-white font-label-md text-label-md hover:bg-primary-container transition-all shadow-xs cursor-pointer"
               type="button"
             >
               <span className="material-symbols-outlined text-[18px]">bolt</span>
@@ -529,14 +777,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </button>
 
             {quickActionOpen && (
-              <div className="absolute right-0 top-full mt-xs w-64 rounded-xl bg-surface-container-lowest shadow-lg border border-outline-variant/30 py-xs z-50 animate-in fade-in zoom-in-95 duration-100">
+              <div className="absolute right-0 top-full mt-xs w-64 rounded-xl bg-white shadow-lg border border-outline-variant/30 py-xs z-50 animate-in fade-in zoom-in-95 duration-100">
                 {onOpenUploadMarks && (
                   <button
                     onClick={() => {
                       setQuickActionOpen(false);
                       onOpenUploadMarks();
                     }}
-                    className="w-full flex items-center gap-sm px-md py-sm text-left hover:bg-surface-container transition-colors text-on-surface font-body-md text-body-md font-semibold cursor-pointer"
+                    type="button"
+                    className="w-full flex items-center gap-sm px-md py-sm text-left bg-white hover:bg-rose-50 transition-colors text-slate-900 font-body-md text-body-md font-semibold cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-primary text-[20px]">upload_file</span>
                     <span>Upload Assessment Marks</span>
@@ -547,7 +796,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     setQuickActionOpen(false);
                     onOpenAdmitModal();
                   }}
-                  className="w-full flex items-center gap-sm px-md py-sm text-left hover:bg-surface-container transition-colors text-on-surface font-body-md text-body-md"
+                  type="button"
+                  className="w-full flex items-center gap-sm px-md py-sm text-left bg-white hover:bg-rose-50 transition-colors text-slate-900 font-body-md text-body-md cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-primary text-[20px]">person_add</span>
                   <span>Admit New Pupil</span>
@@ -557,7 +807,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     setQuickActionOpen(false);
                     onOpenMpesa();
                   }}
-                  className="w-full flex items-center gap-sm px-md py-sm text-left hover:bg-surface-container transition-colors text-on-surface font-body-md text-body-md"
+                  type="button"
+                  className="w-full flex items-center gap-sm px-md py-sm text-left bg-white hover:bg-rose-50 transition-colors text-slate-900 font-body-md text-body-md cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-primary text-[20px]">payments</span>
                   <span>Record Fee Payment</span>
@@ -567,7 +818,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     setQuickActionOpen(false);
                     onNavigateTab('attendance-register');
                   }}
-                  className="w-full flex items-center gap-sm px-md py-sm text-left hover:bg-surface-container transition-colors text-on-surface font-body-md text-body-md"
+                  type="button"
+                  className="w-full flex items-center gap-sm px-md py-sm text-left bg-white hover:bg-rose-50 transition-colors text-slate-900 font-body-md text-body-md cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-primary text-[20px]">how_to_reg</span>
                   <span>Daily Roll Call Register</span>
@@ -577,7 +829,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     setQuickActionOpen(false);
                     onNavigateTab('digital-signature');
                   }}
-                  className="w-full flex items-center gap-sm px-md py-sm text-left hover:bg-surface-container transition-colors text-on-surface font-body-md text-body-md"
+                  type="button"
+                  className="w-full flex items-center gap-sm px-md py-sm text-left bg-white hover:bg-rose-50 transition-colors text-slate-900 font-body-md text-body-md cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-primary text-[20px]">draw</span>
                   <span>Digital Signature Vault</span>
@@ -587,7 +840,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     setQuickActionOpen(false);
                     onOpenSmsModal('fee');
                   }}
-                  className="w-full flex items-center gap-sm px-md py-sm text-left hover:bg-surface-container transition-colors text-on-surface font-body-md text-body-md"
+                  type="button"
+                  className="w-full flex items-center gap-sm px-md py-sm text-left bg-white hover:bg-rose-50 transition-colors text-slate-900 font-body-md text-body-md cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-rose-700 text-[20px]">sms</span>
                   <span>Send Fee Defaulters SMS</span>
@@ -699,248 +953,602 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       )}
 
-      {/* 3. Executive Summary KPI Metric Cards (6 Authoritative Indicators) */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2.5">
-        {/* 1. Active Pupils */}
-        <div
+      {/* 3. Executive Summary KPI Metric Cards (5 Pastel Indicators) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
+        {/* 1. Total Learners */}
+        <button
+          type="button"
           onClick={() => onNavigateTab('students-guardians')}
-          className="rounded-xl bg-surface-container-lowest p-3 flex flex-col justify-between shadow-xs relative overflow-hidden group hover:shadow-md transition-all cursor-pointer border border-outline-variant/30 hover:border-primary/40"
+          className="rounded-xl bg-white text-slate-900 border border-outline-variant/40 hover:border-[#7a1228]/50 hover:shadow-md transition-all cursor-pointer overflow-hidden flex flex-col justify-between text-left p-0"
         >
-          <div className="flex items-center justify-between">
-            <span className="font-label-md text-[11px] text-on-surface-variant uppercase tracking-wider font-bold truncate">
-              Active Pupils
-            </span>
-            <span className="inline-flex items-center text-primary font-semibold text-[10px] bg-primary-container/20 px-1.5 py-0.2 rounded">
-              Enrolment
-            </span>
-          </div>
-          <div className="my-1.5">
-            <div className="flex items-baseline gap-1">
-              <span className="font-display font-bold text-xl lg:text-2xl text-on-surface font-data-mono">
-                {activeStudents}
-              </span>
-              <span className="text-[11px] text-on-surface-variant">/ {totalStudents} total</span>
+          <div className="p-3.5 flex items-center gap-3 w-full">
+            <div className="w-12 h-12 rounded-full bg-[#7a1228] text-white flex items-center justify-center shrink-0 shadow-xs">
+              <span className="material-symbols-outlined text-[24px]">group</span>
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="font-display font-black text-2xl text-slate-900 font-data-mono leading-tight">
+                {totalStudents}
+              </div>
+              <div className="text-xs font-semibold text-slate-700 truncate">Total Learners</div>
             </div>
           </div>
-          <div className="pt-1.5 border-t border-surface-container flex items-center justify-between text-[11px] text-on-surface-variant font-medium">
-            <span className="text-primary font-bold">{boysCount} Boys</span>
-            <span>·</span>
-            <span className="text-pink-700 font-bold">{girlsCount} Girls</span>
+          <div className="w-full px-3.5 py-2 bg-[#fdf2f4] border-t border-rose-100 flex items-center justify-between text-xs font-semibold text-emerald-800">
+            <span className="truncate">{activeStudents} active</span>
+            <span className="font-data-mono text-slate-700 shrink-0">{boysCount}B · {girlsCount}G</span>
           </div>
-        </div>
+        </button>
 
-        {/* 2. Faculty & Staff */}
-        <div
+        {/* 2. Teachers */}
+        <button
+          type="button"
           onClick={() => onNavigateTab('teachers-staff')}
-          className="rounded-xl bg-surface-container-lowest p-3 flex flex-col justify-between shadow-xs relative overflow-hidden group hover:shadow-md transition-all cursor-pointer border border-outline-variant/30 hover:border-primary/40"
+          className="rounded-xl bg-white text-slate-900 border border-outline-variant/40 hover:border-[#1f4478]/50 hover:shadow-md transition-all cursor-pointer overflow-hidden flex flex-col justify-between text-left p-0"
         >
-          <div className="flex items-center justify-between">
-            <span className="font-label-md text-[11px] text-on-surface-variant uppercase tracking-wider font-bold truncate">
-              Staff & Faculty
-            </span>
-            <span className="inline-flex items-center px-1.5 py-0.2 rounded bg-rose-50 text-primary font-semibold text-[10px]">
-              Team
-            </span>
-          </div>
-          <div className="my-1.5">
-            <div className="flex items-baseline gap-1">
-              <span className="font-display font-bold text-xl lg:text-2xl text-slate-900 font-data-mono">
-                {totalTeachersCount + totalNonTeachingStaffCount}
-              </span>
-              <span className="text-[11px] text-on-surface-variant">personnel</span>
+          <div className="p-3.5 flex items-center gap-3 w-full">
+            <div className="w-12 h-12 rounded-full bg-[#1f4478] text-white flex items-center justify-center shrink-0 shadow-xs">
+              <span className="material-symbols-outlined text-[24px]">co_present</span>
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="font-display font-black text-2xl text-slate-900 font-data-mono leading-tight">
+                {totalTeachersCount}
+              </div>
+              <div className="text-xs font-semibold text-slate-700 truncate">Teachers</div>
             </div>
           </div>
-          <div className="pt-1.5 border-t border-surface-container flex items-center justify-between text-[11px] text-on-surface-variant">
-            <span className="text-[10px] text-primary font-bold">{totalTeachersCount} Teachers</span>
-            <span>·</span>
-            <span className="text-[10px] text-slate-800 font-bold">{totalNonTeachingStaffCount} Ops</span>
+          <div className="w-full px-3.5 py-2 bg-[#eef2ff] border-t border-indigo-100 flex items-center justify-between text-xs font-semibold text-slate-800">
+            <span className="truncate">{totalNonTeachingStaffCount} Support Staff</span>
+            <span className="text-[#1f4478] shrink-0">Roster →</span>
           </div>
-        </div>
+        </button>
 
-        {/* 3. Daily Attendance % */}
-        <div
-          onClick={() => onNavigateTab('attendance-register')}
-          className="rounded-xl bg-surface-container-lowest p-3 flex flex-col justify-between shadow-xs relative overflow-hidden group hover:shadow-md transition-all cursor-pointer border border-outline-variant/30 hover:border-success/40"
+        {/* 3. Sponsored Learners */}
+        <button
+          type="button"
+          onClick={() => onNavigateTab('sponsored-students')}
+          className="rounded-xl bg-white text-slate-900 border border-outline-variant/40 hover:border-emerald-600/50 hover:shadow-md transition-all cursor-pointer overflow-hidden flex flex-col justify-between text-left p-0"
         >
-          <div className="flex items-center justify-between">
-            <span className="font-label-md text-[11px] text-on-surface-variant uppercase tracking-wider font-bold truncate">
-              {selectedAttendanceDate === todayIso ? 'Roll Call Today' : `Attendance (${selectedAttendanceDate})`}
-            </span>
-            <span className={`inline-flex items-center text-[10px] font-bold px-1.5 py-0.2 rounded ${hasRegisterDataToday ? 'bg-success-container text-on-success-container' : 'bg-surface-container-low text-slate-600'}`}>
-              {hasRegisterDataToday ? 'Recorded' : 'Pending'}
-            </span>
-          </div>
-          <div className="my-1.5">
-            <div className="flex items-baseline gap-1">
-              <span className="font-display font-bold text-xl lg:text-2xl text-success font-data-mono">
-                {hasRegisterDataToday ? `${avgAttendancePct}%` : '--%'}
-              </span>
-              <span className="text-[11px] text-on-surface-variant">
-                {hasRegisterDataToday ? 'attendance' : 'not recorded'}
-              </span>
+          <div className="p-3.5 flex items-center gap-3 w-full">
+            <div className="w-12 h-12 rounded-full bg-[#1ea83a] text-white flex items-center justify-center shrink-0 shadow-xs">
+              <span className="material-symbols-outlined text-[24px]">volunteer_activism</span>
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="font-display font-black text-2xl text-slate-900 font-data-mono leading-tight">
+                {sponsoredLearnersCount}
+              </div>
+              <div className="text-xs font-semibold text-slate-700 truncate">Sponsored Learners</div>
             </div>
           </div>
-          <div className="pt-1.5 border-t border-surface-container flex items-center justify-between text-[11px] text-on-surface-variant flex-wrap gap-1">
-            {hasRegisterDataToday ? (
-              <>
-                <span className="text-[10px] text-success font-bold font-data-mono">
-                  {totalPresentToday} Present
-                </span>
-                {lateStudentsCount > 0 && (
-                  <span className="text-[10px] text-amber-700 font-bold font-data-mono">
-                    · {lateStudentsCount} Late
-                  </span>
+          <div className="w-full px-3.5 py-2 bg-[#e8f8ed] border-t border-emerald-100 flex items-center justify-between text-xs font-semibold text-emerald-900">
+            <span className="truncate">≈ {sponsoredSharePct}% of total</span>
+            <span className="text-emerald-800 shrink-0">Scholarships →</span>
+          </div>
+        </button>
+
+        {/* 4. Fees Paid */}
+        <button
+          type="button"
+          onClick={() => onNavigateTab('invoices-mpesa')}
+          className="rounded-xl bg-white text-slate-900 border border-outline-variant/40 hover:border-violet-600/50 hover:shadow-md transition-all cursor-pointer overflow-hidden flex flex-col justify-between text-left p-0"
+        >
+          <div className="p-3.5 flex items-center gap-3 w-full">
+            <div className="w-12 h-12 rounded-full bg-[#6d28d9] text-white flex items-center justify-center shrink-0 shadow-xs">
+              <span className="material-symbols-outlined text-[24px]">account_balance_wallet</span>
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="font-display font-black text-lg xl:text-xl text-slate-900 font-data-mono leading-tight truncate">
+                KSh {currentTotalFee.toLocaleString()}
+              </div>
+              <div className="text-xs font-semibold text-slate-700 truncate">Fees Paid</div>
+            </div>
+          </div>
+          <div className="w-full px-3.5 py-2 bg-[#f3e8ff] border-t border-purple-100 flex items-center justify-between text-xs font-semibold text-purple-950">
+            <span className="truncate">{feePct}% collected</span>
+            <span className="text-purple-900 shrink-0">Ledger →</span>
+          </div>
+        </button>
+
+        {/* 5. Outstanding Fees */}
+        <button
+          type="button"
+          onClick={() => onNavigateTab('arrears')}
+          className="rounded-xl bg-white text-slate-900 border border-outline-variant/40 hover:border-orange-500/50 hover:shadow-md transition-all cursor-pointer overflow-hidden flex flex-col justify-between text-left p-0"
+        >
+          <div className="p-3.5 flex items-center gap-3 w-full">
+            <div className="w-12 h-12 rounded-full bg-[#f97316] text-white flex items-center justify-center shrink-0 shadow-xs">
+              <span className="material-symbols-outlined text-[24px]">warning</span>
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="font-display font-black text-lg xl:text-xl text-slate-900 font-data-mono leading-tight truncate">
+                KSh {feeArrears.toLocaleString()}
+              </div>
+              <div className="text-xs font-semibold text-slate-700 truncate">Outstanding Fees</div>
+            </div>
+          </div>
+          <div className="w-full px-3.5 py-2 bg-[#ffedd5] border-t border-orange-200/70 flex items-center justify-between text-xs font-bold text-[#7a1228]">
+            <span>{defaultersCount} Defaulters</span>
+            <span className="shrink-0">Take Action →</span>
+          </div>
+        </button>
+      </div>
+
+      {/* 4. Proposed Admin Dashboard Middle Row: Academic Performance, Class Enrollment & Quick Actions */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        {/* 4a. Academic Performance Overview (5 cols) */}
+        <div className="lg:col-span-5 rounded-xl bg-white border border-outline-variant/40 shadow-xs overflow-hidden flex flex-col">
+          <div className="bg-[#7a1228] text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="material-symbols-outlined text-[20px]">bar_chart</span>
+              <h2 className="font-bold text-sm tracking-tight truncate">
+                Academic Performance Overview
+              </h2>
+            </div>
+            {availablePeriods?.terms && availablePeriods.terms.length > 0 && (
+              <select
+                aria-label="Chart Term Filter"
+                value={selectedTermId}
+                onChange={(e) => handleTermChange(e.target.value)}
+                className="bg-white text-slate-900 text-xs font-bold px-2.5 py-1 rounded-md border border-white/50 focus:outline-none cursor-pointer"
+              >
+                {availablePeriods.terms.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {summaryData?.academicPeriod?.year ? `${summaryData.academicPeriod.year} ` : ''}
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+
+          <div className="p-4 flex-1 flex flex-col justify-between">
+            {analyticsError ? (
+              <div className="py-8 text-center text-xs text-slate-600 bg-slate-50 rounded-xl border border-slate-200 px-3">
+                Academic performance analytics are currently unavailable. Retry the dashboard to load assessment summaries.
+              </div>
+            ) : academicChartSubjects.length === 0 ? (
+              <div className="py-8 px-4 text-center bg-slate-50 rounded-xl border border-dashed border-slate-300 flex flex-col items-center justify-center gap-2 flex-1">
+                <span className="material-symbols-outlined text-slate-400 text-[32px]">query_stats</span>
+                <p className="text-xs font-semibold text-slate-700">
+                  No summative assessment marks recorded yet for {academicPeriodLabel}.
+                </p>
+                <p className="text-[11px] text-slate-500">
+                  Subject mean bars appear here automatically as teachers submit CBC assessment scores.
+                </p>
+                {onOpenUploadMarks && (
+                  <button
+                    type="button"
+                    onClick={onOpenUploadMarks}
+                    className="mt-1 px-3 py-1.5 rounded-lg bg-[#7a1228] hover:bg-[#5e0e20] text-white text-xs font-bold cursor-pointer"
+                  >
+                    Upload Assessment Marks
+                  </button>
                 )}
-                {sickStudentsCount>0&&<span className="text-blue-800 font-semibold"> · {sickStudentsCount} Sick</span>}
-                {excusedStudentsCount > 0 && (
-                  <span className="text-[10px] text-primary font-bold font-data-mono">
-                    · {excusedStudentsCount} Excused
-                  </span>
-                )}
-                <span className="text-[10px] text-error font-bold font-data-mono">
-                  {absentStudentsCount} Absent
-                </span>
-              </>
+              </div>
             ) : (
-              <span className="text-[10px] text-slate-500 italic">
-                Attendance not yet recorded
-              </span>
+              <div className="flex flex-col gap-3">
+                {/* Term Legend */}
+                <div className="flex flex-wrap items-center justify-center gap-4 text-xs font-semibold text-slate-700">
+                  {termSeries.map((series) => (
+                    <span key={series.termId} className="inline-flex items-center gap-1.5">
+                      <span
+                        className="w-2.5 h-2.5 rounded-xs inline-block"
+                        style={{ backgroundColor: series.color }}
+                      />
+                      <span>{series.termName}</span>
+                    </span>
+                  ))}
+                </div>
+
+                {/* Grouped Bar Chart Plot */}
+                <div className="overflow-x-auto pb-1">
+                  <div className="min-w-[300px] flex gap-2 items-stretch pt-4">
+                    {/* Y-Axis Scale */}
+                    <div className="flex flex-col justify-between h-44 text-[10px] font-semibold text-slate-500 pr-1 text-right select-none shrink-0">
+                      <span>100%</span>
+                      <span>80%</span>
+                      <span>60%</span>
+                      <span>40%</span>
+                      <span>20%</span>
+                      <span>0%</span>
+                    </div>
+
+                    {/* Bars Area */}
+                    <div className="flex-1 flex flex-col">
+                      <div className="relative h-44 border-l border-b border-slate-300 flex items-end justify-around gap-2 px-1">
+                        {/* Horizontal grid lines */}
+                        <div className="absolute inset-0 pointer-events-none flex flex-col justify-between">
+                          {[0, 1, 2, 3, 4, 5].map((lineIdx) => (
+                            <div
+                              key={lineIdx}
+                              className={`w-full border-t ${lineIdx === 5 ? 'border-transparent' : 'border-slate-200/80'}`}
+                            />
+                          ))}
+                        </div>
+
+                        {academicChartSubjects.map((subjectName) => (
+                          <div
+                            key={subjectName}
+                            className="relative z-10 flex-1 h-full flex items-end justify-center gap-1 px-0.5"
+                          >
+                            {termSeries.map((series) => {
+                              const pct = series.byAreaName[subjectName];
+                              if (pct === undefined) return null;
+                              const clamped = Math.max(0, Math.min(100, pct));
+                              return (
+                                <div
+                                  key={`${subjectName}-${series.termId}`}
+                                  className="flex flex-col items-center justify-end h-full min-w-[14px] max-w-[26px] flex-1"
+                                  title={`${subjectName} (${series.termName}): ${clamped}%`}
+                                >
+                                  <span className="text-[10px] font-bold text-slate-800 leading-none mb-1 font-data-mono">
+                                    {clamped}%
+                                  </span>
+                                  <div
+                                    className="w-full rounded-t-xs transition-all duration-300"
+                                    style={{
+                                      height: `${Math.max(4, clamped)}%`,
+                                      backgroundColor: series.color,
+                                    }}
+                                  />
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Subject Labels */}
+                      <div className="flex items-start justify-around gap-2 px-1 pt-2">
+                        {academicChartSubjects.map((subjectName) => (
+                          <span
+                            key={subjectName}
+                            title={subjectName}
+                            className="flex-1 text-center text-[11px] font-semibold text-slate-800 leading-tight line-clamp-2"
+                          >
+                            {subjectName}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
             )}
           </div>
         </div>
 
-        {/* 4. Verified Fee Collections */}
-        <div
-          onClick={() => onNavigateTab('invoices-mpesa')}
-          className="rounded-xl bg-surface-container-lowest p-3 flex flex-col justify-between shadow-xs relative overflow-hidden group hover:shadow-md transition-all cursor-pointer border border-outline-variant/30 hover:border-emerald-500/40"
-        >
-          <div className="flex items-center justify-between">
-            <span className="font-label-md text-[11px] text-on-surface-variant uppercase tracking-wider font-bold truncate">
-              Verified Fees
-            </span>
-            <span className="inline-flex items-center text-emerald-800 font-semibold text-[10px] bg-emerald-50 px-1.5 py-0.2 rounded">
-              {feePct}%
+        {/* 4b. Learner Enrollment by Class (4 cols) */}
+        <div className="lg:col-span-4 rounded-xl bg-white border border-outline-variant/40 shadow-xs overflow-hidden flex flex-col">
+          <div className="bg-[#7a1228] text-white px-4 py-3 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="material-symbols-outlined text-[20px]">pie_chart</span>
+              <h2 className="font-bold text-sm tracking-tight truncate">
+                Learner Enrollment by Class
+              </h2>
+            </div>
+            <span className="text-[11px] font-semibold text-rose-100 shrink-0">
+              {enrollmentDonutData.slices.length} classes
             </span>
           </div>
-          <div className="my-1.5">
-            <div className="font-bold text-base lg:text-lg text-emerald-700 tracking-tight font-data-mono truncate">
-              KES {currentTotalFee.toLocaleString()}
-            </div>
-            <div className="text-[10px] text-on-surface-variant truncate">
-              Billed: KES {targetFee.toLocaleString()}
-            </div>
-          </div>
-          <div className="pt-1.5 border-t border-surface-container flex items-center justify-between text-[11px]">
-            <span className="text-on-surface-variant text-[10px]">Collected</span>
-            <span className="font-bold text-emerald-700 font-data-mono">{feePct}% Rate</span>
+
+          <div className="p-4 flex-1 flex flex-col justify-center">
+            {enrollmentDonutData.slices.length === 0 ? (
+              <div className="py-8 text-center text-xs text-slate-500 bg-slate-50 rounded-xl">
+                No active class enrollments found yet.
+              </div>
+            ) : (
+              <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-center justify-between gap-4">
+                {/* Donut Chart */}
+                <div className="relative w-36 h-36 shrink-0 flex items-center justify-center">
+                  <svg viewBox="0 0 140 140" className="w-36 h-36 -rotate-90" role="img" aria-label="Learner enrollment by class donut chart">
+                    <circle
+                      cx="70"
+                      cy="70"
+                      r={enrollmentDonutData.radius}
+                      fill="transparent"
+                      stroke="#f1f5f9"
+                      strokeWidth="22"
+                    />
+                    {enrollmentDonutData.slices.map((slice) => (
+                      <circle
+                        key={slice.id}
+                        cx="70"
+                        cy="70"
+                        r={enrollmentDonutData.radius}
+                        fill="transparent"
+                        stroke={slice.color}
+                        strokeWidth="22"
+                        strokeDasharray={`${slice.strokeLength} ${enrollmentDonutData.circumference}`}
+                        strokeDashoffset={slice.dashOffset}
+                      >
+                        <title>{`${slice.name}: ${slice.total} learners (${slice.boys}B, ${slice.girls}G)`}</title>
+                      </circle>
+                    ))}
+                  </svg>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+                    <span className="font-display font-black text-xl text-slate-900 leading-none font-data-mono">
+                      {enrollmentDonutData.totalInDonut}
+                    </span>
+                    <span className="text-[11px] font-bold text-slate-600 mt-0.5">Total</span>
+                  </div>
+                </div>
+
+                {/* Class Breakdown List */}
+                <div className="w-full flex-1 space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                  {enrollmentDonutData.slices.map((slice) => (
+                    <button
+                      key={slice.id}
+                      type="button"
+                      onClick={() => onNavigateTab('classes-streams')}
+                      className="w-full flex items-center justify-between gap-2 px-2 py-1 rounded-md bg-white hover:bg-rose-50 text-slate-800 text-xs transition-colors cursor-pointer"
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <span
+                          className="w-2.5 h-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: slice.color }}
+                        />
+                        <span className="font-semibold truncate">{slice.name}</span>
+                      </span>
+                      <span className="font-bold font-data-mono text-slate-900 shrink-0">
+                        {slice.total}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
-        {/* 5. Outstanding Arrears & Outflows */}
-        <div
-          onClick={() => onNavigateTab('arrears')}
-          className="rounded-xl bg-surface-container-lowest p-3 flex flex-col justify-between shadow-xs relative overflow-hidden group hover:shadow-md transition-all cursor-pointer border border-outline-variant/30 hover:border-rose-500/40"
-        >
-          <div className="flex items-center justify-between">
-            <span className="font-label-md text-[11px] text-on-surface-variant uppercase tracking-wider font-bold truncate">
-              Fee Arrears
-            </span>
-            <span className="inline-flex items-center text-rose-800 font-semibold text-[10px] bg-rose-50 px-1.5 py-0.2 rounded">
-              {defaultersCount} Defaulters
-            </span>
+        {/* 4c. Quick Actions Panel (3 cols) */}
+        <div className="lg:col-span-3 rounded-xl bg-white border border-outline-variant/40 shadow-xs overflow-hidden flex flex-col">
+          <div className="bg-[#7a1228] text-white px-4 py-3 flex items-center gap-2">
+            <span className="material-symbols-outlined text-[20px]">bolt</span>
+            <h2 className="font-bold text-sm tracking-tight">Quick Actions</h2>
           </div>
-          <div className="my-1.5">
-            <div className="font-bold text-base lg:text-lg text-rose-700 tracking-tight font-data-mono truncate">
-              KES {feeArrears.toLocaleString()}
-            </div>
-            <div className="text-[10px] text-on-surface-variant truncate">
-              Expenses: KES {totalExpenses.toLocaleString()}
-            </div>
-          </div>
-          <div className="pt-1.5 border-t border-surface-container flex items-center justify-between text-[11px] text-rose-800 font-bold">
-            <span className="text-[10px]">Net Cash</span>
-            <span className="font-data-mono text-[10px] font-bold text-slate-800">
-              KES {netOperatingCash.toLocaleString()}
-            </span>
-          </div>
-        </div>
 
-        {/* 6. CBC Proficiency */}
-        <div
-          onClick={() => onNavigateTab('report-cards')}
-          className="rounded-xl bg-surface-container-lowest p-3 flex flex-col justify-between shadow-xs relative overflow-hidden group hover:shadow-md transition-all cursor-pointer border border-outline-variant/30 hover:border-amber-500/40"
-        >
-          <div className="flex items-center justify-between">
-            <span className="font-label-md text-[11px] text-on-surface-variant uppercase tracking-wider font-bold truncate">
-              CBE Proficiency
-            </span>
-            <span className="inline-flex items-center text-amber-800 font-semibold text-[10px] bg-amber-50 px-1.5 py-0.2 rounded">
-              Curriculum
-            </span>
-          </div>
-          <div className="my-1.5">
-            <div className="flex items-baseline gap-1">
-              <span className="font-display font-bold text-xl lg:text-2xl text-amber-950 font-data-mono">
-                {totalAssessments > 0 ? `${proficientPct}%` : '--'}
-              </span>
-              <span className="text-[11px] text-on-surface-variant">EE+ME</span>
-            </div>
-          </div>
-          <div className="pt-1.5 border-t border-surface-container flex items-center justify-between text-[11px] text-on-surface-variant">
-            <span className="text-[10px] truncate">{totalAssessments} Assessed</span>
-            <span className="text-[10px] text-primary font-bold">Reports →</span>
+          <div className="p-3 flex-1 flex flex-col justify-between gap-2">
+            <button
+              type="button"
+              onClick={onOpenAdmitModal}
+              className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg bg-[#fdf2f4] hover:bg-[#fae6ea] text-slate-900 border border-[#f2d0d8] text-left font-semibold text-xs transition-colors cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[#7a1228] text-[19px]">person_add</span>
+              <span>Add New Learner</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => (onOpenUploadMarks ? onOpenUploadMarks() : onOpenCBCModal())}
+              className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg bg-[#fdf2f4] hover:bg-[#fae6ea] text-slate-900 border border-[#f2d0d8] text-left font-semibold text-xs transition-colors cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[#7a1228] text-[19px]">assignment_add</span>
+              <span>Record Assessment</span>
+            </button>
+            <button
+              type="button"
+              onClick={onOpenMpesa}
+              className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg bg-[#fdf2f4] hover:bg-[#fae6ea] text-slate-900 border border-[#f2d0d8] text-left font-semibold text-xs transition-colors cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[#7a1228] text-[19px]">credit_card</span>
+              <span>Post Fee Payment</span>
+            </button>
+            <button
+              type="button"
+              onClick={onOpenExportReport}
+              className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg bg-[#fdf2f4] hover:bg-[#fae6ea] text-slate-900 border border-[#f2d0d8] text-left font-semibold text-xs transition-colors cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[#7a1228] text-[19px]">analytics</span>
+              <span>Generate Reports</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenSmsModal('all')}
+              className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg bg-[#fdf2f4] hover:bg-[#fae6ea] text-slate-900 border border-[#f2d0d8] text-left font-semibold text-xs transition-colors cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[#7a1228] text-[19px]">mail</span>
+              <span>Send Message</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('database-backups')}
+              className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg bg-[#fdf2f4] hover:bg-[#fae6ea] text-slate-900 border border-[#f2d0d8] text-left font-semibold text-xs transition-colors cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[#7a1228] text-[19px]">storage</span>
+              <span>Backup Data</span>
+            </button>
           </div>
         </div>
       </div>
 
-      {/* 4. Active Classes & Cohort Pupil Distribution */}
-      <div className="my-2 space-y-2">
-        <div className="flex items-center justify-between px-1">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-            <span className="material-symbols-outlined text-primary text-base">meeting_room</span>
-            Active Cohorts & Class Enrolment Distribution
-          </span>
-          <span className="text-[11px] text-slate-500 font-medium">
-            {gradeEnrollmentBreakdown.length} Classes Evaluated
-          </span>
+      {/* 4d. Proposed Admin Dashboard Bottom Row: Recent Activities, Fee Collection Summary, System Notifications */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        {/* Recent Activities (5 cols) */}
+        <div className="lg:col-span-5 rounded-xl bg-white border border-outline-variant/40 shadow-xs overflow-hidden flex flex-col">
+          <div className="bg-[#7a1228] text-white px-4 py-3 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="material-symbols-outlined text-[20px]">history</span>
+              <h2 className="font-bold text-sm tracking-tight">Recent Activities</h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('system-logs')}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#5e0d1f] hover:bg-[#490917] text-white text-xs font-bold transition-colors cursor-pointer"
+            >
+              <span>View All →</span>
+            </button>
+          </div>
+
+          <div className="p-4 flex-1 divide-y divide-slate-100">
+            {systemActivities.length === 0 ? (
+              <div className="py-8 text-center text-xs text-slate-500 bg-slate-50 rounded-xl">
+                No recent system activities recorded for this session.
+              </div>
+            ) : (
+              systemActivities.slice(0, 4).map((act) => (
+                <div key={act.id} className="py-2.5 first:pt-0 last:pb-0 flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-3 min-w-0">
+                    <div
+                      className={`w-9 h-9 rounded-full ${
+                        act.badgeColor || 'bg-rose-100 text-[#7a1228]'
+                      } flex items-center justify-center shrink-0`}
+                    >
+                      <span className="material-symbols-outlined text-[18px]">{act.icon}</span>
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-slate-900 leading-snug line-clamp-1">
+                        {act.title}
+                      </p>
+                      <p className="text-xs text-slate-600 leading-snug line-clamp-2 mt-0.5">
+                        {act.description}
+                      </p>
+                      {act.ref && (
+                        <span className="text-[11px] text-slate-500 block mt-0.5 truncate">
+                          {act.ref}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <span className="text-[11px] font-semibold text-slate-500 shrink-0 font-data-mono">
+                    {act.timestamp}
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5">
-          {gradeEnrollmentBreakdown.map((c) => (
-            <div
-              key={c.id}
-              onClick={() => onNavigateTab('classes-streams')}
-              className="p-3 rounded-xl bg-surface-container-lowest border border-outline-variant/30 hover:border-primary/50 hover:shadow-xs transition-all cursor-pointer flex flex-col justify-between space-y-2"
-            >
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-xs text-slate-900 truncate" title={c.name}>
-                  {c.name}
-                </span>
-                <span className="w-6 h-6 rounded-md bg-primary/10 text-primary flex items-center justify-center font-bold text-[10px]">
-                  {c.name.split(' ').map((n: string) => n[0]).join('')}
-                </span>
+        {/* Fee Collection Summary (3 cols) */}
+        <div className="lg:col-span-3 rounded-xl bg-white border border-outline-variant/40 shadow-xs overflow-hidden flex flex-col">
+          <div className="bg-[#7a1228] text-white px-4 py-3 flex items-center gap-2">
+            <span className="material-symbols-outlined text-[20px]">savings</span>
+            <h2 className="font-bold text-sm tracking-tight">Fee Collection Summary</h2>
+          </div>
+
+          <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+            <div className="flex items-center justify-between gap-3">
+              {/* Green Collection Ring */}
+              <div className="relative w-24 h-24 shrink-0 flex items-center justify-center">
+                <svg viewBox="0 0 110 110" className="w-24 h-24 -rotate-90" role="img" aria-label={`Fee collection rate ${feeRingMath.clampedPct}%`}>
+                  <circle
+                    cx="55"
+                    cy="55"
+                    r={feeRingMath.radius}
+                    fill="transparent"
+                    stroke="#e2e8f0"
+                    strokeWidth="12"
+                  />
+                  <circle
+                    cx="55"
+                    cy="55"
+                    r={feeRingMath.radius}
+                    fill="transparent"
+                    stroke="#22a83a"
+                    strokeWidth="12"
+                    strokeLinecap="round"
+                    strokeDasharray={feeRingMath.circumference}
+                    strokeDashoffset={feeRingMath.dashOffset}
+                  />
+                </svg>
+                <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+                  <span className="font-display font-black text-lg text-slate-900 leading-none font-data-mono">
+                    {feeRingMath.clampedPct}%
+                  </span>
+                  <span className="text-[10px] font-bold text-slate-600 mt-0.5 leading-tight">
+                    Collection Rate
+                  </span>
+                </div>
               </div>
 
-              <div>
-                <div className="text-xl font-black font-data-mono text-slate-900 leading-tight">
-                  {c.total}
-                  <span className="text-[10px] text-on-surface-variant font-normal ml-1">Pupils</span>
+              {/* Collected & Expected Breakdown */}
+              <div className="flex-1 min-w-0 space-y-2">
+                <div>
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
+                    <span className="w-2 h-2 rounded-full bg-[#22a83a]" />
+                    <span>Collected</span>
+                  </div>
+                  <div className="font-bold text-sm text-slate-900 font-data-mono truncate">
+                    KSh {currentTotalFee.toLocaleString()}
+                  </div>
                 </div>
-                <div className="flex items-center gap-1.5 text-[10px] text-slate-500 font-medium mt-0.5">
-                  <span className="text-primary font-bold">{c.boys}B</span>
-                  <span>·</span>
-                  <span className="text-pink-700 font-bold">{c.girls}G</span>
+                <div>
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
+                    <span className="w-2 h-2 rounded-full bg-[#7a1228]" />
+                    <span>Expected</span>
+                  </div>
+                  <div className="font-bold text-sm text-slate-900 font-data-mono truncate">
+                    KSh {targetFee.toLocaleString()}
+                  </div>
                 </div>
-              </div>
-
-              <div className="w-full bg-surface-container-low rounded-full h-1 overflow-hidden">
-                <div
-                  className="bg-[#7a1228] h-1 rounded-full transition-all duration-300"
-                  style={{ width: `${Math.min(100, Math.round((c.total / 40) * 100))}%` }}
-                />
               </div>
             </div>
-          ))}
+
+            <button
+              type="button"
+              onClick={() => onNavigateTab('arrears')}
+              className="w-full rounded-lg bg-[#fbe8ec] hover:bg-[#f7d8df] border border-rose-200 px-3 py-2 text-center transition-colors cursor-pointer"
+            >
+              <span className="text-[11px] font-semibold text-slate-700 block">Balance</span>
+              <span className="font-display font-black text-base text-[#7a1228] font-data-mono">
+                KSh {feeArrears.toLocaleString()}
+              </span>
+            </button>
+          </div>
+        </div>
+
+        {/* System Notifications (4 cols) */}
+        <div className="lg:col-span-4 rounded-xl bg-white border border-outline-variant/40 shadow-xs overflow-hidden flex flex-col">
+          <div className="bg-[#7a1228] text-white px-4 py-3 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="material-symbols-outlined text-[20px]">notifications</span>
+              <h2 className="font-bold text-sm tracking-tight truncate">System Notifications</h2>
+              <span className="px-1.5 py-0.5 rounded-full bg-[#e11d48] text-white text-[11px] font-black font-data-mono leading-none">
+                {systemNotifications.length}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('system-logs')}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#5e0d1f] hover:bg-[#490917] text-white text-xs font-bold transition-colors cursor-pointer shrink-0"
+            >
+              <span>View All →</span>
+            </button>
+          </div>
+
+          <div className="p-4 flex-1 divide-y divide-slate-100">
+            {systemNotifications.length === 0 ? (
+              <div className="py-6 flex items-center gap-3 text-xs text-emerald-800 bg-emerald-50 rounded-xl px-3 border border-emerald-200">
+                <span className="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                  <span className="material-symbols-outlined text-[16px]">check</span>
+                </span>
+                <span className="font-semibold">All monitored school checks are up to date.</span>
+              </div>
+            ) : (
+              systemNotifications.slice(0, 4).map((notif) => (
+                <div key={notif.id} className="py-2.5 first:pt-0 last:pb-0 flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <span
+                      className={`w-7 h-7 rounded-full ${notif.iconBg} flex items-center justify-center shrink-0 mt-0.5`}
+                    >
+                      <span className="material-symbols-outlined text-[16px]">{notif.icon}</span>
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-slate-900 leading-snug">{notif.title}</p>
+                      <p className="text-[11px] text-slate-600 leading-snug mt-0.5">{notif.subtitle}</p>
+                      {notif.tab && notif.actionLabel && (
+                        <button
+                          type="button"
+                          onClick={() => onNavigateTab(notif.tab)}
+                          className="mt-1 inline-flex items-center gap-0.5 text-[11px] font-bold text-[#1d4ed8] bg-white hover:bg-blue-50 px-1.5 py-0.5 rounded cursor-pointer"
+                        >
+                          <span>{notif.actionLabel} →</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <span className="text-[11px] font-semibold text-slate-500 shrink-0">{notif.meta}</span>
+                </div>
+              ))
+            )}
+          </div>
         </div>
       </div>
 
@@ -1053,10 +1661,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </div>
 
-      {/* 7. Secondary Analytic Row: Finance Streams & Live System Audit Activity */}
+      {/* 7. Secondary Analytic Row: Finance Streams */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-md my-sm">
-        {/* Finance Streams (8 Cols) - Real Ledger Data, No Fake Multipliers */}
-        <div className="lg:col-span-8 rounded-xl bg-surface-container-lowest p-lg shadow-xs flex flex-col justify-between border border-outline-variant/30">
+        {/* Finance Streams (Full Width) - Real Ledger Data, No Fake Multipliers */}
+        <div className="lg:col-span-12 rounded-xl bg-surface-container-lowest p-lg shadow-xs flex flex-col justify-between border border-outline-variant/30">
           <div>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-sm pb-md">
               <div>
@@ -1148,8 +1756,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 Highest Outstanding Fee Balances by Class
               </span>
               <button
+                type="button"
                 onClick={() => onNavigateTab('arrears')}
-                className="text-xs font-semibold text-primary hover:underline cursor-pointer"
+                className="text-xs font-semibold text-primary bg-white hover:underline px-1.5 py-0.5 rounded cursor-pointer"
               >
                 View All Defaulters →
               </button>
@@ -1187,75 +1796,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 ))
               )}
             </div>
-          </div>
-        </div>
-
-        {/* Live System Activity (4 Cols) - From Real SystemLog Audit Repository */}
-        <div className="lg:col-span-4 rounded-xl bg-surface-container-lowest p-lg shadow-xs flex flex-col justify-between border border-outline-variant/30">
-          <div>
-            <div className="flex items-center justify-between pb-sm">
-              <div className="flex items-center gap-xs">
-                <span className="material-symbols-outlined text-primary text-[20px]">history</span>
-                <h2 className="font-headline-md text-headline-md text-on-surface font-semibold">
-                  Live Audit Activity
-                </h2>
-              </div>
-              <span className="relative flex h-2.5 w-2.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-success opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-success"></span>
-              </span>
-            </div>
-            <p className="font-label-md text-label-md text-on-surface-variant mb-md">
-              Authoritative audit log of portal logins, approvals, and financial events
-            </p>
-
-            <div className="flex flex-col gap-md">
-              {systemActivities.length === 0 ? (
-                <div className="py-8 text-center text-xs text-on-surface-variant bg-surface-container-low rounded-xl">
-                  No system activity logs recorded yet for this session.
-                </div>
-              ) : (
-                systemActivities.slice(0, 5).map((act) => (
-                  <div key={act.id} className="flex gap-sm items-start">
-                    <div
-                      className={`w-8 h-8 rounded-full ${
-                        act.badgeColor || 'bg-surface-container-highest text-primary'
-                      } flex items-center justify-center shrink-0`}
-                    >
-                      <span className="material-symbols-outlined text-[18px]">{act.icon}</span>
-                    </div>
-                    <div className="flex flex-col flex-1 min-w-0">
-                      <div className="flex items-center justify-between">
-                        <span className="font-body-md text-body-md font-semibold text-on-surface truncate">
-                          {act.title}
-                        </span>
-                        <span className="font-data-mono text-data-mono text-on-surface-variant shrink-0 text-xs">
-                          {act.timestamp}
-                        </span>
-                      </div>
-                      <p className="font-body-md text-body-md text-on-surface-variant text-[13px] leading-snug mt-0.5 line-clamp-2">
-                        {act.description}
-                      </p>
-                      {act.ref && (
-                        <span className="font-data-mono text-[11px] text-outline mt-0.5 truncate block">
-                          {act.ref}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-
-          <div className="mt-md pt-sm">
-            <button
-              onClick={() => onNavigateTab('system-logs')}
-              className="w-full py-xs rounded-lg bg-surface-container text-primary font-label-md text-label-md font-semibold flex items-center justify-center gap-xs hover:bg-surface-container-highest transition-colors cursor-pointer"
-            >
-              <span>View All System Logs</span>
-              <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
-            </button>
           </div>
         </div>
       </div>
