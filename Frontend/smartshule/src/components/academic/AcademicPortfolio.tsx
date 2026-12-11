@@ -1,96 +1,1143 @@
-import {academicPrintHtml} from '../../utils/academicPrint';
-import React,{useEffect,useRef,useState} from 'react';
-import {academicRequest,apiService,captureApiRequestScope,downloadAcademicFile} from '../../services/api';
-import {useAuth} from '../../context/AuthContext';
+import { academicPrintHtml } from '../../utils/academicPrint';
+import React, { useEffect, useRef, useState } from 'react';
+import { academicRequest, apiService, captureApiRequestScope, downloadAcademicFile } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
 
-const categories=['DAILY','FORMATIVE','SUMMATIVE','PORTFOLIO','PROGRESS_REPORTS','REPORT_DOWNLOADS'];
-const managers=['SUPER_ADMIN','ADMIN','SCHOOL_ADMIN','HEAD_TEACHER','DEPUTY_HEAD_TEACHER'];
-const label=(text:string)=>text.toLowerCase().replaceAll('_',' ');
-const portfolioQuery=(values:Record<string,unknown>)=>new URLSearchParams(Object.fromEntries(Object.entries(values).filter(([,value])=>value!==undefined&&value!=='').map(([key,value])=>[key,String(value)])));
-const levels:Record<string,string>={EE:'Exceeding Expectations',ME:'Meeting Expectations',AE:'Approaching Expectations',BE:'Below Expectations'};
-export function AcademicRestrictedNotice({contact}:{contact?:{name?:string;phone?:string;email?:string}}){return <section role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-2"><h3 className="font-bold">Academic Records Access Restricted</h3><p className="text-sm">Access to this learner’s academic records is currently restricted. Please contact the school administration for assistance and clearance.</p><p className="text-sm">{contact?.name}</p><div className="flex flex-wrap gap-3">{contact?.phone&&<a className="ui-button ui-button-secondary" href={`tel:${contact.phone}`}>Call school</a>}{contact?.email&&<a className="ui-button ui-button-secondary" href={`mailto:${contact.email}`}>Email school</a>}</div></section>;}
-export function AcademicAccessControl({studentId}:{studentId:string}){
- const [data,setData]=useState<any>(null),[finance,setFinance]=useState<any>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[reason,setReason]=useState(''),[remarks,setRemarks]=useState(''),[expires,setExpires]=useState(''),[selected,setSelected]=useState(categories),[confirm,setConfirm]=useState<boolean|null>(null);
- const {user}=useAuth();const allowed=managers.includes(user?.role||'');
- useEffect(()=>{let live=true;const scope=captureApiRequestScope();setData(null);setFinance(null);setError('');if(!allowed)return;
- academicRequest(`/learners/${encodeURIComponent(studentId)}/access`).then(r=>{if(live&&scope())setData(r.data);}).catch(e=>{if(live&&scope())setError(e.message);});
- apiService.getLearnerFeePosition(studentId).then(r=>{if(live&&scope())setFinance(r.data?.financialPosition);}).catch(()=>{});return()=>{live=false;};},[studentId,allowed,user?.id]);
- async function save(){if(confirm===null)return;setBusy(true);setError('');try{const r=await academicRequest(`/learners/${encodeURIComponent(studentId)}/access`,{method:'POST',body:JSON.stringify({categories:selected,locked:confirm,reason,internalRemarks:remarks,expiresAt:expires?new Date(expires).toISOString():undefined,revision:data.revision})});setData(r.data);setConfirm(null);setReason('');setRemarks('');}catch(e:any){setError(e.message);}finally{setBusy(false);}}
- if(!allowed)return null;
- return <section className="space-y-4"><h3 className="font-bold text-lg text-primary">Academic Access Control</h3><p className="text-sm">Restrictions apply only to selected academic records for this learner. Fee services, attendance and school communications remain available.</p>{error&&<p role="alert" className="text-red-700">{error}</p>}{!data?<p role="status">Loading academic access…</p>:<>
- {finance&&<div className="rounded-xl bg-slate-50 p-3 text-sm">Actual outstanding balance: <strong>KES {Number(finance.outstandingBalance||0).toLocaleString()}</strong><p>Balance information supports a manual school decision. It does not automatically restrict access.</p></div>}
- <fieldset className="grid gap-2 sm:grid-cols-2"><legend className="mb-2 font-semibold">Resource categories</legend>{categories.map(category=><label key={category} className="flex min-h-11 items-center gap-2 rounded-lg border p-2 text-sm capitalize"><input type="checkbox" checked={selected.includes(category)} onChange={e=>setSelected(e.target.checked?[...selected,category]:selected.filter(c=>c!==category))}/>{label(category)}<span className="ml-auto text-xs font-semibold">{data.categories[category]?'Locked':'Available'}</span></label>)}</fieldset>
- <label className="block text-sm">Reason (required)<textarea className="ui-field mt-1 w-full" value={reason} maxLength={2000} onChange={e=>setReason(e.target.value)}/></label>
- <label className="block text-sm">Internal administrative remarks<textarea className="ui-field mt-1 w-full" value={remarks} maxLength={4000} onChange={e=>setRemarks(e.target.value)}/></label>
- <label className="block text-sm">Optional restriction expiry<input className="ui-field mt-1 w-full" type="datetime-local" value={expires} onChange={e=>setExpires(e.target.value)}/></label>
- <div className="flex flex-wrap gap-2"><button className="ui-button ui-button-primary" disabled={!selected.length||!reason.trim()||busy} onClick={()=>setConfirm(true)}>Lock Assessment Access</button><button className="ui-button ui-button-secondary" disabled={!selected.length||!reason.trim()||busy} onClick={()=>setConfirm(false)}>Unlock Assessment Access</button></div>
- {confirm!==null&&<div role="alert" className="rounded-xl border p-4 space-y-3"><p>{confirm?'Restrict':'Restore'} {selected.length} academic categories for this learner?</p><div className="flex flex-wrap gap-2"><button className="ui-button ui-button-primary" disabled={busy} onClick={save}>{busy?'Saving…':'Confirm'}</button><button className="ui-button ui-button-secondary" disabled={busy} onClick={()=>setConfirm(null)}>Cancel</button></div></div>}
- <details><summary className="cursor-pointer py-3 font-semibold">Access audit history ({data.history?.length||0})</summary><ol className="space-y-3">{data.history?.map((event:any)=><li key={event.id} className="rounded-lg border p-3 text-sm"><p className="font-semibold">{label(event.action)}</p><p>{new Date(event.at).toLocaleString()} · {event.actorId}</p><p>{event.details.reason}</p>{event.details.internalRemarks&&<p>Internal: {event.details.internalRemarks}</p>}</li>)}</ol></details>
- </>}</section>;
+const categories = ['DAILY', 'FORMATIVE', 'SUMMATIVE', 'PORTFOLIO', 'PROGRESS_REPORTS', 'REPORT_DOWNLOADS'];
+const managers = ['SUPER_ADMIN', 'ADMIN', 'SCHOOL_ADMIN', 'HEAD_TEACHER', 'DEPUTY_HEAD_TEACHER'];
+const label = (text: string) => text.toLowerCase().replaceAll('_', ' ');
+const portfolioQuery = (values: Record<string, unknown>) =>
+  new URLSearchParams(
+    Object.fromEntries(
+      Object.entries(values)
+        .filter(([, value]) => value !== undefined && value !== '')
+        .map(([key, value]) => [key, String(value)])
+    )
+  );
+const levels: Record<string, string> = {
+  EE: 'Exceeding Expectations',
+  ME: 'Meeting Expectations',
+  AE: 'Approaching Expectations',
+  BE: 'Below Expectations',
+};
+
+const levelBadgeStyles: Record<string, string> = {
+  EE: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+  ME: 'border-primary/25 bg-primary-fixed text-primary',
+  AE: 'border-amber-200 bg-amber-50 text-amber-900',
+  BE: 'border-rose-200 bg-rose-50 text-rose-800',
+};
+
+const levelDotStyles: Record<string, string> = {
+  EE: 'bg-emerald-600',
+  ME: 'bg-primary',
+  AE: 'bg-amber-600',
+  BE: 'bg-rose-600',
+};
+
+export function AcademicRestrictedNotice({ contact }: { contact?: { name?: string; phone?: string; email?: string } }) {
+  return (
+    <section
+      role="status"
+      className="rounded-2xl border border-amber-300 bg-surface-container-lowest p-5 sm:p-6 shadow-xs space-y-4"
+    >
+      <div className="flex items-start gap-3.5">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-amber-200 bg-amber-50 text-amber-800">
+          <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
+            lock
+          </span>
+        </div>
+        <div className="space-y-1">
+          <h3 className="text-base font-bold text-on-surface">Academic Records Access Restricted</h3>
+          <p className="text-sm leading-relaxed text-on-surface-variant">
+            Access to this learner’s academic records is currently restricted. Please contact the school administration for assistance and clearance.
+          </p>
+          {contact?.name && <p className="text-sm font-semibold text-on-surface">{contact.name}</p>}
+        </div>
+      </div>
+      {(contact?.phone || contact?.email) && (
+        <div className="flex flex-wrap gap-2.5 pt-1">
+          {contact?.phone && (
+            <a className="ui-button ui-button-secondary" href={`tel:${contact.phone}`}>
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">call</span>
+              <span>Call school</span>
+            </a>
+          )}
+          {contact?.email && (
+            <a className="ui-button ui-button-secondary" href={`mailto:${contact.email}`}>
+              <span className="material-symbols-outlined text-[16px]" aria-hidden="true">mail</span>
+              <span>Email school</span>
+            </a>
+          )}
+        </div>
+      )}
+    </section>
+  );
 }
-export const AcademicPortfolio:React.FC<{studentId:string;daily?:boolean}>=({studentId,daily=false})=>{
- const {user,activeViewMode}=useAuth();const parent=['PARENT','GUARDIAN'].includes(user?.role||'')||activeViewMode==='PARENT';const manager=!parent&&managers.includes(user?.role||'');
- const [data,setData]=useState<any>(null),[access,setAccess]=useState<any>(null),[error,setError]=useState(''),[loading,setLoading]=useState(false),[busy,setBusy]=useState(''),[revision,setRevision]=useState(0),[consultation,setConsultation]=useState(false);
- const [portfolioSection,setPortfolioSection]=useState('overview');
- const [filters,setFilters]=useState<Record<string,string>>({type:daily?'formative':''}),[page,setPage]=useState(1),[editing,setEditing]=useState<any>(null),[feedback,setFeedback]=useState({assessmentActivity:'',areasForImprovement:'',recommendations:''});
- const generation=useRef(0);
- useEffect(()=>{setPage(1);setFilters({type:daily?'formative':''});setEditing(null);},[studentId,daily]);
- useEffect(()=>{let live=true;const scope=captureApiRequestScope();const request=++generation.current;setLoading(true);setData(null);setAccess(null);setError('');
- const query=portfolioQuery({...filters,section:daily?'daily':'portfolio',page:String(page),consultation:String(consultation)});
- academicRequest(`/learners/${encodeURIComponent(studentId)}/access`).then(r=>{if(live&&scope())setAccess(r.data);}).catch(()=>{});
- academicRequest(`/learners/${encodeURIComponent(studentId)}/portfolio?${query}`).then(r=>{if(live&&scope()&&request===generation.current)setData(r.data);}).catch(e=>{if(live&&scope())setError(e.message);}).finally(()=>{if(live&&scope())setLoading(false);});return()=>{live=false;};},[studentId,JSON.stringify(filters),page,consultation,revision,user?.id,activeViewMode]);
- const change=(key:string,value:string)=>{setFilters(v=>({...v,[key]:value}));setPage(1);};
- async function publish(record:any,action:string,details?:any){setBusy(record.id);setError('');try{await academicRequest(`/assessments/${record.type}/${encodeURIComponent(record.id)}/publication`,{method:'POST',body:JSON.stringify({action,revision:record.metadataRevision,details,reason:action==='RETURN'||action==='UNPUBLISH'?window.prompt('Review reason')||'':undefined})});setEditing(null);setRevision(v=>v+1);}catch(e:any){setError(e.message);}finally{setBusy('');}}
- async function upload(record:any,file:File){setBusy(record.id);setError('');try{const base64=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=reject;reader.readAsDataURL(file);});const result=await academicRequest('/files',{method:'POST',body:JSON.stringify({studentId,purpose:'EVIDENCE',name:file.name,base64})});await publish(record,'SAVE_DETAILS',{...record.details,evidenceIds:[...(record.details.evidenceIds||[]),result.data.id]});}catch(e:any){setError(e.message);}finally{setBusy('');}}
- async function share(file:any){setBusy(file.id);try{await academicRequest(`/files/${file.id}/sharing`,{method:'POST',body:JSON.stringify({revision:file.revision,parentVisible:!file.parentVisible})});setRevision(v=>v+1);}catch(e:any){setError(e.message);}finally{setBusy('');}}
- async function print(){
-  if(!consultation&&!parent){setError('Open Parent Consultation View before printing or saving a PDF.');return;}
-  setBusy('print');setError('');const currentScope=captureApiRequestScope();
-  try{
-   const query=portfolioQuery({...filters,section:daily?'daily':'portfolio',consultation:'true',export:'true',pageSize:'100'});
-   const first=await academicRequest(`/learners/${encodeURIComponent(studentId)}/portfolio?${query}`);const exportData=first.data;
-   const records=[...exportData.records];
-   for(let next=2;next<=exportData.pagination.pages;next++){query.set('page',String(next));const result=await academicRequest(`/learners/${encodeURIComponent(studentId)}/portfolio?${query}`);if((result.data.academicAccess.revision!==exportData.academicAccess.revision||result.data.contentRevision!==exportData.contentRevision))throw new Error('Academic access changed. Reload before exporting.');records.push(...result.data.records);}
-   const final=await academicRequest(`/learners/${encodeURIComponent(studentId)}/portfolio?${portfolioQuery({...filters,section:daily?'daily':'portfolio',consultation:'true',export:'true',pageSize:'1'})}`);
-   if(!currentScope()||(final.data.academicAccess.revision!==exportData.academicAccess.revision||final.data.contentRevision!==exportData.contentRevision))throw new Error('Academic access changed. Reload before exporting.');
-   const frame=document.createElement('iframe');frame.title='Academic consultation print';frame.style.cssText='position:fixed;width:0;height:0;border:0';document.body.appendChild(frame);
-   frame.srcdoc=academicPrintHtml({...exportData,records});frame.onload=()=>{if(!frame.contentDocument?.querySelector('h1'))return;frame.onload=null;frame.contentWindow?.focus();frame.contentWindow?.print();};setTimeout(()=>frame.remove(),60000);
-  }catch(e:any){setError(e.message);}finally{setBusy('');}
- }
 
- return <section className="min-w-0 space-y-4" aria-label={daily?'Daily Learning Assessment':'Academic Portfolio'}><div className="flex flex-wrap items-center justify-between gap-3"><h3 className="text-lg font-bold text-primary">{daily?'Daily Learning Assessment':'Academic Portfolio'}</h3><div className="flex flex-wrap gap-2">{!parent&&<button className="ui-button ui-button-secondary" onClick={()=>setConsultation(v=>!v)}>{consultation?'Staff View':'Parent Consultation View'}</button>}{(consultation||parent)&&<button className="ui-button ui-button-secondary print:hidden" disabled={!data||loading||Boolean(busy)||(parent&&Boolean(access?.categories.REPORT_DOWNLOADS))} onClick={print}>Print / Save PDF</button>}</div></div>
- {parent&&(!daily&&access?.categories.PORTFOLIO||daily&&(access?.categories.DAILY||access?.categories.FORMATIVE)||filters.type==='formative'&&(access?.categories.DAILY||access?.categories.FORMATIVE)||filters.type==='summative'&&access?.categories.SUMMATIVE||filters.type==='report'&&access?.categories.PROGRESS_REPORTS)?<AcademicRestrictedNotice contact={access.contact}/>:<>
- {!daily&&<label className="block text-sm print:hidden">Portfolio section<select className="ui-field mt-1 w-full sm:max-w-md" value={portfolioSection} onChange={e=>{const value=e.target.value;setPortfolioSection(value);setFilters(v=>({...v,type:value==='daily'?'formative':value==='summative'?'summative':value==='reports'?'report':'',evidenceOnly:value==='work'?'true':''}));setPage(1);}}><option value="overview">Academic overview and progress timeline</option><option value="daily">Daily learning and formative assessments</option><option value="summative">Summative and historical examination results</option><option value="reports">Current and previous progress reports</option><option value="work">Learner work portfolio</option></select></label>}
- <details className="rounded-xl border p-3 print:hidden"><summary className="cursor-pointer py-2 font-semibold text-sm">Filter academic history and date range</summary><div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
- <label className="text-sm">Academic year<select className="ui-field mt-1 w-full" value={filters.academicYearId||''} onChange={e=>change('academicYearId',e.target.value)}><option value="">All years</option>{data?.academicYears.map((y:any)=><option key={y.id} value={y.id}>{y.name}</option>)}</select></label>
- <label className="text-sm">Term<select className="ui-field mt-1 w-full" value={filters.termId||''} onChange={e=>change('termId',e.target.value)}><option value="">All terms</option>{data?.terms.filter((t:any)=>!filters.academicYearId||t.academicYearId===filters.academicYearId).map((t:any)=><option key={t.id} value={t.id}>{t.name} ({t.academicYearId})</option>)}</select></label>
- <label className="text-sm">Learning area<select className="ui-field mt-1 w-full" value={filters.learningAreaId||''} onChange={e=>change('learningAreaId',e.target.value)}><option value="">All learning areas</option>{(data?.availableLearningAreas||data?.learningAreas)?.map((area:any)=><option key={area.id} value={area.id}>{area.name}</option>)}</select></label>
- {['from','to'].map(key=><label key={key} className="text-sm">{key==='from'?'From date':'To date'}<input className="ui-field mt-1 w-full" type="date" value={filters[key]||''} onChange={e=>change(key,e.target.value)}/></label>)}
- <label className="text-sm">Strand<select className="ui-field mt-1 w-full" value={filters.strandId||''} onChange={e=>change('strandId',e.target.value)}><option value="">All strands</option>{data?.strands?.map((strand:any)=><option key={strand.id} value={strand.id}>{strand.title}</option>)}</select></label>
- <label className="text-sm">Performance<select className="ui-field mt-1 w-full" value={filters.performanceLevel||''} onChange={e=>change('performanceLevel',e.target.value)}><option value="">All levels</option>{Object.entries(levels).map(([key,value])=><option key={key} value={key}>{key} — {value}</option>)}</select></label>
+export function AcademicAccessControl({ studentId }: { studentId: string }) {
+  const [data, setData] = useState<any>(null);
+  const [finance, setFinance] = useState<any>(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [reason, setReason] = useState('');
+  const [remarks, setRemarks] = useState('');
+  const [expires, setExpires] = useState('');
+  const [selected, setSelected] = useState(categories);
+  const [confirm, setConfirm] = useState<boolean | null>(null);
+  const { user } = useAuth();
+  const allowed = managers.includes(user?.role || '');
 
- <label className="text-sm">Assessment method<select className="ui-field mt-1 w-full" value={filters.assessmentMethod||''} onChange={e=>change('assessmentMethod',e.target.value)}><option value="">All methods</option>{['OBSERVATION','WRITTEN_TEST','PRACTICAL_WORK','PROJECT','PORTFOLIO','ORAL_QUESTIONING','SELF_PEER_ASSESSMENT'].map(method=><option key={method} value={method}>{label(method)}</option>)}</select></label>
- </div></details>
- {loading&&<p role="status">Loading recorded academic history…</p>}
- {error&&<div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm">{error}<button className="ui-button ml-2" onClick={()=>setRevision(v=>v+1)}>Retry</button></div>}
- {data&&<><p className="text-sm font-semibold">{data.student.name} · Adm. {data.student.admissionNumber} · {data.student.className||data.student.gradeLevel?.replaceAll('_',' ')} {data.student.streamName||''}</p>
- <div className="grid gap-3 sm:grid-cols-3">{[['Assessments',data.overview.totalAssessments],['Learning areas assessed',data.overview.learningAreasAssessed],['Progress reports',data.overview.reportCount]].map(([name,value])=><div key={name} className="rounded-xl border bg-slate-50 p-3"><p className="text-sm">{name}</p><p className="text-xl font-bold text-primary">{value}</p></div>)}</div>
- {data.attendance?.marked>0&&<p className="rounded-xl bg-slate-50 p-3 text-sm">Attendance in the selected period: {data.attendance.attending} attended of {data.attendance.marked} recorded sessions ({data.attendance.attendancePercentage}%).</p>}
- {data.competencies?.length>0&&<details><summary className="cursor-pointer py-3 font-semibold">Competency achievement from recorded assessments</summary><ul className="space-y-2">{data.competencies.map((item:any)=><li className="rounded-lg border p-3 text-sm" key={item.competency}><strong>{label(item.competency)}</strong> · {item.count} assessments<p>{Object.entries(item.distribution).map(([level,count])=>`${level}: ${count}`).join(' · ')}</p></li>)}</ul></details>}
- {data.learningAreas.length>0&&<div className="grid gap-3 sm:grid-cols-2"><section className="rounded-xl border p-3"><h4 className="font-semibold text-sm">Recorded areas of strength</h4><p className="mt-1 text-sm">{data.learningAreas.filter((area:any)=>area.distribution.EE+area.distribution.ME>0).map((area:any)=>`${area.name}: ${area.distribution.EE+area.distribution.ME} EE/ME assessment(s)`).join('; ')||'No EE/ME assessments in this selection.'}</p></section><section className="rounded-xl border p-3"><h4 className="font-semibold text-sm">Areas requiring improvement</h4><p className="mt-1 text-sm">{data.learningAreas.filter((area:any)=>area.distribution.AE+area.distribution.BE>0).map((area:any)=>`${area.name}: ${area.distribution.AE+area.distribution.BE} AE/BE assessment(s)`).join('; ')||'No AE/BE assessments in this selection.'}</p></section></div>}
- <div className="grid gap-3 sm:grid-cols-2">{data.learningAreas.map((area:any)=><button key={area.id} className="rounded-xl border p-3 text-left hover:bg-slate-50" onClick={()=>change('learningAreaId',area.id)}><h4 className="font-bold">{area.name}</h4><p className="text-sm">{area.count} recorded assessments</p><p className="text-sm">{Object.entries(area.distribution).map(([level,count])=>`${level}: ${count}`).join(' · ')}</p></button>)}</div>
- {data.records.length===0&&<p className="rounded-xl border p-4 text-sm">No {parent||consultation?'published ':''}academic records match these filters.</p>}
- <h4 className="font-semibold text-primary">Academic progress timeline</h4><ol className="space-y-3">{data.records.map((record:any)=><li key={`${record.type}:${record.id}`} className="min-w-0 rounded-xl border p-4 space-y-3 break-words"><div className="flex flex-wrap justify-between gap-2"><div><p className="text-sm text-on-surface-variant">{String(record.date).slice(0,10)} · {record.academicYearName} · {record.termName} · {label(record.type)}</p><h4 className="font-bold">{record.learningAreaName||'Progress report'}</h4></div><span className="inline-flex self-start rounded-full bg-primary/10 px-3 py-1 text-sm font-semibold">{levels[record.performanceLevel||record.overallPerformanceLevel]||record.publicationStatus}</span></div>
- {record.details.rawScore!==undefined&&<p className="text-sm font-semibold">Recorded score: {record.details.rawScore} / {record.details.maxScore}</p>}
- <p className="text-sm">{record.details.assessmentActivity||record.specificOutcomeTested||record.subStrandTitle}</p>
- {[["Teacher observations",record.teacherRemarks||record.classTeacherRemarks],["Areas requiring improvement",record.details.areasForImprovement],["Recommendations",record.details.recommendations],["Observation evidence",record.evidenceNotes]].filter(([,value])=>value).map(([name,value])=><p key={name} className="text-sm whitespace-pre-wrap"><strong>{name}: </strong>{value}</p>)}
- {record.learningAreaAssessments&&<ul className="space-y-2">{record.learningAreaAssessments.map((area:any,index:number)=><li key={area.learningAreaId||index} className="text-sm">{area.learningAreaName||area.learningAreaId}: {area.overallPerformanceLevel||area.performanceLevel} {area.teacherRemarks||''}</li>)}</ul>}
- {record.evidence?.map((file:any)=><div key={file.id} className="flex flex-wrap items-center gap-2"><button className="ui-button ui-button-secondary" onClick={()=>downloadAcademicFile(file.id,file.name).catch(e=>setError(e.message))}>{file.name}</button>{manager&&!consultation&&<button className="ui-button" disabled={Boolean(busy)} onClick={()=>share(file)}>{file.parentVisible?'Revoke parent evidence access':'Approve for parent viewing'}</button>}</div>)}
- {!parent&&!consultation&&record.editable&&<div className="space-y-2 print:hidden"><p className="text-xs font-semibold">Publication: {record.publicationStatus}</p><div className="flex flex-wrap gap-2"><button className="ui-button ui-button-secondary" disabled={Boolean(busy)} onClick={()=>{setEditing(record);setFeedback({assessmentActivity:record.details.assessmentActivity||'',areasForImprovement:record.details.areasForImprovement||'',recommendations:record.details.recommendations||''});}}>Edit learning feedback</button><label className="ui-button ui-button-secondary cursor-pointer">Attach evidence<input type="file" className="sr-only" accept=".jpg,.jpeg,.png,.webp,.pdf" disabled={Boolean(busy)} onChange={e=>{if(e.target.files?.[0])void upload(record,e.target.files[0]);e.target.value='';}}/></label><button className="ui-button ui-button-primary" disabled={Boolean(busy)} onClick={()=>publish(record,'SUBMIT')}>Submit for publication</button>{manager&&record.publicationStatus==='SUBMITTED'&&<><button className="ui-button ui-button-primary" disabled={Boolean(busy)} onClick={()=>publish(record,'PUBLISH')}>Publish to parents</button><button className="ui-button" disabled={Boolean(busy)} onClick={()=>publish(record,'RETURN')}>Return for correction</button></>}{manager&&record.publicationStatus==='PUBLISHED'&&<button className="ui-button" disabled={Boolean(busy)} onClick={()=>publish(record,'UNPUBLISH')}>Unpublish</button>}</div></div>}
- {editing?.id===record.id&&<div className="space-y-3 print:hidden">{Object.keys(feedback).map(key=><label key={key} className="block text-sm capitalize">{key.replace(/([A-Z])/g,' $1')}<textarea className="ui-field mt-1 w-full" value={feedback[key as keyof typeof feedback]} maxLength={key==='assessmentActivity'?2000:4000} onChange={e=>setFeedback(v=>({...v,[key]:e.target.value}))}/></label>)}<div className="flex flex-wrap gap-2"><button className="ui-button ui-button-primary" disabled={Boolean(busy)} onClick={()=>publish(record,'SAVE_DETAILS',{...record.details,...feedback})}>Save draft feedback</button><button className="ui-button" onClick={()=>setEditing(null)}>Cancel</button></div></div>}
- </li>)}</ol>
- <nav aria-label="Academic history pagination" className="flex flex-wrap items-center justify-between gap-2 print:hidden"><button className="ui-button ui-button-secondary" disabled={page<=1} onClick={()=>setPage(p=>p-1)}>Previous</button><span className="text-sm">Page {page} of {Math.max(1,data.pagination.pages)} · {data.pagination.total} records</span><button className="ui-button ui-button-secondary" disabled={page>=data.pagination.pages} onClick={()=>setPage(p=>p+1)}>Next</button></nav>
- </>}
- </>}
- </section>;
+  useEffect(() => {
+    let live = true;
+    const scope = captureApiRequestScope();
+    setData(null);
+    setFinance(null);
+    setError('');
+    if (!allowed) return;
+    academicRequest(`/learners/${encodeURIComponent(studentId)}/access`)
+      .then((r) => {
+        if (live && scope()) setData(r.data);
+      })
+      .catch((e) => {
+        if (live && scope()) setError(e.message);
+      });
+    apiService
+      .getLearnerFeePosition(studentId)
+      .then((r) => {
+        if (live && scope()) setFinance(r.data?.financialPosition);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [studentId, allowed, user?.id]);
+
+  async function save() {
+    if (confirm === null) return;
+    setBusy(true);
+    setError('');
+    try {
+      const r = await academicRequest(`/learners/${encodeURIComponent(studentId)}/access`, {
+        method: 'POST',
+        body: JSON.stringify({
+          categories: selected,
+          locked: confirm,
+          reason,
+          internalRemarks: remarks,
+          expiresAt: expires ? new Date(expires).toISOString() : undefined,
+          revision: data.revision,
+        }),
+      });
+      setData(r.data);
+      setConfirm(null);
+      setReason('');
+      setRemarks('');
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!allowed) return null;
+  return (
+    <section className="space-y-4">
+      <div className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest p-4 sm:p-5 shadow-xs space-y-4">
+        <div>
+          <h3 className="font-bold text-lg text-primary">Academic Access Control</h3>
+          <p className="mt-0.5 text-sm text-on-surface-variant">
+            Restrictions apply only to selected academic records for this learner. Fee services, attendance and school communications remain available.
+          </p>
+        </div>
+        {error && (
+          <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+            {error}
+          </p>
+        )}
+        {!data ? (
+          <p role="status" className="text-sm text-on-surface-variant">Loading academic access…</p>
+        ) : (
+          <>
+            {finance && (
+              <div className="rounded-xl border border-outline-variant/30 bg-surface-container-low p-3.5 text-sm">
+                Actual outstanding balance:{' '}
+                <strong className="text-primary">KES {Number(finance.outstandingBalance || 0).toLocaleString()}</strong>
+                <p className="mt-1 text-xs text-on-surface-variant">
+                  Balance information supports a manual school decision. It does not automatically restrict access.
+                </p>
+              </div>
+            )}
+            <fieldset className="grid gap-2.5 sm:grid-cols-2">
+              <legend className="mb-2 text-sm font-semibold text-on-surface">Resource categories</legend>
+              {categories.map((category) => (
+                <label
+                  key={category}
+                  className="flex min-h-11 items-center gap-2 rounded-xl border border-outline-variant/40 bg-surface-container-low px-3 py-2 text-sm capitalize"
+                >
+                  <input
+                    type="checkbox"
+                    checked={selected.includes(category)}
+                    onChange={(e) =>
+                      setSelected(e.target.checked ? [...selected, category] : selected.filter((c) => c !== category))
+                    }
+                  />
+                  <span>{label(category)}</span>
+                  <span
+                    className={`ml-auto rounded-full px-2 py-0.5 text-xs font-semibold ${
+                      data.categories[category] ? 'bg-amber-100 text-amber-900' : 'bg-emerald-50 text-emerald-800'
+                    }`}
+                  >
+                    {data.categories[category] ? 'Locked' : 'Available'}
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+            <label className="block text-sm font-medium text-on-surface">
+              Reason (required)
+              <textarea
+                className="ui-field mt-1 w-full bg-white"
+                value={reason}
+                maxLength={2000}
+                onChange={(e) => setReason(e.target.value)}
+              />
+            </label>
+            <label className="block text-sm font-medium text-on-surface">
+              Internal administrative remarks
+              <textarea
+                className="ui-field mt-1 w-full bg-white"
+                value={remarks}
+                maxLength={4000}
+                onChange={(e) => setRemarks(e.target.value)}
+              />
+            </label>
+            <label className="block text-sm font-medium text-on-surface">
+              Optional restriction expiry
+              <input
+                className="ui-field mt-1 w-full bg-white"
+                type="datetime-local"
+                value={expires}
+                onChange={(e) => setExpires(e.target.value)}
+              />
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <button
+                className="ui-button ui-button-primary"
+                disabled={!selected.length || !reason.trim() || busy}
+                onClick={() => setConfirm(true)}
+              >
+                Lock Assessment Access
+              </button>
+              <button
+                className="ui-button ui-button-secondary"
+                disabled={!selected.length || !reason.trim() || busy}
+                onClick={() => setConfirm(false)}
+              >
+                Unlock Assessment Access
+              </button>
+            </div>
+            {confirm !== null && (
+              <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 space-y-3">
+                <p className="text-sm font-semibold text-amber-950">
+                  {confirm ? 'Restrict' : 'Restore'} {selected.length} academic categories for this learner?
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <button className="ui-button ui-button-primary" disabled={busy} onClick={save}>
+                    {busy ? 'Saving…' : 'Confirm'}
+                  </button>
+                  <button className="ui-button ui-button-secondary" disabled={busy} onClick={() => setConfirm(null)}>
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+            <details className="rounded-xl border border-outline-variant/30 bg-surface-container-low px-3.5 py-2">
+              <summary className="cursor-pointer py-2 text-sm font-semibold text-on-surface">
+                Access audit history ({data.history?.length || 0})
+              </summary>
+              <ol className="mt-2 space-y-2.5 pb-2">
+                {data.history?.map((event: any) => (
+                  <li key={event.id} className="rounded-xl border border-outline-variant/30 bg-white p-3 text-sm">
+                    <p className="font-semibold capitalize text-on-surface">{label(event.action)}</p>
+                    <p className="text-xs text-on-surface-variant">
+                      {new Date(event.at).toLocaleString()} · {event.actorId}
+                    </p>
+                    <p className="mt-1 text-on-surface">{event.details.reason}</p>
+                    {event.details.internalRemarks && (
+                      <p className="mt-1 text-xs text-on-surface-variant">Internal: {event.details.internalRemarks}</p>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </details>
+          </>
+        )}
+      </div>
+    </section>
+  );
 }
+
+/**
+ * Consolidated learner academic portfolio and parent daily assessment feed.
+ */
+export const AcademicPortfolio: React.FC<{ studentId: string; daily?: boolean; embedded?: boolean }> = ({
+  studentId,
+  daily = false,
+  embedded = false,
+}) => {
+  const { user, activeViewMode } = useAuth();
+  const parent = ['PARENT', 'GUARDIAN'].includes(user?.role || '') || activeViewMode === 'PARENT';
+  const manager = !parent && managers.includes(user?.role || '');
+  const [data, setData] = useState<any>(null);
+  const [access, setAccess] = useState<any>(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [busy, setBusy] = useState('');
+  const [revision, setRevision] = useState(0);
+  const [consultation, setConsultation] = useState(false);
+  const [portfolioSection, setPortfolioSection] = useState('overview');
+  const [filters, setFilters] = useState<Record<string, string>>({ type: daily ? 'formative' : '' });
+  const [page, setPage] = useState(1);
+  const [editing, setEditing] = useState<any>(null);
+  const [feedback, setFeedback] = useState({ assessmentActivity: '', areasForImprovement: '', recommendations: '' });
+  const generation = useRef(0);
+
+  useEffect(() => {
+    setPage(1);
+    setFilters({ type: daily ? 'formative' : '' });
+    setEditing(null);
+  }, [studentId, daily]);
+
+  useEffect(() => {
+    let live = true;
+    const scope = captureApiRequestScope();
+    const request = ++generation.current;
+    setLoading(true);
+    setData(null);
+    setAccess(null);
+    setError('');
+    const query = portfolioQuery({
+      ...filters,
+      section: daily ? 'daily' : 'portfolio',
+      page: String(page),
+      consultation: String(consultation),
+    });
+    academicRequest(`/learners/${encodeURIComponent(studentId)}/access`)
+      .then((r) => {
+        if (live && scope()) setAccess(r.data);
+      })
+      .catch(() => {});
+    academicRequest(`/learners/${encodeURIComponent(studentId)}/portfolio?${query}`)
+      .then((r) => {
+        if (live && scope() && request === generation.current) setData(r.data);
+      })
+      .catch((e) => {
+        if (live && scope()) setError(e.message);
+      })
+      .finally(() => {
+        if (live && scope()) setLoading(false);
+      });
+    return () => {
+      live = false;
+    };
+  }, [studentId, JSON.stringify(filters), page, consultation, revision, user?.id, activeViewMode]);
+
+  const change = (key: string, value: string) => {
+    setFilters((v) => ({ ...v, [key]: value }));
+    setPage(1);
+  };
+
+  const activeFilterCount = Object.entries(filters).filter(
+    ([key, value]) => value && !(daily && key === 'type' && value === 'formative')
+  ).length;
+
+  async function publish(record: any, action: string, details?: any) {
+    setBusy(record.id);
+    setError('');
+    try {
+      await academicRequest(`/assessments/${record.type}/${encodeURIComponent(record.id)}/publication`, {
+        method: 'POST',
+        body: JSON.stringify({
+          action,
+          revision: record.metadataRevision,
+          details,
+          reason: action === 'RETURN' || action === 'UNPUBLISH' ? window.prompt('Review reason') || '' : undefined,
+        }),
+      });
+      setEditing(null);
+      setRevision((v) => v + 1);
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setBusy('');
+    }
+  }
+
+  async function upload(record: any, file: File) {
+    setBusy(record.id);
+    setError('');
+    try {
+      const base64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(',')[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      const result = await academicRequest('/files', {
+        method: 'POST',
+        body: JSON.stringify({ studentId, purpose: 'EVIDENCE', name: file.name, base64 }),
+      });
+      await publish(record, 'SAVE_DETAILS', {
+        ...record.details,
+        evidenceIds: [...(record.details.evidenceIds || []), result.data.id],
+      });
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setBusy('');
+    }
+  }
+
+  async function share(file: any) {
+    setBusy(file.id);
+    try {
+      await academicRequest(`/files/${file.id}/sharing`, {
+        method: 'POST',
+        body: JSON.stringify({ revision: file.revision, parentVisible: !file.parentVisible }),
+      });
+      setRevision((v) => v + 1);
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setBusy('');
+    }
+  }
+
+  async function print() {
+    if (!consultation && !parent) {
+      setError('Open Parent Consultation View before printing or saving a PDF.');
+      return;
+    }
+    setBusy('print');
+    setError('');
+    const currentScope = captureApiRequestScope();
+    try {
+      const query = portfolioQuery({
+        ...filters,
+        section: daily ? 'daily' : 'portfolio',
+        consultation: 'true',
+        export: 'true',
+        pageSize: '100',
+      });
+      const first = await academicRequest(`/learners/${encodeURIComponent(studentId)}/portfolio?${query}`);
+      const exportData = first.data;
+      const records = [...exportData.records];
+      for (let next = 2; next <= exportData.pagination.pages; next++) {
+        query.set('page', String(next));
+        const result = await academicRequest(`/learners/${encodeURIComponent(studentId)}/portfolio?${query}`);
+        if (
+          result.data.academicAccess.revision !== exportData.academicAccess.revision ||
+          result.data.contentRevision !== exportData.contentRevision
+        ) {
+          throw new Error('Academic access changed. Reload before exporting.');
+        }
+        records.push(...result.data.records);
+      }
+      const final = await academicRequest(
+        `/learners/${encodeURIComponent(studentId)}/portfolio?${portfolioQuery({
+          ...filters,
+          section: daily ? 'daily' : 'portfolio',
+          consultation: 'true',
+          export: 'true',
+          pageSize: '1',
+        })}`
+      );
+      if (
+        !currentScope() ||
+        final.data.academicAccess.revision !== exportData.academicAccess.revision ||
+        final.data.contentRevision !== exportData.contentRevision
+      ) {
+        throw new Error('Academic access changed. Reload before exporting.');
+      }
+      const frame = document.createElement('iframe');
+      frame.title = 'Academic consultation print';
+      frame.style.cssText = 'position:fixed;width:0;height:0;border:0';
+      document.body.appendChild(frame);
+      frame.srcdoc = academicPrintHtml({ ...exportData, records });
+      frame.onload = () => {
+        if (!frame.contentDocument?.querySelector('h1')) return;
+        frame.onload = null;
+        frame.contentWindow?.focus();
+        frame.contentWindow?.print();
+      };
+      setTimeout(() => frame.remove(), 60000);
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setBusy('');
+    }
+  }
+
+  const isRestricted =
+    parent &&
+    ((!daily && access?.categories.PORTFOLIO) ||
+      (daily && (access?.categories.DAILY || access?.categories.FORMATIVE)) ||
+      (filters.type === 'formative' && (access?.categories.DAILY || access?.categories.FORMATIVE)) ||
+      (filters.type === 'summative' && access?.categories.SUMMATIVE) ||
+      (filters.type === 'report' && access?.categories.PROGRESS_REPORTS));
+
+  return (
+    <section className="min-w-0 space-y-4" aria-label={daily ? 'Daily Learning Assessment' : 'Academic Portfolio'}>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-outline-variant/40 bg-surface-container-lowest p-4 sm:p-5 shadow-xs">
+        <div className="min-w-0">
+          {!embedded ? (
+            <h3 className="flex items-center gap-2 text-lg font-bold text-primary">
+              <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
+                {daily ? 'fact_check' : 'folder_shared'}
+              </span>
+              <span>{daily ? 'Daily Learning Assessment' : 'Academic Portfolio'}</span>
+            </h3>
+          ) : (
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-fixed text-primary">
+                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                  person
+                </span>
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-on-surface truncate">
+                  {data?.student
+                    ? data.student.name
+                    : daily
+                      ? 'Published Daily Learning Records'
+                      : 'Learner Academic Summary'}
+                </p>
+                <p className="text-xs text-on-surface-variant truncate">
+                  {data?.student
+                    ? `Adm. ${data.student.admissionNumber} · ${
+                        data.student.className || data.student.gradeLevel?.replaceAll('_', ' ') || ''
+                      } ${data.student.streamName || ''}`.trim()
+                    : 'School-approved records released to parents'}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {!embedded && data?.student && (
+            <p className="mt-1 text-xs sm:text-sm font-medium text-on-surface-variant">
+              {data.student.name} · Adm. {data.student.admissionNumber} ·{' '}
+              {data.student.className || data.student.gradeLevel?.replaceAll('_', ' ')} {data.student.streamName || ''}
+            </p>
+          )}
+        </div>
+
+        <div className="flex flex-wrap gap-2 print:hidden">
+          {!parent && (
+            <button className="ui-button ui-button-secondary" onClick={() => setConsultation((v) => !v)}>
+              <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+                {consultation ? 'visibility_off' : 'visibility'}
+              </span>
+              <span>{consultation ? 'Staff View' : 'Parent Consultation View'}</span>
+            </button>
+          )}
+          {(consultation || parent) && (
+            <button
+              className="ui-button ui-button-primary print:hidden"
+              disabled={!data || loading || Boolean(busy) || (parent && Boolean(access?.categories.REPORT_DOWNLOADS))}
+              onClick={print}
+            >
+              <span className="material-symbols-outlined text-[17px]" aria-hidden="true">print</span>
+              <span>Print / Save PDF</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {isRestricted ? (
+        <AcademicRestrictedNotice contact={access.contact} />
+      ) : (
+        <>
+          {!daily && (
+            <div className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest p-4 shadow-xs print:hidden">
+              <label className="block text-xs font-semibold uppercase tracking-wide text-on-surface-variant">
+                Portfolio section
+                <select
+                  className="ui-field mt-1.5 w-full bg-white text-sm font-medium normal-case tracking-normal text-on-surface sm:max-w-md"
+                  value={portfolioSection}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    setPortfolioSection(value);
+                    setFilters((v) => ({
+                      ...v,
+                      type:
+                        value === 'daily'
+                          ? 'formative'
+                          : value === 'summative'
+                            ? 'summative'
+                            : value === 'reports'
+                              ? 'report'
+                              : '',
+                      evidenceOnly: value === 'work' ? 'true' : '',
+                    }));
+                    setPage(1);
+                  }}
+                >
+                  <option value="overview">Academic overview and progress timeline</option>
+                  <option value="daily">Daily learning and formative assessments</option>
+                  <option value="summative">Summative and historical examination results</option>
+                  <option value="reports">Current and previous progress reports</option>
+                  <option value="work">Learner work portfolio</option>
+                </select>
+              </label>
+            </div>
+          )}
+
+          <details className="group rounded-2xl border border-outline-variant/40 bg-surface-container-lowest p-4 shadow-xs print:hidden">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-1 text-sm font-semibold text-on-surface">
+              <span className="flex items-center gap-2">
+                <span className="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">
+                  tune
+                </span>
+                <span>Filter academic history and date range</span>
+                {activeFilterCount > 0 && (
+                  <span className="rounded-full bg-primary-fixed px-2 py-0.5 text-xs font-bold text-primary">
+                    {activeFilterCount} active
+                  </span>
+                )}
+              </span>
+              <span className="material-symbols-outlined text-[20px] text-on-surface-variant transition-transform group-open:rotate-180" aria-hidden="true">
+                expand_more
+              </span>
+            </summary>
+            <div className="mt-4 grid gap-3 border-t border-outline-variant/25 pt-4 sm:grid-cols-2 lg:grid-cols-3">
+              <label className="text-xs font-semibold uppercase tracking-wide text-on-surface-variant">
+                Academic year
+                <select
+                  className="ui-field mt-1 w-full bg-white text-sm font-normal normal-case tracking-normal text-on-surface"
+                  value={filters.academicYearId || ''}
+                  onChange={(e) => change('academicYearId', e.target.value)}
+                >
+                  <option value="">All years</option>
+                  {data?.academicYears.map((y: any) => (
+                    <option key={y.id} value={y.id}>
+                      {y.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-xs font-semibold uppercase tracking-wide text-on-surface-variant">
+                Term
+                <select
+                  className="ui-field mt-1 w-full bg-white text-sm font-normal normal-case tracking-normal text-on-surface"
+                  value={filters.termId || ''}
+                  onChange={(e) => change('termId', e.target.value)}
+                >
+                  <option value="">All terms</option>
+                  {data?.terms
+                    .filter((t: any) => !filters.academicYearId || t.academicYearId === filters.academicYearId)
+                    .map((t: any) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name} ({t.academicYearId})
+                      </option>
+                    ))}
+                </select>
+              </label>
+              <label className="text-xs font-semibold uppercase tracking-wide text-on-surface-variant">
+                Learning area
+                <select
+                  className="ui-field mt-1 w-full bg-white text-sm font-normal normal-case tracking-normal text-on-surface"
+                  value={filters.learningAreaId || ''}
+                  onChange={(e) => change('learningAreaId', e.target.value)}
+                >
+                  <option value="">All learning areas</option>
+                  {(data?.availableLearningAreas || data?.learningAreas)?.map((area: any) => (
+                    <option key={area.id} value={area.id}>
+                      {area.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {['from', 'to'].map((key) => (
+                <label key={key} className="text-xs font-semibold uppercase tracking-wide text-on-surface-variant">
+                  {key === 'from' ? 'From date' : 'To date'}
+                  <input
+                    className="ui-field mt-1 w-full bg-white text-sm font-normal normal-case tracking-normal text-on-surface"
+                    type="date"
+                    value={filters[key] || ''}
+                    onChange={(e) => change(key, e.target.value)}
+                  />
+                </label>
+              ))}
+              <label className="text-xs font-semibold uppercase tracking-wide text-on-surface-variant">
+                Strand
+                <select
+                  className="ui-field mt-1 w-full bg-white text-sm font-normal normal-case tracking-normal text-on-surface"
+                  value={filters.strandId || ''}
+                  onChange={(e) => change('strandId', e.target.value)}
+                >
+                  <option value="">All strands</option>
+                  {data?.strands?.map((strand: any) => (
+                    <option key={strand.id} value={strand.id}>
+                      {strand.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-xs font-semibold uppercase tracking-wide text-on-surface-variant">
+                Performance
+                <select
+                  className="ui-field mt-1 w-full bg-white text-sm font-normal normal-case tracking-normal text-on-surface"
+                  value={filters.performanceLevel || ''}
+                  onChange={(e) => change('performanceLevel', e.target.value)}
+                >
+                  <option value="">All levels</option>
+                  {Object.entries(levels).map(([key, value]) => (
+                    <option key={key} value={key}>
+                      {key} — {value}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-xs font-semibold uppercase tracking-wide text-on-surface-variant">
+                Assessment method
+                <select
+                  className="ui-field mt-1 w-full bg-white text-sm font-normal normal-case tracking-normal text-on-surface"
+                  value={filters.assessmentMethod || ''}
+                  onChange={(e) => change('assessmentMethod', e.target.value)}
+                >
+                  <option value="">All methods</option>
+                  {[
+                    'OBSERVATION',
+                    'WRITTEN_TEST',
+                    'PRACTICAL_WORK',
+                    'PROJECT',
+                    'PORTFOLIO',
+                    'ORAL_QUESTIONING',
+                    'SELF_PEER_ASSESSMENT',
+                  ].map((method) => (
+                    <option key={method} value={method}>
+                      {label(method)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </details>
+
+          {loading && (
+            <div
+              role="status"
+              className="flex items-center gap-3 rounded-2xl border border-outline-variant/40 bg-surface-container-lowest p-5 text-sm font-medium text-on-surface-variant shadow-xs"
+            >
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" aria-hidden="true" />
+              <span>Loading recorded academic history…</span>
+            </div>
+          )}
+
+          {error && (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 shadow-xs"
+            >
+              <span>{error}</span>
+              <button className="ui-button ui-button-secondary" onClick={() => setRevision((v) => v + 1)}>
+                Retry
+              </button>
+            </div>
+          )}
+
+          {data && (
+            <>
+              <div className="grid gap-3 sm:grid-cols-3">
+                {[
+                  { name: 'Assessments', value: data.overview.totalAssessments, icon: 'assignment_turned_in', tone: 'bg-primary-fixed text-primary' },
+                  { name: 'Learning areas assessed', value: data.overview.learningAreasAssessed, icon: 'menu_book', tone: 'bg-emerald-50 text-emerald-700' },
+                  { name: 'Progress reports', value: data.overview.reportCount, icon: 'description', tone: 'bg-amber-50 text-amber-700' },
+                ].map((metric) => (
+                  <div
+                    key={metric.name}
+                    className="flex items-center justify-between gap-3 rounded-2xl border border-outline-variant/40 bg-surface-container-lowest p-4 shadow-xs"
+                  >
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-wide text-on-surface-variant">{metric.name}</p>
+                      <p className="mt-1 text-2xl font-extrabold text-primary">{metric.value}</p>
+                    </div>
+                    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${metric.tone}`}>
+                      <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                        {metric.icon}
+                      </span>
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              {data.attendance?.marked > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-surface-container-lowest p-4 shadow-xs">
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+                      <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                        event_available
+                      </span>
+                    </span>
+                    <p className="text-sm font-medium text-on-surface">
+                      Attendance in the selected period: {data.attendance.attending} attended of {data.attendance.marked} recorded sessions ({data.attendance.attendancePercentage}%).
+                    </p>
+                  </div>
+                  <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">
+                    {data.attendance.attendancePercentage}% Present
+                  </span>
+                </div>
+              )}
+
+              {data.competencies?.length > 0 && (
+                <details className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest p-4 shadow-xs">
+                  <summary className="cursor-pointer py-1 text-sm font-semibold text-on-surface">
+                    Competency achievement from recorded assessments
+                  </summary>
+                  <ul className="mt-3 grid gap-2.5 sm:grid-cols-2">
+                    {data.competencies.map((item: any) => (
+                      <li
+                        className="rounded-xl border border-outline-variant/30 bg-surface-container-low p-3 text-sm"
+                        key={item.competency}
+                      >
+                        <p className="font-bold capitalize text-on-surface">{label(item.competency)}</p>
+                        <p className="text-xs text-on-surface-variant">{item.count} assessments</p>
+                        <p className="mt-1.5 text-xs font-medium text-on-surface">
+                          {Object.entries(item.distribution)
+                            .map(([level, count]) => `${level}: ${count}`)
+                            .join(' · ')}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+
+              {data.learningAreas.length > 0 && (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <section className="rounded-2xl border border-emerald-200 bg-surface-container-lowest p-4 shadow-xs">
+                    <div className="flex items-center gap-2 text-emerald-800">
+                      <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                        trending_up
+                      </span>
+                      <h4 className="text-sm font-bold">Recorded areas of strength</h4>
+                    </div>
+                    <p className="mt-2 text-sm leading-relaxed text-on-surface-variant">
+                      {data.learningAreas
+                        .filter((area: any) => area.distribution.EE + area.distribution.ME > 0)
+                        .map((area: any) => `${area.name}: ${area.distribution.EE + area.distribution.ME} EE/ME assessment(s)`)
+                        .join('; ') || 'No EE/ME assessments in this selection.'}
+                    </p>
+                  </section>
+                  <section className="rounded-2xl border border-amber-200 bg-surface-container-lowest p-4 shadow-xs">
+                    <div className="flex items-center gap-2 text-amber-900">
+                      <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                        lightbulb
+                      </span>
+                      <h4 className="text-sm font-bold">Areas requiring improvement</h4>
+                    </div>
+                    <p className="mt-2 text-sm leading-relaxed text-on-surface-variant">
+                      {data.learningAreas
+                        .filter((area: any) => area.distribution.AE + area.distribution.BE > 0)
+                        .map((area: any) => `${area.name}: ${area.distribution.AE + area.distribution.BE} AE/BE assessment(s)`)
+                        .join('; ') || 'No AE/BE assessments in this selection.'}
+                    </p>
+                  </section>
+                </div>
+              )}
+
+              {data.learningAreas.length > 0 && (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {data.learningAreas.map((area: any) => {
+                    const isSelectedArea = filters.learningAreaId === area.id;
+                    return (
+                      <button
+                        key={area.id}
+                        type="button"
+                        className={`rounded-2xl border p-4 text-left shadow-xs transition-all cursor-pointer ${
+                          isSelectedArea
+                            ? 'border-primary bg-primary-fixed text-on-surface'
+                            : 'border-outline-variant/40 bg-white text-on-surface hover:border-primary hover:bg-surface-container-low'
+                        }`}
+                        onClick={() => change('learningAreaId', isSelectedArea ? '' : area.id)}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <h4 className="text-sm sm:text-base font-bold text-on-surface">{area.name}</h4>
+                          <span className="shrink-0 rounded-full border border-outline-variant/40 bg-surface-container-low px-2.5 py-0.5 text-xs font-semibold text-on-surface-variant">
+                            {area.count} recorded assessments
+                          </span>
+                        </div>
+                        <div className="mt-3 flex flex-wrap gap-1.5">
+                          {Object.entries(area.distribution).map(([level, count]) => (
+                            <span
+                              key={level}
+                              className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-xs font-semibold ${
+                                levelBadgeStyles[level] || 'border-slate-200 bg-slate-50 text-slate-700'
+                              }`}
+                            >
+                              <span className={`h-1.5 w-1.5 rounded-full ${levelDotStyles[level] || 'bg-slate-500'}`} />
+                              <span>{level}: {String(count)}</span>
+                            </span>
+                          ))}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                  <h4 className="flex items-center gap-2 text-base font-bold text-primary">
+                    <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                      timeline
+                    </span>
+                    <span>Academic progress timeline</span>
+                  </h4>
+                  <span className="text-xs font-semibold text-on-surface-variant">
+                    {data.pagination.total} {data.pagination.total === 1 ? 'record' : 'records'}
+                  </span>
+                </div>
+
+                {data.records.length === 0 && (
+                  <div className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest p-6 text-center shadow-xs">
+                    <span className="material-symbols-outlined text-3xl text-on-surface-variant/60" aria-hidden="true">
+                      inbox
+                    </span>
+                    <p className="mt-2 text-sm text-on-surface-variant">
+                      No {parent || consultation ? 'published ' : ''}academic records match these filters.
+                    </p>
+                  </div>
+                )}
+
+                <ol className="space-y-3.5">
+                  {data.records.map((record: any) => {
+                    const levelCode = record.performanceLevel || record.overallPerformanceLevel;
+                    const badgeClass =
+                      levelBadgeStyles[levelCode] || 'border-outline-variant/40 bg-surface-container text-on-surface';
+                    const activitySummary =
+                      record.details.assessmentActivity || record.specificOutcomeTested || record.subStrandTitle;
+                    const feedbackEntries = [
+                      ['Teacher observations', record.teacherRemarks || record.classTeacherRemarks, 'border-outline-variant/30 bg-surface-container-low'],
+                      ['Areas requiring improvement', record.details.areasForImprovement, 'border-amber-200 bg-amber-50/70'],
+                      ['Recommendations', record.details.recommendations, 'border-emerald-200 bg-emerald-50/60'],
+                      ['Observation evidence', record.evidenceNotes, 'border-outline-variant/30 bg-surface-container-low'],
+                    ].filter(([, value]) => Boolean(value)) as Array<[string, string, string]>;
+
+                    return (
+                      <li
+                        key={`${record.type}:${record.id}`}
+                        className="min-w-0 rounded-2xl border border-outline-variant/40 bg-surface-container-lowest p-4 sm:p-5 shadow-xs space-y-3.5 break-words"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div className="min-w-0 space-y-1">
+                            <p className="text-xs font-medium text-on-surface-variant">
+                              {String(record.date).slice(0, 10)} · {record.academicYearName} · {record.termName} · {label(record.type)}
+                            </p>
+                            <h4 className="text-base sm:text-lg font-bold text-on-surface">
+                              {record.learningAreaName || 'Progress report'}
+                            </h4>
+                          </div>
+                          <span
+                            className={`inline-flex shrink-0 items-center gap-1.5 self-start rounded-full border px-3 py-1 text-xs font-bold ${badgeClass}`}
+                          >
+                            {levelDotStyles[levelCode] && (
+                              <span className={`h-2 w-2 rounded-full ${levelDotStyles[levelCode]}`} />
+                            )}
+                            <span>{levels[levelCode] || record.publicationStatus}</span>
+                          </span>
+                        </div>
+
+                        {(activitySummary || record.details.rawScore !== undefined) && (
+                          <div className="rounded-xl border border-outline-variant/30 bg-surface-container-low px-3.5 py-2.5 space-y-1">
+                            {record.details.rawScore !== undefined && (
+                              <p className="text-xs font-bold uppercase tracking-wide text-primary">
+                                Recorded score: {record.details.rawScore} / {record.details.maxScore}
+                              </p>
+                            )}
+                            {activitySummary && <p className="text-sm font-medium text-on-surface">{activitySummary}</p>}
+                          </div>
+                        )}
+
+                        {feedbackEntries.length > 0 && (
+                          <div className="grid gap-2.5 sm:grid-cols-2">
+                            {feedbackEntries.map(([name, value, tone]) => (
+                              <div key={name} className={`rounded-xl border p-3 ${tone}`}>
+                                <p className="text-xs font-bold uppercase tracking-wide text-on-surface-variant">{name}</p>
+                                <p className="mt-1 text-sm leading-relaxed text-on-surface whitespace-pre-wrap">{value}</p>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {record.learningAreaAssessments && (
+                          <ul className="grid gap-2 sm:grid-cols-2">
+                            {record.learningAreaAssessments.map((area: any, index: number) => (
+                              <li
+                                key={area.learningAreaId || index}
+                                className="rounded-xl border border-outline-variant/30 bg-surface-container-low p-3 text-sm text-on-surface"
+                              >
+                                <span className="font-semibold">{area.learningAreaName || area.learningAreaId}:</span>{' '}
+                                <span className="font-bold text-primary">
+                                  {area.overallPerformanceLevel || area.performanceLevel}
+                                </span>{' '}
+                                {area.teacherRemarks || ''}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+
+                        {record.evidence?.length > 0 && (
+                          <div className="flex flex-wrap items-center gap-2 pt-1">
+                            {record.evidence.map((file: any) => (
+                              <div key={file.id} className="flex flex-wrap items-center gap-2">
+                                <button
+                                  className="ui-button ui-button-secondary"
+                                  onClick={() => downloadAcademicFile(file.id, file.name).catch((e) => setError(e.message))}
+                                >
+                                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">attach_file</span>
+                                  <span>{file.name}</span>
+                                </button>
+                                {manager && !consultation && (
+                                  <button className="ui-button ui-button-secondary" disabled={Boolean(busy)} onClick={() => share(file)}>
+                                    {file.parentVisible ? 'Revoke parent evidence access' : 'Approve for parent viewing'}
+                                  </button>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {!parent && !consultation && record.editable && (
+                          <div className="space-y-2 border-t border-outline-variant/25 pt-3 print:hidden">
+                            <p className="text-xs font-semibold text-on-surface-variant">
+                              Publication: <span className="text-primary">{record.publicationStatus}</span>
+                            </p>
+                            <div className="flex flex-wrap gap-2">
+                              <button
+                                className="ui-button ui-button-secondary"
+                                disabled={Boolean(busy)}
+                                onClick={() => {
+                                  setEditing(record);
+                                  setFeedback({
+                                    assessmentActivity: record.details.assessmentActivity || '',
+                                    areasForImprovement: record.details.areasForImprovement || '',
+                                    recommendations: record.details.recommendations || '',
+                                  });
+                                }}
+                              >
+                                Edit learning feedback
+                              </button>
+                              <label className="ui-button ui-button-secondary cursor-pointer">
+                                Attach evidence
+                                <input
+                                  type="file"
+                                  className="sr-only"
+                                  accept=".jpg,.jpeg,.png,.webp,.pdf"
+                                  disabled={Boolean(busy)}
+                                  onChange={(e) => {
+                                    if (e.target.files?.[0]) void upload(record, e.target.files[0]);
+                                    e.target.value = '';
+                                  }}
+                                />
+                              </label>
+                              <button
+                                className="ui-button ui-button-primary"
+                                disabled={Boolean(busy)}
+                                onClick={() => publish(record, 'SUBMIT')}
+                              >
+                                Submit for publication
+                              </button>
+                              {manager && record.publicationStatus === 'SUBMITTED' && (
+                                <>
+                                  <button
+                                    className="ui-button ui-button-primary"
+                                    disabled={Boolean(busy)}
+                                    onClick={() => publish(record, 'PUBLISH')}
+                                  >
+                                    Publish to parents
+                                  </button>
+                                  <button
+                                    className="ui-button ui-button-secondary"
+                                    disabled={Boolean(busy)}
+                                    onClick={() => publish(record, 'RETURN')}
+                                  >
+                                    Return for correction
+                                  </button>
+                                </>
+                              )}
+                              {manager && record.publicationStatus === 'PUBLISHED' && (
+                                <button
+                                  className="ui-button ui-button-secondary"
+                                  disabled={Boolean(busy)}
+                                  onClick={() => publish(record, 'UNPUBLISH')}
+                                >
+                                  Unpublish
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        )}
+
+                        {editing?.id === record.id && (
+                          <div className="space-y-3 border-t border-outline-variant/25 pt-3 print:hidden">
+                            {Object.keys(feedback).map((key) => (
+                              <label key={key} className="block text-sm font-medium capitalize text-on-surface">
+                                {key.replace(/([A-Z])/g, ' $1')}
+                                <textarea
+                                  className="ui-field mt-1 w-full bg-white"
+                                  value={feedback[key as keyof typeof feedback]}
+                                  maxLength={key === 'assessmentActivity' ? 2000 : 4000}
+                                  onChange={(e) => setFeedback((v) => ({ ...v, [key]: e.target.value }))}
+                                />
+                              </label>
+                            ))}
+                            <div className="flex flex-wrap gap-2">
+                              <button
+                                className="ui-button ui-button-primary"
+                                disabled={Boolean(busy)}
+                                onClick={() => publish(record, 'SAVE_DETAILS', { ...record.details, ...feedback })}
+                              >
+                                Save draft feedback
+                              </button>
+                              <button className="ui-button ui-button-secondary" onClick={() => setEditing(null)}>
+                                Cancel
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+
+              <nav
+                aria-label="Academic history pagination"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-outline-variant/40 bg-surface-container-lowest px-4 py-3 shadow-xs print:hidden"
+              >
+                <button
+                  className="ui-button ui-button-secondary"
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => p - 1)}
+                >
+                  Previous
+                </button>
+                <span className="text-sm font-medium text-on-surface-variant">
+                  Page {page} of {Math.max(1, data.pagination.pages)} · {data.pagination.total} records
+                </span>
+                <button
+                  className="ui-button ui-button-secondary"
+                  disabled={page >= data.pagination.pages}
+                  onClick={() => setPage((p) => p + 1)}
+                >
+                  Next
+                </button>
+              </nav>
+            </>
+          )}
+        </>
+      )}
+    </section>
+  );
+};
