@@ -16,6 +16,7 @@ interface SummativeAssessmentsViewProps {
   students?: Student[];
   learningAreas?: BackendLearningArea[];
   onOpenUploadMarks: () => void;
+  onOpenImport?: () => void;
   onNavigateTab?: (tab: string) => void;
   refreshTrigger?: number;
 }
@@ -215,6 +216,7 @@ export const SummativeAssessmentsView: React.FC<SummativeAssessmentsViewProps> =
   students = [],
   learningAreas = [],
   onOpenUploadMarks,
+  onOpenImport,
   onNavigateTab,
   refreshTrigger,
 }) => {
@@ -936,6 +938,7 @@ export const SummativeAssessmentsView: React.FC<SummativeAssessmentsViewProps> =
             <span>Export Matrix CSV</span>
           </button>
 
+          {onOpenImport && <button type="button" onClick={onOpenImport} className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 py-2.5 text-xs font-bold text-white hover:bg-white/20">Import assessments</button>}
           <button
             onClick={onOpenUploadMarks}
             className="inline-flex items-center gap-2 px-5 py-2.5 bg-white hover:bg-rose-50 text-primary text-xs font-black rounded-xl shadow-lg transition-all cursor-pointer"

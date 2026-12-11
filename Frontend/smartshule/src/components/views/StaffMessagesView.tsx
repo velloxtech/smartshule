@@ -222,7 +222,7 @@ export const StaffMessagesView: React.FC = () => {
   );
 
   return (
-    <section className="mx-auto max-w-6xl space-y-5 p-4 sm:p-6">
+    <section className="w-full min-w-0 space-y-5">
       {/* Top Header Bar */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">

@@ -45,7 +45,7 @@ export function ParentAcademicView({ daily = false }: { daily?: boolean }) {
     : '';
 
   return (
-    <div className="min-w-0 space-y-4 pb-6">
+    <div className="reference-parent-academics min-w-0 space-y-4 pb-6">
       <header className="rounded-2xl bg-primary px-4 py-3.5 text-white shadow-sm sm:px-5">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-3 min-w-0">

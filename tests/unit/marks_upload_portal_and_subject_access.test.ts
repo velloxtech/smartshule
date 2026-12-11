@@ -3,7 +3,7 @@ import { setupTestFixtures } from '../helpers/testFixtures';
 import { Student, StudentGender, CBCGradeLevel, StudentStatus } from '../../src/core/domain/user/Student';
 import { ClassRoom, Stream, LearningArea, EducationLevel } from '../../src/core/domain/academic/ClassRoom';
 import { AcademicYear, AcademicTerm } from '../../src/core/domain/academic/AcademicYear';
-import { PerformanceLevel, AssessmentMethod, SummativeAssessment } from '../../src/core/domain/cbc/CbcAssessment';
+import { PerformanceLevel, AssessmentMethod, SummativeAssessment, Strand, SubStrand } from '../../src/core/domain/cbc/CbcAssessment';
 import { User, UserRole, UserStatus } from '../../src/core/domain/user/User';
 import { Teacher } from '../../src/core/domain/user/Teacher';
 import { Guardian, GuardianRelationship } from '../../src/core/domain/user/Guardian';
@@ -899,7 +899,7 @@ describe('Marks Upload Portal Redesign & Subject Access Acceptance Tests (Scenar
   // ==========================================
   // SCENARIO 12: Parent Mobile API Safety
   // ==========================================
-  test('Scenario 12: Backend changes preserve parent mobile API report card access without regression', async () => {
+  test('Scenario 12: Parents can read their child’s published report but cannot generate or read drafts', async () => {
     // Link guardian to student
     const guardian = Guardian.create({
       userId: 'user-parent',
@@ -923,11 +923,66 @@ describe('Marks Upload Portal Redesign & Subject Access Acceptance Tests (Scenar
     });
 
     const parentCtx = { userId: 'user-parent', email: 'parent@smartshule.com', role: UserRole.PARENT, schoolId };
+    await expect(container.CBCUseCases.getReportCard(stG7_1.id, termId, academicYearId, parentCtx)).rejects.toThrow(ForbiddenError);
+    expect(await container.CBCAssessmentRepository.findReportCard(stG7_1.id, termId, academicYearId)).toBeNull();
+    await container.CBCUseCases.generateStudentReportCard({studentId:stG7_1.id, termId, academicYearId, classTeacherRemarks:'Excellent mastery', headTeacherRemarks:''});
+    const saved = (await container.CBCAssessmentRepository.findReportCard(stG7_1.id, termId, academicYearId))!;
+    await expect(container.CBCUseCases.getReportCard(stG7_1.id, termId, academicYearId, parentCtx)).rejects.toThrow(ForbiddenError);
+    const adminCtx = {userId:adminUser.id, role:UserRole.ADMIN, schoolId};
+    await container.academicAccess.publication(adminCtx, 'report', saved.id, {action:'SUBMIT', revision:0});
+    await container.academicAccess.publication(adminCtx, 'report', saved.id, {action:'PUBLISH', revision:1});
     const report = await container.CBCUseCases.getReportCard(stG7_1.id, termId, academicYearId, parentCtx);
 
     expect(report).toBeDefined();
     expect(report.studentId).toBe(stG7_1.id);
     expect(report.totalMarks).toBe(94);
-    expect((report as any).isRanked).toBe(true);
+    expect(report).toEqual(saved.toJSON());
   });
+  describe('Formative assessment imports', () => {
+    const actor = {userId:'user-tch-1',role:UserRole.TEACHER,schoolId};
+    const input = () => ({schoolId, academicYearId, termId, classRoomId:'cls-g2', streamId:'st-g2-east', learningAreaId:'la-math', assessmentType:'FORMATIVE' as const, subStrandId:'import-sub', specificOutcomeTested:'Count objects accurately', assessmentDate:'2026-03-20', assessmentMethod:AssessmentMethod.OBSERVATION, rows:[{admissionNumber:'ADM-G2-01',performanceLevel:'ME',teacherRemarks:'Counts independently'}]});
+    beforeEach(async () => {
+      await container.CBCAssessmentRepository.saveStrand(Strand.create({learningAreaId:'la-math',gradeLevel:CBCGradeLevel.GRADE_2,code:'IMPORT',title:'Numbers'},'import-strand'));
+      await container.CBCAssessmentRepository.saveSubStrand(SubStrand.create({strandId:'import-strand',code:'IMPORT.1',title:'Counting',specificLearningOutcomes:['Count objects accurately']},'import-sub'));
+    });
+    test('previews level-only formative rows and saves formative records without creating summatives', async () => {
+      const preview=await container.CBCUseCases.validateMarksUpload(input(),actor);
+      expect(preview).toMatchObject({validRows:1,invalidRows:0,missingRows:0,createsCount:1});
+      expect(preview.previewRows[0]).toMatchObject({performanceLevel:'ME',score:undefined});
+      const result=await container.CBCUseCases.commitMarksUpload(input(),actor);
+      expect(result.recordedCount).toBe(1);
+      const records=await container.CBCAssessmentRepository.findFormatives({studentId:stG2_1.id,subStrandId:'import-sub'});
+      expect(records).toHaveLength(1);
+      expect(records[0].toJSON()).toMatchObject({performanceLevel:'ME',assessmentDate:'2026-03-20',teacherRemarks:'Counts independently'});
+      expect(await container.CBCAssessmentRepository.findSummatives({studentId:stG2_1.id})).toHaveLength(0);
+      const repeated=await container.CBCUseCases.commitMarksUpload(input(),actor);
+      expect(repeated).toMatchObject({recordedCount:0,skippedExistingCount:1});
+      await expect(container.CBCUseCases.commitMarksUpload({...input(),rows:[{admissionNumber:'ADM-G2-01',performanceLevel:'EE'}]},actor)).rejects.toThrow('invalid row');
+      expect(await container.CBCAssessmentRepository.findFormatives({studentId:stG2_1.id,subStrandId:'import-sub'})).toHaveLength(1);
+    });
+    test('saves numeric formative scores and skips blank rows', async () => {
+      const dto={...input(),rows:[{admissionNumber:'ADM-G2-01',score:'8',maxScore:'10'},{admissionNumber:'ADM-G2-02',score:''}]};
+      const result=await container.CBCUseCases.commitMarksUpload(dto,actor);
+      expect(result).toMatchObject({recordedCount:1,skippedMissingCount:1});
+      const records=await container.CBCAssessmentRepository.findFormatives({studentId:stG2_1.id});
+      expect(records[0].toJSON()).toMatchObject({performanceLevel:'EE',learningDetails:{rawScore:8,maxScore:10}});
+    });
+    test('requires valid formative curriculum context and authorized teaching scope', async () => {
+      await expect(container.CBCUseCases.validateMarksUpload({...input(),subStrandId:undefined},actor)).rejects.toThrow('sub-strand');
+      await container.CBCAssessmentRepository.saveStrand(Strand.create({learningAreaId:'la-eng',gradeLevel:CBCGradeLevel.GRADE_2,code:'OTHER',title:'Other area'},'other-import-strand'));
+      await container.CBCAssessmentRepository.saveSubStrand(SubStrand.create({strandId:'other-import-strand',code:'OTHER.1',title:'Other sub-strand',specificLearningOutcomes:['Other']},'other-import-sub'));
+      await expect(container.CBCUseCases.validateMarksUpload({...input(),subStrandId:'other-import-sub'},actor)).rejects.toThrow('sub-strand');
+      await expect(container.CBCUseCases.commitMarksUpload(input(),{userId:'user-tch-3',role:UserRole.TEACHER,schoolId})).rejects.toBeInstanceOf(ForbiddenError);
+    });
+    test('rejects invalid levels and out-of-class learners before writing any records', async () => {
+      const dto={...input(),rows:[{admissionNumber:'ADM-G2-01',performanceLevel:'EXCELLENT',score:''},{admissionNumber:'ADM-G7-01',performanceLevel:'ME'}]};
+      const preview=await container.CBCUseCases.validateMarksUpload(dto,actor);
+      expect(preview.invalidRows).toBe(2);
+      const badMaximum=await container.CBCUseCases.validateMarksUpload({...input(),maxScore:0},actor);
+      expect(badMaximum.invalidRows).toBe(1);
+      await expect(container.CBCUseCases.commitMarksUpload(dto,actor)).rejects.toThrow('invalid row');
+      expect(await container.CBCAssessmentRepository.findFormatives({subStrandId:'import-sub'})).toHaveLength(0);
+    });
+  });
+
 });

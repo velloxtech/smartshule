@@ -655,7 +655,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   ]);
 
   return (
-    <div className="flex flex-col w-full pb-xl space-y-4">
+    <div className="reference-dashboard reference-admin flex flex-col w-full pb-xl space-y-4">
       <DataLoadNotice label="Dashboard" loading={isLoading} error={analyticsError || attendanceError || classesError} onRetry={() => void loadDashboardStats(selectedYearId, selectedTermId, selectedAttendanceDate)} />
       {/* 1. Page Header & Reporting Period Selector */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-md py-md bg-surface-container-lowest p-md rounded-2xl shadow-xs border border-outline-variant/30">
@@ -954,7 +954,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       )}
 
       {/* 3. Executive Summary KPI Metric Cards (5 Pastel Indicators) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
+      <div className="admin-summary grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
         {/* 1. Total Learners */}
         <button
           type="button"

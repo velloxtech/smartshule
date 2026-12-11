@@ -10,7 +10,7 @@ const createBoundary=()=>{
 const run=async(handler:any,user:any,path:string,method='GET',body:any={})=>{
  let error:unknown;
  const req:any={user,path,method,query:{},body};
- await handler(req,{json:()=>{}} as any,(reason?:unknown)=>{error=reason;});
+ await handler(req,{setHeader:()=>{},json:()=>{}} as any,(reason?:unknown)=>{error=reason;});
  return{req,error};
 };
 describe('Support HTTP and document access boundaries',()=>{

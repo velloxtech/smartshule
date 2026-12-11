@@ -446,6 +446,7 @@ export interface MarksTemplateResult {
 }
 
 export interface MarksValidationResult {
+  unchangedRows?: number;
   totalRows: number;
   validRows: number;
   missingRows: number;
@@ -463,7 +464,7 @@ export interface MarksValidationResult {
     maxScore: number;
     performanceLevel?: string;
     teacherRemarks?: string;
-    status: 'VALID' | 'MISSING' | 'INVALID';
+    status: 'VALID' | 'MISSING' | 'INVALID' | 'UNCHANGED';
     action: 'CREATE' | 'UPDATE' | 'SKIP';
     error?: string;
     note?: string;
@@ -1584,6 +1585,11 @@ const coreApiService = {
   },
 
   validateMarksUpload: async (data: {
+    assessmentType?: 'SUMMATIVE' | 'FORMATIVE';
+    subStrandId?: string;
+    specificOutcomeTested?: string;
+    assessmentDate?: string;
+    assessmentMethod?: 'OBSERVATION' | 'WRITTEN_TEST' | 'PRACTICAL_WORK' | 'PROJECT' | 'PORTFOLIO' | 'ORAL_QUESTIONING' | 'SELF_PEER_ASSESSMENT';
     schoolId?: string;
     academicYearId: string;
     termId: string;
@@ -1607,6 +1613,11 @@ const coreApiService = {
   },
 
   commitMarksUpload: async (data: {
+    assessmentType?: 'SUMMATIVE' | 'FORMATIVE';
+    subStrandId?: string;
+    specificOutcomeTested?: string;
+    assessmentDate?: string;
+    assessmentMethod?: 'OBSERVATION' | 'WRITTEN_TEST' | 'PRACTICAL_WORK' | 'PROJECT' | 'PORTFOLIO' | 'ORAL_QUESTIONING' | 'SELF_PEER_ASSESSMENT';
     schoolId?: string;
     academicYearId: string;
     termId: string;
@@ -2302,9 +2313,10 @@ const coreApiService = {
     return apiFetch<ApiResponse<any>>(`/finance/payments/${encodeURIComponent(paymentId)}/receipt`);
   },
 
-  reissueReceipt: async (paymentId: string): Promise<ApiResponse<any>> => {
+  reissueReceipt: async (paymentId: string, channel?: 'email' | 'whatsapp'): Promise<ApiResponse<any>> => {
     return apiFetch<ApiResponse<any>>(`/finance/payments/${encodeURIComponent(paymentId)}/issue-receipt`, {
       method: 'POST',
+      body: JSON.stringify({ channel }),
     });
   },
 

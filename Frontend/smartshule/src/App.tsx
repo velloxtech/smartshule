@@ -21,6 +21,7 @@ const LandingPage=lazy(()=>import('./components/landing/LandingPage').then(modul
 import { LoginPage } from './components/auth/LoginPage';
 import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
+import { SchoolMasthead } from './components/SchoolMasthead';
 const LearnerSupportView=lazy(()=>import('./components/views/LearnerSupportView').then(module=>({default:module.LearnerSupportView})));
 const DashboardView=lazy(()=>import('./components/views/DashboardView').then(module=>({default:module.DashboardView})));
 
@@ -104,7 +105,7 @@ const AdmitLearnerModal=lazy(()=>import('./components/modals/AdmitLearnerModal')
 const SendSmsModal=lazy(()=>import('./components/modals/SendSmsModal').then(module=>({default:module.SendSmsModal})));
 const ExportReportModal=lazy(()=>import('./components/modals/ExportReportModal').then(module=>({default:module.ExportReportModal})));
 const OnboardTeacherModal=lazy(()=>import('./components/modals/OnboardTeacherModal').then(module=>({default:module.OnboardTeacherModal})));
-const UploadMarksModal=lazy(()=>import('./components/modals/UploadMarksModal').then(module=>({default:module.UploadMarksModal})));
+const UploadMarksModal=lazy(()=>import('./components/modals/AssessmentEntryModal').then(module=>({default:module.AssessmentEntryModal})));
 const CreateLessonPlanModal=lazy(()=>import('./components/modals/CreateLessonPlanModal').then(module=>({default:module.CreateLessonPlanModal})));
 const CreateSchemeModal=lazy(()=>import('./components/modals/CreateSchemeModal').then(module=>({default:module.CreateSchemeModal})));
 const AcademicTermsModal=lazy(()=>import('./components/modals/AcademicTermsModal').then(module=>({default:module.AcademicTermsModal})));
@@ -185,6 +186,7 @@ export default function App() {
   const [uploadMarksModalOpen, setUploadMarksModalOpen] = useState(false);
   const [uploadMarksInitialStudent, setUploadMarksInitialStudent] = useState<Student | undefined>(undefined);
   const [uploadMarksInitialType, setUploadMarksInitialType] = useState<'SUMMATIVE' | 'FORMATIVE'>('SUMMATIVE');
+  const [uploadMarksInitialMode, setUploadMarksInitialMode] = useState<'entry' | 'import'>('entry');
   const [marksRefreshTrigger, setMarksRefreshTrigger] = useState(0);
   const [toastNotification, setToastNotification] = useState<{ message: string; type: 'success' | 'info' | 'error' } | null>(null);
 
@@ -1017,6 +1019,7 @@ export default function App() {
     return (
       <div className="school-portal min-h-screen bg-surface text-on-surface">
         <SchoolPrintLetterhead scope={user?.id}/>
+        <SchoolMasthead />
         <div className="relative z-50 print:hidden"><Sidebar
           currentTab="archived-records"
           onSelectTab={navigateFromArchive}
@@ -1027,7 +1030,7 @@ export default function App() {
           isCompact={isSidebarCompact}
           onToggleCompact={handleToggleSidebarCompact}
         /></div>
-        <div className={`min-w-0 transition-all duration-200 print:pl-0 ${isSidebarCompact ? 'xl:pl-20' : 'xl:pl-64'}`}>
+        <div className={`portal-viewport min-w-0 transition-all duration-200 print:pl-0 ${isSidebarCompact ? 'xl:pl-20' : 'xl:pl-64'}`}>
           <StandaloneArchivedRecordsPage
             onBackToPortal={() => navigateFromArchive('dashboard')}
             onRefreshStudents={refreshStudentsAndFees}
@@ -1063,6 +1066,7 @@ export default function App() {
     <div className="school-portal min-h-screen bg-surface flex flex-col antialiased text-on-surface">
       <a href="#portal-main" className="portal-skip-link no-print">Skip to main content</a>
       <SchoolPrintLetterhead scope={user?.id}/>
+      <SchoolMasthead />
       {/* Fixed Left Navigation Sidebar */}
       <Sidebar
         currentTab={currentTab}
@@ -1091,7 +1095,7 @@ export default function App() {
       />
 
       {/* Main Content Viewport (offset by sidebar width on desktop) */}
-      <div className={`print:pl-0 print:m-0 print:w-full flex flex-col flex-1 min-w-0 bg-surface transition-all duration-200 ${
+      <div className={`portal-viewport print:pl-0 print:m-0 print:w-full flex flex-col flex-1 min-w-0 bg-surface transition-all duration-200 ${
         isSidebarCompact ? 'xl:pl-20' : 'xl:pl-64'
       }`}>
         {/* Top Operational Header: Pure Maroon (#800000) */}
@@ -1122,7 +1126,7 @@ export default function App() {
 
 
         {/* Dynamic Route Content with Suspense Loading Skeleton */}
-        <main id="portal-main" tabIndex={-1} className="portal-content flex-1 px-4 sm:px-6 lg:px-8 pt-4 pb-12 max-w-7xl w-full mx-auto print:p-0 print:m-0 print:max-w-none print:w-full">
+        <main id="portal-main" tabIndex={-1} className="portal-content flex-1 px-4 sm:px-6 lg:px-8 pt-4 pb-12 w-full mx-auto print:p-0 print:m-0 print:max-w-none print:w-full">
           <div className="mb-4"><DataLoadNotice label="Learners" loading={rosterStatus.scope === dataScopeKey && rosterStatus.loading} error={rosterStatus.scope === dataScopeKey ? rosterStatus.error : ''} hasData={loadedDataScope === dataScopeKey && students.length > 0} onRetry={() => void refreshStudentsAndFees()} /></div>
           <AppErrorBoundary resetKey={`${user?.id}:${effectiveRole}:${currentTab}`} onHome={()=>setCurrentTab('dashboard')}><Suspense key={`${user?.id}:${effectiveRole}:${currentTab}`} fallback={<ViewLoadingSkeleton />}>
           {isTabPermitted(currentTab,effectiveRole) && <>
@@ -1387,6 +1391,7 @@ export default function App() {
               loading={formativeStatus.scope !== dataScopeKey || formativeStatus.loading || rosterStatus.scope !== dataScopeKey || rosterStatus.loading}
               error={formativeStatus.scope === dataScopeKey ? formativeStatus.error || (rosterStatus.scope === dataScopeKey && rosterStatus.error ? 'The learner roster could not be loaded. Refresh the page to try again.' : '') : ''}
               onRetry={() => { setMarksRefreshTrigger(value => value + 1); void refreshStudentsAndFees(); }}
+              onOpenImport={() => { setUploadMarksInitialType('FORMATIVE'); setUploadMarksInitialMode('import'); setUploadMarksModalOpen(true); }}
               onOpenDailyAssessment={()=>handleOpenCBC()}
               onOpenNewAssessment={() => {
                 setUploadMarksInitialType('FORMATIVE');
@@ -1403,6 +1408,7 @@ export default function App() {
             <SummativeAssessmentsView
               students={loadedDataScope===dataScopeKey?students:[]}
               refreshTrigger={marksRefreshTrigger}
+              onOpenImport={() => { setUploadMarksInitialType('SUMMATIVE'); setUploadMarksInitialMode('import'); setUploadMarksModalOpen(true); }}
               onOpenUploadMarks={() => {
                 setUploadMarksInitialType('SUMMATIVE');
                 setUploadMarksModalOpen(true);
@@ -1681,6 +1687,7 @@ export default function App() {
         isOpen={uploadMarksModalOpen}
         onClose={() => {
           setUploadMarksModalOpen(false);
+          setUploadMarksInitialMode('entry');
           setUploadMarksInitialStudent(undefined);
         }}
         onMarksUploaded={(msg) => {
@@ -1690,6 +1697,7 @@ export default function App() {
         }}
         initialStudent={uploadMarksInitialStudent}
         initialAssessmentType={uploadMarksInitialType}
+        initialMode={uploadMarksInitialMode}
       />}
 
       {toastNotification && (

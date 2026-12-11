@@ -457,7 +457,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
   };
 
   return (
-    <div className="space-y-6 pb-12">
+    <div className="reference-dashboard reference-teacher space-y-6 pb-12">
 
       {/* Burgundy Teacher Welcome Header Strip */}
       <div className="rounded-2xl bg-primary px-4 py-3.5 text-white shadow-sm sm:px-5">
@@ -524,11 +524,8 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
         </div>
       </div>
 
-      {/* Clock Station Card */}
-      <TeacherGeofenceClockInCard teacherName={teacherName} compact={true} />
-
       {/* 4 Pastel Teacher KPI Cards */}
-      <div className={`grid grid-cols-1 sm:grid-cols-2 ${canViewSelectedRoster ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-4`}>
+      <div className={`teacher-summary grid grid-cols-1 sm:grid-cols-2 ${canViewSelectedRoster ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-4`}>
         {canViewSelectedRoster && (
           <button
             type="button"
@@ -1004,6 +1001,8 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
 
       <Suspense fallback={<p role="status">Opening profile…</p>}>{web && profileStudent && <LearnerProfileModal isOpen={Boolean(profileStudent)} student={profileStudent} onClose={()=>setProfileStudent(null)} onGradeStudent={onOpenUploadMarks} />}
       {/* Edit Profile Modal */}
+      <TeacherGeofenceClockInCard teacherName={teacherName} compact={true} />
+
       {isEditProfileOpen && <EditTeacherProfileModal
         isOpen={isEditProfileOpen}
         onClose={() => setIsEditProfileOpen(false)}

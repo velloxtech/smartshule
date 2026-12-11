@@ -145,7 +145,7 @@ export class AnnouncementController {
       const id = req.params.id as string;
       const announcement = await this.useCases.getAnnouncementById(id);
 
-      if (!announcement) {
+      if (!announcement || !req.user?.schoolId || announcement.schoolId !== req.user.schoolId) {
         return res.status(404).json({
           success: false,
           message: 'Announcement not found'

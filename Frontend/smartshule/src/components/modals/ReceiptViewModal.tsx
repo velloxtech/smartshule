@@ -1,6 +1,8 @@
 import { SchoolStamp } from '../common/SchoolStamp';
 import React, { useState, useEffect } from 'react';
 import { apiService } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
+import { UserRole } from '../../types';
 import { detectReceiptPrinter, triggerReceiptPrint, PrinterDetectionResult } from '../../utils/printerDetector';
 import { RequestTransactionReversalModal } from './RequestTransactionReversalModal';
 
@@ -17,6 +19,8 @@ export const ReceiptViewModal: React.FC<ReceiptViewModalProps> = ({
   paymentId,
   initialReceipt,
 }) => {
+  const { user, activeViewMode, isStaffWithChildren } = useAuth();
+  const isParent = user?.role === UserRole.PARENT || user?.role === UserRole.GUARDIAN || (isStaffWithChildren && activeViewMode === 'PARENT');
   const [receipt, setReceipt] = useState<any | null>(initialReceipt || null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -67,11 +71,12 @@ export const ReceiptViewModal: React.FC<ReceiptViewModalProps> = ({
     setResendingChannel(channel);
     setResendFeedback(null);
     try {
-      const res = await apiService.reissueReceipt(pId);
-      if (res.success) {
-        setResendFeedback(`Receipt dispatched to parent via ${channel === 'whatsapp' ? 'WhatsApp' : 'Email'}!`);
+      const res = await apiService.reissueReceipt(pId, channel);
+      const delivery = res.data?.delivery?.[channel === 'whatsapp' ? 'whatsApp' : 'email'];
+      if (res.success && delivery?.sent) {
+        setResendFeedback(`Receipt sent via ${channel === 'whatsapp' ? 'WhatsApp' : 'email'}.`);
       } else {
-        setResendFeedback(res.message || 'Dispatch failed.');
+        setResendFeedback(delivery?.error || (!res.success ? res.message : undefined) || `Receipt could not be sent. Please check that your ${channel === 'whatsapp' ? 'WhatsApp number' : 'email address'} is registered with the school and try again.`);
       }
     } catch (err: any) {
       setResendFeedback(err.message || 'Failed to dispatch receipt.');
@@ -128,7 +133,7 @@ export const ReceiptViewModal: React.FC<ReceiptViewModalProps> = ({
                 <div className="text-[10px] font-bold text-on-surface uppercase tracking-wider flex items-center justify-between">
                   <span className="flex items-center gap-1.5 text-primary">
                     <span className="material-symbols-outlined text-xs">share</span>
-                    Issue Receipt to Parent
+                    {isParent ? 'Send Your Receipt' : 'Issue Receipt to Parent'}
                   </span>
                   <span className="text-[10px] font-medium text-outline">
                     {printerStatus.hasReceiptPrinter ? 'POS Printer Ready' : 'Print Ready'}
@@ -138,7 +143,7 @@ export const ReceiptViewModal: React.FC<ReceiptViewModalProps> = ({
                 <div className="flex gap-2 pt-1">
                   <button
                     type="button"
-                    disabled={resendingChannel !== null}
+                    disabled={resendingChannel !== null || !(paymentId || receipt?.paymentId || receipt?.id)}
                     onClick={() => handleResend('whatsapp')}
                     className="flex-1 py-1.5 px-2 bg-primary hover:bg-primary-container text-white rounded-lg font-bold text-[11px] flex items-center justify-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
                   >
@@ -149,7 +154,7 @@ export const ReceiptViewModal: React.FC<ReceiptViewModalProps> = ({
                   </button>
                   <button
                     type="button"
-                    disabled={resendingChannel !== null}
+                    disabled={resendingChannel !== null || !(paymentId || receipt?.paymentId || receipt?.id)}
                     onClick={() => handleResend('email')}
                     className="flex-1 py-1.5 px-2 bg-primary hover:bg-primary-container text-white rounded-lg font-bold text-[11px] flex items-center justify-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
                   >
@@ -161,7 +166,7 @@ export const ReceiptViewModal: React.FC<ReceiptViewModalProps> = ({
                 </div>
 
                 {resendFeedback && (
-                  <div className="text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 p-1.5 rounded text-center">
+                  <div role="status" className="text-[11px] font-medium text-on-surface bg-surface-container border border-outline-variant p-2 rounded text-center">
                     {resendFeedback}
                   </div>
                 )}

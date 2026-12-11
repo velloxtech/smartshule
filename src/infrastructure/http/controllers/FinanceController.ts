@@ -586,7 +586,9 @@ export class FinanceController {
   public reissueReceipt = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
       const id = String(req.params.id);
-      const result = await this.feeUseCases.reissuePaymentReceipt(id);
+      const { channel } = z.object({ channel: z.enum(['email', 'whatsapp']).optional() }).parse(req.body || {});
+      const result = await this.feeUseCases.reissuePaymentReceipt(id, req.user, channel);
+      const channels = channel === 'email' ? 'Email' : channel === 'whatsapp' ? 'WhatsApp' : 'Email & WhatsApp';
 
       this.systemLogUseCases?.log({
         schoolId: (req as any).user?.schoolId,
@@ -598,13 +600,13 @@ export class FinanceController {
         actorRole: (req as any).user?.role,
         ipAddress: req.ip || (req.socket?.remoteAddress as string),
         status: 'SUCCESS',
-        details: `Dispatched receipt ${result.receipt?.receiptNumber} to parent via Email & WhatsApp.`,
+        details: `Dispatched receipt ${result.receipt?.receiptNumber} via ${channels}.`,
         metadata: { paymentId: id, receiptNumber: result.receipt?.receiptNumber, delivery: result.delivery }
       }).catch(() => {});
 
       return res.status(200).json({
         success: true,
-        message: `Receipt #${result.receipt?.receiptNumber} dispatched to parent via Email & WhatsApp`,
+        message: `Receipt #${result.receipt?.receiptNumber} dispatch processed via ${channels}`,
         data: result
       });
     } catch (err) {

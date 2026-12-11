@@ -370,7 +370,7 @@ export const AssessmentToolsView: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6 pb-12">
+    <div className="reference-assessments space-y-6 pb-12">
       {/* Top Grace Seeds School Header */}
       <header className="rounded-2xl bg-gradient-to-r from-[#5d0c1f] via-primary to-[#8c1934] text-white p-5 sm:p-6 shadow-md border border-primary/30">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -619,7 +619,7 @@ export const AssessmentToolsView: React.FC = () => {
           )}
 
           {/* C. 7 Available Assessment Templates */}
-          <section className="space-y-3">
+          <section className="assessment-template-list space-y-3">
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-base font-extrabold text-primary">

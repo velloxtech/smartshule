@@ -26,7 +26,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSelectTab,
   mobileOpen,
   onCloseMobile,
-  onNavigateLanding,
   onOpenLegalModal,
   isCompact = false,
   onToggleCompact,
@@ -270,6 +269,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       : 'text-[#40000e] hover:bg-primary/15 font-semibold'
                   }`}
                   title="Dashboard Overview"
+                  aria-current={currentTab === 'dashboard' ? 'page' : undefined}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <span className="material-symbols-outlined text-[19px] shrink-0 text-primary">
@@ -327,7 +327,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         handleToggleModule(module.id);
                       }
                     }}
-                    className={`w-full flex items-center ${
+                    className={`portal-nav-module w-full flex items-center ${
                       isCompact && !mobileOpen ? 'justify-center p-2.5' : 'justify-between px-3 py-2'
                     } rounded-xl transition-all cursor-pointer ${
                       hasActiveChild && !isExpanded
@@ -368,7 +368,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
                   {/* Desktop Compact Tooltip / Flyout Menu */}
                   {isCompact && !mobileOpen && hoveredModuleId === module.id && (
-                    <div className="absolute left-full top-0 ml-2 z-50 bg-[#e69b95] border border-primary/25 shadow-2xl rounded-2xl p-2.5 min-w-[220px] max-w-[280px] animate-in fade-in slide-in-from-left-2 duration-150">
+                    <div className="portal-nav-flyout absolute left-full top-0 ml-2 z-50 bg-[#e69b95] border border-primary/25 shadow-2xl rounded-2xl p-2.5 min-w-[220px] max-w-[280px] animate-in fade-in slide-in-from-left-2 duration-150">
                       <div className="px-2.5 py-1.5 mb-1.5 border-b border-primary/20 flex items-center justify-between">
                         <span className="text-xs font-bold text-black truncate">{module.title}</span>
                         {moduleBadge}
@@ -381,6 +381,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             <button
                               key={item.id}
                               type="button"
+                              aria-current={isActive ? 'page' : undefined}
                               onClick={() => {
                                 onSelectTab(item.id);
                                 setHoveredModuleId(null);
@@ -407,7 +408,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
                   {/* Expanded Submenu Accordion Drawer */}
                   {(!isCompact || mobileOpen) && isExpanded && (
-                    <div className="mt-1 ml-3 mr-1.5 p-1.5 rounded-xl bg-black/[0.07] dark:bg-black/25 border-l-2 border-primary/35 border border-primary/15 shadow-inner space-y-0.5 transition-all duration-200">
+                    <div className="portal-nav-submenu mt-1 ml-3 mr-1.5 p-1.5 rounded-xl bg-black/[0.07] dark:bg-black/25 border-l-2 border-primary/35 border border-primary/15 shadow-inner space-y-0.5 transition-all duration-200">
                       {module.items.map((item) => {
                         const isActive = navigationTab === item.id;
                         const itemBadge = getItemBadge(item, isActive);
@@ -426,6 +427,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                 : 'text-black hover:bg-black/10 dark:hover:bg-black/20 font-medium'
                             }`}
                             data-path={item.id}
+                            aria-current={isActive ? 'page' : undefined}
                           >
                             <div className="flex items-center gap-2 min-w-0">
                               <span className={`material-symbols-outlined text-[15px] shrink-0 ${
@@ -446,21 +448,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
             })}
           </nav>
 
-          {/* Sidebar Footer Card: Landing, Privacy, Sign Out (moves with the sidebar, non-sticky) */}
+          {/* Sidebar Footer Card: Privacy and Sign Out (moves with the sidebar, non-sticky) */}
           <div className="p-2.5 mt-auto space-y-1.5">
             {(!isCompact || mobileOpen) ? (
               <div className="bg-white/95 rounded-xl p-2 border border-primary/15 shadow-2xs space-y-1">
-                {onNavigateLanding && (
-                  <button
-                    type="button"
-                    onClick={onNavigateLanding}
-                    className="w-full py-1.5 px-2 text-xs font-semibold text-[#40000e] hover:text-primary hover:bg-primary/10 rounded-lg transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <span className="material-symbols-outlined text-[15px]">home</span>
-                    <span>Landing Page</span>
-                  </button>
-                )}
-
                 <button
                   type="button"
                   onClick={() => onOpenLegalModal?.('privacy')}
@@ -481,16 +472,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </div>
             ) : (
               <div className="space-y-1 flex flex-col items-center">
-                {onNavigateLanding && (
-                  <button
-                    type="button"
-                    onClick={onNavigateLanding}
-                    className="p-2 rounded-xl text-[#40000e] hover:bg-primary/15 cursor-pointer"
-                    title="Landing Page"
-                  >
-                    <span className="material-symbols-outlined text-[18px]">home</span>
-                  </button>
-                )}
                 <button
                   type="button"
                   onClick={logout}

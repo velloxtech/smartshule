@@ -306,7 +306,7 @@ export function WebSyllabusCoveragePlanView({
 
   return (
     <div
-      className="mx-auto max-w-7xl space-y-4 min-w-0 text-stone-900"
+      className="w-full space-y-4 min-w-0 text-stone-900"
       data-presentation="web"
     >
       {/* Maroon Hero Header */}

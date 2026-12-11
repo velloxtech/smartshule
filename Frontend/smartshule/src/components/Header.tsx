@@ -160,7 +160,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header className="portal-header no-print sticky top-0 z-30 w-full h-16 bg-[#791329] text-white border-b border-[#5F0D20] shadow-sm shrink-0">
-      <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 h-full flex items-center justify-between gap-3">
+      <div className="w-full mx-auto px-4 sm:px-6 lg:px-8 h-full flex items-center justify-between gap-3">
         {/* Mobile Toggle & Search Group */}
         <div className="portal-header-left flex items-center gap-1.5 md:gap-3 shrink-0 md:flex-1 md:min-w-0 md:max-w-xl">
           <button

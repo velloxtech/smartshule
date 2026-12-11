@@ -558,7 +558,7 @@ export const AcademicPortfolio: React.FC<{ studentId: string; daily?: boolean; e
     : 0;
 
   return (
-    <section className="min-w-0 space-y-4" aria-label={daily ? 'Daily Learning Assessment' : 'Academic Portfolio'}>
+    <section className="reference-portfolio min-w-0 space-y-4" aria-label={daily ? 'Daily Learning Assessment' : 'Academic Portfolio'}>
       {!embedded && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-primary px-4 py-3.5 text-white shadow-sm sm:px-5">
           <div className="min-w-0 flex items-center gap-3">
