@@ -1,5 +1,16 @@
 # Change History
 
+## 2026-12-11 — Parent Portal UI alignment (Phase 1: Dashboard, Fee Summary, Learner Portfolio, Daily Learning Assessment)
+
+- **Requested feature:** Implement the proposed UI screenshots (`/home/don/Pictures/Screenshots/`), starting with the Parent Portal first.
+- **Description:** Redesigned `ParentDashboardView.tsx`, `ParentAcademicView.tsx`, and `AcademicPortfolio.tsx` to match the proposed Parent Portal layouts while keeping all values strictly driven by real API data and existing access/publication checks. Added a 2-column `Learner Information` + `Fee Summary` hero with burgundy headers, pastel KPI summary tiles, responsive `Payment History` table/mobile cards, bottom `Download Receipt` / `Make Payment` / `Need Help?` action cards, burgundy portfolio header with learner/year selectors, horizontal portfolio section tabs (`Termly Summary`, `Formative Records`, `Summative Records`, `Work Samples`, `Progress Reports`), responsive `Performance Overview` table/mobile cards, term `Progress Trend` visualization, `Quick Actions`, `Teacher’s Note`, and `Portfolio Contents` work-sample gallery.
+- **Files inspected & modified:** `Frontend/smartshule/src/components/views/ParentDashboardView.tsx`, `Frontend/smartshule/src/components/academic/ParentAcademicView.tsx`, `Frontend/smartshule/src/components/academic/AcademicPortfolio.tsx`, `docs/audits/evidence/academic-features/`, and `AI_CONTEXT/CHANGELOG.md`.
+- **Dependencies affected:** None; uses existing `apiService`, `academicRequest`, `downloadAcademicFile`, and `academicPrintHtml`.
+- **API impact:** None.
+- **Database impact:** None.
+- **Testing:** `npm --prefix Frontend/smartshule run lint` (`tsc --noEmit`), `npm run build:frontend` (`vite build`), `npm --prefix Frontend/smartshule run audit:buttons` (1,998 buttons, 0 contrast issues, 0 unlabelled), all 54 frontend unit test files (`195/195` tests), and Chrome CDP suite (`Frontend/smartshule/tests/browser/academic-features.test.cjs`: 120 layout checks, 5 workflows, 17 screenshots, 0 runtime errors) passed.
+- **Status:** Completed and verified for Parent Portal (Phase 1); Admin Portal and Teachers Portal dashboards/tools from the screenshots remain for Phase 2.
+
 ## 2026-12-09 — Academic portfolio, daily assessment publication, manual access restrictions, and scheme import
 
 - **Requested feature:** Daily learning assessment & publication lifecycle, parent/staff learner Academic Portfolio & consultation print/PDF, manual per-learner academic access restrictions (replacing automatic fee gating), and bounded annual/term Scheme of Work document import & calendar alignment on branch `feature/academic-portfolio-scheme-import`.

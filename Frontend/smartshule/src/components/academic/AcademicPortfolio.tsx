@@ -1,5 +1,5 @@
 import { academicPrintHtml } from '../../utils/academicPrint';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { academicRequest, apiService, captureApiRequestScope, downloadAcademicFile } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 
@@ -34,6 +34,8 @@ const levelDotStyles: Record<string, string> = {
   AE: 'bg-amber-600',
   BE: 'bg-rose-600',
 };
+
+const levelWeight: Record<string, number> = { EE: 100, ME: 75, AE: 50, BE: 25 };
 
 export function AcademicRestrictedNotice({ contact }: { contact?: { name?: string; phone?: string; email?: string } }) {
   return (
@@ -301,9 +303,11 @@ export const AcademicPortfolio: React.FC<{ studentId: string; daily?: boolean; e
   const [editing, setEditing] = useState<any>(null);
   const [feedback, setFeedback] = useState({ assessmentActivity: '', areasForImprovement: '', recommendations: '' });
   const generation = useRef(0);
+  const timelineRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setPage(1);
+    setPortfolioSection('overview');
     setFilters({ type: daily ? 'formative' : '' });
     setEditing(null);
   }, [studentId, daily]);
@@ -347,9 +351,69 @@ export const AcademicPortfolio: React.FC<{ studentId: string; daily?: boolean; e
     setPage(1);
   };
 
+  const selectPortfolioSection = (value: string) => {
+    setPortfolioSection(value);
+    setFilters((v) => ({
+      ...v,
+      type:
+        value === 'daily'
+          ? 'formative'
+          : value === 'summative'
+            ? 'summative'
+            : value === 'reports'
+              ? 'report'
+              : '',
+      evidenceOnly: value === 'work' ? 'true' : '',
+    }));
+    setPage(1);
+  };
+
   const activeFilterCount = Object.entries(filters).filter(
     ([key, value]) => value && !(daily && key === 'type' && value === 'formative')
   ).length;
+
+  const evidenceGallery = useMemo(() => {
+    if (!data?.records) return [];
+    const seen = new Set<string>();
+    const items: Array<{ file: any; record: any }> = [];
+    for (const record of data.records) {
+      for (const file of record.evidence || []) {
+        if (!seen.has(file.id)) {
+          seen.add(file.id);
+          items.push({ file, record });
+        }
+      }
+    }
+    return items;
+  }, [data]);
+
+  const termTrend = useMemo(() => {
+    if (!data?.records?.length) return [];
+    const map = new Map<string, { termName: string; count: number; totalWeight: number; weightedCount: number }>();
+    for (const record of data.records) {
+      const key = record.termId || record.termName || 'Current';
+      const termName = record.termName || 'Term';
+      const entry = map.get(key) || { termName, count: 0, totalWeight: 0, weightedCount: 0 };
+      entry.count += 1;
+      const lvl = record.performanceLevel || record.overallPerformanceLevel;
+      if (lvl && levelWeight[lvl]) {
+        entry.totalWeight += levelWeight[lvl];
+        entry.weightedCount += 1;
+      }
+      map.set(key, entry);
+    }
+    return Array.from(map.values()).map((item) => ({
+      ...item,
+      avgScore: item.weightedCount > 0 ? Math.round(item.totalWeight / item.weightedCount) : null,
+    }));
+  }, [data]);
+
+  const latestTeacherNote = useMemo(() => {
+    if (!data?.records) return null;
+    return data.records.find(
+      (r: any) => r.teacherRemarks || r.classTeacherRemarks || r.details?.recommendations
+    ) || null;
+  }, [data]);
 
   async function publish(record: any, action: string, details?: any) {
     setBusy(record.id);
@@ -486,112 +550,290 @@ export const AcademicPortfolio: React.FC<{ studentId: string; daily?: boolean; e
       (filters.type === 'summative' && access?.categories.SUMMATIVE) ||
       (filters.type === 'report' && access?.categories.PROGRESS_REPORTS));
 
+  const formativeCount = data?.records
+    ? data.records.filter((r: any) => r.type === 'formative').length
+    : 0;
+  const summativeCount = data?.records
+    ? data.records.filter((r: any) => r.type === 'summative').length
+    : 0;
+
   return (
     <section className="min-w-0 space-y-4" aria-label={daily ? 'Daily Learning Assessment' : 'Academic Portfolio'}>
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-outline-variant/40 bg-surface-container-lowest p-4 sm:p-5 shadow-xs">
-        <div className="min-w-0">
-          {!embedded ? (
-            <h3 className="flex items-center gap-2 text-lg font-bold text-primary">
+      {!embedded && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-primary px-4 py-3.5 text-white shadow-sm sm:px-5">
+          <div className="min-w-0 flex items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-primary">
               <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
                 {daily ? 'fact_check' : 'folder_shared'}
               </span>
-              <span>{daily ? 'Daily Learning Assessment' : 'Academic Portfolio'}</span>
-            </h3>
-          ) : (
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-fixed text-primary">
-                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                  person
-                </span>
-              </span>
-              <div className="min-w-0">
-                <p className="text-sm font-bold text-on-surface truncate">
-                  {data?.student
-                    ? data.student.name
-                    : daily
-                      ? 'Published Daily Learning Records'
-                      : 'Learner Academic Summary'}
+            </span>
+            <div className="min-w-0">
+              <h3 className="text-base sm:text-lg font-extrabold text-white truncate">
+                {daily ? 'Daily Learning Assessment' : 'Academic Portfolio'}
+                {data?.student?.name ? ` – ${data.student.name}` : ''}
+              </h3>
+              {data?.student && (
+                <p className="text-xs text-rose-100 truncate">
+                  Adm. {data.student.admissionNumber} ·{' '}
+                  {data.student.className || data.student.gradeLevel?.replaceAll('_', ' ')}{' '}
+                  {data.student.streamName || ''}
                 </p>
-                <p className="text-xs text-on-surface-variant truncate">
-                  {data?.student
-                    ? `Adm. ${data.student.admissionNumber} · ${
-                        data.student.className || data.student.gradeLevel?.replaceAll('_', ' ') || ''
-                      } ${data.student.streamName || ''}`.trim()
-                    : 'School-approved records released to parents'}
-                </p>
-              </div>
+              )}
             </div>
-          )}
+          </div>
 
-          {!embedded && data?.student && (
-            <p className="mt-1 text-xs sm:text-sm font-medium text-on-surface-variant">
-              {data.student.name} · Adm. {data.student.admissionNumber} ·{' '}
-              {data.student.className || data.student.gradeLevel?.replaceAll('_', ' ')} {data.student.streamName || ''}
-            </p>
-          )}
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
+            {!parent && (
+              <button
+                type="button"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-bold text-primary hover:bg-primary-fixed transition-colors cursor-pointer"
+                onClick={() => setConsultation((v) => !v)}
+              >
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                  {consultation ? 'visibility_off' : 'visibility'}
+                </span>
+                <span>{consultation ? 'Staff View' : 'Parent Consultation View'}</span>
+              </button>
+            )}
+            {(consultation || parent) && (
+              <button
+                type="button"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-xs font-bold text-primary hover:bg-primary-fixed disabled:opacity-50 transition-colors cursor-pointer print:hidden"
+                disabled={!data || loading || Boolean(busy) || (parent && Boolean(access?.categories.REPORT_DOWNLOADS))}
+                onClick={print}
+              >
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">print</span>
+                <span>Print / Save PDF</span>
+              </button>
+            )}
+          </div>
         </div>
-
-        <div className="flex flex-wrap gap-2 print:hidden">
-          {!parent && (
-            <button className="ui-button ui-button-secondary" onClick={() => setConsultation((v) => !v)}>
-              <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
-                {consultation ? 'visibility_off' : 'visibility'}
-              </span>
-              <span>{consultation ? 'Staff View' : 'Parent Consultation View'}</span>
-            </button>
-          )}
-          {(consultation || parent) && (
-            <button
-              className="ui-button ui-button-primary print:hidden"
-              disabled={!data || loading || Boolean(busy) || (parent && Boolean(access?.categories.REPORT_DOWNLOADS))}
-              onClick={print}
-            >
-              <span className="material-symbols-outlined text-[17px]" aria-hidden="true">print</span>
-              <span>Print / Save PDF</span>
-            </button>
-          )}
-        </div>
-      </div>
+      )}
 
       {isRestricted ? (
         <AcademicRestrictedNotice contact={access.contact} />
       ) : (
         <>
-          {!daily && (
-            <div className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest p-4 shadow-xs print:hidden">
-              <label className="block text-xs font-semibold uppercase tracking-wide text-on-surface-variant">
-                Portfolio section
-                <select
-                  className="ui-field mt-1.5 w-full bg-white text-sm font-medium normal-case tracking-normal text-on-surface sm:max-w-md"
-                  value={portfolioSection}
-                  onChange={(e) => {
-                    const value = e.target.value;
-                    setPortfolioSection(value);
-                    setFilters((v) => ({
-                      ...v,
-                      type:
-                        value === 'daily'
-                          ? 'formative'
-                          : value === 'summative'
-                            ? 'summative'
-                            : value === 'reports'
-                              ? 'report'
-                              : '',
-                      evidenceOnly: value === 'work' ? 'true' : '',
-                    }));
-                    setPage(1);
-                  }}
-                >
-                  <option value="overview">Academic overview and progress timeline</option>
-                  <option value="daily">Daily learning and formative assessments</option>
-                  <option value="summative">Summative and historical examination results</option>
-                  <option value="reports">Current and previous progress reports</option>
-                  <option value="work">Learner work portfolio</option>
-                </select>
-              </label>
+          {/* Hero Learner Card + 4 Pastel KPI Cards */}
+          {data && (
+            <div className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest p-4 sm:p-5 shadow-xs space-y-4">
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
+                {/* Learner Profile Summary */}
+                <div className="xl:col-span-4 rounded-xl border border-outline-variant/30 bg-surface-container-low p-3.5 flex items-center gap-3.5">
+                  <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-primary/20 bg-primary-fixed flex items-center justify-center font-bold text-xl text-primary">
+                    <span>
+                      {String(data.student.name || 'L')
+                        .split(/\s+/)
+                        .slice(0, 2)
+                        .map((part: string) => part[0])
+                        .join('')}
+                    </span>
+                    {data.student.profilePhotoUrl && (
+                      <img
+                        src={data.student.profilePhotoUrl}
+                        alt={data.student.name}
+                        className="absolute inset-0 h-full w-full object-cover"
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none';
+                        }}
+                      />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-0.5 text-xs">
+                    <p className="text-sm font-extrabold text-primary truncate">{data.student.name}</p>
+                    <p className="text-on-surface-variant">
+                      Adm No: <strong className="font-data-mono text-on-surface">{data.student.admissionNumber}</strong>
+                    </p>
+                    <p className="text-on-surface-variant truncate">
+                      Class: <strong className="text-on-surface">{data.student.className || data.student.gradeLevel?.replaceAll('_', ' ')}</strong>
+                    </p>
+                    {data.student.streamName && (
+                      <p className="text-on-surface-variant truncate">
+                        Stream: <strong className="text-on-surface">{data.student.streamName}</strong>
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {/* 4 Pastel KPI Tiles */}
+                <div className="xl:col-span-8 grid grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 flex flex-col justify-between gap-2 text-center">
+                    <div className="flex flex-col items-center gap-1">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-700 text-white">
+                        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">school</span>
+                      </span>
+                      <span className="text-[11px] font-bold text-emerald-900">Assessments</span>
+                      <span className="text-xl font-black text-emerald-900 font-data-mono">
+                        {data.overview.totalAssessments}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => timelineRef.current?.scrollIntoView({ behavior: 'smooth' })}
+                      className="rounded-lg bg-emerald-700 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-800 cursor-pointer"
+                    >
+                      View Details
+                    </button>
+                  </div>
+
+                  <div className="rounded-xl border border-purple-200 bg-purple-50 p-3 flex flex-col justify-between gap-2 text-center">
+                    <div className="flex flex-col items-center gap-1">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-purple-700 text-white">
+                        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">menu_book</span>
+                      </span>
+                      <span className="text-[11px] font-bold text-purple-900">Learning areas assessed</span>
+                      <span className="text-xl font-black text-purple-900 font-data-mono">
+                        {data.overview.learningAreasAssessed}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!daily) selectPortfolioSection('daily');
+                        timelineRef.current?.scrollIntoView({ behavior: 'smooth' });
+                      }}
+                      className="rounded-lg bg-purple-700 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-purple-800 cursor-pointer"
+                    >
+                      {daily ? `${formativeCount} Formative` : 'Formative'}
+                    </button>
+                  </div>
+
+                  <div className="rounded-xl border border-sky-200 bg-sky-50 p-3 flex flex-col justify-between gap-2 text-center">
+                    <div className="flex flex-col items-center gap-1">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-700 text-white">
+                        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">star</span>
+                      </span>
+                      <span className="text-[11px] font-bold text-sky-900">Attendance</span>
+                      <span className="text-xl font-black text-sky-900 font-data-mono">
+                        {data.attendance?.marked > 0 ? `${data.attendance.attendancePercentage}%` : '—'}
+                      </span>
+                    </div>
+                    <span className="rounded-lg bg-sky-700 px-2.5 py-1 text-[11px] font-bold text-white">
+                      {data.attendance?.marked > 0
+                        ? `${data.attendance.attending}/${data.attendance.marked} sessions`
+                        : 'No sessions'}
+                    </span>
+                  </div>
+
+                  <div className="rounded-xl border border-rose-200 bg-primary-fixed p-3 flex flex-col justify-between gap-2 text-center">
+                    <div className="flex flex-col items-center gap-1">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-white">
+                        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">description</span>
+                      </span>
+                      <span className="text-[11px] font-bold text-primary">Progress reports</span>
+                      <span className="text-xl font-black text-primary font-data-mono">
+                        {data.overview.reportCount}
+                      </span>
+                    </div>
+                    {(consultation || parent) ? (
+                      <button
+                        type="button"
+                        disabled={!data || loading || Boolean(busy) || (parent && Boolean(access?.categories.REPORT_DOWNLOADS))}
+                        onClick={print}
+                        className="rounded-lg bg-primary px-2.5 py-1 text-[11px] font-bold text-white hover:bg-primary-container disabled:opacity-50 cursor-pointer print:hidden"
+                      >
+                        Print / Save PDF
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConsultation(true)}
+                        className="rounded-lg bg-primary px-2.5 py-1 text-[11px] font-bold text-white hover:bg-primary-container cursor-pointer"
+                      >
+                        Consultation View
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {data.attendance?.marked > 0 && (
+                <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-medium text-emerald-950">
+                  Attendance in the selected period: {data.attendance.attending} attended of {data.attendance.marked} recorded sessions ({data.attendance.attendancePercentage}%).
+                </p>
+              )}
             </div>
           )}
 
+          {/* Horizontal Tab Strip + Academic Year Quick Filter */}
+          {!daily && (
+            <div className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest p-3 shadow-xs print:hidden flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Portfolio sections">
+                {[
+                  { id: 'overview', label: 'Termly Summary', icon: 'bar_chart' },
+                  { id: 'daily', label: 'Formative Records', icon: 'fact_check' },
+                  { id: 'summative', label: 'Summative Records', icon: 'military_tech' },
+                  { id: 'work', label: 'Work Samples', icon: 'photo_library' },
+                  { id: 'reports', label: 'Progress Reports', icon: 'description' },
+                ].map((tab) => {
+                  const active = portfolioSection === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => selectPortfolioSection(tab.id)}
+                      className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${
+                        active
+                          ? 'border-primary bg-primary text-white shadow-2xs'
+                          : 'border-outline-variant/40 bg-white text-on-surface hover:bg-primary-fixed'
+                      }`}
+                    >
+                      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">{tab.icon}</span>
+                      <span>{tab.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="flex items-center gap-2 text-xs font-semibold text-on-surface-variant">
+                  <span>Year:</span>
+                  <select
+                    aria-label="Academic year filter"
+                    className="ui-field bg-white py-1.5 text-xs font-semibold text-on-surface"
+                    value={filters.academicYearId || ''}
+                    onChange={(e) => change('academicYearId', e.target.value)}
+                  >
+                    <option value="">All years</option>
+                    {data?.academicYears.map((y: any) => (
+                      <option key={y.id} value={y.id}>
+                        {y.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {embedded && (consultation || parent) && (
+                  <button
+                    type="button"
+                    className="ui-button ui-button-primary print:hidden"
+                    disabled={!data || loading || Boolean(busy) || (parent && Boolean(access?.categories.REPORT_DOWNLOADS))}
+                    onClick={print}
+                  >
+                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">print</span>
+                    <span>Print / Save PDF</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {daily && embedded && (consultation || parent) && (
+            <div className="flex justify-end print:hidden">
+              <button
+                type="button"
+                className="ui-button ui-button-primary"
+                disabled={!data || loading || Boolean(busy) || (parent && Boolean(access?.categories.REPORT_DOWNLOADS))}
+                onClick={print}
+              >
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">print</span>
+                <span>Print / Save PDF</span>
+              </button>
+            </div>
+          )}
+
+          {/* Filter Drawer */}
           <details className="group rounded-2xl border border-outline-variant/40 bg-surface-container-lowest p-4 shadow-xs print:hidden">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-1 text-sm font-semibold text-on-surface">
               <span className="flex items-center gap-2">
@@ -748,44 +990,315 @@ export const AcademicPortfolio: React.FC<{ studentId: string; daily?: boolean; e
 
           {data && (
             <>
-              <div className="grid gap-3 sm:grid-cols-3">
-                {[
-                  { name: 'Assessments', value: data.overview.totalAssessments, icon: 'assignment_turned_in', tone: 'bg-primary-fixed text-primary' },
-                  { name: 'Learning areas assessed', value: data.overview.learningAreasAssessed, icon: 'menu_book', tone: 'bg-emerald-50 text-emerald-700' },
-                  { name: 'Progress reports', value: data.overview.reportCount, icon: 'description', tone: 'bg-amber-50 text-amber-700' },
-                ].map((metric) => (
-                  <div
-                    key={metric.name}
-                    className="flex items-center justify-between gap-3 rounded-2xl border border-outline-variant/40 bg-surface-container-lowest p-4 shadow-xs"
-                  >
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-wide text-on-surface-variant">{metric.name}</p>
-                      <p className="mt-1 text-2xl font-extrabold text-primary">{metric.value}</p>
+              {/* 2-Column Performance Overview + Progress Trend + Quick Actions / Teacher's Note */}
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+                <div className="xl:col-span-8 space-y-4">
+                  {/* Performance Overview Table Card */}
+                  {data.learningAreas.length > 0 && (
+                    <div className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest shadow-xs overflow-hidden">
+                      <div className="bg-primary px-4 py-2.5 text-white flex items-center justify-between gap-2">
+                        <h4 className="text-sm font-bold flex items-center gap-2">
+                          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">analytics</span>
+                          <span>Performance Overview</span>
+                        </h4>
+                        <span className="text-xs text-rose-100">{data.learningAreas.length} learning area(s)</span>
+                      </div>
+                      <div className="sm:hidden divide-y divide-outline-variant/20">
+                        {data.learningAreas.map((area: any) => {
+                          const isSelectedArea = filters.learningAreaId === area.id;
+                          return (
+                            <div
+                              key={area.id}
+                              className={`p-3.5 space-y-2.5 ${isSelectedArea ? 'bg-primary-fixed/40' : ''}`}
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0">
+                                  <p className="text-sm font-bold text-on-surface break-words">{area.name}</p>
+                                  <p className="text-xs font-data-mono text-on-surface-variant">{area.count} recorded</p>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => change('learningAreaId', isSelectedArea ? '' : area.id)}
+                                  className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-bold cursor-pointer ${
+                                    isSelectedArea
+                                      ? 'bg-primary text-white'
+                                      : 'bg-surface-container text-on-surface hover:bg-primary-fixed'
+                                  }`}
+                                >
+                                  {isSelectedArea ? 'Showing' : 'Focus'}
+                                </button>
+                              </div>
+                              <div className="flex flex-wrap gap-1">
+                                {Object.entries(area.distribution).map(([level, count]) => (
+                                  <span
+                                    key={level}
+                                    className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-semibold ${
+                                      levelBadgeStyles[level] || 'border-slate-200 bg-slate-50 text-slate-700'
+                                    }`}
+                                  >
+                                    {level}: {String(count)}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                      <div className="hidden sm:block overflow-x-auto">
+                        <table className="w-full text-left text-xs border-collapse">
+                          <thead>
+                            <tr className="border-b border-outline-variant/30 bg-surface-container-low text-on-surface-variant font-bold uppercase text-[11px]">
+                              <th className="px-4 py-2.5">Learning Area</th>
+                              <th className="px-4 py-2.5">Assessments</th>
+                              <th className="px-4 py-2.5">Breakdown</th>
+                              <th className="px-4 py-2.5 text-right">Filter</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-outline-variant/20">
+                            {data.learningAreas.map((area: any) => {
+                              const isSelectedArea = filters.learningAreaId === area.id;
+                              return (
+                                <tr key={area.id} className={isSelectedArea ? 'bg-primary-fixed/40' : 'hover:bg-surface-container-low'}>
+                                  <td className="px-4 py-2.5 font-bold text-on-surface">{area.name}</td>
+                                  <td className="px-4 py-2.5 font-data-mono text-on-surface-variant">{area.count} recorded</td>
+                                  <td className="px-4 py-2.5">
+                                    <div className="flex flex-wrap gap-1">
+                                      {Object.entries(area.distribution).map(([level, count]) => (
+                                        <span
+                                          key={level}
+                                          className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-semibold ${
+                                            levelBadgeStyles[level] || 'border-slate-200 bg-slate-50 text-slate-700'
+                                          }`}
+                                        >
+                                          {level}: {String(count)}
+                                        </span>
+                                      ))}
+                                    </div>
+                                  </td>
+                                  <td className="px-4 py-2.5 text-right">
+                                    <button
+                                      type="button"
+                                      onClick={() => change('learningAreaId', isSelectedArea ? '' : area.id)}
+                                      className={`rounded-lg px-2.5 py-1 text-[11px] font-bold cursor-pointer ${
+                                        isSelectedArea
+                                          ? 'bg-primary text-white'
+                                          : 'bg-surface-container text-on-surface hover:bg-primary-fixed'
+                                      }`}
+                                    >
+                                      {isSelectedArea ? 'Showing' : 'Focus'}
+                                    </button>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
                     </div>
-                    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${metric.tone}`}>
-                      <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                        {metric.icon}
-                      </span>
-                    </span>
+                  )}
+
+                  {/* Term Progress Trend Card */}
+                  {termTrend.length > 0 && (
+                    <div className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest shadow-xs overflow-hidden">
+                      <div className="bg-primary px-4 py-2.5 text-white flex items-center justify-between gap-2">
+                        <h4 className="text-sm font-bold flex items-center gap-2">
+                          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">show_chart</span>
+                          <span>Progress Trend</span>
+                        </h4>
+                        <span className="text-xs text-rose-100">Attainment index across recorded terms</span>
+                      </div>
+                      <div className="p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                        {termTrend.map((item) => {
+                          const barPct = item.avgScore ?? 40;
+                          return (
+                            <div key={item.termName} className="rounded-xl border border-outline-variant/30 bg-surface-container-low p-3 space-y-2">
+                              <div className="flex items-center justify-between text-xs">
+                                <span className="font-bold text-on-surface truncate">{item.termName}</span>
+                                <span className="font-bold text-primary font-data-mono">
+                                  {item.avgScore !== null ? `${item.avgScore}%` : `${item.count} rec`}
+                                </span>
+                              </div>
+                              <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-container-high">
+                                <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${barPct}%` }} />
+                              </div>
+                              <p className="text-[11px] text-on-surface-variant">{item.count} recorded assessment(s)</p>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Strengths & Areas Requiring Improvement */}
+                  {data.learningAreas.length > 0 && (
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <section className="rounded-2xl border border-emerald-200 bg-surface-container-lowest p-4 shadow-xs">
+                        <div className="flex items-center gap-2 text-emerald-800">
+                          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">trending_up</span>
+                          <h4 className="text-sm font-bold">Recorded areas of strength</h4>
+                        </div>
+                        <p className="mt-2 text-sm leading-relaxed text-on-surface-variant">
+                          {data.learningAreas
+                            .filter((area: any) => area.distribution.EE + area.distribution.ME > 0)
+                            .map((area: any) => `${area.name}: ${area.distribution.EE + area.distribution.ME} EE/ME assessment(s)`)
+                            .join('; ') || 'No EE/ME assessments in this selection.'}
+                        </p>
+                      </section>
+                      <section className="rounded-2xl border border-amber-200 bg-surface-container-lowest p-4 shadow-xs">
+                        <div className="flex items-center gap-2 text-amber-900">
+                          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">lightbulb</span>
+                          <h4 className="text-sm font-bold">Areas requiring improvement</h4>
+                        </div>
+                        <p className="mt-2 text-sm leading-relaxed text-on-surface-variant">
+                          {data.learningAreas
+                            .filter((area: any) => area.distribution.AE + area.distribution.BE > 0)
+                            .map((area: any) => `${area.name}: ${area.distribution.AE + area.distribution.BE} AE/BE assessment(s)`)
+                            .join('; ') || 'No AE/BE assessments in this selection.'}
+                        </p>
+                      </section>
+                    </div>
+                  )}
+                </div>
+
+                {/* Right Sidebar: Quick Actions + Teacher's Note */}
+                <div className="xl:col-span-4 space-y-4">
+                  <div className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest shadow-xs overflow-hidden print:hidden">
+                    <div className="bg-primary px-4 py-2.5 text-white flex items-center gap-2">
+                      <span className="material-symbols-outlined text-[18px]" aria-hidden="true">bolt</span>
+                      <h4 className="text-sm font-bold">Quick Actions</h4>
+                    </div>
+                    <div className="p-3.5 space-y-2">
+                      {(consultation || parent) && (
+                        <button
+                          type="button"
+                          disabled={!data || loading || Boolean(busy) || (parent && Boolean(access?.categories.REPORT_DOWNLOADS))}
+                          onClick={print}
+                          className="w-full flex items-center gap-2.5 rounded-xl border border-outline-variant/40 bg-surface-container-low px-3 py-2.5 text-left text-xs font-bold text-on-surface hover:bg-primary-fixed cursor-pointer disabled:opacity-50"
+                        >
+                          <span className="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">picture_as_pdf</span>
+                          <span>Download Portfolio Report</span>
+                        </button>
+                      )}
+                      {!daily && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => selectPortfolioSection('daily')}
+                            className="w-full flex items-center gap-2.5 rounded-xl border border-outline-variant/40 bg-surface-container-low px-3 py-2.5 text-left text-xs font-bold text-on-surface hover:bg-primary-fixed cursor-pointer"
+                          >
+                            <span className="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">fact_check</span>
+                            <span>View Formative Records ({formativeCount})</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => selectPortfolioSection('summative')}
+                            className="w-full flex items-center gap-2.5 rounded-xl border border-outline-variant/40 bg-surface-container-low px-3 py-2.5 text-left text-xs font-bold text-on-surface hover:bg-primary-fixed cursor-pointer"
+                          >
+                            <span className="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">military_tech</span>
+                            <span>View Summative Records ({summativeCount})</span>
+                          </button>
+                        </>
+                      )}
+                      {activeFilterCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPortfolioSection('overview');
+                            setFilters({ type: daily ? 'formative' : '' });
+                            setPage(1);
+                          }}
+                          className="w-full flex items-center gap-2.5 rounded-xl border border-primary/25 bg-primary-fixed px-3 py-2.5 text-left text-xs font-bold text-primary hover:bg-primary-fixed-dim cursor-pointer"
+                        >
+                          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">filter_alt_off</span>
+                          <span>Reset Active Filters</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
-                ))}
+
+                  {/* Highlight Banner */}
+                  {data.overview.totalAssessments > 0 && (
+                    <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 shadow-xs flex items-start gap-3">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-white">
+                        <span className="material-symbols-outlined text-[20px]" aria-hidden="true">check</span>
+                      </span>
+                      <div className="space-y-1">
+                        <p className="text-sm font-extrabold text-emerald-950">
+                          {data.overview.totalAssessments} Published {data.overview.totalAssessments === 1 ? 'Record' : 'Records'}
+                        </p>
+                        <p className="text-xs text-emerald-900">
+                          Covering {data.overview.learningAreasAssessed} learning area(s) for {data.student.name}.
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Teacher's Note Card */}
+                  <div className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest shadow-xs overflow-hidden">
+                    <div className="bg-primary px-4 py-2.5 text-white flex items-center gap-2">
+                      <span className="material-symbols-outlined text-[18px]" aria-hidden="true">comment</span>
+                      <h4 className="text-sm font-bold">Teacher’s Note</h4>
+                    </div>
+                    <div className="p-4 text-xs leading-relaxed text-on-surface space-y-2">
+                      {latestTeacherNote ? (
+                        <>
+                          <p className="italic">
+                            “{latestTeacherNote.teacherRemarks || latestTeacherNote.classTeacherRemarks || latestTeacherNote.details?.recommendations}”
+                          </p>
+                          <p className="text-[11px] font-semibold text-primary">
+                            — {latestTeacherNote.learningAreaName || 'Class Assessment'} · {String(latestTeacherNote.date).slice(0, 10)}
+                          </p>
+                        </>
+                      ) : (
+                        <p className="text-on-surface-variant">
+                          No published teacher remarks match the current filter selection yet.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
               </div>
 
-              {data.attendance?.marked > 0 && (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-surface-container-lowest p-4 shadow-xs">
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
-                      <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                        event_available
-                      </span>
-                    </span>
-                    <p className="text-sm font-medium text-on-surface">
-                      Attendance in the selected period: {data.attendance.attending} attended of {data.attendance.marked} recorded sessions ({data.attendance.attendancePercentage}%).
-                    </p>
+              {/* Portfolio Contents / Work Samples Gallery */}
+              {(!daily || evidenceGallery.length > 0) && (
+                <div className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest shadow-xs overflow-hidden">
+                  <div className="bg-primary px-4 py-2.5 text-white flex items-center justify-between gap-2">
+                    <h4 className="text-sm font-bold flex items-center gap-2">
+                      <span className="material-symbols-outlined text-[18px]" aria-hidden="true">collections_bookmark</span>
+                      <span>Portfolio Contents</span>
+                    </h4>
+                    <span className="text-xs text-rose-100">{evidenceGallery.length} work sample(s)</span>
                   </div>
-                  <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">
-                    {data.attendance.attendancePercentage}% Present
-                  </span>
+                  {evidenceGallery.length > 0 ? (
+                    <div className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                      {evidenceGallery.map(({ file, record }) => (
+                        <div key={file.id} className="rounded-xl border border-outline-variant/30 bg-surface-container-low p-3 flex flex-col justify-between gap-2.5">
+                          <div className="space-y-1">
+                            <p className="text-xs font-bold text-primary truncate">{record.learningAreaName || 'Learner Work'}</p>
+                            <div className="flex items-center gap-2 rounded-lg border border-outline-variant/30 bg-white p-2.5">
+                              <span className="material-symbols-outlined text-[22px] text-primary" aria-hidden="true">attachment</span>
+                              <span className="text-xs font-semibold text-on-surface truncate">{file.name}</span>
+                            </div>
+                          </div>
+                          <div className="flex items-center justify-between gap-2 text-[11px] text-on-surface-variant">
+                            <span>{String(record.date).slice(0, 10)}</span>
+                            <button
+                              type="button"
+                              onClick={() => downloadAcademicFile(file.id, file.name).catch((e) => setError(e.message))}
+                              className="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1 text-[11px] font-bold text-white hover:bg-primary-container cursor-pointer"
+                            >
+                              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">visibility</span>
+                              <span>View</span>
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="p-4 text-xs text-on-surface-variant">
+                      No published learner work samples or evidence attachments in this selection yet.
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -813,86 +1326,14 @@ export const AcademicPortfolio: React.FC<{ studentId: string; daily?: boolean; e
                 </details>
               )}
 
-              {data.learningAreas.length > 0 && (
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <section className="rounded-2xl border border-emerald-200 bg-surface-container-lowest p-4 shadow-xs">
-                    <div className="flex items-center gap-2 text-emerald-800">
-                      <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                        trending_up
-                      </span>
-                      <h4 className="text-sm font-bold">Recorded areas of strength</h4>
-                    </div>
-                    <p className="mt-2 text-sm leading-relaxed text-on-surface-variant">
-                      {data.learningAreas
-                        .filter((area: any) => area.distribution.EE + area.distribution.ME > 0)
-                        .map((area: any) => `${area.name}: ${area.distribution.EE + area.distribution.ME} EE/ME assessment(s)`)
-                        .join('; ') || 'No EE/ME assessments in this selection.'}
-                    </p>
-                  </section>
-                  <section className="rounded-2xl border border-amber-200 bg-surface-container-lowest p-4 shadow-xs">
-                    <div className="flex items-center gap-2 text-amber-900">
-                      <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                        lightbulb
-                      </span>
-                      <h4 className="text-sm font-bold">Areas requiring improvement</h4>
-                    </div>
-                    <p className="mt-2 text-sm leading-relaxed text-on-surface-variant">
-                      {data.learningAreas
-                        .filter((area: any) => area.distribution.AE + area.distribution.BE > 0)
-                        .map((area: any) => `${area.name}: ${area.distribution.AE + area.distribution.BE} AE/BE assessment(s)`)
-                        .join('; ') || 'No AE/BE assessments in this selection.'}
-                    </p>
-                  </section>
-                </div>
-              )}
-
-              {data.learningAreas.length > 0 && (
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {data.learningAreas.map((area: any) => {
-                    const isSelectedArea = filters.learningAreaId === area.id;
-                    return (
-                      <button
-                        key={area.id}
-                        type="button"
-                        className={`rounded-2xl border p-4 text-left shadow-xs transition-all cursor-pointer ${
-                          isSelectedArea
-                            ? 'border-primary bg-primary-fixed text-on-surface'
-                            : 'border-outline-variant/40 bg-white text-on-surface hover:border-primary hover:bg-surface-container-low'
-                        }`}
-                        onClick={() => change('learningAreaId', isSelectedArea ? '' : area.id)}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <h4 className="text-sm sm:text-base font-bold text-on-surface">{area.name}</h4>
-                          <span className="shrink-0 rounded-full border border-outline-variant/40 bg-surface-container-low px-2.5 py-0.5 text-xs font-semibold text-on-surface-variant">
-                            {area.count} recorded assessments
-                          </span>
-                        </div>
-                        <div className="mt-3 flex flex-wrap gap-1.5">
-                          {Object.entries(area.distribution).map(([level, count]) => (
-                            <span
-                              key={level}
-                              className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-xs font-semibold ${
-                                levelBadgeStyles[level] || 'border-slate-200 bg-slate-50 text-slate-700'
-                              }`}
-                            >
-                              <span className={`h-1.5 w-1.5 rounded-full ${levelDotStyles[level] || 'bg-slate-500'}`} />
-                              <span>{level}: {String(count)}</span>
-                            </span>
-                          ))}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              <div className="space-y-3">
+              {/* Chronological Academic Progress Timeline */}
+              <div ref={timelineRef} className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 px-1">
                   <h4 className="flex items-center gap-2 text-base font-bold text-primary">
                     <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                       timeline
                     </span>
-                    <span>Academic progress timeline</span>
+                    <span>{daily ? 'Academic progress timeline' : 'Academic overview and progress timeline'}</span>
                   </h4>
                   <span className="text-xs font-semibold text-on-surface-variant">
                     {data.pagination.total} {data.pagination.total === 1 ? 'record' : 'records'}

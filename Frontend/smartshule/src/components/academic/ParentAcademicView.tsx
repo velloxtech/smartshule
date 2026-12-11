@@ -4,7 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import { AcademicPortfolio } from './AcademicPortfolio';
 
 /**
- * Parent-facing entry view for Daily Learning Assessment and Academic Portfolio.
+ * Parent-facing entry view for Daily Learning Assessment and Learner Portfolio.
  */
 export function ParentAcademicView({ daily = false }: { daily?: boolean }) {
   const { user } = useAuth();
@@ -39,33 +39,39 @@ export function ParentAcademicView({ daily = false }: { daily?: boolean }) {
     };
   }, [user?.id]);
 
+  const activeChild = children.find((c) => c.id === selected) || children[0];
+  const activeChildName = activeChild
+    ? activeChild.fullName || `${activeChild.firstName} ${activeChild.lastName}`
+    : '';
+
   return (
     <div className="min-w-0 space-y-4 pb-6">
-      <header className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest p-4 sm:p-5 shadow-xs">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-start gap-3.5 min-w-0">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-fixed text-primary border border-primary/15">
-              <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
-                {daily ? 'fact_check' : 'folder_open'}
+      <header className="rounded-2xl bg-primary px-4 py-3.5 text-white shadow-sm sm:px-5">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-primary shadow-2xs">
+              <span className="material-symbols-outlined text-[22px]" aria-hidden="true">
+                {daily ? 'fact_check' : 'menu_book'}
               </span>
-            </div>
+            </span>
             <div className="min-w-0">
-              <h1 className="text-xl font-bold tracking-tight text-on-surface">
-                {daily ? 'Daily Learning Assessment' : 'Academic Portfolio'}
+              <h1 className="text-lg sm:text-xl font-extrabold tracking-tight text-white">
+                {daily ? 'Daily Learning Assessment' : 'Learner Portfolio'}
+                {activeChildName ? ` – ${activeChildName}` : ''}
               </h1>
-              <p className="mt-0.5 text-xs sm:text-sm text-on-surface-variant">
+              <p className="text-xs text-rose-100">
                 {daily
                   ? 'Published classroom learning activities, teacher observations, and next-step recommendations.'
-                  : 'Consolidated assessment history, learning-area progress, CBE reports, and consultation summaries.'}
+                  : 'Consolidated termly summary, formative & summative records, work samples, and teacher comments.'}
               </p>
             </div>
           </div>
 
           {children.length > 0 && (
-            <label className="block text-xs font-semibold uppercase tracking-wide text-on-surface-variant lg:min-w-[280px] lg:max-w-sm">
-              Learner
+            <label className="flex flex-col gap-1 text-[11px] font-bold uppercase tracking-wide text-rose-100 lg:min-w-[260px] lg:max-w-xs">
+              <span>Learner</span>
               <select
-                className="ui-field mt-1 w-full bg-white text-sm font-semibold normal-case tracking-normal text-on-surface"
+                className="ui-field w-full bg-white text-sm font-semibold normal-case tracking-normal text-on-surface"
                 value={selected}
                 onChange={(e) => setSelected(e.target.value)}
               >

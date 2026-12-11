@@ -302,98 +302,215 @@ export const ParentDashboardView: React.FC<ParentDashboardViewProps> = ({
 
       {currentChild && (
         <>
-          {/* Child Identity Card */}
-          <div className="bg-surface-container-lowest rounded-xl p-5 shadow-xs border border-outline-variant/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center font-bold text-xl">
-                {currentChild.firstName?.[0]}{currentChild.lastName?.[0]}
+          {/* Top 2-Column Hero: Learner Information & Fee Summary */}
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+            {/* Learner Information Card */}
+            <div className="xl:col-span-5 rounded-2xl border border-outline-variant/40 bg-surface-container-lowest shadow-xs overflow-hidden flex flex-col">
+              <div className="bg-primary px-4 py-2.5 text-white flex items-center justify-between gap-2">
+                <h2 className="text-sm font-bold tracking-tight flex items-center gap-2">
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">badge</span>
+                  <span>Learner Information</span>
+                </h2>
+                <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-primary">
+                  {resolveGradeName(currentChild.gradeLevel)}
+                </span>
               </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-lg font-bold text-on-surface">
-                    {currentChild.fullName || `${currentChild.firstName} ${currentChild.lastName}`}
-                  </h2>
-                  <span className="px-2 py-0.5 rounded bg-success-container text-on-success-container text-xs font-bold">
-                    {resolveGradeName(currentChild.gradeLevel)}
-                  </span>
-                  {(currentChild.streamName || currentChild.streamId) && (
-                    <span className="px-2 py-0.5 rounded bg-surface-container text-on-surface-variant text-xs font-semibold">
-                      Stream: {resolveStreamName(currentChild.streamId, currentChild.streamName || currentChild.stream?.name, currentChild.gradeLevel)}
-                    </span>
-                  )}
+              <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4">
+                <div className="flex items-start gap-4">
+                  <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-primary/20 bg-primary-fixed flex items-center justify-center font-bold text-2xl text-primary shadow-2xs">
+                    <span>{currentChild.firstName?.[0]}{currentChild.lastName?.[0]}</span>
+                    {currentChild.profilePhotoUrl && (
+                      <img
+                        src={currentChild.profilePhotoUrl}
+                        alt={currentChild.fullName || `${currentChild.firstName} ${currentChild.lastName}`}
+                        className="absolute inset-0 h-full w-full object-cover"
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none';
+                        }}
+                      />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <h3 className="text-lg font-extrabold text-primary leading-tight break-words">
+                      {currentChild.fullName || `${currentChild.firstName} ${currentChild.lastName}`}
+                    </h3>
+                    <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
+                      <dt className="text-on-surface-variant font-medium">Class:</dt>
+                      <dd className="font-semibold text-on-surface">
+                        {resolveGradeName(currentChild.gradeLevel)}
+                        {(currentChild.streamName || currentChild.streamId)
+                          ? ` ${resolveStreamName(currentChild.streamId, currentChild.streamName || currentChild.stream?.name, currentChild.gradeLevel)}`
+                          : ''}
+                      </dd>
+                      <dt className="text-on-surface-variant font-medium">Admission No:</dt>
+                      <dd className="font-bold font-data-mono text-primary">{currentChild.admissionNumber}</dd>
+                      <dt className="text-on-surface-variant font-medium">UPI / NEMIS:</dt>
+                      <dd className="font-data-mono text-on-surface">{currentChild.upiNumber || 'NEMIS-PENDING'}</dd>
+                    </dl>
+                  </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-3 text-xs text-on-surface-variant mt-1 font-data-mono">
-                  <span>Adm #: <strong className="text-primary">{currentChild.admissionNumber}</strong></span>
-                  <span>•</span>
-                  <span>UPI: {currentChild.upiNumber || 'NEMIS-PENDING'}</span>
-                  <span>•</span>
-                  <span>Gender: {currentChild.gender}</span>
+
+                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-outline-variant/25">
+                  <button
+                    type="button"
+                    onClick={() => onNavigateTab ? onNavigateTab('parent-profile') : setIsEditModalOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-lg text-xs font-bold border border-outline-variant/40 transition-all cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">manage_accounts</span>
+                    <span>Full Profile & Edit Records</span>
+                  </button>
+
+                  {hasReportAccess ? (
+                    <button
+                      type="button"
+                      onClick={() => onViewReportCard({
+                        id: currentChild.id,
+                        name: currentChild.fullName || `${currentChild.firstName} ${currentChild.lastName}`,
+                        admNo: currentChild.admissionNumber,
+                        upi: currentChild.upiNumber || 'NEMIS-K9281A',
+                        grade: resolveGradeName(currentChild.gradeLevel),
+                        stream: resolveStreamName(currentChild.streamId, currentChild.streamName || currentChild.stream?.name, currentChild.gradeLevel) || 'Main Stream',
+                        feeBalance: currentChild.fee?.balance || 0,
+                        totalFee: currentChild.fee?.totalBilled || 0,
+                        isChargeExempt: currentChild.isChargeExempt,
+                        attendanceRate: currentChild.attendance?.attendanceRate || 100,
+                        CBCRating: 'ME',
+                        status: currentChild.status || 'Active'
+                      })}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 bg-surface-container hover:bg-surface-container-high text-primary rounded-lg text-xs font-bold border border-outline-variant/40 transition-all cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">description</span>
+                      <span>Term Report Card</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setIsClearanceModalOpen(true)}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 bg-primary-fixed hover:bg-primary-fixed-dim text-on-primary-fixed rounded-lg text-xs font-bold border border-primary/30 transition-all cursor-pointer"
+                      title="Academic records access restricted"
+                    >
+                      <span className="material-symbols-outlined text-[16px] text-on-primary-fixed" aria-hidden="true">lock</span>
+                      <span>Report Card (Restricted)</span>
+                    </button>
+                  )}
+
+                  {onNavigateTab && (
+                    <button
+                      type="button"
+                      className="ui-button ui-button-secondary"
+                      onClick={() => onNavigateTab('learner-academic-portfolio')}
+                    >
+                      Academic Portfolio
+                    </button>
+                  )}
+                  {onNavigateTab && (
+                    <button
+                      type="button"
+                      onClick={() => onNavigateTab('concerns')}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 bg-primary-fixed hover:bg-primary-fixed-dim text-primary rounded-lg text-xs font-bold border border-primary/25 transition-all cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">rate_review</span>
+                      <span>Submit Concern</span>
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                onClick={() => onNavigateTab ? onNavigateTab('parent-profile') : setIsEditModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-lg text-xs font-bold border border-outline-variant/30 transition-all cursor-pointer shadow-2xs"
-              >
-                <span className="material-symbols-outlined text-[16px] text-primary">manage_accounts</span>
-                <span>Full Profile & Edit Records</span>
-              </button>
+            {/* Fee Summary Card */}
+            <div className="xl:col-span-7 rounded-2xl border border-outline-variant/40 bg-surface-container-lowest shadow-xs overflow-hidden flex flex-col">
+              <div className="bg-primary px-4 py-2.5 text-white flex items-center justify-between gap-2">
+                <h2 className="text-sm font-bold tracking-tight flex items-center gap-2">
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">account_balance_wallet</span>
+                  <span>Fee Summary</span>
+                </h2>
+                {canViewFinances && (
+                  <button
+                    type="button"
+                    onClick={() => setIsForwardPaymentModalOpen(true)}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-primary hover:bg-primary-fixed transition-colors cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[15px]" aria-hidden="true">forward_to_inbox</span>
+                    <span>Forward Payment Message</span>
+                  </button>
+                )}
+              </div>
+              {canViewFinances ? (
+                <div className="p-4 sm:p-5 flex-1 grid grid-cols-1 sm:grid-cols-3 gap-3 items-stretch">
+                  <div className="rounded-xl border border-outline-variant/30 bg-surface-container-low p-4 flex flex-col justify-between text-center">
+                    <span className="text-xs font-semibold text-on-surface-variant">Current Term Fees</span>
+                    <div className="my-2 text-xl sm:text-2xl font-black font-data-mono text-on-surface">
+                      KSh {(Number(currentChildFee?.currentTermBilledFees ?? currentChildFee?.totalBilled) || 0).toLocaleString()}
+                    </div>
+                    <span className={`inline-flex items-center justify-center gap-1 text-xs font-bold ${
+                      isSponsored || (feeBalance <= 0 && !isUnbilled) ? 'text-emerald-700' : isUnbilled ? 'text-amber-800' : 'text-primary'
+                    }`}>
+                      <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                        {isSponsored || (feeBalance <= 0 && !isUnbilled) ? 'check_circle' : 'schedule'}
+                      </span>
+                      <span>{isSponsored ? 'Scholarship' : isUnbilled ? 'Unbilled' : feeBalance <= 0 ? 'Paid in Full' : 'Active Term'}</span>
+                    </span>
+                  </div>
 
-              {hasReportAccess ? (
-                <button
-                  onClick={() => onViewReportCard({
-                    id: currentChild.id,
-                    name: currentChild.fullName || `${currentChild.firstName} ${currentChild.lastName}`,
-                    admNo: currentChild.admissionNumber,
-                    upi: currentChild.upiNumber || 'NEMIS-K9281A',
-                    grade: resolveGradeName(currentChild.gradeLevel),
-                    stream: resolveStreamName(currentChild.streamId, currentChild.streamName || currentChild.stream?.name, currentChild.gradeLevel) || 'Main Stream',
-                    feeBalance: currentChild.fee?.balance || 0,
-                    totalFee: currentChild.fee?.totalBilled || 0,
-                    isChargeExempt: currentChild.isChargeExempt,
-                    attendanceRate: currentChild.attendance?.attendanceRate || 100,
-                    CBCRating: 'ME',
-                    status: currentChild.status || 'Active'
-                  })}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 bg-surface-container hover:bg-surface-container-high text-primary rounded-lg text-xs font-bold border border-outline-variant/30 transition-all cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-[16px]">description</span>
-                  <span>Term Report Card</span>
-                </button>
+                  <div className="rounded-xl border border-outline-variant/30 bg-surface-container-low p-4 flex flex-col justify-between text-center">
+                    <span className="text-xs font-semibold text-on-surface-variant">Previous Term Balance</span>
+                    <div className="my-2 text-xl sm:text-2xl font-black font-data-mono text-on-surface">
+                      KSh {(Number(currentChildFee?.previousTermArrears ?? arrearsAmount) || 0).toLocaleString()}
+                    </div>
+                    <span className={`inline-flex items-center justify-center gap-1 text-xs font-bold ${
+                      (Number(currentChildFee?.previousTermArrears ?? arrearsAmount) || 0) <= 0 ? 'text-emerald-700' : 'text-amber-800'
+                    }`}>
+                      <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                        {(Number(currentChildFee?.previousTermArrears ?? arrearsAmount) || 0) <= 0 ? 'check_circle' : 'warning'}
+                      </span>
+                      <span>{(Number(currentChildFee?.previousTermArrears ?? arrearsAmount) || 0) <= 0 ? 'Cleared' : 'Prior Arrears'}</span>
+                    </span>
+                  </div>
+
+                  <div className={`rounded-xl border p-4 flex flex-col justify-between text-center ${
+                    isSponsored || (feeBalance <= 0 && !isUnbilled)
+                      ? 'border-emerald-200 bg-emerald-50'
+                      : isUnbilled
+                      ? 'border-amber-200 bg-amber-50'
+                      : 'border-rose-200 bg-primary-fixed'
+                  }`}>
+                    <span className="text-xs font-bold text-primary">
+                      {feeBalance < 0 ? 'Advance Credit' : 'Outstanding Balance'}
+                    </span>
+                    <div className={`my-2 text-xl sm:text-2xl font-black font-data-mono ${
+                      isSponsored || (feeBalance <= 0 && !isUnbilled) ? 'text-emerald-800' : isUnbilled ? 'text-amber-900' : 'text-primary'
+                    }`}>
+                      {isSponsored
+                        ? 'KSh 0'
+                        : feeBalance < 0
+                        ? `-KSh ${Math.abs(feeBalance).toLocaleString()}`
+                        : `KSh ${feeBalance.toLocaleString()}`}
+                    </div>
+                    <span className={`inline-flex items-center justify-center gap-1 text-xs font-bold ${
+                      isSponsored || (feeBalance <= 0 && !isUnbilled) ? 'text-emerald-800' : isUnbilled ? 'text-amber-900' : 'text-primary'
+                    }`}>
+                      <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                        {isSponsored || (feeBalance <= 0 && !isUnbilled) ? 'check_circle' : 'payments'}
+                      </span>
+                      <span>
+                        {isSponsored
+                          ? 'Cleared'
+                          : isUnbilled
+                          ? 'Invoice Pending'
+                          : feeBalance < 0
+                          ? 'Credit Available'
+                          : feeBalance === 0
+                          ? 'All Clear!'
+                          : `Due ${formattedDueDate}`}
+                      </span>
+                    </span>
+                  </div>
+                </div>
               ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsClearanceModalOpen(true);
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 bg-primary/15 hover:bg-primary-container/25 text-on-primary-fixed rounded-lg text-xs font-bold border border-primary/30 transition-all cursor-pointer shadow-2xs"
-                  title="Academic records access restricted"
-                >
-                  <span className="material-symbols-outlined text-[16px] text-on-primary-fixed">lock</span>
-                  <span>Report Card (Restricted)</span>
-                </button>
+                <div className="p-5 text-sm text-on-surface-variant">
+                  Fee information is not available to this account. Contact the school if you need access.
+                </div>
               )}
-
-              {onNavigateTab&&<button className="ui-button ui-button-secondary" onClick={()=>onNavigateTab('learner-academic-portfolio')}>Academic Portfolio</button>}
-              {onNavigateTab && (
-                <button
-                  onClick={() => onNavigateTab('concerns')}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 bg-primary/10 hover:bg-primary/20 text-primary rounded-lg text-xs font-bold border border-primary/20 transition-all cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-[16px]">rate_review</span>
-                  <span>Submit Concern</span>
-                </button>
-              )}
-
-              <button
-                onClick={() => setIsForwardPaymentModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-gradient-to-r from-primary to-primary-container text-white rounded-lg hover:shadow-xs text-xs font-bold transition-all cursor-pointer shadow-sm"
-              >
-                <span className="material-symbols-outlined text-[16px]">forward_to_inbox</span>
-                <span>Forward Payment Message</span>
-              </button>
             </div>
           </div>
 
@@ -659,82 +776,88 @@ export const ParentDashboardView: React.FC<ParentDashboardViewProps> = ({
             </div>
           )}
 
-          {/* 4 KPI Metrics */}
+          {/* 4 Pastel KPI Metrics */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-xs">
-              <span className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider">
-                Attendance Rate
-              </span>
-              <div className="text-2xl font-bold font-data-mono text-success mt-1">
-                {currentChild.attendance?.attendanceRate || 100}%
+            <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 shadow-xs flex items-center justify-between gap-3">
+              <div>
+                <span className="text-xs font-semibold text-emerald-900 uppercase tracking-wider">
+                  Attendance Rate
+                </span>
+                <div className="text-2xl font-black font-data-mono text-emerald-800 mt-1">
+                  {currentChild.attendance?.attendanceRate || 100}%
+                </div>
+                <span className="text-[11px] text-emerald-900 mt-1 block">
+                  Today: <strong>{currentChild.attendance?.todayStatus || 'PRESENT'}</strong>
+                </span>
               </div>
-              <span className="text-[11px] text-on-surface-variant mt-1 block">
-                Today: <strong className="text-success">{currentChild.attendance?.todayStatus || 'PRESENT'}</strong>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-700 text-white">
+                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">star</span>
               </span>
             </div>
 
-            <div className="p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-xs">
-              <span className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider">
-                CBE Formative Rubrics
-              </span>
-              <div className="text-2xl font-bold font-data-mono text-primary mt-1">
-                {currentChild.CBC?.formativesCount ?? formativeAssessments.length ?? currentChild.CBC?.assessmentsCount ?? 0}
+            <div className="p-4 rounded-2xl bg-purple-50 border border-purple-200 shadow-xs flex items-center justify-between gap-3">
+              <div>
+                <span className="text-xs font-semibold text-purple-900 uppercase tracking-wider">
+                  CBE Formative Rubrics
+                </span>
+                <div className="text-2xl font-black font-data-mono text-purple-900 mt-1">
+                  {currentChild.CBC?.formativesCount ?? formativeAssessments.length ?? currentChild.CBC?.assessmentsCount ?? 0}
+                </div>
+                <span className="text-[11px] text-purple-800 font-semibold mt-1 block">
+                  Published Classroom Evaluations
+                </span>
               </div>
-              <span className="text-[11px] text-success font-semibold mt-1 block">
-                Continuous Classroom Evaluations
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-700 text-white">
+                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">fact_check</span>
               </span>
             </div>
 
             {canViewFinances && <>
-            <div className="p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-xs">
-              <span className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider">
-                {isSponsored ? 'Fee Status' : isUnbilled ? 'Term Billing Status' : feeBalance < 0 ? 'Account Credit / Overpayment' : 'Outstanding Balance'}
-              </span>
-              <div className={`text-2xl font-bold font-data-mono mt-1 ${
-                isSponsored || (feeBalance === 0 && !isUnbilled) ? 'text-emerald-700' : isUnbilled ? 'text-amber-700' : feeBalance < 0 ? 'text-primary' : 'text-error'
-              }`}>
-                {isSponsored
-                  ? 'KES 0 (CLEARED)'
-                  : isUnbilled
-                  ? 'KES 0 (UNBILLED)'
-                  : feeBalance < 0
-                  ? `-KES ${Math.abs(feeBalance).toLocaleString()}`
-                  : `KES ${feeBalance.toLocaleString()}`}
-              </div>
-              {arrearsAmount > 0 && !isSponsored && feeBalance > 0 && (
-                <div className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-950 text-[10px] font-bold border border-amber-300">
-                  <span className="material-symbols-outlined text-[12px] text-amber-800">warning</span>
-                  <span>Includes KES {arrearsAmount.toLocaleString()} Prior Arrears</span>
+            <div className="p-4 rounded-2xl bg-primary-fixed border border-primary/25 shadow-xs flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <span className="text-xs font-semibold text-primary uppercase tracking-wider">
+                  {isSponsored ? 'Fee Status' : isUnbilled ? 'Term Billing Status' : feeBalance < 0 ? 'Account Credit' : 'Outstanding Balance'}
+                </span>
+                <div className={`text-2xl font-black font-data-mono mt-1 ${
+                  isSponsored || (feeBalance === 0 && !isUnbilled) ? 'text-emerald-800' : isUnbilled ? 'text-amber-800' : 'text-primary'
+                }`}>
+                  {isSponsored
+                    ? 'KSh 0'
+                    : isUnbilled
+                    ? 'KSh 0'
+                    : feeBalance < 0
+                    ? `-KSh ${Math.abs(feeBalance).toLocaleString()}`
+                    : `KSh ${feeBalance.toLocaleString()}`}
                 </div>
-              )}
-              {isSponsored ? (
-                <span className="text-[11px] text-emerald-800 font-bold mt-1 block">
-                  100% Institutional Scholarship
+                <span className="text-[11px] text-on-primary-fixed mt-1 block truncate">
+                  {isSponsored
+                    ? '100% Institutional Scholarship'
+                    : isUnbilled
+                    ? 'Term invoice pending'
+                    : feeBalance < 0
+                    ? 'Advance overpayment credit'
+                    : `Invoiced: KSh ${(currentChild.fee?.totalBilled || 0).toLocaleString()}`}
                 </span>
-              ) : isUnbilled ? (
-                <span className="text-[11px] text-amber-800 font-medium mt-1 block">
-                  Term invoice pending / not generated yet
-                </span>
-              ) : feeBalance < 0 ? (
-                <span className="text-[11px] text-primary font-bold mt-1 block">
-                  Exact Advance Overpayment: -KES {Math.abs(feeBalance).toLocaleString()}
-                </span>
-              ) : (
-                <span className="text-[11px] text-on-surface-variant mt-1 block">
-                  Total Invoiced: KES {(currentChild.fee?.totalBilled || 0).toLocaleString()}
-                </span>
-              )}
+              </div>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-white">
+                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">account_balance_wallet</span>
+              </span>
             </div>
 
-            <div className="p-4 rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-xs">
-              <span className="text-xs font-semibold text-on-surface-variant uppercase tracking-wider">
-                Total Fees Cleared
-              </span>
-              <div className="text-2xl font-bold font-data-mono text-success mt-1">
-                KES {(currentChild.fee?.totalPaid || 0).toLocaleString()}
+            <div className="p-4 rounded-2xl bg-sky-50 border border-sky-200 shadow-xs flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <span className="text-xs font-semibold text-sky-900 uppercase tracking-wider">
+                  Total Fees Cleared
+                </span>
+                <div className="text-2xl font-black font-data-mono text-sky-900 mt-1">
+                  KSh {(currentChild.fee?.totalPaid || 0).toLocaleString()}
+                </div>
+                <span className="text-[11px] text-sky-800 font-semibold mt-1 block truncate" title={`Official Paybill: 522533 · Acc: 8048859#${currentChild.firstName} ${currentChild.lastName} (${resolveGradeName(currentChild.gradeLevel)})`}>
+                  Paybill: {feeBannerConfig?.paybillNumber || '522533'} · {currentChild.firstName} {currentChild.lastName}
+                </span>
               </div>
-              <span className="text-[11px] text-emerald-700 font-semibold mt-1 block truncate" title={`Official Paybill: 522533 · Acc: 8048859#${currentChild.firstName} ${currentChild.lastName} (${resolveGradeName(currentChild.gradeLevel)})`}>
-                Official Paybill: 522533 · Acc: 8048859#{currentChild.firstName} {currentChild.lastName} · {resolveGradeName(currentChild.gradeLevel)} (Name &amp; Grade)
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-700 text-white">
+                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">verified</span>
               </span>
             </div>
             </>}
@@ -1060,6 +1183,204 @@ export const ParentDashboardView: React.FC<ParentDashboardViewProps> = ({
               </div>
             )}
           </div>
+
+          {/* Payment History Table + Action Cards */}
+          {canViewFinances && (
+            <div className="space-y-4">
+              <div className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest shadow-xs overflow-hidden">
+                <div className="bg-primary px-4 py-2.5 text-white flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold tracking-tight flex items-center gap-2">
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">receipt_long</span>
+                    <span>Payment History</span>
+                  </h3>
+                  <span className="text-xs font-semibold text-rose-100">
+                    {currentChild.fee?.payments?.length || 0} recorded payment(s)
+                  </span>
+                </div>
+                {currentChild.fee?.payments?.length > 0 ? (
+                  <>
+                    <div className="md:hidden divide-y divide-outline-variant/20">
+                      {currentChild.fee.payments.map((pay: any) => {
+                        const isPending = pay.status === 'PENDING' || pay.receiptNumber?.startsWith('FWD-');
+                        return (
+                          <div key={pay.id} className="p-3.5 space-y-2 text-xs">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <p className="font-bold text-primary font-data-mono break-all">{pay.receiptNumber || '—'}</p>
+                                <p className="text-[11px] text-on-surface-variant">
+                                  {pay.paymentDate ? String(pay.paymentDate).slice(0, 10) : '—'} · {pay.paymentMethod || 'M-Pesa'}
+                                </p>
+                              </div>
+                              <span className={`shrink-0 inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                                isPending
+                                  ? 'bg-amber-100 text-amber-950 border border-amber-300'
+                                  : 'bg-emerald-600 text-white'
+                              }`}>
+                                {isPending ? 'Under Review' : 'Paid'}
+                              </span>
+                            </div>
+                            <p className="font-medium text-on-surface break-words">
+                              {pay.notes || `School Fees (${pay.transactionReference || 'Payment'})`}
+                            </p>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-bold font-data-mono text-on-surface">
+                                KSh {Number(pay.amount || 0).toLocaleString()}
+                              </span>
+                              {!isPending && (
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedPaymentForReceipt(pay)}
+                                  className="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1 text-[11px] font-bold text-white hover:bg-primary-container cursor-pointer"
+                                >
+                                  <span className="material-symbols-outlined text-[14px]" aria-hidden="true">print</span>
+                                  <span>Receipt</span>
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <div className="hidden md:block overflow-x-auto">
+                      <table className="w-full text-left text-xs border-collapse">
+                        <thead>
+                          <tr className="border-b border-outline-variant/30 bg-surface-container-low text-on-surface-variant uppercase text-[11px] font-bold">
+                            <th className="px-4 py-2.5">Date</th>
+                            <th className="px-4 py-2.5">Description</th>
+                            <th className="px-4 py-2.5">Amount (KSh)</th>
+                            <th className="px-4 py-2.5">Payment Mode</th>
+                            <th className="px-4 py-2.5">Receipt No.</th>
+                            <th className="px-4 py-2.5">Status</th>
+                            <th className="px-4 py-2.5 text-right">Action</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-outline-variant/20">
+                          {currentChild.fee.payments.map((pay: any) => {
+                            const isPending = pay.status === 'PENDING' || pay.receiptNumber?.startsWith('FWD-');
+                            return (
+                              <tr key={pay.id} className="hover:bg-surface-container-low/60">
+                                <td className="px-4 py-2.5 font-data-mono whitespace-nowrap text-on-surface-variant">
+                                  {pay.paymentDate ? String(pay.paymentDate).slice(0, 10) : '—'}
+                                </td>
+                                <td className="px-4 py-2.5 font-medium text-on-surface">
+                                  {pay.notes || `School Fees (${pay.transactionReference || 'Payment'})`}
+                                </td>
+                                <td className="px-4 py-2.5 font-bold font-data-mono text-on-surface whitespace-nowrap">
+                                  {Number(pay.amount || 0).toLocaleString()}
+                                </td>
+                                <td className="px-4 py-2.5 text-on-surface-variant whitespace-nowrap">
+                                  {pay.paymentMethod || 'M-Pesa'}
+                                </td>
+                                <td className="px-4 py-2.5 font-bold font-data-mono text-primary whitespace-nowrap">
+                                  {pay.receiptNumber || '—'}
+                                </td>
+                                <td className="px-4 py-2.5 whitespace-nowrap">
+                                  <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                                    isPending
+                                      ? 'bg-amber-100 text-amber-950 border border-amber-300'
+                                      : 'bg-emerald-600 text-white'
+                                  }`}>
+                                    {isPending ? 'Under Review' : 'Paid'}
+                                  </span>
+                                </td>
+                                <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                                  {!isPending && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setSelectedPaymentForReceipt(pay)}
+                                      className="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1 text-[11px] font-bold text-white hover:bg-primary-container cursor-pointer"
+                                    >
+                                      <span className="material-symbols-outlined text-[14px]" aria-hidden="true">print</span>
+                                      <span>Receipt</span>
+                                    </button>
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
+                ) : (
+                  <div className="p-6 text-center text-xs text-on-surface-variant">
+                    No fee payments recorded for this learner yet.
+                  </div>
+                )}
+              </div>
+
+              {/* Bottom 3 Parent Quick-Support Cards */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest p-4 shadow-xs flex items-center gap-4">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary-fixed text-primary">
+                    <span className="material-symbols-outlined text-[26px]" aria-hidden="true">description</span>
+                  </span>
+                  <div className="min-w-0 space-y-2">
+                    <div>
+                      <h4 className="text-sm font-bold text-on-surface">Download Receipt</h4>
+                      <p className="text-xs text-on-surface-variant">Get your payment receipt in PDF format.</p>
+                    </div>
+                    {(() => {
+                      const latestReceipt = (currentChild.fee?.payments || []).find(
+                        (p: any) => p.status !== 'PENDING' && !p.receiptNumber?.startsWith('FWD-')
+                      );
+                      return (
+                        <button
+                          type="button"
+                          disabled={!latestReceipt}
+                          onClick={() => latestReceipt && setSelectedPaymentForReceipt(latestReceipt)}
+                          className="ui-button ui-button-primary"
+                        >
+                          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
+                          <span>{latestReceipt ? 'Download' : 'No Receipts Yet'}</span>
+                        </button>
+                      );
+                    })()}
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest p-4 shadow-xs flex items-center gap-4">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary-fixed text-primary">
+                    <span className="material-symbols-outlined text-[26px]" aria-hidden="true">credit_card</span>
+                  </span>
+                  <div className="min-w-0 space-y-2">
+                    <div>
+                      <h4 className="text-sm font-bold text-on-surface">Make Payment</h4>
+                      <p className="text-xs text-on-surface-variant">
+                        Pay school fees securely via M-Pesa Paybill {feeBannerConfig?.paybillNumber || '522533'}.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setIsForwardPaymentModalOpen(true)}
+                      className="ui-button ui-button-primary"
+                    >
+                      <span className="material-symbols-outlined text-[16px]" aria-hidden="true">payments</span>
+                      <span>Pay Now</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest shadow-xs overflow-hidden flex flex-col">
+                  <div className="bg-primary px-4 py-2 text-white flex items-center gap-2">
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">support_agent</span>
+                    <h4 className="text-sm font-bold">Need Help?</h4>
+                  </div>
+                  <div className="p-4 text-xs space-y-1.5 text-on-surface">
+                    <p className="text-on-surface-variant">Contact the school office:</p>
+                    <p className="font-bold flex items-center gap-1.5">
+                      <span className="material-symbols-outlined text-[15px] text-primary" aria-hidden="true">call</span>
+                      <span>{portalData?.school?.phone || '0745 436312'}</span>
+                    </p>
+                    <p className="font-bold flex items-center gap-1.5 break-all">
+                      <span className="material-symbols-outlined text-[15px] text-primary" aria-hidden="true">mail</span>
+                      <span>{portalData?.school?.email || 'schoolgraceseeds@gmail.com'}</span>
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Two-Column Section: Fee Statement & Continuous Assessments */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
