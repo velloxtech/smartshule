@@ -3473,6 +3473,11 @@ const coreApiService = {
     return apiService.deleteConcern(id);
   },
 
+  getTransportEnrollments: () => apiFetch<ApiResponse<any[]>>('/transport/enrollments?status=ACTIVE'),
+  getMyTransport: () => apiFetch<ApiResponse<{ enrolledChildren: any[] }>>('/transport/my-children'),
+  enrollTransport: (data: {studentId: string; amount: number; planName: string; pickupPoint: string}) => apiFetch<ApiResponse<any>>('/transport/enrollments', {method: 'POST', body: JSON.stringify(data)}),
+  removeTransport: (id: string) => apiFetch<ApiResponse<any>>(`/transport/enrollments/${id}`, {method: 'DELETE'}),
+  payTransport: (id: string, amount: number) => apiFetch<ApiResponse<any>>(`/transport/enrollments/${id}/payments`, {method: 'POST', body: JSON.stringify({amount, paymentMethod: 'CASH'})}),
   // 16. Lunch Fee Management Endpoints
   getLunchEnrollments: async (params?: {
     schoolId?: string;

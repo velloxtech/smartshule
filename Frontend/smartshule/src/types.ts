@@ -40,6 +40,7 @@ export type TabType =
   | 'complaints'
   | 'concerns'
   | 'lunch-fee-management'
+  | 'transport-management'
   | 'parent-profile'
   | 'student-fee-search'
   | 'archived-records'

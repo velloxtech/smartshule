@@ -620,6 +620,19 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
     ],
     items: [
       {
+        id: 'student-fee-search',
+        label: 'Fee Collection & Accounts',
+        icon: 'point_of_sale',
+        allowedRoles: [
+          UserRole.SUPER_ADMIN,
+          UserRole.ADMIN,
+          UserRole.SCHOOL_ADMIN,
+          UserRole.BURSAR,
+          UserRole.ACCOUNTANT,
+          UserRole.ADMISSIONS,
+        ],
+      },
+      {
         id: 'fee-structure',
         label: 'Fee Structures',
         icon: 'table_chart',
@@ -642,6 +655,12 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
           UserRole.BURSAR,
           UserRole.ACCOUNTANT,
         ],
+      },
+      {
+        id: 'transport-management',
+        label: 'Transport',
+        icon: 'directions_bus',
+        allowedRoles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.BURSAR],
       },
       {
         id: 'lunch-fee-management',
@@ -669,19 +688,7 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
           UserRole.ACCOUNTANT,
         ],
       },
-      {
-        id: 'student-fee-search',
-        label: 'Fee Collection & Accounts',
-        icon: 'point_of_sale',
-        allowedRoles: [
-          UserRole.SUPER_ADMIN,
-          UserRole.ADMIN,
-          UserRole.SCHOOL_ADMIN,
-          UserRole.BURSAR,
-          UserRole.ACCOUNTANT,
-          UserRole.ADMISSIONS,
-        ],
-      },
+
       {
         id: 'forwarded-payments',
         label: 'Forwarded Payments Queue',

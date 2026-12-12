@@ -88,6 +88,7 @@ export function createAccessBoundary(c:AppContainer) {
         (read&&/^\/ediary\/(parent-feed|student\/[^/]+)$/.test(path)) ||
         (req.method==='POST'&&/^\/ediary\/[^/]+\/acknowledge$/.test(path)) ||
         (['GET','POST'].includes(req.method)&&/^\/media\/(help-requests|progress-photos|upload)$/.test(path)) ||
+        (read&&path==='/transport/my-children') ||
         (read&&/^\/lunch\/(enrollments(?:\/[^/]+)?|my-children)$/.test(path)) ||
         (read&&/^\/announcements(?:\/[^/]+)?$/.test(path)) ||
         /^\/(concerns|complaints)(?:\/|$)/.test(path) ||

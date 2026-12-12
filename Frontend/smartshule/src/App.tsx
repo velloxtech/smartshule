@@ -1,3 +1,4 @@
+import { TransportManagementView } from './components/views/TransportManagementView';
 import { createRequestGate, requireListData } from './utils/pageData';
 import { DataLoadNotice } from './components/common/DataLoadNotice';
 import {SchoolPrintLetterhead} from './components/common/SchoolPrintLetterhead';
@@ -1586,6 +1587,7 @@ export default function App() {
           {currentTab === 'teacher-profile' && <TeacherProfileView />}
           {currentTab === 'salary-acknowledgement' && <TeacherSalaryAcknowledgementView />}
           {(currentTab === 'concerns' || currentTab === 'complaints') && <ConcernsView />}
+          {currentTab === 'transport-management' && <TransportManagementView />}
           {currentTab === 'lunch-fee-management' && <LunchFeeManagementView />}
           {currentTab === 'parent-profile' && (
             <ParentProfileView onNavigateTab={(tab) => setCurrentTab(tab as any)} />

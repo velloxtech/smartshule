@@ -94,6 +94,7 @@ import { IRecordOfWorkRepository } from '../../core/ports/repositories/IRecordOf
 import { IComplaintRepository } from '../../core/ports/repositories/IComplaintRepository';
 import { ISystemLogRepository } from '../../core/ports/repositories/ISystemLogRepository';
 import { ILunchFeeRepository } from '../../core/ports/repositories/ILunchFeeRepository';
+import { ITransportFeeRepository } from '../../core/ports/repositories/ITransportFeeRepository';
 import { ILibraryRepository } from '../../core/ports/repositories/ILibraryRepository';
 import { IAnnouncementRepository } from '../../core/ports/repositories/IAnnouncementRepository';
 import { ITeacherClockInRepository } from '../../core/ports/repositories/ITeacherClockInRepository';
@@ -116,7 +117,9 @@ import { PostgresComplaintRepository } from './postgres/PostgresComplaintReposit
 import { InMemorySystemLogRepository } from './in-memory/InMemorySystemLogRepository';
 import { PostgresSystemLogRepository } from './postgres/PostgresSystemLogRepository';
 import { InMemoryLunchFeeRepository } from './in-memory/InMemoryLunchFeeRepository';
+import { InMemoryTransportFeeRepository } from './in-memory/InMemoryTransportFeeRepository';
 import { PostgresLunchFeeRepository } from './postgres/PostgresLunchFeeRepository';
+import { PostgresTransportFeeRepository } from './postgres/PostgresTransportFeeRepository';
 import { PostgresLibraryRepository } from './postgres/PostgresLibraryRepository';
 import { InMemoryLibraryRepository } from './in-memory/InMemoryLibraryRepository';
 import { InMemoryAnnouncementRepository } from './in-memory/InMemoryAnnouncementRepository';
@@ -167,6 +170,7 @@ export interface RepositoryBundle {
   complaintRepository?: IComplaintRepository;
   systemLogRepository?: ISystemLogRepository;
   lunchFeeRepository?: ILunchFeeRepository;
+  transportFeeRepository?: ITransportFeeRepository;
   libraryRepository?: ILibraryRepository;
   announcementRepository?: IAnnouncementRepository;
   teacherClockInRepository?: ITeacherClockInRepository;
@@ -285,6 +289,7 @@ export class DatabaseFactory {
         complaintRepository: new PostgresComplaintRepository(pool),
         systemLogRepository: new PostgresSystemLogRepository(pool),
         lunchFeeRepository: new PostgresLunchFeeRepository(pool),
+        transportFeeRepository: new PostgresTransportFeeRepository(pool),
         libraryRepository: new PostgresLibraryRepository(pool),
         announcementRepository: new InMemoryAnnouncementRepository(),
         teacherClockInRepository: new PostgresTeacherClockInRepository(pool),
@@ -329,6 +334,7 @@ export class DatabaseFactory {
       complaintRepository: new InMemoryComplaintRepository(),
       systemLogRepository: new InMemorySystemLogRepository(),
       lunchFeeRepository: new InMemoryLunchFeeRepository(),
+      transportFeeRepository: new InMemoryTransportFeeRepository(),
       libraryRepository: new InMemoryLibraryRepository(),
       announcementRepository: new InMemoryAnnouncementRepository(),
       teacherClockInRepository: new InMemoryTeacherClockInRepository(),

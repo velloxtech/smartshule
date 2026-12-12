@@ -187,6 +187,7 @@ import {
   DismissComplaintSchema
 } from '../controllers/ComplaintController';
 import { SystemLogController } from '../controllers/SystemLogController';
+import { TransportFeeController } from '../controllers/TransportFeeController';
 import { LunchFeeController } from '../controllers/LunchFeeController';
 import {
   LibraryController,
@@ -1301,6 +1302,23 @@ export function createApiRouter(container: AppContainer): Router {
   );
 
   router.use('/lunch', lunchRouter);
+
+  const transportController = new TransportFeeController(container.transportFeeUseCases, container.systemLogUseCases);
+  const transportRouter = Router();
+  const transportManagers = requireRoles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.BURSAR);
+  transportRouter.use(authMiddleware);
+  transportRouter.get('/my-children', requireRoles(UserRole.PARENT, UserRole.GUARDIAN), transportController.getMyChildrenTransportStatus);
+  transportRouter.use(transportManagers);
+  transportRouter.use((req: AuthenticatedRequest, _res, next) => {
+    try { container.transportFeeUseCases.assertCanManageTransport(req.user); next(); } catch (error) { next(error); }
+  });
+  transportRouter.get('/enrollments', transportController.getTransportList);
+  transportRouter.post('/enrollments', transportController.enrollStudent);
+  transportRouter.put('/enrollments/:id', transportController.updateEnrollment);
+  transportRouter.delete('/enrollments/:id', transportController.deleteEnrollment);
+  transportRouter.post('/enrollments/:id/payments', transportController.recordPayment);
+  router.use('/transport', transportRouter);
+
 
   // ==========================================
   // 17b. LIBRARY MANAGEMENT ROUTES

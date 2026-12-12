@@ -26,6 +26,7 @@ export const ParentDashboardView: React.FC<ParentDashboardViewProps> = ({
 }) => {
   const { user } = useAuth();
   const [portalData, setPortalData] = useState<any>(null);
+  const [transportEnrollments, setTransportEnrollments] = useState<any[]>([]);
   const [lunchEnrollments, setLunchEnrollments] = useState<any[]>([]);
   const [selectedChildIndex, setSelectedChildIndex] = useState<number>(0);
   const [loading, setLoading] = useState(true);
@@ -52,14 +53,16 @@ export const ParentDashboardView: React.FC<ParentDashboardViewProps> = ({
   const loadPortalData = async () => {
     setLoading(true);
     try {
-      const [res, lunchRes, annRes] = await Promise.all([
+      const [res, lunchRes, annRes, transportRes] = await Promise.all([
         apiService.getGuardianPortalData(),
         apiService.getLunchEnrollments().catch(() => ({ success: true, data: [] })),
         apiService.getAnnouncements().catch(() => ({ success: true, data: [] })),
+        apiService.getMyTransport().catch(() => ({ success: false, data: {enrolledChildren: []} }))
       ]);
       if (res.success && res.data) {
         setPortalData(res.data);
       }
+      if (transportRes.success && transportRes.data) setTransportEnrollments(transportRes.data.enrolledChildren);
       if (lunchRes.success && lunchRes.data) {
         setLunchEnrollments(lunchRes.data);
       }
@@ -1763,6 +1766,17 @@ export const ParentDashboardView: React.FC<ParentDashboardViewProps> = ({
         </div>
           </div>
 
+          {transportEnrollments.filter(t => t.studentId === currentChild?.id).map(t => (
+            <section key={t.id} className="rounded-xl border bg-surface p-5 space-y-3">
+              <h3 className="font-bold text-lg">School Transport</h3>
+              <p>Route: {t.planName}{t.pickupPoint ? ` · Pickup: ${t.pickupPoint}` : ''}</p>
+              <div className="flex flex-wrap gap-6">
+                <span>Transport charge: KES {Number(t.amount).toLocaleString()}</span>
+                <span>Paid: KES {Number(t.amountPaid).toLocaleString()}</span>
+                <span>Balance: KES {Number(t.balance).toLocaleString()}</span>
+              </div>
+            </section>
+          ))}
           {/* School Lunch & Catering Program Section - ONLY VISIBLE IF CHILD IS ON THE LUNCH LIST */}
           {currentChildLunch && (
             <div className="bg-surface-container-lowest rounded-xl p-5 shadow-xs border border-outline-variant/30 space-y-4">

@@ -41,14 +41,17 @@ import { IRecordOfWorkRepository } from '../core/ports/repositories/IRecordOfWor
 import { IComplaintRepository } from '../core/ports/repositories/IComplaintRepository';
 import { ISystemLogRepository } from '../core/ports/repositories/ISystemLogRepository';
 import { ILunchFeeRepository } from '../core/ports/repositories/ILunchFeeRepository';
+import { ITransportFeeRepository } from '../core/ports/repositories/ITransportFeeRepository';
 import { ILibraryRepository } from '../core/ports/repositories/ILibraryRepository';
 import { IAnnouncementRepository } from '../core/ports/repositories/IAnnouncementRepository';
 import { ITeacherClockInRepository } from '../core/ports/repositories/ITeacherClockInRepository';
 import { InMemoryLunchFeeRepository } from './database/in-memory/InMemoryLunchFeeRepository';
+import { InMemoryTransportFeeRepository } from './database/in-memory/InMemoryTransportFeeRepository';
 import { InMemoryLibraryRepository } from './database/in-memory/InMemoryLibraryRepository';
 import { InMemoryAnnouncementRepository } from './database/in-memory/InMemoryAnnouncementRepository';
 import { InMemoryTeacherClockInRepository } from './database/in-memory/InMemoryTeacherClockInRepository';
 import { LunchFeeUseCases } from '../application/finance/LunchFeeUseCases';
+import { TransportFeeUseCases } from '../application/finance/TransportFeeUseCases';
 import { LibraryUseCases } from '../application/library/LibraryUseCases';
 import { AnnouncementUseCases } from '../application/announcements/AnnouncementUseCases';
 import { GeofenceUseCases } from '../application/attendance/GeofenceUseCases';
@@ -166,6 +169,7 @@ export class AppContainer {
   public complaintRepository: IComplaintRepository;
   public systemLogRepository: ISystemLogRepository;
   public lunchFeeRepository: ILunchFeeRepository;
+  public transportFeeRepository: ITransportFeeRepository;
   public libraryRepository: ILibraryRepository;
   public announcementRepository: IAnnouncementRepository;
   public teacherClockInRepository: ITeacherClockInRepository;
@@ -212,6 +216,7 @@ export class AppContainer {
   public geofenceUseCases!: GeofenceUseCases;
   public feeUseCases!: FeeUseCases;
   public lunchFeeUseCases!: LunchFeeUseCases;
+  public transportFeeUseCases!: TransportFeeUseCases;
   public libraryUseCases!: LibraryUseCases;
   public announcementUseCases!: AnnouncementUseCases;
   public analyticsUseCases!: AnalyticsUseCases;
@@ -266,6 +271,7 @@ export class AppContainer {
       customRepositories?.complaintRepository || new InMemoryComplaintRepository();
     this.systemLogRepository =
       customRepositories?.systemLogRepository || new InMemorySystemLogRepository();
+    this.transportFeeRepository = customRepositories?.transportFeeRepository || new InMemoryTransportFeeRepository();
     this.lunchFeeRepository =
       customRepositories?.lunchFeeRepository || new InMemoryLunchFeeRepository();
     this.libraryRepository =
@@ -460,6 +466,12 @@ export class AppContainer {
     );
     this.lunchFeeUseCases = new LunchFeeUseCases(
       this.lunchFeeRepository,
+      this.studentRepository,
+      this.userRepository,
+      this.guardianRepository
+    );
+    this.transportFeeUseCases = new TransportFeeUseCases(
+      this.transportFeeRepository,
       this.studentRepository,
       this.userRepository,
       this.guardianRepository
