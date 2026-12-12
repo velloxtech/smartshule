@@ -268,6 +268,7 @@ export class TransportFeeController {
           paymentMethod: validated.paymentMethod || 'CASH',
           transactionReference: validated.transactionReference || `TXN-${Date.now()}`,
           paymentDate: validated.paymentDate,
+          idempotencyKey: validated.idempotencyKey,
           notes: validated.notes
         },
         req.user

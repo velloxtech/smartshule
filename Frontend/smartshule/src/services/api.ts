@@ -1,3 +1,4 @@
+import type { TransportEnrollment, TransportEnrollmentInput, TransportPaymentInput, TransportExpense, TransportExpenseInput } from '../types/transport';
 import type { AdmissionEnquiry, AdmissionEnquiryStatus, EnquiryInbox, EnquiryReplyResponse } from '../types';
 import {safeStorage} from '../utils/safeStorage';
 import {publishCurriculumUpdate} from '../utils/curriculumUpdates';
@@ -3473,11 +3474,15 @@ const coreApiService = {
     return apiService.deleteConcern(id);
   },
 
-  getTransportEnrollments: () => apiFetch<ApiResponse<any[]>>('/transport/enrollments?status=ACTIVE'),
+  getTransportEnrollments: () => apiFetch<ApiResponse<TransportEnrollment[]>>('/transport/enrollments'),
+  getTransportEnrollment: (id: string) => apiFetch<ApiResponse<TransportEnrollment>>(`/transport/enrollments/${id}`),
+  updateTransportEnrollment: (id: string, data: Partial<TransportEnrollmentInput> & {status?: TransportEnrollment['status']}) => apiFetch<ApiResponse<TransportEnrollment>>(`/transport/enrollments/${id}`, {method: 'PUT', body: JSON.stringify(data)}),
+  getTransportExpenses: () => apiFetch<ApiResponse<TransportExpense[]>>('/transport/expenses'),
+  recordTransportExpense: (data: TransportExpenseInput) => apiFetch<ApiResponse<TransportExpense>>('/transport/expenses', {method: 'POST', body: JSON.stringify(data)}),
   getMyTransport: () => apiFetch<ApiResponse<{ enrolledChildren: any[] }>>('/transport/my-children'),
-  enrollTransport: (data: {studentId: string; amount: number; planName: string; pickupPoint: string}) => apiFetch<ApiResponse<any>>('/transport/enrollments', {method: 'POST', body: JSON.stringify(data)}),
+  enrollTransport: (data: TransportEnrollmentInput) => apiFetch<ApiResponse<any>>('/transport/enrollments', {method: 'POST', body: JSON.stringify(data)}),
   removeTransport: (id: string) => apiFetch<ApiResponse<any>>(`/transport/enrollments/${id}`, {method: 'DELETE'}),
-  payTransport: (id: string, amount: number) => apiFetch<ApiResponse<any>>(`/transport/enrollments/${id}/payments`, {method: 'POST', body: JSON.stringify({amount, paymentMethod: 'CASH'})}),
+  payTransport: (id: string, data: TransportPaymentInput) => apiFetch<ApiResponse<{receiptNumber: string; isDuplicateReplay?: boolean}>>(`/transport/enrollments/${id}/payments`, {method: 'POST', body: JSON.stringify(data)}),
   // 16. Lunch Fee Management Endpoints
   getLunchEnrollments: async (params?: {
     schoolId?: string;

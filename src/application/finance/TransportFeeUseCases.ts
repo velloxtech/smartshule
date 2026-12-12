@@ -435,7 +435,13 @@ export class TransportFeeUseCases {
 
     const existingByIdempotency = await this.transportFeeRepository.findByIdempotencyKey(idempotencyKey);
     if (existingByIdempotency) {
+      if (existingByIdempotency.schoolId !== schoolId || existingByIdempotency.transportEnrollmentId !== enrollment.id) {
+        throw new ConflictError('This payment request has already been used for another transport enrollment.');
+      }
       if (dto.idempotencyKey) {
+        if (Number(existingByIdempotency.amount) !== Number(dto.amount) || existingByIdempotency.paymentMethod !== dto.paymentMethod || existingByIdempotency.paymentDate !== paymentDate) {
+          throw new ConflictError('This payment request has already been saved with different details. Start a new payment entry.');
+        }
         return {
           message: `Payment already processed with receipt ${existingByIdempotency.receiptNumber}.`,
           receiptNumber: existingByIdempotency.receiptNumber,
@@ -1197,7 +1203,7 @@ export class TransportFeeUseCases {
   public async getTransportSummary(filters: { schoolId?: string; termId?: string; academicYearId?: string } = {}, requestingUser?: UserContext) {
     this.assertCanManageTransport(requestingUser);
 
-    const schoolId = filters.schoolId || requestingUser?.schoolId;
+    const schoolId = requestingUser?.schoolId || filters.schoolId;
     const enrollments = await this.transportFeeRepository.findEnrollments({
       schoolId,
       termId: filters.termId,
@@ -1309,9 +1315,9 @@ export class TransportFeeUseCases {
       throw new ValidationError('Vendor, supplier, or payee name is required.');
     }
 
-    const schoolId = dto.schoolId || requestingUser?.schoolId || 'school-001';
+    const schoolId = requestingUser?.schoolId || dto.schoolId || 'school-001';
     const expenseDate = dto.expenseDate || new Date().toISOString().split('T')[0];
-    const receiptVoucherNumber = dto.receiptVoucherNumber?.trim() || `VCH-LCH-${Date.now().toString().slice(-6)}`;
+    const receiptVoucherNumber = dto.receiptVoucherNumber?.trim() || `VCH-TRNS-${Date.now().toString().slice(-6)}`;
 
     let recordedByUserName: string | undefined;
     if (requestingUser?.userId) {
@@ -1353,7 +1359,7 @@ export class TransportFeeUseCases {
   public async listExpenses(filters: TransportExpenseFilters = {}, requestingUser?: UserContext) {
     this.assertCanManageTransport(requestingUser);
 
-    const schoolId = filters.schoolId || requestingUser?.schoolId;
+    const schoolId = requestingUser?.schoolId || filters.schoolId;
     const expenses = await this.transportFeeRepository.findExpenses({
       ...filters,
       schoolId
@@ -1442,7 +1448,7 @@ export class TransportFeeUseCases {
   ) {
     this.assertCanManageTransport(requestingUser);
 
-    const schoolId = filters.schoolId || requestingUser?.schoolId;
+    const schoolId = requestingUser?.schoolId || filters.schoolId;
 
     const [enrollments, expenseSummary, allExpenses] = await Promise.all([
       this.transportFeeRepository.findEnrollments({

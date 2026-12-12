@@ -2,6 +2,12 @@ import { Entity } from '../shared/Entity';
 import { PaymentMethod } from './Fee';
 
 export enum TransportExpenseCategory {
+  FUEL = 'FUEL',
+  VEHICLE_MAINTENANCE = 'VEHICLE_MAINTENANCE',
+  DRIVER_WAGES = 'DRIVER_WAGES',
+  INSURANCE = 'INSURANCE',
+  VEHICLE_HIRE = 'VEHICLE_HIRE',
+  PARKING_TOLLS = 'PARKING_TOLLS',
   FOOD_CEREALS = 'FOOD_CEREALS',               // Rice, Beans, Maize, Flour, Cooking Oil, Salt, Sugar
   FRESH_PRODUCE = 'FRESH_PRODUCE',             // Vegetables, Kales, Cabbage, Tomatoes, Onions, Potatoes, Fruits
   MEAT_DAIRY = 'MEAT_DAIRY',                   // Beef, Chicken, Fish, Eggs, Milk

@@ -1314,6 +1314,9 @@ export function createApiRouter(container: AppContainer): Router {
   });
   transportRouter.get('/enrollments', transportController.getTransportList);
   transportRouter.post('/enrollments', transportController.enrollStudent);
+  transportRouter.get('/enrollments/:id', transportController.getEnrollmentById);
+  transportRouter.get('/expenses', transportController.listExpenses);
+  transportRouter.post('/expenses', transportController.recordExpense);
   transportRouter.put('/enrollments/:id', transportController.updateEnrollment);
   transportRouter.delete('/enrollments/:id', transportController.deleteEnrollment);
   transportRouter.post('/enrollments/:id/payments', transportController.recordPayment);
