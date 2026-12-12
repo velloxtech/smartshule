@@ -100,3 +100,13 @@ export const ASSESSMENT_WORKFLOW_STATUSES: readonly AssessmentWorkflowStatus[] =
   'APPROVED',
   'RETURNED_FOR_REVISION',
 ];
+
+/** Read-only reporting combines saved CBC results with submitted tool sessions without creating new sessions. */
+export interface AssessmentReportRecord extends Omit<AssessmentToolSession, 'status'> {
+  source: 'TOOL_SESSION' | 'CBC_FORMATIVE' | 'CBC_SUMMATIVE';
+  sourceRecordId: string;
+  status: AssessmentWorkflowStatus | 'RECORDED';
+  scorePercentage?: number | null;
+  scoreIssue?: string;
+  duplicateIds?: string[];
+}

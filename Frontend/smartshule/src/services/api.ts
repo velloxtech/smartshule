@@ -1,3 +1,4 @@
+import type {AssessmentReportRecord} from '../types';
 import type { TransportEnrollment, TransportEnrollmentInput, TransportPaymentInput, TransportExpense, TransportExpenseInput } from '../types/transport';
 import type { AdmissionEnquiry, AdmissionEnquiryStatus, EnquiryInbox, EnquiryReplyResponse } from '../types';
 import {safeStorage} from '../utils/safeStorage';
@@ -1705,6 +1706,7 @@ const coreApiService = {
   },
 
   // 5b. 2027 Assessment Tools Suite Endpoints
+  getAssessmentReportingRecords: (filters: {academicYearId: string; termId?: string}) => apiFetch<ApiResponse<AssessmentReportRecord[]>>(`/CBC/tools/reports?${new URLSearchParams(Object.entries(filters).filter(([,value]) => Boolean(value)) as [string,string][]).toString()}`),
   getAssessmentToolsSummary: async (params?: {
     academicYearId?: string;
     termId?: string;

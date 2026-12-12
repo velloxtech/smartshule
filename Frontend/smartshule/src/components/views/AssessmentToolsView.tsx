@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import {
   apiService,
@@ -9,6 +9,7 @@ import {
   AcademicTerm,
   AcademicYear,
   AssessmentToolSession,
+  AssessmentReportRecord,
   AssessmentToolsSummaryData,
   AssessmentToolType,
   BackendLearningArea,
@@ -52,9 +53,12 @@ export const AssessmentToolsView: React.FC = () => {
   // Data state
   const [summary, setSummary] = useState<AssessmentToolsSummaryData | null>(null);
   const [sessions, setSessions] = useState<AssessmentToolSession[]>([]);
-  const [allYearSessions, setAllYearSessions] = useState<AssessmentToolSession[]>([]);
+  const [allYearRecords, setAllYearRecords] = useState<AssessmentReportRecord[]>([]);
+  const loadRevision = useRef(0);
+  const reportRecords = useMemo(() => allYearRecords.filter(record => record.termId.replace(/-t([1-3])$/, '-$1') === selectedTermId.replace(/-t([1-3])$/, '-$1')), [allYearRecords, selectedTermId]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [contextRevision, setContextRevision] = useState(0);
 
   // Navigation & Active Workspace
   const [activeTab, setActiveTab] = useState<HubTab>('templates');
@@ -98,11 +102,13 @@ export const AssessmentToolsView: React.FC = () => {
     let live = true;
     const isCurrentScope = captureApiRequestScope();
     Promise.all([
-      apiService.getYears().catch(() => ({ success: false, data: [] as AcademicYear[] })),
+      apiService.getYears(),
       apiService.getCurrentContext().catch(() => ({ success: false, data: null as any })),
     ]).then(([yearsRes, ctxRes]) => {
       if (!live || !isCurrentScope()) return;
-      const list = yearsRes?.data || [];
+      if (!yearsRes.success || !Array.isArray(yearsRes.data)) throw new Error(yearsRes.message || 'Academic years could not be loaded.');
+      const list = yearsRes.data;
+      if (!list.length) {setError('No academic years are configured. Add an academic year before recording assessments.'); setLoading(false);}
       setYears(list);
       const yr =
         ctxRes?.data?.currentYear?.id ||
@@ -113,70 +119,54 @@ export const AssessmentToolsView: React.FC = () => {
       if (ctxRes?.data?.currentTerm?.id) {
         setSelectedTermId(ctxRes.data.currentTerm.id);
       }
-    });
+    }).catch(err => {if (live && isCurrentScope()) {setError(err.message || 'Academic context could not be loaded.'); setLoading(false);}});
     return () => {
-      live = false;
+      live = false; loadRevision.current++;
     };
-  }, []);
+  }, [contextRevision]);
 
-  // Load terms for selectedYearId
+  // Resolve a term belonging to the selected year before fetching any metrics.
   useEffect(() => {
+    setTerms([]); setSelectedTermId(''); setSummary(null); setAllYearRecords([]); setSessions([]);
     if (!selectedYearId) return;
     let live = true;
-    const isCurrentScope = captureApiRequestScope();
-    apiService
-      .getTerms(selectedYearId)
-      .then((res) => {
-        if (!live || !isCurrentScope()) return;
-        const list = res?.data || [];
-        setTerms(list);
-        if (list.length > 0 && !list.some((t) => t.id === selectedTermId)) {
-          const active = list.find((t) => t.isCurrent) || list[0];
-          setSelectedTermId(active.id);
-        }
-      })
-      .catch(() => {
-        if (live && isCurrentScope()) setTerms([]);
-      });
-    return () => {
-      live = false;
-    };
-  }, [selectedYearId]);
+    const isCurrentScope = captureApiRequestScope(); setLoading(true); setError('');
+    apiService.getTerms(selectedYearId).then(res => {
+      if (!live || !isCurrentScope()) return;
+      if (!res.success || !Array.isArray(res.data)) throw new Error(res.message || 'Academic terms could not be loaded.');
+      const list = res.data;
+      setTerms(list);
+      if (!list.length) {setError('No terms are configured for this academic year.'); setLoading(false); return;}
+      setSelectedTermId((list.find(term => term.isCurrent) || list[0]).id);
+    }).catch(err => {if (live && isCurrentScope()) {setError(err.message || 'Academic terms could not be loaded.'); setLoading(false);}});
+    return () => {live = false; loadRevision.current++;};
+  }, [selectedYearId, contextRevision]);
 
   // Fetch summary + sessions for selected year/term
   const loadHubData = useCallback(async () => {
-    if (!selectedYearId) return;
-    setLoading(true);
-    setError('');
+    const revision = ++loadRevision.current;
+    const currentScope = captureApiRequestScope();
+    if (!selectedYearId || !selectedTermId || !terms.some(t => t.id === selectedTermId)) return;
+    setLoading(true); setError(''); setSummary(null); setAllYearRecords([]); setSessions([]);
     try {
-      const [sumRes, sessRes, yearSessRes] = await Promise.all([
-        apiService.getAssessmentToolsSummary({
-          academicYearId: selectedYearId,
-          termId: selectedTermId || undefined,
-        }),
-        apiService.listAssessmentToolSessions({
-          academicYearId: selectedYearId,
-          termId: selectedTermId || undefined,
-        }),
-        apiService.listAssessmentToolSessions({
-          academicYearId: selectedYearId,
-        }),
+      const [sumRes, sessRes, recordsRes] = await Promise.all([
+        apiService.getAssessmentToolsSummary({academicYearId: selectedYearId, termId: selectedTermId}),
+        apiService.listAssessmentToolSessions({academicYearId: selectedYearId, termId: selectedTermId}),
+        apiService.getAssessmentReportingRecords({academicYearId: selectedYearId}),
       ]);
-      if (!sumRes.success) throw new Error(sumRes.message || 'Failed to load assessment summary.');
-      if (!sessRes.success) throw new Error(sessRes.message || 'Failed to load assessment sessions.');
-      setSummary(sumRes.data || null);
-      setSessions(sessRes.data || []);
-      setAllYearSessions(yearSessRes?.data || sessRes.data || []);
+      if (!currentScope() || revision !== loadRevision.current) return;
+      if (!sumRes.success || !sumRes.data) throw new Error(sumRes.message || 'Assessment summary could not be loaded.');
+      if (!sessRes.success || !Array.isArray(sessRes.data)) throw new Error(sessRes.message || 'Tool sessions could not be loaded.');
+      if (!recordsRes.success || !Array.isArray(recordsRes.data)) throw new Error(recordsRes.message || 'Recorded CBC results could not be loaded.');
+      setSummary(sumRes.data); setSessions(sessRes.data); setAllYearRecords(recordsRes.data);
     } catch (err: any) {
-      setError(err?.message || 'Unable to load Assessment Tools data.');
+      if (currentScope() && revision === loadRevision.current) setError(err.message || 'Unable to load assessment data.');
     } finally {
-      setLoading(false);
+      if (currentScope() && revision === loadRevision.current) setLoading(false);
     }
-  }, [selectedYearId, selectedTermId]);
+  }, [selectedYearId, selectedTermId, terms]);
 
-  useEffect(() => {
-    void loadHubData();
-  }, [loadHubData]);
+  useEffect(() => {void loadHubData(); return () => {loadRevision.current++;};}, [loadHubData]);
 
   // Load classes & learning areas when Custom Modal opens
   useEffect(() => {
@@ -380,7 +370,7 @@ export const AssessmentToolsView: React.FC = () => {
                 Grace Seeds School · CBC / CBE
               </span>
               <span className="px-2.5 py-0.5 rounded-full bg-white/15 border border-white/25 text-[11px] font-bold">
-                {summary?.academicYearName || '2027 Academic Cycle'} · {summary?.termName || 'Active Term'}
+                {summary?.academicYearName || years.find(year => year.id === selectedYearId)?.name || 'Select academic year'} · {summary?.termName || terms.find(term => term.id === selectedTermId)?.name || 'Select term'}
               </span>
             </div>
             <h1 className="text-xl sm:text-2xl font-black tracking-tight flex items-center gap-2.5">
@@ -440,7 +430,7 @@ export const AssessmentToolsView: React.FC = () => {
           <span className="text-xs font-semibold text-red-900">{error}</span>
           <button
             type="button"
-            onClick={() => void loadHubData()}
+            onClick={() => {if (!selectedYearId || !selectedTermId) setContextRevision(value => value + 1); else void loadHubData();}}
             className="px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-bold cursor-pointer"
           >
             Retry
@@ -460,27 +450,27 @@ export const AssessmentToolsView: React.FC = () => {
             </span>
           </div>
           <div className="text-2xl font-black font-data-mono text-primary mt-2">
-            {loading ? '—' : summary?.totalLearners ?? 0}
+            {loading || !summary ? '—' : summary.totalLearners}
           </div>
           <p className="text-[11px] text-on-primary-fixed mt-1">
-            {summary?.assessedLearners ?? 0} assessed this term
+            {loading || !summary ? 'Loading learner coverage…' : `${summary.assessedLearners} assessed this term`}
           </p>
         </div>
 
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 shadow-2xs">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-900">
-              Conducted This Term
+              Recorded Assessments
             </span>
             <span className="w-8 h-8 rounded-lg bg-emerald-700 text-white flex items-center justify-center">
               <span className="material-symbols-outlined text-[18px]">fact_check</span>
             </span>
           </div>
           <div className="text-2xl font-black font-data-mono text-emerald-900 mt-2">
-            {loading ? '—' : summary?.assessmentsConducted ?? 0}
+            {loading || !summary ? '—' : summary.assessmentsConducted}
           </div>
           <p className="text-[11px] text-emerald-800 mt-1">
-            {summary?.toolSessionsConducted ?? 0} tool sessions submitted
+            {loading || !summary ? 'Loading recorded results…' : `${summary.formativeRecords} formative · ${summary.summativeRecords} summative · ${summary.toolSessionsConducted} tool sessions`}
           </p>
         </div>
 
@@ -494,7 +484,7 @@ export const AssessmentToolsView: React.FC = () => {
             </span>
           </div>
           <div className="text-2xl font-black font-data-mono text-amber-950 mt-2">
-            {loading ? '—' : summary?.assessmentsPending ?? 0}
+            {loading || !summary ? '—' : summary.assessmentsPending}
           </div>
           <p className="text-[11px] text-amber-900 mt-1">
             Drafts, in-progress, or awaiting review
@@ -511,7 +501,7 @@ export const AssessmentToolsView: React.FC = () => {
             </span>
           </div>
           <div className="text-2xl font-black font-data-mono text-sky-900 mt-2">
-            {loading ? '—' : `${summary?.completionPercentage ?? 0}%`}
+            {loading || !summary ? '—' : summary.completionPercentage === null ? 'No learners' : `${summary.completionPercentage}%`}
           </div>
           <div className="w-full h-1.5 rounded-full bg-white mt-2 overflow-hidden">
             <div
@@ -531,7 +521,7 @@ export const AssessmentToolsView: React.FC = () => {
             </span>
           </div>
           <div className="text-2xl font-black font-data-mono text-purple-950 mt-2">
-            {loading ? '—' : `${summary?.competencyProgressPercentage ?? 0}%`}
+            {loading || !summary ? '—' : summary.competencyProgressPercentage === null ? 'Not assessed' : `${summary.competencyProgressPercentage}%`}
           </div>
           <p className="text-[11px] text-purple-900 mt-1">
             EE + ME ratings share across class
@@ -919,7 +909,7 @@ export const AssessmentToolsView: React.FC = () => {
                       <thead className="bg-surface-container text-on-surface-variant font-bold">
                         <tr>
                           <th className="p-2.5">Teacher</th>
-                          <th className="p-2.5">Total</th>
+                          <th className="p-2.5">Recorded outcomes</th>
                           <th className="p-2.5">Approved/Sub</th>
                           <th className="p-2.5">Pending Review</th>
                           <th className="p-2.5">Drafts</th>
@@ -929,7 +919,7 @@ export const AssessmentToolsView: React.FC = () => {
                         {summary.teacherActivity.map((t) => (
                           <tr key={t.teacherId}>
                             <td className="p-2.5 font-bold">{t.teacherName}</td>
-                            <td className="p-2.5 font-data-mono">{t.totalSessions}</td>
+                            <td className="p-2.5 font-data-mono">{t.assessmentCount}</td>
                             <td className="p-2.5 font-data-mono text-emerald-800">{t.submittedOrApproved}</td>
                             <td className="p-2.5 font-data-mono text-amber-900">{t.pendingApproval}</td>
                             <td className="p-2.5 font-data-mono">{t.drafts}</td>
@@ -963,7 +953,7 @@ export const AssessmentToolsView: React.FC = () => {
                             {c.assessedLearners}/{c.totalLearners}
                           </td>
                           <td className="p-2.5 font-data-mono font-bold text-primary">
-                            {c.completionPercentage}%
+                            {c.completionPercentage === null ? 'No learners' : `${c.completionPercentage}%`}
                           </td>
                           <td className="p-2.5 font-data-mono">{c.pendingCount}</td>
                         </tr>
@@ -981,8 +971,10 @@ export const AssessmentToolsView: React.FC = () => {
       {activeTab === 'records' && (
         <AssessmentToolReports
           mode="records"
-          sessions={sessions}
-          allYearSessions={allYearSessions}
+          sessions={reportRecords}
+          allYearSessions={allYearRecords}
+          loading={loading}
+          error={error}
           summary={summary}
           years={years}
           terms={terms}
@@ -996,8 +988,10 @@ export const AssessmentToolsView: React.FC = () => {
       {activeTab === 'analysis' && (
         <AssessmentToolReports
           mode="analytics"
-          sessions={sessions}
-          allYearSessions={allYearSessions}
+          sessions={reportRecords}
+          allYearSessions={allYearRecords}
+          loading={loading}
+          error={error}
           summary={summary}
           years={years}
           terms={terms}

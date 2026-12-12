@@ -585,6 +585,7 @@ export function createApiRouter(container: AppContainer): Router {
     UserRole.ADMIN,
     UserRole.SCHOOL_ADMIN
   );
+  CBCRouter.get('/tools/reports', authMiddleware, assessmentToolsAllowedRoles, assessmentToolController.reportingRecords);
   CBCRouter.get('/tools/summary', authMiddleware, assessmentToolsAllowedRoles, assessmentToolController.summary);
   CBCRouter.get('/tools/sessions', authMiddleware, assessmentToolsAllowedRoles, assessmentToolController.listSessions);
   CBCRouter.get('/tools/sessions/:id', authMiddleware, assessmentToolsAllowedRoles, assessmentToolController.getSession);

@@ -1,5 +1,7 @@
+import {assessmentResults} from '../../core/domain/cbc/AssessmentScore';
 import {
   AssessmentIndicator,
+  AssessmentReportRecord,
   AssessmentToolSession,
   AssessmentToolType,
   AssessmentWorkflowStatus,
@@ -16,7 +18,8 @@ import { IStudentRepository } from '../../core/ports/repositories/IStudentReposi
 import { IGuardianRepository, ITeacherRepository } from '../../core/ports/repositories/ITeacherRepository';
 import { IUserRepository } from '../../core/ports/repositories/IUserRepository';
 import { GuardianIdentityResolver } from '../shared/GuardianIdentityResolver';
-import { AcademicActor, TeacherAssignmentAccess, sameTerm } from '../shared/TeacherAssignmentAccess';
+import {recordedScorePercentage, learningAreaReportName} from '../shared/AssessmentReporting';
+import { AcademicActor, TeacherAssignmentAccess, sameTerm, matchesTeachingCohort } from '../shared/TeacherAssignmentAccess';
 
 const LEADERSHIP_ROLES: UserRole[] = [
   UserRole.SUPER_ADMIN,
@@ -88,6 +91,7 @@ export class AssessmentToolUseCases {
       throw new ValidationError('A valid academic year is required.');
     }
 
+    if (academicYearId && year.id !== academicYearId && year.name !== academicYearId) throw new ValidationError('The selected academic year does not exist in this school.');
     const terms = await this.academicRepository.findTermsByYear(year.id);
     const term =
       (termId ? terms.find((t) => sameTerm(t.id, termId) || t.name.toLowerCase() === termId.toLowerCase()) : undefined) ||
@@ -96,6 +100,7 @@ export class AssessmentToolUseCases {
     if (!term || term.academicYearId !== year.id) {
       throw new ValidationError('A valid academic term is required.');
     }
+    if (termId && !sameTerm(term.id, termId) && term.name.toLowerCase() !== termId.toLowerCase()) throw new ValidationError('The selected term does not belong to this academic year.');
     return { year, term };
   }
 
@@ -632,188 +637,141 @@ export class AssessmentToolUseCases {
     };
   }
 
-  public async getSummaryAndMonitoring(
-    filters: { academicYearId?: string; termId?: string },
-    actor: AcademicActor
-  ) {
+  private async reportingContext(filters: {academicYearId?: string; termId?: string}, actor: AcademicActor, wholeYear = false) {
     if (!actor?.schoolId) throw new ForbiddenError('A school-scoped account is required.');
     const isLeader = this.isLeadership(actor.role);
-    if (!isLeader && actor.role !== UserRole.TEACHER) {
-      throw new ForbiddenError('Summary metrics are restricted to teaching staff and academic leadership.');
-    }
-
-    const { year, term } = await this.resolvePeriod(actor.schoolId, filters.academicYearId, filters.termId);
-
-    const [allStudents, classes, allTeachers, allSessions, allFormatives, allSummatives] = await Promise.all([
-      this.studentRepository.findAll({ schoolId: actor.schoolId }),
+    if (!isLeader && actor.role !== UserRole.TEACHER) throw new ForbiddenError('Assessment reports are restricted to teaching staff and academic leadership.');
+    const {year, term} = await this.resolvePeriod(actor.schoolId, filters.academicYearId, filters.termId);
+    const terms = wholeYear && !filters.termId ? await this.academicRepository.findTermsByYear(year.id) : [term];
+    const canonicalTerm = (id: string) => terms.find(t => sameTerm(t.id, id))?.id;
+    const [students, classes, areas, streams, users, teachers, sessions, formatives, summatives] = await Promise.all([
+      this.studentRepository.findAll({schoolId: actor.schoolId}),
       this.academicRepository.findAllClasses(actor.schoolId),
+      this.academicRepository.findAllLearningAreas({schoolId: actor.schoolId}),
+      this.academicRepository.findAllStreams(),
+      this.userRepository.findAll({schoolId: actor.schoolId}),
       this.teacherRepository.findAll(),
-      this.toolRepository.list(actor.schoolId, { academicYearId: year.id, termId: term.id }),
-      this.cbcRepository.findFormatives({ academicYearId: year.id, termId: term.id }),
-      this.cbcRepository.findSummatives({ academicYearId: year.id, termId: term.id }),
+      this.toolRepository.list(actor.schoolId, {academicYearId: year.id}),
+      this.cbcRepository.findFormatives({academicYearId: year.id}),
+      this.cbcRepository.findSummatives({academicYearId: year.id}),
     ]);
-
-    const activeStudents = allStudents.filter((s) => s.status === StudentStatus.ACTIVE);
-    let scopedStudents = activeStudents;
-    let scopedClasses = classes;
-    let scopedSessions = allSessions;
-
-    if (!isLeader && actor.role === UserRole.TEACHER) {
-      const access = new TeacherAssignmentAccess(this.academicRepository, this.teacherRepository);
-      const assigned = await access.assignments(actor, { academicYearId: year.id, termId: term.id });
-      const classIds = new Set<string>();
-      for (const a of [...assigned.classes, ...assigned.subjects]) {
-        if (a.classRoomId) classIds.add(a.classRoomId);
-        else if (a.streamId) {
-          const st = await this.academicRepository.findStreamById(a.streamId);
-          if (st) classIds.add(st.classRoomId);
-        }
-      }
-      scopedClasses = classes.filter((c) => classIds.has(c.id));
-      scopedStudents = activeStudents.filter((s) => {
-        const classMatch = s.classroomId && classIds.has(s.classroomId);
-        if (!classMatch) return false;
-        const cohortChecks = [...assigned.classes, ...assigned.subjects].filter(
-          (a) => a.classRoomId === s.classroomId || (!a.classRoomId && a.streamId === s.streamId)
-        );
-        return cohortChecks.some((a) => !a.streamId || a.streamId === s.streamId);
-      });
-      const actorIds = await this.getActorTeacherIdentifiers(actor);
-      scopedSessions = allSessions.filter((s) => actorIds.includes(s.teacherId) || classIds.has(s.classRoomId));
+    const byStudent = new Map(students.filter(s => s.schoolId === actor.schoolId).map(s => [s.id, s]));
+    const byClass = new Map(classes.filter(c => c.schoolId === actor.schoolId).map(c => [c.id, c]));
+    const byArea = new Map(areas.filter(a => a.schoolId === actor.schoolId).map(a => [a.id, a]));
+    const byStream = new Map(streams.filter(st => byClass.has(st.classRoomId)).map(st => [st.id, st]));
+    const userNames = new Map(users.filter(u => u.schoolId === actor.schoolId).map(u => [u.id, u.fullName]));
+    const teacherNames = new Map(userNames);
+    for (const teacher of teachers) if (userNames.has(teacher.userId)) teacherNames.set(teacher.id, userNames.get(teacher.userId)!);
+    const access = new TeacherAssignmentAccess(this.academicRepository, this.teacherRepository);
+    const assignments = new Map<string, Awaited<ReturnType<TeacherAssignmentAccess['assignments']>>>();
+    if (!isLeader) {
+      for (const period of terms) assignments.set(period.id, await access.assignments(actor, {academicYearId: year.id, termId: period.id}));
     }
-
-    const scopedStudentIds = new Set(scopedStudents.map((s) => s.id));
-    const scopedFormatives = allFormatives.filter((f) => scopedStudentIds.has(f.studentId));
-    const scopedSummatives = allSummatives.filter((s) => scopedStudentIds.has(s.studentId));
-
-    const assessedStudentIds = new Set<string>();
-    const distribution: Record<PerformanceLevel, number> = { EE: 0, ME: 0, AE: 0, BE: 0 };
-
-    for (const session of scopedSessions) {
-      for (const entry of session.entries || []) {
-        if (scopedStudentIds.has(entry.studentId)) {
-          assessedStudentIds.add(entry.studentId);
-        }
-        const ratings = Object.values(entry.indicatorRatings || {});
-        if (ratings.length > 0) {
-          for (const lvl of ratings) {
-            if (lvl in distribution) distribution[lvl as PerformanceLevel]++;
-          }
-        } else if (entry.overallLevel && entry.overallLevel in distribution) {
-          distribution[entry.overallLevel]++;
-        }
-      }
-    }
-    for (const f of scopedFormatives) {
-      assessedStudentIds.add(f.studentId);
-      if (f.performanceLevel in distribution) distribution[f.performanceLevel]++;
-    }
-    for (const s of scopedSummatives) {
-      assessedStudentIds.add(s.studentId);
-      if (s.overallPerformanceLevel in distribution) distribution[s.overallPerformanceLevel]++;
-    }
-
-    const totalLearners = scopedStudents.length;
-    const conductedSessionsCount = scopedSessions.filter((s) =>
-      ['SUBMITTED', 'PENDING_APPROVAL', 'APPROVED'].includes(s.status)
-    ).length;
-    const pendingSessionsCount = scopedSessions.filter((s) =>
-      ['DRAFT', 'IN_PROGRESS', 'PENDING_APPROVAL', 'RETURNED_FOR_REVISION'].includes(s.status)
-    ).length;
-
-    const totalRatings = distribution.EE + distribution.ME + distribution.AE + distribution.BE;
-    const proficientCount = distribution.EE + distribution.ME;
-
-    const completionPercentage =
-      totalLearners > 0 ? Math.min(100, Math.round((assessedStudentIds.size / totalLearners) * 100)) : 0;
-    const competencyProgressPercentage =
-      totalRatings > 0 ? Math.round((proficientCount / totalRatings) * 100) : 0;
-
-    // Class-level completion breakdown (useful for both teachers and admins)
-    const classMonitoring = scopedClasses.map((cls) => {
-      const clsStudents = scopedStudents.filter((s) => s.classroomId === cls.id);
-      const clsStudentIds = new Set(clsStudents.map((s) => s.id));
-      const clsSessions = scopedSessions.filter((s) => s.classRoomId === cls.id);
-      const clsAssessed = new Set<string>();
-      for (const sess of clsSessions) {
-        for (const e of sess.entries || []) {
-          if (clsStudentIds.has(e.studentId)) clsAssessed.add(e.studentId);
-        }
-      }
-      for (const f of scopedFormatives) {
-        if (clsStudentIds.has(f.studentId)) clsAssessed.add(f.studentId);
-      }
-      for (const s of scopedSummatives) {
-        if (clsStudentIds.has(s.studentId)) clsAssessed.add(s.studentId);
-      }
-      const clsPending = clsSessions.filter((s) =>
-        ['DRAFT', 'IN_PROGRESS', 'PENDING_APPROVAL', 'RETURNED_FOR_REVISION'].includes(s.status)
-      ).length;
-      const clsApproved = clsSessions.filter((s) => s.status === 'APPROVED').length;
-      const pct = clsStudents.length > 0 ? Math.round((clsAssessed.size / clsStudents.length) * 100) : 0;
-      return {
-        classRoomId: cls.id,
-        className: cls.name,
-        gradeLevel: cls.gradeLevel,
-        totalLearners: clsStudents.length,
-        assessedLearners: clsAssessed.size,
-        completionPercentage: pct,
-        sessionsCount: clsSessions.length,
-        approvedCount: clsApproved,
-        pendingCount: clsPending,
-      };
-    });
-
-    // Teacher-level monitoring (for leadership)
-    let teacherActivity: Array<{
-      teacherId: string;
-      teacherName: string;
-      totalSessions: number;
-      submittedOrApproved: number;
-      pendingApproval: number;
-      drafts: number;
-    }> = [];
-
-    if (isLeader) {
-      const userMap = new Map<string, string>();
-      for (const t of allTeachers) {
-        const u = await this.userRepository.findById(t.userId).catch(() => null);
-        if (u && (!u.schoolId || u.schoolId === actor.schoolId)) userMap.set(t.userId, `${u.firstName} ${u.lastName}`.trim());
-      }
-      const byTeacher = new Map<string, AssessmentToolSession[]>();
-      for (const sess of allSessions) {
-        const list = byTeacher.get(sess.teacherId) || [];
-        list.push(sess);
-        byTeacher.set(sess.teacherId, list);
-      }
-      teacherActivity = Array.from(byTeacher.entries()).map(([tid, list]) => ({
-        teacherId: tid,
-        teacherName: list[0]?.teacherName || userMap.get(tid) || 'Teacher',
-        totalSessions: list.length,
-        submittedOrApproved: list.filter((s) => ['SUBMITTED', 'APPROVED'].includes(s.status)).length,
-        pendingApproval: list.filter((s) => s.status === 'PENDING_APPROVAL').length,
-        drafts: list.filter((s) => ['DRAFT', 'IN_PROGRESS', 'RETURNED_FOR_REVISION'].includes(s.status)).length,
-      }));
-    }
-
-    return {
-      academicYearId: year.id,
-      academicYearName: year.name,
-      termId: term.id,
-      termName: term.name,
-      totalLearners,
-      assessedLearners: assessedStudentIds.size,
-      assessmentsConducted: conductedSessionsCount + scopedFormatives.length + scopedSummatives.length,
-      toolSessionsConducted: conductedSessionsCount,
-      assessmentsPending: pendingSessionsCount,
-      completionPercentage,
-      competencyProgressPercentage,
-      distribution,
-      classMonitoring,
-      teacherActivity,
-      pendingApprovalSessions: isLeader
-        ? allSessions.filter((s) => ['PENDING_APPROVAL', 'SUBMITTED'].includes(s.status))
-        : [],
+    const canRead = (studentId: string, areaId: string | undefined, periodId: string) => {
+      const student = byStudent.get(studentId);
+      if (!student) return false;
+      if (isLeader) return true;
+      const duties = assignments.get(periodId);
+      if (!duties || !student.classroomId || !byClass.has(student.classroomId)) return false;
+      const inCohort = (duty: {classRoomId?: string; streamId?: string}) => matchesTeachingCohort(duty, student.classroomId!, student.streamId);
+      return duties.classes.some(inCohort) || duties.subjects.some(duty => inCohort(duty) && (!areaId || duty.learningAreaId === areaId));
     };
+    const scopedStudents = [...byStudent.values()].filter(s => s.status === StudentStatus.ACTIVE && terms.some(t => canRead(s.id, undefined, t.id)));
+    const scopedClassIds = new Set(scopedStudents.map(s => s.classroomId));
+    const scopedClasses = [...byClass.values()].filter(c => isLeader || scopedClassIds.has(c.id));
+    const scopedSessions = sessions.filter(session => {
+      const periodId = canonicalTerm(session.termId);
+      if (session.schoolId !== actor.schoolId || !periodId) return false;
+      if (isLeader) return true;
+      const duties = assignments.get(periodId);
+      const cohort = (duty: {classRoomId?: string; streamId?: string}) => matchesTeachingCohort(duty, session.classRoomId, session.streamId);
+      return Boolean(duties && (duties.classes.some(cohort) || duties.subjects.some(duty => cohort(duty) && (!session.learningAreaId || duty.learningAreaId === session.learningAreaId))));
+    });
+    const records: AssessmentReportRecord[] = [];
+    const hasRating = (entry: LearnerToolEntry) => Object.values(entry.indicatorRatings || {}).some(level => ['EE','ME','AE','BE'].includes(level)) || Boolean(entry.overallLevel && ['EE','ME','AE','BE'].includes(entry.overallLevel));
+    for (const session of scopedSessions) {
+      if (!['SUBMITTED','PENDING_APPROVAL','APPROVED'].includes(session.status)) continue;
+      const periodId = canonicalTerm(session.termId)!;
+      const entries = session.entries.filter(e => canRead(e.studentId, session.learningAreaId, periodId) && hasRating(e));
+      if (entries.length) records.push({...session, termId: periodId, learningAreaName: learningAreaReportName(session.learningAreaId, byArea.get(session.learningAreaId || '')?.name || session.learningAreaName), entries, source: 'TOOL_SESSION', sourceRecordId: session.id});
+    }
+    for (const [source, assessments] of [['CBC_FORMATIVE', formatives.map(record => record.toJSON())], ['CBC_SUMMATIVE', assessmentResults(summatives.map(record => record.toJSON()))]] as const) {
+      for (const assessment of assessments) {
+        const periodId = canonicalTerm(assessment.termId);
+        if (!periodId || !canRead(assessment.studentId, assessment.learningAreaId, periodId)) continue;
+        const student = byStudent.get(assessment.studentId)!;
+        const data = assessment;
+        const conflict = 'scoreIssue' in data && data.scoreIssue === 'Conflicting duplicate results require verification';
+        const level = conflict ? undefined : 'performanceLevel' in data ? data.performanceLevel : data.overallPerformanceLevel;
+        if (!level && !conflict) continue;
+        const assessmentDate = 'assessmentDate' in data ? data.assessmentDate : data.evaluationDate;
+        const areaName = learningAreaReportName(assessment.learningAreaId, byArea.get(assessment.learningAreaId)?.name);
+        records.push({
+          id: `${source}:${assessment.id}`, sourceRecordId: assessment.id, source,
+          schoolId: actor.schoolId, teacherId: assessment.teacherId, teacherName: teacherNames.get(assessment.teacherId) || 'Teacher not specified',
+          toolType: source === 'CBC_FORMATIVE' ? 'FORMATIVE' : 'SUMMATIVE', title: `${source === 'CBC_FORMATIVE' ? 'Formative' : 'Summative'} · ${areaName}`,
+          academicYearId: year.id, termId: periodId, classRoomId: student.classroomId || '', className: byClass.get(student.classroomId || '')?.name || 'Class not specified',
+          streamId: student.streamId, streamName: byStream.get(student.streamId || '')?.name,
+          learningAreaId: assessment.learningAreaId, learningAreaName: areaName,
+          assessmentDate, status: 'RECORDED', parentVisible: false, indicators: [],
+          entries: [{studentId: student.id, studentName: student.fullName, admissionNumber: student.admissionNumber, indicatorRatings: {}, overallLevel: level, teacherRemarks: assessment.teacherRemarks}],
+          scorePercentage: 'strandScores' in data && !data.scoreIssue ? recordedScorePercentage(data.strandScores) : null,
+          scoreIssue: 'scoreIssue' in data ? data.scoreIssue : undefined,
+          duplicateIds: 'duplicateIds' in data ? data.duplicateIds : undefined,
+          createdAt: assessment.createdAt.toISOString(), updatedAt: assessment.updatedAt.toISOString(),
+        });
+      }
+    }
+    records.sort((a,b) => b.assessmentDate.localeCompare(a.assessmentDate) || a.id.localeCompare(b.id));
+    return {year, term, records, scopedSessions, scopedStudents, scopedClasses};
+  }
+
+  public async getReportingRecords(filters: {academicYearId?: string; termId?: string}, actor: AcademicActor) {
+    return (await this.reportingContext(filters, actor, true)).records;
+  }
+
+  public async getSummaryAndMonitoring(filters: {academicYearId?: string; termId?: string}, actor: AcademicActor) {
+    const {year, term, records, scopedSessions, scopedStudents, scopedClasses} = await this.reportingContext(filters, actor);
+    const studentIds = new Set(scopedStudents.map(s => s.id));
+    const assessedIds = new Set<string>();
+    const distribution: Record<PerformanceLevel, number> = {EE: 0, ME: 0, AE: 0, BE: 0};
+    let assessmentsConducted = 0;
+    for (const record of records) for (const entry of record.entries) {
+      assessmentsConducted++;
+      const hasOutcome = Object.values(entry.indicatorRatings || {}).some(level => level in distribution) || Boolean(entry.overallLevel && entry.overallLevel in distribution);
+      if (hasOutcome && studentIds.has(entry.studentId)) assessedIds.add(entry.studentId);
+      const ratings = Object.values(entry.indicatorRatings || {}).filter(level => level in distribution);
+      if (ratings.length) for (const level of ratings) distribution[level]++;
+      else if (entry.overallLevel && entry.overallLevel in distribution) distribution[entry.overallLevel]++;
+    }
+    const totalRatings = Object.values(distribution).reduce((sum,n) => sum+n, 0);
+    const pending = (status: AssessmentWorkflowStatus) => ['DRAFT','IN_PROGRESS','PENDING_APPROVAL','RETURNED_FOR_REVISION'].includes(status);
+    const classMonitoring = scopedClasses.map(cls => {
+      const learners = scopedStudents.filter(s => s.classroomId === cls.id);
+      const assessed = learners.filter(s => assessedIds.has(s.id));
+      const sessions = scopedSessions.filter(s => s.classRoomId === cls.id);
+      return {classRoomId: cls.id, className: cls.name, gradeLevel: cls.gradeLevel, totalLearners: learners.length, assessedLearners: assessed.length,
+        completionPercentage: learners.length ? Math.round(assessed.length / learners.length * 100) : null,
+        assessmentCount: records.filter(r => r.classRoomId === cls.id).reduce((sum,r) => sum+r.entries.length,0),
+        sessionsCount: sessions.length, approvedCount: sessions.filter(s => s.status === 'APPROVED').length, pendingCount: sessions.filter(s => pending(s.status)).length};
+    });
+    const byTeacher = new Map<string, {teacherId: string; teacherName: string; totalSessions: number; assessmentCount: number; submittedOrApproved: number; pendingApproval: number; drafts: number}>();
+    if (this.isLeadership(actor.role)) {
+      for (const record of [...scopedSessions, ...records]) {
+        const activity = byTeacher.get(record.teacherId) || {teacherId: record.teacherId, teacherName: record.teacherName || 'Teacher not specified', totalSessions: 0, assessmentCount: 0, submittedOrApproved: 0, pendingApproval: 0, drafts: 0};
+        if ('source' in record) activity.assessmentCount += record.entries.length;
+        else {activity.totalSessions++; if (['SUBMITTED','PENDING_APPROVAL','APPROVED'].includes(record.status)) activity.submittedOrApproved++; if (record.status === 'PENDING_APPROVAL') activity.pendingApproval++; if (['DRAFT','IN_PROGRESS','RETURNED_FOR_REVISION'].includes(record.status)) activity.drafts++;}
+        byTeacher.set(record.teacherId, activity);
+      }
+    }
+    return {academicYearId: year.id, academicYearName: year.name, termId: term.id, termName: term.name,
+      totalLearners: scopedStudents.length, assessedLearners: assessedIds.size, assessmentsConducted,
+      toolSessionsConducted: scopedSessions.filter(s => ['SUBMITTED','PENDING_APPROVAL','APPROVED'].includes(s.status)).length,
+      formativeRecords: records.filter(r => r.source === 'CBC_FORMATIVE').length, summativeRecords: records.filter(r => r.source === 'CBC_SUMMATIVE').length,
+      assessmentsPending: scopedSessions.filter(s => pending(s.status)).length,
+      completionPercentage: scopedStudents.length ? Math.round(assessedIds.size / scopedStudents.length * 100) : null,
+      competencyProgressPercentage: totalRatings ? Math.round((distribution.EE+distribution.ME)/totalRatings*100) : null,
+      distribution, classMonitoring, teacherActivity: [...byTeacher.values()],
+      pendingApprovalSessions: this.isLeadership(actor.role) ? scopedSessions.filter(s => ['PENDING_APPROVAL','SUBMITTED'].includes(s.status)) : []};
   }
 }

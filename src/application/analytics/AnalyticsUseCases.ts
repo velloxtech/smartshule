@@ -1,3 +1,5 @@
+import {assessmentResults} from '../../core/domain/cbc/AssessmentScore';
+import {recordedScorePercentage, learningAreaReportName} from '../shared/AssessmentReporting';
 import {wholeTermFinance} from './wholeTermFinance';
 import {ForbiddenError,ValidationError} from '../../core/domain/shared/Errors';
 import { IStudentRepository } from '../../core/ports/repositories/IStudentRepository';
@@ -448,20 +450,7 @@ export class AnalyticsUseCases {
       absentLearnersList
     };
 
-    // Helper for score percentage
-    const getScorePercentage = (s: SummativeAssessment): number => {
-      switch (s.overallPerformanceLevel) {
-        case PerformanceLevel.EXCEEDING_EXPECTATIONS:
-          return 90;
-        case PerformanceLevel.MEETING_EXPECTATIONS:
-          return 75;
-        case PerformanceLevel.APPROACHING_EXPECTATIONS:
-          return 55;
-        case PerformanceLevel.BELOW_EXPECTATIONS:
-        default:
-          return 35;
-      }
-    };
+    const getScorePercentage = (assessment: {strandScores: unknown; scoreIssue?: string}) => assessment.scoreIssue ? null : recordedScorePercentage(assessment.strandScores);
 
     // 5. Genuine CBC Academic Assessments & Term Comparisons
     let CBCProficiencySummary = {
@@ -481,8 +470,9 @@ export class AnalyticsUseCases {
       learningAreaPerformance: [] as Array<{
         learningAreaId: string;
         name: string;
-        averagePercentage: number;
+        averagePercentage: number | null;
         totalAssessments: number;
+        scoredAssessments: number;
       }>,
       termComparison: {
         comparisonAvailable: false,
@@ -495,7 +485,7 @@ export class AnalyticsUseCases {
     };
 
     if (selectedTerm && selectedYear) {
-      const [summatives, formatives, learningAreas, reportCards] = await Promise.all([
+      const [storedSummatives, formatives, learningAreas, reportCards] = await Promise.all([
         this.CBCRepository.findSummatives({
           termId: selectedTerm.id,
           academicYearId: selectedYear.id
@@ -508,11 +498,14 @@ export class AnalyticsUseCases {
         this.CBCRepository.findReportCardsByTerm(selectedTerm.id).catch(() => [])
       ]);
 
-      const eeCount = summatives.filter(s => s.overallPerformanceLevel === PerformanceLevel.EXCEEDING_EXPECTATIONS).length;
-      const meCount = summatives.filter(s => s.overallPerformanceLevel === PerformanceLevel.MEETING_EXPECTATIONS).length;
-      const aeCount = summatives.filter(s => s.overallPerformanceLevel === PerformanceLevel.APPROACHING_EXPECTATIONS).length;
-      const beCount = summatives.filter(s => s.overallPerformanceLevel === PerformanceLevel.BELOW_EXPECTATIONS).length;
-      const totalAssessments = summatives.length;
+      const knownLearners = new Set(students.map(student => student.id));
+      const summatives = assessmentResults(storedSummatives.filter(record => knownLearners.has(record.studentId)).map(record => record.toJSON()));
+      const verifiedOutcomes = summatives.filter(record => record.scoreIssue !== 'Conflicting duplicate results require verification');
+      const eeCount = verifiedOutcomes.filter(s => s.overallPerformanceLevel === PerformanceLevel.EXCEEDING_EXPECTATIONS).length;
+      const meCount = verifiedOutcomes.filter(s => s.overallPerformanceLevel === PerformanceLevel.MEETING_EXPECTATIONS).length;
+      const aeCount = verifiedOutcomes.filter(s => s.overallPerformanceLevel === PerformanceLevel.APPROACHING_EXPECTATIONS).length;
+      const beCount = verifiedOutcomes.filter(s => s.overallPerformanceLevel === PerformanceLevel.BELOW_EXPECTATIONS).length;
+      const totalAssessments = verifiedOutcomes.length;
 
       CBCProficiencySummary = {
         exceeding: eeCount,
@@ -527,12 +520,12 @@ export class AnalyticsUseCases {
       const areaMap = new Map<string, string>();
       learningAreas.forEach(a => areaMap.set(a.id, a.name));
 
-      const areaScoresMap = new Map<string, { totalScore: number; count: number; belowCount: number }>();
+      const areaScoresMap = new Map<string, { totalScore: number; count: number; scoredCount: number; belowCount: number }>();
       summatives.forEach(s => {
         const areaId = s.learningAreaId || 'UNKNOWN';
-        const existing = areaScoresMap.get(areaId) || { totalScore: 0, count: 0, belowCount: 0 };
+        const existing = areaScoresMap.get(areaId) || { totalScore: 0, count: 0, scoredCount: 0, belowCount: 0 };
         const scorePct = getScorePercentage(s);
-        existing.totalScore += scorePct;
+        if (scorePct !== null) { existing.totalScore += scorePct; existing.scoredCount++; }
         existing.count += 1;
         if (s.overallPerformanceLevel === PerformanceLevel.BELOW_EXPECTATIONS) {
           existing.belowCount += 1;
@@ -542,9 +535,10 @@ export class AnalyticsUseCases {
 
       const learningAreaPerformance = Array.from(areaScoresMap.entries()).map(([id, d]) => ({
         learningAreaId: id,
-        name: areaMap.get(id) || id,
-        averagePercentage: d.count > 0 ? Math.round(d.totalScore / d.count) : 0,
-        totalAssessments: d.count
+        name: learningAreaReportName(id, areaMap.get(id)),
+        averagePercentage: d.scoredCount > 0 ? Math.round(d.totalScore / d.scoredCount * 100) / 100 : null,
+        totalAssessments: d.count,
+        scoredAssessments: d.scoredCount
       }));
 
       // Identify attention areas (where below expectations > 30% or average < 50%)
@@ -557,22 +551,23 @@ export class AnalyticsUseCases {
 
       areaScoresMap.forEach((d, id) => {
         const belowPct = d.count > 0 ? Math.round((d.belowCount / d.count) * 100) : 0;
-        const avg = d.count > 0 ? Math.round(d.totalScore / d.count) : 0;
-        if (belowPct >= 30 || avg < 50) {
+        const avg = d.scoredCount > 0 ? Math.round(d.totalScore / d.scoredCount) : null;
+        if (belowPct >= 30 || (avg !== null && avg < 50)) {
           attentionAreas.push({
-            name: areaMap.get(id) || id,
+            name: learningAreaReportName(id, areaMap.get(id)),
             type: 'LEARNING_AREA',
             belowPercentage: belowPct,
-            reason: `${belowPct}% of learners below expectations (Mean: ${avg}%)`
+            reason: `${belowPct}% of recorded outcomes below expectations${avg !== null ? ` (Mean recorded mark: ${avg}%)` : ' (numeric marks not recorded)'}`
           });
         }
       });
 
+      const numericScores = summatives.map(getScorePercentage).filter((score): score is number => score !== null);
       // Genuine Term-to-Term Comparison (ONLY when previous term has real assessments)
       let termComparison = {
         comparisonAvailable: false,
-        currentTermMean: totalAssessments > 0
-          ? Math.round(summatives.reduce((sum, s) => sum + getScorePercentage(s), 0) / totalAssessments)
+        currentTermMean: numericScores.length > 0
+          ? Math.round(numericScores.reduce((sum, score) => sum + score, 0) / numericScores.length)
           : null,
         previousTermName: undefined as string | undefined,
         previousTermMean: null as number | null,
@@ -589,9 +584,10 @@ export class AnalyticsUseCases {
           academicYearId: selectedYear.id
         });
 
-        if (prevSummatives.length > 0 && totalAssessments > 0) {
+        const previousNumericScores = assessmentResults(prevSummatives.filter(record => knownLearners.has(record.studentId)).map(record => record.toJSON())).map(getScorePercentage).filter((score): score is number => score !== null);
+        if (previousNumericScores.length > 0 && numericScores.length > 0) {
           const prevMean = Math.round(
-            prevSummatives.reduce((sum, s) => sum + getScorePercentage(s), 0) / prevSummatives.length
+            previousNumericScores.reduce((sum, score) => sum + score, 0) / previousNumericScores.length
           );
           const currMean = termComparison.currentTermMean!;
           const delta = currMean - prevMean;

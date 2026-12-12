@@ -994,6 +994,15 @@ export interface AssessmentToolSession {
   updatedAt: string;
 }
 
+export interface AssessmentReportRecord extends Omit<AssessmentToolSession, 'status'> {
+  source: 'TOOL_SESSION' | 'CBC_FORMATATIVE' | 'CBC_SUMMATIVE';
+  sourceRecordId: string;
+  status: AssessmentWorkflowStatus | 'RECORDED';
+  scorePercentage?: number | null;
+  scoreIssue?: string;
+  duplicateIds?: string[];
+}
+
 export interface AssessmentToolsSummaryData {
   academicYearId: string;
   academicYearName: string;
@@ -1003,9 +1012,11 @@ export interface AssessmentToolsSummaryData {
   assessedLearners: number;
   assessmentsConducted: number;
   toolSessionsConducted: number;
+  formativeRecords: number;
+  summativeRecords: number;
   assessmentsPending: number;
-  completionPercentage: number;
-  competencyProgressPercentage: number;
+  completionPercentage: number | null;
+  competencyProgressPercentage: number | null;
   distribution: Record<CBCRubric, number>;
   classMonitoring: Array<{
     classRoomId: string;
@@ -1013,7 +1024,7 @@ export interface AssessmentToolsSummaryData {
     gradeLevel: string;
     totalLearners: number;
     assessedLearners: number;
-    completionPercentage: number;
+    completionPercentage: number | null;
     sessionsCount: number;
     approvedCount: number;
     pendingCount: number;
@@ -1022,6 +1033,7 @@ export interface AssessmentToolsSummaryData {
     teacherId: string;
     teacherName: string;
     totalSessions: number;
+    assessmentCount: number;
     submittedOrApproved: number;
     pendingApproval: number;
     drafts: number;
@@ -1587,14 +1599,16 @@ export interface DashboardSummary {
     reportCardsCount: number;
     gradeAverages: Array<{
       gradeLevel: string;
-      averagePercentage: number;
+      averagePercentage: number | null;
       totalAssessments: number;
+      scoredAssessments?: number;
     }>;
     learningAreaPerformance: Array<{
       learningAreaId: string;
       name: string;
-      averagePercentage: number;
+      averagePercentage: number | null;
       totalAssessments: number;
+      scoredAssessments?: number;
     }>;
     termComparison: {
       comparisonAvailable: boolean;

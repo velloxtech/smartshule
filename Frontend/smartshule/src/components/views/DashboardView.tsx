@@ -141,14 +141,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         const yearTerms = (mainSummary.availablePeriods?.terms || [])
           .filter((t) => !resolvedYearId || t.academicYearId === resolvedYearId)
           .slice(0, 3);
-        const buildAreaMap = (items?: Array<{ name: string; averagePercentage: number; totalAssessments: number }>) => {
-          const map: Record<string, number> = {};
-          (items || []).forEach((item) => {
-            if (item.totalAssessments > 0) {
-              map[item.name] = item.averagePercentage;
-            }
-          });
-          return map;
+        const buildAreaMap = (items?: Array<{name: string; averagePercentage: number | null; totalAssessments: number; scoredAssessments?: number}>) => {
+          const groups = new Map<string, {total: number; count: number}>();
+          for (const item of items || []) {
+            if (typeof item.averagePercentage !== 'number' || !Number.isFinite(item.averagePercentage)) continue;
+            const count = item.scoredAssessments ?? item.totalAssessments;
+            if (!count) continue;
+            const group = groups.get(item.name) || {total: 0, count: 0};
+            group.total += item.averagePercentage * count; group.count += count; groups.set(item.name, group);
+          }
+          return Object.fromEntries([...groups].map(([name, group]) => [name, Math.round(group.total / group.count * 100) / 100]));
         };
 
         if (yearTerms.length > 0) {
@@ -520,7 +522,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     }
 
     return (summaryData?.academicOverview?.learningAreaPerformance || [])
-      .filter((item) => item.totalAssessments > 0)
+      .filter((item) => item.totalAssessments > 0 && typeof item.averagePercentage === 'number')
       .slice(0, 6)
       .map((item) => item.name);
   }, [termSeries, summaryData]);
@@ -1108,10 +1110,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <div className="py-8 px-4 text-center bg-slate-50 rounded-xl border border-dashed border-slate-300 flex flex-col items-center justify-center gap-2 flex-1">
                 <span className="material-symbols-outlined text-slate-400 text-[32px]">query_stats</span>
                 <p className="text-xs font-semibold text-slate-700">
-                  No summative assessment marks recorded yet for {academicPeriodLabel}.
+                  No numeric summative marks recorded for {academicPeriodLabel}.
                 </p>
                 <p className="text-[11px] text-slate-500">
-                  Subject mean bars appear here automatically as teachers submit CBC assessment scores.
+                  Subject means use saved raw marks and maximum scores. Rubric levels alone do not supply a percentage.
                 </p>
                 {onOpenUploadMarks && (
                   <button
@@ -1176,16 +1178,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                               return (
                                 <div
                                   key={`${subjectName}-${series.termId}`}
-                                  className="flex flex-col items-center justify-end h-full min-w-[14px] max-w-[26px] flex-1"
+                                  className="relative h-full min-w-[14px] max-w-[26px] flex-1"
                                   title={`${subjectName} (${series.termName}): ${clamped}%`}
                                 >
-                                  <span className="text-[10px] font-bold text-slate-800 leading-none mb-1 font-data-mono">
+                                  <span className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-[10px] font-bold text-slate-800 leading-none mb-1 font-data-mono" style={{bottom: `${clamped}%`}}>
                                     {clamped}%
                                   </span>
                                   <div
-                                    className="w-full rounded-t-xs transition-all duration-300"
+                                    className="absolute bottom-0 w-full rounded-t-xs transition-all duration-300"
                                     style={{
-                                      height: `${Math.max(4, clamped)}%`,
+                                      height: `${clamped}%`,
                                       backgroundColor: series.color,
                                     }}
                                   />

@@ -3,6 +3,7 @@ import {
   AcademicTerm,
   AcademicYear,
   AssessmentToolSession,
+  AssessmentReportRecord,
   AssessmentToolsSummaryData,
   CBCRubric,
 } from '../../types';
@@ -18,8 +19,10 @@ import { printSchoolDocument } from '../../utils/documents/printSchoolDocument';
 
 interface AssessmentReportsAndAnalyticsProps {
   mode: 'records' | 'analytics';
-  sessions: AssessmentToolSession[];
-  allYearSessions?: AssessmentToolSession[];
+  sessions: AssessmentReportRecord[];
+  allYearSessions?: AssessmentReportRecord[];
+  loading?: boolean;
+  error?: string;
   summary: AssessmentToolsSummaryData | null;
   years: AcademicYear[];
   terms: AcademicTerm[];
@@ -49,6 +52,8 @@ export const AssessmentToolReports: React.FC<AssessmentReportsAndAnalyticsProps>
   mode,
   sessions,
   allYearSessions,
+  loading = false,
+  error = '',
   summary,
   years,
   terms,
@@ -110,7 +115,7 @@ export const AssessmentToolReports: React.FC<AssessmentReportsAndAnalyticsProps>
         admissionNumber: string;
         className: string;
         streamName?: string;
-        records: Array<{ session: AssessmentToolSession; entry: AssessmentToolSession['entries'][number] }>;
+        records: Array<{ session: AssessmentReportRecord; entry: AssessmentToolSession['entries'][number] }>;
         dist: Record<CBCRubric, number>;
         supportItems: Array<{ title: string; area?: string; support?: string; intervention?: string }>;
       }
@@ -183,12 +188,13 @@ export const AssessmentToolReports: React.FC<AssessmentReportsAndAnalyticsProps>
 
   // Learning Area Breakdown
   const learningAreaBreakdown = useMemo(() => {
-    const map = new Map<string, { name: string; sessions: number; dist: Record<CBCRubric, number> }>();
+    const map = new Map<string, { name: string; sessions: number; dist: Record<CBCRubric, number>; scoreTotal: number; scoredCount: number }>();
     filteredSessions.forEach((s) => {
-      const key = s.learningAreaId || 'GENERAL';
+      const key = s.learningAreaName || s.learningAreaId || 'GENERAL';
       const name = s.learningAreaName || 'Cross-Curricular / Observation';
-      const row = map.get(key) || { name, sessions: 0, dist: emptyDist() };
+      const row = map.get(key) || { name, sessions: 0, dist: emptyDist(), scoreTotal: 0, scoredCount: 0 };
       row.sessions++;
+      if (typeof s.scorePercentage === 'number' && Number.isFinite(s.scorePercentage)) {row.scoreTotal += s.scorePercentage; row.scoredCount++;}
       (s.entries || []).forEach((e) => {
         const c = countSessionEntryRatings(e);
         LEVELS.forEach((lvl) => {
@@ -231,7 +237,7 @@ export const AssessmentToolReports: React.FC<AssessmentReportsAndAnalyticsProps>
       string,
       { termId: string; termName: string; sessions: number; dist: Record<CBCRubric, number> }
     >();
-    source.forEach((s) => {
+    source.filter(s => (classFilter === 'ALL' || s.classRoomId === classFilter) && (toolFilter === 'ALL' || s.toolType === toolFilter) && (areaFilter === 'ALL' || s.learningAreaId === areaFilter) && (!searchQuery.trim() || `${s.title} ${s.entries.map(e => `${e.studentName} ${e.admissionNumber}`).join(' ')}`.toLowerCase().includes(searchQuery.trim().toLowerCase()))).forEach((s) => {
       const name = termMap.get(s.termId) || s.termId;
       const row = byTerm.get(s.termId) || {
         termId: s.termId,
@@ -249,7 +255,7 @@ export const AssessmentToolReports: React.FC<AssessmentReportsAndAnalyticsProps>
       byTerm.set(s.termId, row);
     });
     return Array.from(byTerm.values()).sort((a, b) => a.termName.localeCompare(b.termName));
-  }, [allYearSessions, sessions, termMap]);
+  }, [allYearSessions, sessions, termMap, classFilter, toolFilter, areaFilter, searchQuery]);
 
   const learnersNeedingSupport = useMemo(
     () => learnersDirectory.filter((l) => l.dist.BE > 0 || l.dist.AE > 0 || l.supportItems.length > 0),
@@ -273,6 +279,10 @@ export const AssessmentToolReports: React.FC<AssessmentReportsAndAnalyticsProps>
       'Areas Requiring Support',
       'Recommended Intervention',
       'Status',
+      'Record source',
+      'Recorded mark (%)',
+      'Verification note',
+      'Repeated import copies',
     ];
     const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const rows: string[] = [headers.map(esc).join(',')];
@@ -298,6 +308,10 @@ export const AssessmentToolReports: React.FC<AssessmentReportsAndAnalyticsProps>
             e.areasRequiringSupport || '',
             e.recommendedIntervention || '',
             s.status,
+            s.source === 'TOOL_SESSION' ? 'Assessment tool session' : s.source === 'CBC_FORMATIVE' ? 'Saved CBC formative result' : 'Saved CBC summative result',
+            s.scorePercentage ?? '',
+            s.scoreIssue || '',
+            s.duplicateIds?.length || 1,
           ]
             .map(esc)
             .join(',')
@@ -334,7 +348,7 @@ export const AssessmentToolReports: React.FC<AssessmentReportsAndAnalyticsProps>
           onChange={(e) => setClassFilter(e.target.value)}
           className="ui-field w-full text-xs"
         >
-          <option value="ALL">All Assigned Classes</option>
+          <option value="ALL">All Classes in Scope</option>
           {classOptions.map(([id, name]) => (
             <option key={id} value={id}>
               {name}
@@ -349,7 +363,7 @@ export const AssessmentToolReports: React.FC<AssessmentReportsAndAnalyticsProps>
           onChange={(e) => setToolFilter(e.target.value)}
           className="ui-field w-full text-xs"
         >
-          <option value="ALL">All 7 Assessment Tools</option>
+          <option value="ALL">All Assessment Types</option>
           {ASSESSMENT_TOOL_TEMPLATES.map((t) => (
             <option key={t.type} value={t.type}>
               {t.name}
@@ -385,20 +399,25 @@ export const AssessmentToolReports: React.FC<AssessmentReportsAndAnalyticsProps>
     </div>
   );
 
+  if (loading || error) return <div role={error ? 'alert' : 'status'} className="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-8 text-center text-sm text-on-surface-variant">{error ? 'Assessment records could not be loaded. Use Retry above to load the saved results.' : 'Loading recorded assessment results…'}</div>;
+
   // ANALYTICS MODE
   if (mode === 'analytics') {
     const proficientCount = aggregateDistribution.EE + aggregateDistribution.ME;
-    const proficientPct = totalRatings > 0 ? Math.round((proficientCount / totalRatings) * 100) : 0;
+    const proficientPct = totalRatings > 0 ? Math.round((proficientCount / totalRatings) * 100) : null;
 
     return (
       <div className="space-y-5">
         {renderFilters()}
+        <p className="text-xs text-on-surface-variant">Includes saved CBC formative and summative results, plus submitted assessment-tool ratings for the selected period.</p>
+
+        {filteredSessions.some(record => record.scoreIssue) && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">{filteredSessions.filter(record => record.scoreIssue).length} records need score verification. Unverified marks are excluded from numeric means; conflicting rubric outcomes are excluded from proficiency.</p>}
 
         {/* KPI Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
           <div className="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-4">
             <div className="text-[11px] font-bold uppercase text-on-surface-variant">
-              Filtered Assessments
+              Recorded Assessments
             </div>
             <div className="text-2xl font-black font-data-mono text-primary mt-1">
               {filteredSessions.length}
@@ -410,13 +429,13 @@ export const AssessmentToolReports: React.FC<AssessmentReportsAndAnalyticsProps>
 
           <div className="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-4">
             <div className="text-[11px] font-bold uppercase text-on-surface-variant">
-              Indicator Ratings Captured
+              Recorded Rubric Outcomes
             </div>
             <div className="text-2xl font-black font-data-mono text-on-surface mt-1">
               {totalRatings}
             </div>
             <div className="text-xs text-on-surface-variant mt-0.5">
-              Direct CBC rubric observations (no invented marks)
+              Saved CBC results and submitted tool ratings
             </div>
           </div>
 
@@ -425,7 +444,7 @@ export const AssessmentToolReports: React.FC<AssessmentReportsAndAnalyticsProps>
               EE + ME Proficiency Share
             </div>
             <div className="text-2xl font-black font-data-mono text-emerald-700 mt-1">
-              {proficientPct}%
+              {proficientPct === null ? 'Not assessed' : `${proficientPct}%`}
             </div>
             <div className="text-xs text-on-surface-variant mt-0.5">
               {proficientCount} of {totalRatings} ratings meeting/exceeding
@@ -444,6 +463,14 @@ export const AssessmentToolReports: React.FC<AssessmentReportsAndAnalyticsProps>
             </div>
           </div>
         </div>
+
+        <section className="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 space-y-4" aria-label="Recorded marks by learning area">
+          <div><h3 className="text-sm font-extrabold text-primary">Learning-Area Recorded Marks</h3><p className="text-xs text-on-surface-variant">Means use saved numeric marks and their maximum scores. Rubric-only observations remain in the distribution below.</p></div>
+          {learningAreaBreakdown.some(area => area.scoredCount > 0) ? <div className="space-y-3">{learningAreaBreakdown.filter(area => area.scoredCount > 0).map(area => {
+            const mean = Math.round(area.scoreTotal / area.scoredCount * 100) / 100;
+            return <div key={area.name}><div className="mb-1 flex flex-wrap justify-between gap-2 text-xs"><span className="font-bold">{area.name}</span><span>{mean}% · {area.scoredCount} scored {area.scoredCount === 1 ? 'result' : 'results'}</span></div><div className="h-3 rounded-full bg-surface-container" role="meter" aria-label={`${area.name} mean recorded mark`} aria-valuenow={mean} aria-valuemin={0} aria-valuemax={100}><div className="h-full rounded-full bg-blue-600" style={{width: `${mean}%`}}/></div></div>;
+          })}</div> : <p className="py-5 text-center text-xs text-on-surface-variant">No numeric marks were recorded for this selection. Saved rubric outcomes are still shown below.</p>}
+        </section>
 
         {/* Row 1: Performance Distribution & Class Completion */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -510,13 +537,13 @@ export const AssessmentToolReports: React.FC<AssessmentReportsAndAnalyticsProps>
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-bold text-on-surface">{cls.className}</span>
                       <span className="font-data-mono font-bold text-primary">
-                        {cls.assessedLearners}/{cls.totalLearners} learners ({cls.completionPercentage}%)
+                        {cls.assessedLearners}/{cls.totalLearners} learners ({cls.completionPercentage === null ? 'No learners' : `${cls.completionPercentage ?? 0}%`})
                       </span>
                     </div>
                     <div className="w-full h-3 rounded-full bg-rose-100 overflow-hidden">
                       <div
                         className="h-full rounded-full bg-primary transition-all"
-                        style={{ width: `${cls.completionPercentage}%` }}
+                        style={{ width: `${cls.completionPercentage === null ? 'No learners' : `${cls.completionPercentage ?? 0}%`}` }}
                       />
                     </div>
                   </div>
@@ -550,7 +577,7 @@ export const AssessmentToolReports: React.FC<AssessmentReportsAndAnalyticsProps>
                       <div className="flex items-center justify-between text-xs">
                         <span className="font-bold text-on-surface truncate">{area.name}</span>
                         <span className="text-[11px] text-on-surface-variant shrink-0">
-                          {area.sessions} tool session{area.sessions === 1 ? '' : 's'} · {tot} ratings
+                          {area.sessions} records · {tot} outcomes
                         </span>
                       </div>
                       <div className="w-full h-3.5 rounded-full bg-surface-container overflow-hidden flex">
@@ -579,10 +606,10 @@ export const AssessmentToolReports: React.FC<AssessmentReportsAndAnalyticsProps>
           <section className="rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 space-y-4">
             <div>
               <h3 className="text-sm font-extrabold text-primary">
-                Tool Utilization &amp; Term-to-Term Progress
+                Assessment Types &amp; Term-to-Term Progress
               </h3>
               <p className="text-xs text-on-surface-variant">
-                Coverage across the 7 assessment tools and term progression.
+                Saved results by assessment type and term. Types with no records remain unassessed.
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -598,7 +625,7 @@ export const AssessmentToolReports: React.FC<AssessmentReportsAndAnalyticsProps>
                     <span className="font-bold truncate">{item.meta.shortName}</span>
                   </div>
                   <span className="font-data-mono font-bold text-primary shrink-0">
-                    {item.sessionsCount}
+                    {item.sessionsCount || 'No records'}
                   </span>
                 </div>
               ))}
@@ -609,12 +636,12 @@ export const AssessmentToolReports: React.FC<AssessmentReportsAndAnalyticsProps>
                 <div className="text-xs font-bold text-on-surface">Term-to-Term Comparison</div>
                 {termComparison.map((t) => {
                   const tot = t.dist.EE + t.dist.ME + t.dist.AE + t.dist.BE;
-                  const prof = tot > 0 ? Math.round(((t.dist.EE + t.dist.ME) / tot) * 100) : 0;
+                  const prof = tot > 0 ? Math.round(((t.dist.EE + t.dist.ME) / tot) * 100) : null;
                   return (
                     <div key={t.termId} className="flex items-center justify-between text-xs bg-slate-50 rounded-lg px-3 py-2">
                       <span className="font-bold">{t.termName}</span>
                       <span className="text-on-surface-variant">
-                        {t.sessions} sessions · <strong className="text-emerald-800">{prof}% EE/ME</strong>
+                        {t.sessions} records · <strong className="text-emerald-800">{prof === null ? 'Not assessed' : `${prof}% EE/ME`}</strong>
                       </span>
                     </div>
                   );
@@ -764,12 +791,12 @@ export const AssessmentToolReports: React.FC<AssessmentReportsAndAnalyticsProps>
               <p className="text-xs text-on-surface-variant">
                 {summary?.academicYearName || 'Academic Year'} · {summary?.termName || 'Current Term'} ·{' '}
                 {classFilter === 'ALL'
-                  ? 'All Assigned Classes'
+                  ? 'All Classes in Scope'
                   : classOptions.find(([id]) => id === classFilter)?.[1] || classFilter}
               </p>
             </div>
             <div className="text-xs font-bold text-on-surface">
-              {learnersDirectory.length} Learners Assessed · {filteredSessions.length} Tool Sessions
+              {learnersDirectory.length} Learners Assessed · {filteredSessions.length} Assessment Records
             </div>
           </div>
 
@@ -801,7 +828,8 @@ export const AssessmentToolReports: React.FC<AssessmentReportsAndAnalyticsProps>
                   <thead className="bg-[#f9ecee] text-primary font-bold">
                     <tr>
                       <th className="p-2.5 border-b border-outline-variant/25">Learning Area</th>
-                      <th className="p-2.5 border-b border-outline-variant/25">Sessions</th>
+                      <th className="p-2.5 border-b border-outline-variant/25">Records</th>
+                      <th className="p-2.5 border-b border-outline-variant/25">Mean recorded mark</th>
                       <th className="p-2.5 border-b border-outline-variant/25">EE</th>
                       <th className="p-2.5 border-b border-outline-variant/25">ME</th>
                       <th className="p-2.5 border-b border-outline-variant/25">AE</th>
@@ -813,6 +841,7 @@ export const AssessmentToolReports: React.FC<AssessmentReportsAndAnalyticsProps>
                       <tr key={area.name}>
                         <td className="p-2.5 font-bold">{area.name}</td>
                         <td className="p-2.5 font-data-mono">{area.sessions}</td>
+                        <td className="p-2.5 font-data-mono">{area.scoredCount ? `${Math.round(area.scoreTotal / area.scoredCount)}%` : 'Not scored'}</td>
                         <td className="p-2.5 font-data-mono text-emerald-800 font-bold">{area.dist.EE}</td>
                         <td className="p-2.5 font-data-mono text-blue-800 font-bold">{area.dist.ME}</td>
                         <td className="p-2.5 font-data-mono text-amber-900 font-bold">{area.dist.AE}</td>
@@ -828,11 +857,11 @@ export const AssessmentToolReports: React.FC<AssessmentReportsAndAnalyticsProps>
           {/* Session Records List */}
           <div>
             <h4 className="text-xs font-extrabold uppercase tracking-wider text-primary mb-2">
-              Recorded Assessment Sessions ({filteredSessions.length})
+              Recorded Assessment Results ({filteredSessions.length})
             </h4>
             {filteredSessions.length === 0 ? (
               <p className="text-xs text-on-surface-variant py-6 text-center">
-                No assessment sessions recorded yet.
+                No saved assessment outcomes match this term and filter. Drafts without submitted ratings are excluded.
               </p>
             ) : (
               <div className="overflow-x-auto">
@@ -852,11 +881,11 @@ export const AssessmentToolReports: React.FC<AssessmentReportsAndAnalyticsProps>
                   <tbody className="divide-y divide-outline-variant/20">
                     {filteredSessions.map((s) => {
                       const tMeta = getAssessmentToolMeta(s.toolType);
-                      const stMeta = WORKFLOW_STATUS_META[s.status] || WORKFLOW_STATUS_META.DRAFT;
+                      const stMeta = s.status === 'RECORDED' ? {label: 'Recorded CBC result', badgeClass: 'bg-blue-50 text-blue-800 border-blue-200'} : WORKFLOW_STATUS_META[s.status];
                       return (
                         <tr key={s.id}>
                           <td className="p-2.5 whitespace-nowrap font-data-mono">{s.assessmentDate}</td>
-                          <td className="p-2.5 font-bold">{s.title}</td>
+                          <td className="p-2.5 font-bold">{s.title}{s.scoreIssue && <p className="mt-1 text-[11px] font-normal text-amber-900">{s.scoreIssue}</p>}</td>
                           <td className="p-2.5">{tMeta.shortName}</td>
                           <td className="p-2.5">{s.className || s.classRoomId}</td>
                           <td className="p-2.5">{s.learningAreaName || 'Cross-Curricular'}</td>
@@ -869,10 +898,10 @@ export const AssessmentToolReports: React.FC<AssessmentReportsAndAnalyticsProps>
                           <td className="p-2.5 text-right no-print">
                             <button
                               type="button"
-                              onClick={() => onOpenSession(s)}
+                              onClick={() => {if (s.source === 'TOOL_SESSION' && s.status !== 'RECORDED') onOpenSession(s as AssessmentToolSession); else {setSelectedLearnerId(s.entries[0]?.studentId || ''); setReportView('learner');}}}
                               className="text-primary font-bold hover:underline cursor-pointer"
                             >
-                              Open
+                              {s.source === 'TOOL_SESSION' ? 'Open tool' : 'View result'}
                             </button>
                           </td>
                         </tr>
@@ -958,6 +987,8 @@ export const AssessmentToolReports: React.FC<AssessmentReportsAndAnalyticsProps>
                             {tMeta.name}
                           </span>
                           <h4 className="text-sm font-bold text-on-surface">{session.title}</h4>
+                          {session.scoreIssue && <p className="mt-1 text-xs font-semibold text-amber-900">{session.scoreIssue}</p>}
+                          {typeof session.scorePercentage === 'number' && <p className="mt-1 text-xs font-bold text-primary">Recorded mark: {Math.round(session.scorePercentage * 100) / 100}%</p>}
                           <p className="text-xs text-on-surface-variant">
                             {session.assessmentDate} ·{' '}
                             {yearMap.get(session.academicYearId) || session.academicYearId} (

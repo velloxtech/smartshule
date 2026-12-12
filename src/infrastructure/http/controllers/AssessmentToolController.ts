@@ -84,6 +84,13 @@ export class AssessmentToolController {
     }
   };
 
+  public reportingRecords = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const data = await this.useCases.getReportingRecords({academicYearId: req.query.academicYearId as string | undefined, termId: req.query.termId as string | undefined}, (req as any).user);
+      return res.status(200).json({success: true, data});
+    } catch (error) { next(error); }
+  };
+
   public listSessions = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const data = await this.useCases.listSessions(
