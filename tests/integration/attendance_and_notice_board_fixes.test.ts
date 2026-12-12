@@ -201,8 +201,8 @@ describe('SMARTSHULE BUG FIXES: Daily Attendance Status and Admin Notice Board',
       expect(attSummary.excused).toBe(2);
       expect(attSummary.totalMarked).toBe(100);
 
-      // Present percentage is calculated accurately based on 85 / 100 = 85%
-      expect(attSummary.presentPercentage).toBe(85);
+      // Late learners attended: (85 PRESENT + 3 LATE) / 100 = 88%.
+      expect(attSummary.presentPercentage).toBe(88);
 
       // Absent learners list contains absent (10) and excused (2)
       expect(attSummary.absentLearnersList.length).toBe(12);

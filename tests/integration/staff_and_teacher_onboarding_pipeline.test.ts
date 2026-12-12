@@ -387,7 +387,8 @@ describe('Staff and Teacher Onboarding & Editing Pipeline (Generic & Resilient)'
 
       expect(res.status).toBe(403);
       expect(res.body.success).toBe(false);
-      expect(res.body.message).toContain('You are not authorized to create staff accounts for a different school');
+      expect(res.body.message).toBe('School access denied.');
+      expect(await container.userRepository.findByEmail(payload.email)).toBeNull();
     });
   });
 

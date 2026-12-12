@@ -198,7 +198,7 @@ describe('SmartShule Security Hardening & Vulnerability Remediation Integration 
       expect(res.body.success).toBe(false);
     });
 
-    it('allows valid self-registration for non-privileged TEACHER role (201 Created)', async () => {
+    it('blocks self-registration for the staff-only TEACHER role (403 Forbidden)', async () => {
       const res = await request(app)
         .post('/api/v1/auth/register')
         .send({
@@ -209,9 +209,9 @@ describe('SmartShule Security Hardening & Vulnerability Remediation Integration 
           role: UserRole.TEACHER
         });
 
-      expect(res.status).toBe(201);
-      expect(res.body.success).toBe(true);
-      expect(res.body.data.user.role).toBe(UserRole.TEACHER);
+      expect(res.status).toBe(403);
+      expect(res.body.success).toBe(false);
+      expect(await container.userRepository.findByEmail('legit.teacher@smartshule.ac.ke')).toBeNull();
     });
   });
 

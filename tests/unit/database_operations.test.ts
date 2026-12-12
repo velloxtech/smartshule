@@ -26,7 +26,7 @@ function pool(name = 'primary', options: { compatible?: boolean; role?: string; 
       if (sql.includes('count(*)')) return { rows: [{ count: '42' }] };
       return { rows: [{ value: name }], rowCount: 1 };
     }),
-    connect: jest.fn(), end: jest.fn(async () => {}),
+    connect: jest.fn(), end: async () => {},
   } as any;
 }
 async function finish(job: DatabaseJob) {
@@ -129,9 +129,10 @@ describe('Database backups and failover control', () => {
 
   it.each([{ compatible: false }, { role: 'ADMIN' }, { readonly: true }])('rejects an unsafe destination without changing the working pool: %j', async options => {
     const first = pool('primary'), next = pool('standby', options);
+    const close = jest.spyOn(next, 'end');
     const operations = new DatabaseOperations(store, first, 'primary', () => next);
     expect((await finish(operations.startSwitch('standby', actor))).status).toBe('FAILED');
-    expect(operations.switchable.current).toBe(first); expect(store.state.activeId).toBe('primary'); expect(next.end).toHaveBeenCalled();
+    expect(operations.switchable.current).toBe(first); expect(store.state.activeId).toBe('primary'); expect(close).toHaveBeenCalled();
   });
 
   it('does not switch traffic if saving the selected connection fails', async () => {

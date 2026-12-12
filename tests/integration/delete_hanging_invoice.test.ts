@@ -149,12 +149,13 @@ describe('Hanging Invoice Deletion Integration Tests', () => {
       expect(deleteRes.body.deletedInvoiceId).toBe(hangingInvoiceId);
     });
 
-    it('returns 404 when attempting to delete the same invoice again', async () => {
+    it('denies access when attempting to delete the same invoice again', async () => {
       const deleteRes = await request(app)
         .delete(`/api/v1/finance/invoices/${hangingInvoiceId}`)
         .set('Authorization', `Bearer ${adminToken}`);
 
-      expect(deleteRes.status).toBe(404);
+      expect(deleteRes.status).toBe(403);
+      expect(deleteRes.body.success).toBe(false);
     });
 
     it('confirms the invoice is removed from the student invoices list', async () => {

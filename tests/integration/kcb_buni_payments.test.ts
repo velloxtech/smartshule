@@ -16,6 +16,7 @@ describe('KCB Buni API Platform Integration Tests', () => {
 
   beforeAll(async () => {
     process.env.KCB_BUNI_CONSUMER_KEY = 'mock-kcb-key';
+    process.env.PAYMENT_WEBHOOK_TOKEN = 'test-kcb-webhook-token';
     jest.setTimeout(30000);
     container = new AppContainer();
     await setupTestFixtures(container);
@@ -133,6 +134,7 @@ describe('KCB Buni API Platform Integration Tests', () => {
 
       const res = await request(app)
         .post('/api/v1/finance/kcb-buni/callback')
+        .set('x-payment-webhook-token', 'test-kcb-webhook-token')
         .send(callbackPayload);
 
       expect(res.status).toBe(200);
@@ -153,6 +155,7 @@ describe('KCB Buni API Platform Integration Tests', () => {
     it('successfully validates existing student admission number and returns balance', async () => {
       const res = await request(app)
         .post('/api/v1/finance/kcb-buni/validate')
+        .set('x-payment-webhook-token', 'test-kcb-webhook-token')
         .send({
           billReferenceNumber: studentAdmissionNumber,
           amount: initialBalance - 5000,
@@ -169,6 +172,7 @@ describe('KCB Buni API Platform Integration Tests', () => {
     it('successfully validates bill reference starting with 8048859#<name of the child & grade>', async () => {
       const res = await request(app)
         .post('/api/v1/finance/kcb-buni/validate')
+        .set('x-payment-webhook-token', 'test-kcb-webhook-token')
         .send({
           billReferenceNumber: '8048859#Baraka Otieno GRADE_8',
           amount: initialBalance - 5000,
@@ -185,6 +189,7 @@ describe('KCB Buni API Platform Integration Tests', () => {
     it('rejects validation for unknown student admission number', async () => {
       const res = await request(app)
         .post('/api/v1/finance/kcb-buni/validate')
+        .set('x-payment-webhook-token', 'test-kcb-webhook-token')
         .send({
           billReferenceNumber: 'INVALID-ADM-NONEXISTENT',
           amount: 5000
@@ -202,6 +207,7 @@ describe('KCB Buni API Platform Integration Tests', () => {
       const transactionId = 'KCBTX_' + Date.now();
       const res = await request(app)
         .post('/api/v1/finance/kcb-buni/confirm')
+        .set('x-payment-webhook-token', 'test-kcb-webhook-token')
         .send({
           transactionId,
           transactionTime: new Date().toISOString(),
@@ -237,6 +243,7 @@ describe('KCB Buni API Platform Integration Tests', () => {
       // First confirmation
       await request(app)
         .post('/api/v1/finance/kcb-buni/confirm')
+        .set('x-payment-webhook-token', 'test-kcb-webhook-token')
         .send({
           transactionId,
           billReferenceNumber: studentAdmissionNumber,
@@ -246,6 +253,7 @@ describe('KCB Buni API Platform Integration Tests', () => {
       // Second confirmation with same transactionId
       const res2 = await request(app)
         .post('/api/v1/finance/kcb-buni/confirm')
+        .set('x-payment-webhook-token', 'test-kcb-webhook-token')
         .send({
           transactionId,
           billReferenceNumber: studentAdmissionNumber,

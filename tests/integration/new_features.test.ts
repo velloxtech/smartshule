@@ -412,6 +412,7 @@ describe('New Features Integration Tests', () => {
     it('Simulating "MENU" returns interactive parent chatbot menu', async () => {
       const res = await request(app)
         .post('/api/v1/whatsapp/simulate')
+        .set('Authorization', `Bearer ${adminToken}`)
         .send({
           phoneNumber: '+254799888777',
           message: 'MENU'
@@ -427,6 +428,7 @@ describe('New Features Integration Tests', () => {
     it('Simulating "1" returns student fee statement', async () => {
       const res = await request(app)
         .post('/api/v1/whatsapp/simulate')
+        .set('Authorization', `Bearer ${adminToken}`)
         .send({
           phoneNumber: '+254799888777',
           message: '1'
@@ -441,6 +443,7 @@ describe('New Features Integration Tests', () => {
     it('Simulating "2" generates instant KCB payment link', async () => {
       const res = await request(app)
         .post('/api/v1/whatsapp/simulate')
+        .set('Authorization', `Bearer ${adminToken}`)
         .send({
           phoneNumber: '+254799888777',
           message: '2'
@@ -456,6 +459,7 @@ describe('New Features Integration Tests', () => {
     it('Simulating "3" returns today\'s eDiary & homework', async () => {
       const res = await request(app)
         .post('/api/v1/whatsapp/simulate')
+        .set('Authorization', `Bearer ${adminToken}`)
         .send({
           phoneNumber: '+254799888777',
           message: '3'
@@ -469,6 +473,7 @@ describe('New Features Integration Tests', () => {
     it('Ignores query from unregistered phone number and does not send reply', async () => {
       const res = await request(app)
         .post('/api/v1/whatsapp/simulate')
+        .set('Authorization', `Bearer ${adminToken}`)
         .send({
           phoneNumber: '+254700999888',
           message: 'HELLO'
@@ -499,14 +504,13 @@ describe('New Features Integration Tests', () => {
         { key: 'TUESDAY', label: 'Tuesday' },
         { key: 'WEDNESDAY', label: 'Wednesday' },
         { key: 'THURSDAY', label: 'Thursday' },
-        { key: 'FRIDAY', label: 'Friday' },
-        { key: 'SATURDAY', label: 'Saturday (Prep & Clubs)' }
+        { key: 'FRIDAY', label: 'Friday (Prep & Clubs)' }
       ];
 
       const customSlots = [
         {
           id: 'slot-custom-1',
-          dayOfWeek: 'SATURDAY',
+          dayOfWeek: 'FRIDAY',
           periodNumber: 1,
           startTime: '07:30',
           endTime: '08:15',
@@ -531,9 +535,9 @@ describe('New Features Integration Tests', () => {
 
       expect(res.status).toBe(200);
       expect(res.body.data.periods.length).toBe(5);
-      expect(res.body.data.days.length).toBe(6);
+      expect(res.body.data.days.length).toBe(5);
       expect(res.body.data.slots.length).toBe(1);
-      expect(res.body.data.slots[0].dayOfWeek).toBe('SATURDAY');
+      expect(res.body.data.slots[0].dayOfWeek).toBe('FRIDAY');
     });
   });
 

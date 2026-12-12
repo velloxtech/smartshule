@@ -130,7 +130,7 @@ describe('SmartShule: Professional School Director Executive Dashboard', () => {
 
       expect(res.status).toBe(403);
       expect(res.body.success).toBe(false);
-      expect(res.body.message).toContain('school leadership');
+      expect(res.body.message).toBe('This function is not available in the parent portal.');
     });
   });
 
@@ -321,9 +321,9 @@ describe('SmartShule: Professional School Director Executive Dashboard', () => {
 
   describe('Attendance Register Metrics', () => {
     it('returns presentPercentage: null when no registers have been marked', async () => {
-      // New non-existent school or date with no registers
+      // A date without registers within the signed-in director's school.
       const res = await request(app)
-        .get('/api/v1/analytics/dashboard?schoolId=school-empty')
+        .get('/api/v1/analytics/dashboard?date=2026-12-25')
         .set('Authorization', `Bearer ${directorToken}`);
 
       expect(res.status).toBe(200);
@@ -362,7 +362,7 @@ describe('SmartShule: Professional School Director Executive Dashboard', () => {
       expect(att.present).toBe(2); // PRESENT and LATE are separate dashboard counters
       expect(att.absent).toBe(1);
       expect(att.late).toBe(1);
-      expect(att.presentPercentage).toBe(50); // 2 PRESENT / 4 marked
+      expect(att.presentPercentage).toBe(75); // 2 PRESENT + 1 LATE / 4 marked
     });
   });
 

@@ -29,13 +29,13 @@ describe('frontend delivery across deployments',()=>{
   expect(response.status).toBe(200);expect(response.headers['content-type']).toMatch(/xml/);
   expect(response.text).toContain('xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"');
   const urls=Array.from(response.text.matchAll(/<loc>([^<]+)<\/loc>/g),match=>new URL(match[1]));
-  expect(urls.map(url=>url.href)).toEqual(['https://smartshule-vg15.onrender.com/']);
+  expect(urls.map(url=>url.href)).toEqual(['https://graceseedsschool.sc.ke/']);
   expect(response.text).not.toContain('<!doctype');
  });
  it('lets crawlers discover the sitemap without listing private records',async()=>{
   const response=await request(app).get('/robots.txt');
   expect(response.status).toBe(200);expect(response.headers['content-type']).toContain('text/plain');
-  expect(response.text).toContain('Sitemap: https://smartshule-vg15.onrender.com/sitemap.xml');
+  expect(response.text).toContain('Sitemap: https://graceseedsschool.sc.ke/sitemap.xml');
   expect(response.text).toContain('Disallow: /api/');expect(response.text).toContain('Disallow: /uploads/');
  });
 

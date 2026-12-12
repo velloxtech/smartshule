@@ -24,6 +24,7 @@ describe('Lunch Fee Management Integration Tests (Admin & Headteacher list creat
     container = new AppContainer();
     await setupTestFixtures(container);
     await setupTestRoleAccounts(container);
+    await container.studentUseCases.linkGuardianToStudent('student-001', 'usr-parent-01');
     app = createExpressApp(container);
 
     // 1. Super Admin login
@@ -71,6 +72,7 @@ describe('Lunch Fee Management Integration Tests (Admin & Headteacher list creat
         firstName: 'Beatrice',
         lastName: 'Wambui',
         role: 'PARENT',
+        schoolId: 'school-001',
         phone: '+254719876543'
       });
     expect(p2Reg.status).toBe(201);
@@ -120,6 +122,7 @@ describe('Lunch Fee Management Integration Tests (Admin & Headteacher list creat
         firstName: 'NoLunch',
         lastName: 'Parent',
         role: 'PARENT',
+        schoolId: 'school-001',
         phone: '+254719876544'
       });
     expect(p3Reg.status).toBe(201);

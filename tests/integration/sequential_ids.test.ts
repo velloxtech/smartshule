@@ -111,6 +111,13 @@ describe('Sequential ID Generation (Admission Numbers & Employee IDs from 01)', 
         testSchoolId
       );
       await container.academicRepository.saveSchool(testSchool);
+      const admin = (await container.userRepository.findByEmail('admin@smartshule.ac.ke'))!;
+      admin.setSchoolId(testSchoolId);
+      await container.userRepository.update(admin);
+      const login = await request(app).post('/api/v1/auth/login')
+        .send({ email: 'admin@smartshule.ac.ke', password: 'Admin@123' });
+      expect(login.status).toBe(200);
+      adminToken = login.body.data.accessToken;
     });
 
     it('auto-generates "0001" for the first student when admissionNumber is omitted', async () => {
@@ -206,6 +213,13 @@ describe('Sequential ID Generation (Admission Numbers & Employee IDs from 01)', 
         testSchoolId
       );
       await container.academicRepository.saveSchool(testSchool);
+      const admin = (await container.userRepository.findByEmail('admin@smartshule.ac.ke'))!;
+      admin.setSchoolId(testSchoolId);
+      await container.userRepository.update(admin);
+      const login = await request(app).post('/api/v1/auth/login')
+        .send({ email: 'admin@smartshule.ac.ke', password: 'Admin@123' });
+      expect(login.status).toBe(200);
+      adminToken = login.body.data.accessToken;
     });
 
     it('auto-generates sequential employee number starting with EMP- when employeeNumber is omitted', async () => {

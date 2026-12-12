@@ -34,6 +34,7 @@ describe('SmartShule Admin Portal Sidebar Navigation Redesign & Admissions Modul
 
       const itemIds = staffMod?.items.map(it => it.id);
       expect(itemIds).toEqual([
+        'teacher-profile',
         'staff-directory',
         'onboard-staff',
         'staff-verifications',
