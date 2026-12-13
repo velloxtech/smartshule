@@ -78,12 +78,15 @@ This guide walks you through deploying the unified **SmartShule CBC Management P
 | `KCB_BUNI_BASE_URL` | `https://uat.buni.kcbgroup.com` | KCB Buni Sandbox API Base URL |
 | `KCB_BUNI_SHORTCODE` | `522533` | School Paybill Shortcode |
 | `KCB_BUNI_SHARED_SHORTCODE` | `true` | Shared Paybill rail identifier |
-| `KCB_BUNI_CONSUMER_KEY` | `smtVhniT3fWOyKhswLJerkPSYlca` | KCB Sandbox Consumer Key |
-| `KCB_BUNI_CONSUMER_SECRET` | `TDYUByGQIY1uQKcX7kYFtc9Stk5IkLbbDKhEpGe_7UAa` | KCB Sandbox Consumer Secret |
+| `KCB_BUNI_CONSUMER_KEY` | *Set in Render Dashboard* | Never commit this credential to source control |
+| `KCB_BUNI_CONSUMER_SECRET` | *Set in Render Dashboard* | Keep this credential private; never commit it to source control |
 | `KCB_BUNI_CALLBACK_URL` | `https://smartshule-vg15.onrender.com/api/v1/finance/kcb-buni/callback` | Public HTTPS STK Push callback URL |
 | `MPESA_CALLBACK_URL` | `https://smartshule-vg15.onrender.com/api/v1/finance/mpesa/callback` | Public HTTPS fallback M-Pesa callback |
 | `SMS_PROVIDER` | `africastalking` | Or `simulator` |
-| `STORAGE_PROVIDER` | `local` | Or `cloudinary` / `s3` |
+| `STORAGE_PROVIDER` | `cloudinary` | Student photos are stored persistently in Cloudinary |
+| `CLOUDINARY_CLOUD_NAME` | *Cloudinary cloud name* | From the Cloudinary dashboard |
+| `CLOUDINARY_API_KEY` | *Cloudinary API key* | From the Cloudinary dashboard |
+| `CLOUDINARY_API_SECRET` | *Cloudinary API secret* | From the Cloudinary dashboard; keep it private |
 
 7. Click **Create Web Service**.
 8. Once built, visit your Render URL: `https://smartshule-vg15.onrender.com`. You will see the login page and all tables will have been automatically initialized in Supabase!
