@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 22877)
+Total output lines: 1815
+
 import { createRequestGate } from '../../utils/pageData';
 import { DataLoadNotice } from '../common/DataLoadNotice';
 import { AssessmentRubricsCard } from '../common/AssessmentRubricsCard';
@@ -23,11 +26,11 @@ interface DashboardViewProps {
   onNavigateTab: (tabId: any) => void;
 }
 
-interface TermAreaPerformanceSeries {
+interface TermClassPerformanceSeries {
   termId: string;
   termName: string;
   color: string;
-  byAreaName: Record<string, number>;
+  byClassId: Record<string, { className: string; averagePercentage: number }>;
 }
 
 const ENROLLMENT_COLORS = [
@@ -63,7 +66,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const [quickActionOpen, setQuickActionOpen] = useState(false);
   const [summaryData, setSummaryData] = useState<DashboardSummary | null>(null);
   const [sponsorshipStats, setSponsorshipStats] = useState<SponsorshipStats | null>(null);
-  const [termSeries, setTermSeries] = useState<TermAreaPerformanceSeries[]>([]);
+  const [classPerformanceSeries, setClassPerformanceSeries] = useState<TermClassPerformanceSeries[]>([]);
   const [availableClasses, setAvailableClasses] = useState<any[]>([]);
   const [todayRegisterMap, setTodayRegisterMap] = useState<Record<string, 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED' | 'SICK'>>({});
   const [selectedYearId, setSelectedYearId] = useState<string>('');
@@ -104,7 +107,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     setIsLoading(true);
     setSummaryData(null);
     setSponsorshipStats(null);
-    setTermSeries([]);
+    setClassPerformanceSeries([]);
     setTodayRegisterMap({});
     setAnalyticsError('');
     setAttendanceError('');
@@ -137,20 +140,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           setSelectedTermId(mainSummary.academicPeriod.termId);
         }
 
-        // Load real learning-area performance for sibling terms of the selected academic year
+        // Load real class performance for sibling terms of the selected academic year
         const yearTerms = (mainSummary.availablePeriods?.terms || [])
           .filter((t) => !resolvedYearId || t.academicYearId === resolvedYearId)
           .slice(0, 3);
-        const buildAreaMap = (items?: Array<{name: string; averagePercentage: number | null; totalAssessments: number; scoredAssessments?: number}>) => {
-          const groups = new Map<string, {total: number; count: number}>();
-          for (const item of items || []) {
-            if (typeof item.averagePercentage !== 'number' || !Number.isFinite(item.averagePercentage)) continue;
-            const count = item.scoredAssessments ?? item.totalAssessments;
-            if (!count) continue;
-            const group = groups.get(item.name) || {total: 0, count: 0};
-            group.total += item.averagePercentage * count; group.count += count; groups.set(item.name, group);
-          }
-          return Object.fromEntries([...groups].map(([name, group]) => [name, Math.round(group.total / group.count * 100) / 100]));
+        const buildClassMap = (items?: Array<{classRoomId: string; className: string; averagePercentage: number; scoredAssessments: number}>) => {
+          return Object.fromEntries((items || [])
+            .filter(item => item.scoredAssessments > 0 && Number.isFinite(item.averagePercentage))
+            .map(item => [item.classRoomId, { className: item.className, averagePercentage: item.averagePercentage }]));
         };
 
         if (yearTerms.length > 0) {
@@ -166,25 +163,25 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             })
           );
           if (current()) {
-            const loadedSeries: TermAreaPerformanceSeries[] = siblingResults
+            const loadedSeries: TermClassPerformanceSeries[] = siblingResults
               .map(({ term, summary }, idx) => ({
                 termId: term.id,
                 termName: term.name,
                 color: TERM_SERIES_COLORS[idx % TERM_SERIES_COLORS.length],
-                byAreaName: buildAreaMap(summary?.academicOverview?.learningAreaPerformance),
+                byClassId: buildClassMap(summary?.academicOverview?.classPerformance),
               }))
-              .filter((series) => Object.keys(series.byAreaName).length > 0);
-            setTermSeries(loadedSeries);
+              .filter((series) => Object.keys(series.byClassId).length > 0);
+            setClassPerformanceSeries(loadedSeries);
           }
         } else {
-          const fallbackMap = buildAreaMap(mainSummary.academicOverview?.learningAreaPerformance);
+          const fallbackMap = buildClassMap(mainSummary.academicOverview?.classPerformance);
           if (Object.keys(fallbackMap).length > 0) {
-            setTermSeries([
+            setClassPerformanceSeries([
               {
                 termId: resolvedTermId || 'active',
                 termName: mainSummary.academicPeriod?.term || 'Current Term',
                 color: TERM_SERIES_COLORS[0],
-                byAreaName: fallbackMap,
+                byClassId: fallbackMap,
               },
             ]);
           }
@@ -505,27 +502,22 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     return ((sponsoredLearnersCount / totalStudents) * 100).toFixed(1);
   }, [sponsoredLearnersCount, totalStudents]);
 
-  // Top Learning Areas for Academic Performance Overview Chart (Strictly Real Data)
-  const academicChartSubjects = useMemo(() => {
-    const scoreTotals = new Map<string, { sum: number; count: number }>();
-    termSeries.forEach((series) => {
-      Object.entries(series.byAreaName).forEach(([areaName, avg]) => {
-        const currentEntry = scoreTotals.get(areaName) || { sum: 0, count: 0 };
-        currentEntry.sum += Number(avg) || 0;
-        currentEntry.count += 1;
-        scoreTotals.set(areaName, currentEntry);
-      });
+  // Show only classes with numeric assessment results in at least one loaded term.
+  const academicChartClasses = useMemo(() => {
+    const classesById = new Map<string, string>();
+    classPerformanceSeries.forEach(series => {
+      Object.entries(series.byClassId).forEach(([classRoomId, result]) => classesById.set(classRoomId, result.className));
     });
-
-    if (scoreTotals.size > 0) {
-      return Array.from(scoreTotals.keys()).slice(0, 6);
-    }
-
-    return (summaryData?.academicOverview?.learningAreaPerformance || [])
-      .filter((item) => item.totalAssessments > 0 && typeof item.averagePercentage === 'number')
-      .slice(0, 6)
-      .map((item) => item.name);
-  }, [termSeries, summaryData]);
+    const ordered = availableClasses
+      .filter(classroom => classesById.has(classroom.id))
+      .map(classroom => ({ id: classroom.id, name: classroom.name }));
+    const includedIds = new Set(ordered.map(classroom => classroom.id));
+    const remaining = Array.from(classesById.entries())
+      .filter(([id]) => !includedIds.has(id))
+      .map(([id, name]) => ({ id, name }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    return [...ordered, ...remaining];
+  }, [classPerformanceSeries, availableClasses]);
 
   // SVG Donut Data for Learner Enrollment by Class
   const enrollmentDonutData = useMemo(() => {
@@ -905,195 +897,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             {/* Teacher Correction Requests */}
             <div
               onClick={() => onNavigateTab('teachers-staff')}
-              className="p-3 rounded-xl bg-surface-container-lowest border border-amber-200 hover:border-primary hover:shadow-xs transition-all cursor-pointer flex flex-col justify-between"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1">
-                  <span className="material-symbols-outlined text-primary text-base">badge</span>
-                  Teacher Corrections
-                </span>
-                <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${pendingApprovals.pendingCorrectionRequestsCount > 0 ? 'bg-purple-100 text-purple-800' : 'bg-surface-container-low text-slate-600'}`}>
-                  {pendingApprovals.pendingCorrectionRequestsCount} Pending
-                </span>
-              </div>
-              <p className="text-xs text-slate-600 my-1.5">
-                {pendingApprovals.pendingCorrectionRequestsCount > 0
-                  ? `${pendingApprovals.pendingCorrectionRequestsCount} faculty member(s) submitted profile corrections for approval`
-                  : 'No pending faculty profile corrections'}
-              </p>
-              <div className="flex items-center justify-between text-xs font-bold text-primary pt-1 border-t border-slate-100">
-                <span>Review Requests</span>
-                <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
-              </div>
-            </div>
-
-            {/* Unverified Forwarded Payments */}
-            <div
-              onClick={() => onNavigateTab('forwarded-payments')}
-              className="p-3 rounded-xl bg-surface-container-lowest border border-amber-200 hover:border-emerald-400 hover:shadow-xs transition-all cursor-pointer flex flex-col justify-between"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1">
-                  <span className="material-symbols-outlined text-primary text-base">receipt_long</span>
-                  Forwarded Payments
-                </span>
-                <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${unverifiedPaymentsCount > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-surface-container-low text-slate-600'}`}>
-                  {unverifiedPaymentsCount} Notices
-                </span>
-              </div>
-              <p className="text-xs text-slate-600 my-1.5">
-                {unverifiedPaymentsCount > 0
-                  ? `KES ${unverifiedPaymentsAmount.toLocaleString()} in parent payment notices awaiting accounts verification`
-                  : 'All forwarded transactions verified'}
-              </p>
-              <div className="flex items-center justify-between text-xs font-bold text-emerald-700 pt-1 border-t border-slate-100">
-                <span>Open Verification Queue</span>
-                <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 3. Executive Summary KPI Metric Cards (5 Pastel Indicators) */}
-      <div className="admin-summary grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
-        {/* 1. Total Learners */}
-        <button
-          type="button"
-          onClick={() => onNavigateTab('students-guardians')}
-          className="rounded-xl bg-white text-slate-900 border border-outline-variant/40 hover:border-[#7a1228]/50 hover:shadow-md transition-all cursor-pointer overflow-hidden flex flex-col justify-between text-left p-0"
-        >
-          <div className="p-3.5 flex items-center gap-3 w-full">
-            <div className="w-12 h-12 rounded-full bg-[#7a1228] text-white flex items-center justify-center shrink-0 shadow-xs">
-              <span className="material-symbols-outlined text-[24px]">group</span>
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="font-display font-black text-2xl text-slate-900 font-data-mono leading-tight">
-                {totalStudents}
-              </div>
-              <div className="text-xs font-semibold text-slate-700 truncate">Total Learners</div>
-            </div>
-          </div>
-          <div className="w-full px-3.5 py-2 bg-[#fdf2f4] border-t border-rose-100 flex items-center justify-between text-xs font-semibold text-emerald-800">
-            <span className="truncate">{activeStudents} active</span>
-            <span className="font-data-mono text-slate-700 shrink-0">{boysCount}B · {girlsCount}G</span>
-          </div>
-        </button>
-
-        {/* 2. Teachers */}
-        <button
-          type="button"
-          onClick={() => onNavigateTab('teachers-staff')}
-          className="rounded-xl bg-white text-slate-900 border border-outline-variant/40 hover:border-[#1f4478]/50 hover:shadow-md transition-all cursor-pointer overflow-hidden flex flex-col justify-between text-left p-0"
-        >
-          <div className="p-3.5 flex items-center gap-3 w-full">
-            <div className="w-12 h-12 rounded-full bg-[#1f4478] text-white flex items-center justify-center shrink-0 shadow-xs">
-              <span className="material-symbols-outlined text-[24px]">co_present</span>
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="font-display font-black text-2xl text-slate-900 font-data-mono leading-tight">
-                {totalTeachersCount}
-              </div>
-              <div className="text-xs font-semibold text-slate-700 truncate">Teachers</div>
-            </div>
-          </div>
-          <div className="w-full px-3.5 py-2 bg-[#eef2ff] border-t border-indigo-100 flex items-center justify-between text-xs font-semibold text-slate-800">
-            <span className="truncate">{totalNonTeachingStaffCount} Support Staff</span>
-            <span className="text-[#1f4478] shrink-0">Roster →</span>
-          </div>
-        </button>
-
-        {/* 3. Sponsored Learners */}
-        <button
-          type="button"
-          onClick={() => onNavigateTab('sponsored-students')}
-          className="rounded-xl bg-white text-slate-900 border border-outline-variant/40 hover:border-emerald-600/50 hover:shadow-md transition-all cursor-pointer overflow-hidden flex flex-col justify-between text-left p-0"
-        >
-          <div className="p-3.5 flex items-center gap-3 w-full">
-            <div className="w-12 h-12 rounded-full bg-[#1ea83a] text-white flex items-center justify-center shrink-0 shadow-xs">
-              <span className="material-symbols-outlined text-[24px]">volunteer_activism</span>
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="font-display font-black text-2xl text-slate-900 font-data-mono leading-tight">
-                {sponsoredLearnersCount}
-              </div>
-              <div className="text-xs font-semibold text-slate-700 truncate">Sponsored Learners</div>
-            </div>
-          </div>
-          <div className="w-full px-3.5 py-2 bg-[#e8f8ed] border-t border-emerald-100 flex items-center justify-between text-xs font-semibold text-emerald-900">
-            <span className="truncate">≈ {sponsoredSharePct}% of total</span>
-            <span className="text-emerald-800 shrink-0">Scholarships →</span>
-          </div>
-        </button>
-
-        {/* 4. Fees Paid */}
-        <button
-          type="button"
-          onClick={() => onNavigateTab('invoices-mpesa')}
-          className="rounded-xl bg-white text-slate-900 border border-outline-variant/40 hover:border-violet-600/50 hover:shadow-md transition-all cursor-pointer overflow-hidden flex flex-col justify-between text-left p-0"
-        >
-          <div className="p-3.5 flex items-center gap-3 w-full">
-            <div className="w-12 h-12 rounded-full bg-[#6d28d9] text-white flex items-center justify-center shrink-0 shadow-xs">
-              <span className="material-symbols-outlined text-[24px]">account_balance_wallet</span>
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="font-display font-black text-lg xl:text-xl text-slate-900 font-data-mono leading-tight truncate">
-                KSh {currentTotalFee.toLocaleString()}
-              </div>
-              <div className="text-xs font-semibold text-slate-700 truncate">Fees Paid</div>
-            </div>
-          </div>
-          <div className="w-full px-3.5 py-2 bg-[#f3e8ff] border-t border-purple-100 flex items-center justify-between text-xs font-semibold text-purple-950">
-            <span className="truncate">{feePct}% collected</span>
-            <span className="text-purple-900 shrink-0">Ledger →</span>
-          </div>
-        </button>
-
-        {/* 5. Outstanding Fees */}
-        <button
-          type="button"
-          onClick={() => onNavigateTab('arrears')}
-          className="rounded-xl bg-white text-slate-900 border border-outline-variant/40 hover:border-orange-500/50 hover:shadow-md transition-all cursor-pointer overflow-hidden flex flex-col justify-between text-left p-0"
-        >
-          <div className="p-3.5 flex items-center gap-3 w-full">
-            <div className="w-12 h-12 rounded-full bg-[#f97316] text-white flex items-center justify-center shrink-0 shadow-xs">
-              <span className="material-symbols-outlined text-[24px]">warning</span>
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="font-display font-black text-lg xl:text-xl text-slate-900 font-data-mono leading-tight truncate">
-                KSh {feeArrears.toLocaleString()}
-              </div>
-              <div className="text-xs font-semibold text-slate-700 truncate">Outstanding Fees</div>
-            </div>
-          </div>
-          <div className="w-full px-3.5 py-2 bg-[#ffedd5] border-t border-orange-200/70 flex items-center justify-between text-xs font-bold text-[#7a1228]">
-            <span>{defaultersCount} Defaulters</span>
-            <span className="shrink-0">Take Action →</span>
-          </div>
-        </button>
-      </div>
-
-      {/* 4. Proposed Admin Dashboard Middle Row: Academic Performance, Class Enrollment & Quick Actions */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        {/* 4a. Academic Performance Overview (5 cols) */}
-        <div className="lg:col-span-5 rounded-xl bg-white border border-outline-variant/40 shadow-xs overflow-hidden flex flex-col">
-          <div className="bg-[#7a1228] text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="material-symbols-outlined text-[20px]">bar_chart</span>
-              <h2 className="font-bold text-sm tracking-tight truncate">
-                Academic Performance Overview
-              </h2>
-            </div>
-            {availablePeriods?.terms && availablePeriods.terms.length > 0 && (
-              <select
-                aria-label="Chart Term Filter"
-                value={selectedTermId}
-                onChange={(e) => handleTermChange(e.target.value)}
-                className="bg-white text-slate-900 text-xs font-bold px-2.5 py-1 rounded-md border border-white/50 focus:outline-none cursor-pointer"
-              >
-                {availablePeriods.terms.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {summaryData?.academicPeriod?.year ? `${summaryData.academicPeriod.year} ` : ''}
+              className="p-3 rounded-xl bg-surf…2877 tokens truncated…yData?.academicPeriod?.year ? `${summaryData.academicPeriod.year} ` : ''}
                     {t.name}
                   </option>
                 ))}
@@ -1106,14 +910,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <div className="py-8 text-center text-xs text-slate-600 bg-slate-50 rounded-xl border border-slate-200 px-3">
                 Academic performance analytics are currently unavailable. Retry the dashboard to load assessment summaries.
               </div>
-            ) : academicChartSubjects.length === 0 ? (
+            ) : academicChartClasses.length === 0 ? (
               <div className="py-8 px-4 text-center bg-slate-50 rounded-xl border border-dashed border-slate-300 flex flex-col items-center justify-center gap-2 flex-1">
                 <span className="material-symbols-outlined text-slate-400 text-[32px]">query_stats</span>
                 <p className="text-xs font-semibold text-slate-700">
-                  No numeric summative marks recorded for {academicPeriodLabel}.
+                  No class has numeric assessment marks recorded for {academicPeriodLabel}.
                 </p>
                 <p className="text-[11px] text-slate-500">
-                  Subject means use saved raw marks and maximum scores. Rubric levels alone do not supply a percentage.
+                  Only classes with students and saved numeric assessment marks are shown.
                 </p>
                 {onOpenUploadMarks && (
                   <button
@@ -1129,7 +933,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <div className="flex flex-col gap-3">
                 {/* Term Legend */}
                 <div className="flex flex-wrap items-center justify-center gap-4 text-xs font-semibold text-slate-700">
-                  {termSeries.map((series) => (
+                  {classPerformanceSeries.map((series) => (
                     <span key={series.termId} className="inline-flex items-center gap-1.5">
                       <span
                         className="w-2.5 h-2.5 rounded-xs inline-block"
@@ -1166,20 +970,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           ))}
                         </div>
 
-                        {academicChartSubjects.map((subjectName) => (
+                        {academicChartClasses.map((classroom) => (
                           <div
-                            key={subjectName}
+                            key={classroom.id}
                             className="relative z-10 flex-1 h-full flex items-end justify-center gap-1 px-0.5"
                           >
-                            {termSeries.map((series) => {
-                              const pct = series.byAreaName[subjectName];
-                              if (pct === undefined) return null;
+                            {classPerformanceSeries.map((series) => {
+                              const result = series.byClassId[classroom.id];
+                              if (!result) return null;
+                              const pct = result.averagePercentage;
                               const clamped = Math.max(0, Math.min(100, pct));
                               return (
                                 <div
-                                  key={`${subjectName}-${series.termId}`}
+                                  key={`${classroom.id}-${series.termId}`}
                                   className="relative h-full min-w-[14px] max-w-[26px] flex-1"
-                                  title={`${subjectName} (${series.termName}): ${clamped}%`}
+                                  title={`${classroom.name} (${series.termName}): ${clamped}%`}
                                 >
                                   <span className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-[10px] font-bold text-slate-800 leading-none mb-1 font-data-mono" style={{bottom: `${clamped}%`}}>
                                     {clamped}%
@@ -1198,15 +1003,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                         ))}
                       </div>
 
-                      {/* Subject Labels */}
+                      {/* Class Labels */}
                       <div className="flex items-start justify-around gap-2 px-1 pt-2">
-                        {academicChartSubjects.map((subjectName) => (
+                        {academicChartClasses.map((classroom) => (
                           <span
-                            key={subjectName}
-                            title={subjectName}
+                            key={classroom.id}
+                            title={classroom.name}
                             className="flex-1 text-center text-[11px] font-semibold text-slate-800 leading-tight line-clamp-2"
                           >
-                            {subjectName}
+                            {classroom.name}
                           </span>
                         ))}
                       </div>

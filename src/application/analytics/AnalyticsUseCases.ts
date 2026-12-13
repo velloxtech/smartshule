@@ -474,6 +474,13 @@ export class AnalyticsUseCases {
         totalAssessments: number;
         scoredAssessments: number;
       }>,
+      classPerformance: [] as Array<{
+        classRoomId: string;
+        className: string;
+        averagePercentage: number;
+        totalAssessments: number;
+        scoredAssessments: number;
+      }>,
       termComparison: {
         comparisonAvailable: false,
         currentTermMean: null as number | null,
@@ -539,6 +546,37 @@ export class AnalyticsUseCases {
         averagePercentage: d.scoredCount > 0 ? Math.round(d.totalScore / d.scoredCount * 100) / 100 : null,
         totalAssessments: d.count,
         scoredAssessments: d.scoredCount
+      }));
+
+      // Class averages include only students assigned to a known class and assessments with numeric marks.
+      const studentClasses = new Map<string, { classRoomId: string; className: string }>();
+      activeStudents.forEach(student => {
+        const classroom = allClasses.find(c => c.id === student.classroomId)
+          || (!student.classroomId ? allClasses.find(c => c.gradeLevel === student.gradeLevel) : undefined);
+        if (classroom) {
+          studentClasses.set(student.id, { classRoomId: classroom.id, className: classroom.name });
+        }
+      });
+      const classScoresMap = new Map<string, { className: string; totalScore: number; count: number }>();
+      summatives.forEach(assessment => {
+        const scorePct = getScorePercentage(assessment);
+        const classroom = studentClasses.get(assessment.studentId);
+        if (scorePct === null || !classroom) return;
+        const group = classScoresMap.get(classroom.classRoomId) || {
+          className: classroom.className,
+          totalScore: 0,
+          count: 0
+        };
+        group.totalScore += scorePct;
+        group.count += 1;
+        classScoresMap.set(classroom.classRoomId, group);
+      });
+      const classPerformance = Array.from(classScoresMap.entries()).map(([classRoomId, result]) => ({
+        classRoomId,
+        className: result.className,
+        averagePercentage: Math.round(result.totalScore / result.count * 100) / 100,
+        totalAssessments: result.count,
+        scoredAssessments: result.count
       }));
 
       // Identify attention areas (where below expectations > 30% or average < 50%)
@@ -612,6 +650,7 @@ export class AnalyticsUseCases {
         reportCardsCount,
         gradeAverages: [],
         learningAreaPerformance,
+        classPerformance,
         termComparison,
         attentionAreas
       };
