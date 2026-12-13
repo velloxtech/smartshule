@@ -548,6 +548,19 @@ export class FeeUseCases {
     }
   }
 
+  private isStudentBillable(student: Student): boolean {
+    // Older records may not contain a status; retain their existing active-by-default behavior.
+    return !student.status || student.status === StudentStatus.ACTIVE;
+  }
+
+  private assertStudentBillable(student: Student): void {
+    if (!this.isStudentBillable(student)) {
+      throw new ConflictError(
+        `Cannot issue a new fee invoice to ${student.fullName} because the learner is ${student.status.toLowerCase()}. Previously issued invoices remain on the fee ledger.`
+      );
+    }
+  }
+
   public async hasStudentBeenBilledAdmission(studentId: string): Promise<boolean> {
     const invoices = await this.feeRepository.findInvoices({ studentId });
     for (const inv of invoices) {
@@ -935,6 +948,7 @@ export class FeeUseCases {
     if (dto.studentId) {
       const student = await this.studentRepository.findById(dto.studentId);
       if (!student) throw new NotFoundError('Student', dto.studentId);
+      this.assertStudentBillable(student);
 
       // Sponsored learners are charge exempt and cannot be invoiced
       if (this.studentSponsorshipRepository) {
@@ -1070,6 +1084,8 @@ export class FeeUseCases {
       });
 
       for (const student of students) {
+        if (!this.isStudentBillable(student)) continue;
+
         // Sponsored learners are charge exempt and cannot be invoiced
         if (this.studentSponsorshipRepository) {
           const activeSp = await this.studentSponsorshipRepository.findByStudentId(student.id);
@@ -1209,7 +1225,7 @@ export class FeeUseCases {
 
     const allStudents = await this.studentRepository.findAll({ schoolId });
     const eligibleStudents = allStudents.filter(s => {
-      if (s.status && s.status !== StudentStatus.ACTIVE) return false;
+      if (!this.isStudentBillable(s)) return false;
       if (dto.scope === 'SINGLE_STUDENT') return s.id === dto.studentId;
       if (dto.scope === 'ECDE') return ECDE_GRADES.includes(s.gradeLevel);
       if (dto.scope === 'PRIMARY') return PRIMARY_GRADES.includes(s.gradeLevel);
@@ -1724,6 +1740,9 @@ export class FeeUseCases {
       throw new NotFoundError('Student', dto.studentId);
     }
 
+    const isDraft = (dto.status as string) === 'DRAFT' || dto.status === InvoiceStatus.DRAFT;
+    if (!isDraft) this.assertStudentBillable(student);
+
     // Check institutional scholarship (100% waiver)
     if (this.studentSponsorshipRepository) {
       const activeSp = await this.studentSponsorshipRepository.findByStudentId(student.id);
@@ -1817,8 +1836,6 @@ export class FeeUseCases {
     }
 
     const amountPayable = Math.round((totalAmountBilled - discountAmount) * 100) / 100;
-    const isDraft = (dto.status as string) === 'DRAFT' || dto.status === InvoiceStatus.DRAFT;
-
     // Unique collision-resistant invoice number
     const yearStr = new Date().getFullYear().toString();
     let invoiceNumber = '';
