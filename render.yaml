@@ -37,7 +37,13 @@ services:
       - key: FRONTEND_URL
         value: https://smartshule-vg15.onrender.com
       - key: STORAGE_PROVIDER
-        value: local
+        value: cloudinary
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
       - key: SMS_PROVIDER
         value: africastalking
       # KCB Buni Developer API Platform (Set credentials in Render Dashboard under Environment)

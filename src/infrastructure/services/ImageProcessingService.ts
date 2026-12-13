@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { createHash } from 'crypto';
 import env from '../config/env';
 import { ValidationError } from '../../core/domain/shared/Errors';
 
@@ -38,6 +39,59 @@ export class ImageProcessingService {
       // ignore
     }
     return uploadDir;
+  }
+
+  private async uploadToCloudinary(
+    mimeType: string,
+    base64Data: string,
+    format: string,
+    sizeBytes: number
+  ): Promise<ProcessedImageResult> {
+    const { cloudName, apiKey, apiSecret } = env.storage.cloudinary;
+    if (!cloudName || !apiKey || !apiSecret) {
+      throw new Error('Cloudinary storage is enabled but its credentials are not fully configured.');
+    }
+
+    const timestamp = Math.floor(Date.now() / 1000).toString();
+    const folder = 'smartshule/students';
+    const signedParameters = `folder=${folder}&timestamp=${timestamp}`;
+    const signature = createHash('sha1')
+      .update(`${signedParameters}${apiSecret}`)
+      .digest('hex');
+    const endpoint = `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`;
+    const form = new FormData();
+    form.append('file', `data:${mimeType};base64,${base64Data}`);
+    form.append('api_key', apiKey);
+    form.append('timestamp', timestamp);
+    form.append('folder', folder);
+    form.append('signature', signature);
+
+    const response = await fetch(endpoint, { method: 'POST', body: form });
+    const result = await response.json() as {
+      secure_url?: string;
+      width?: number;
+      height?: number;
+      bytes?: number;
+      format?: string;
+      error?: { message?: string };
+    };
+
+    if (!response.ok || !result.secure_url) {
+      throw new Error(result.error?.message || `Cloudinary upload failed (HTTP ${response.status}).`);
+    }
+
+    const thumbnailUrl = result.secure_url.replace('/upload/', '/upload/c_fill,w_300,h_300/');
+    return {
+      imageUrl: result.secure_url,
+      thumbnailUrl,
+      metadata: {
+        format: result.format || format,
+        sizeBytes: result.bytes || sizeBytes,
+        width: result.width,
+        height: result.height,
+        processedAt: new Date().toISOString()
+      }
+    };
   }
 
   /**
@@ -105,6 +159,10 @@ export class ImageProcessingService {
 
     let format = mimeType.replace('image/', '').replace('x-', '').replace('+xml', '');
     if (format === 'pjpeg') format = 'jpeg';
+
+    if (env.storage.provider === 'cloudinary') {
+      return this.uploadToCloudinary(mimeType, base64Data, format, sizeBytes);
+    }
 
     let imageUrl = `data:${mimeType};base64,${base64Data}`;
     let thumbnailUrl = imageUrl;

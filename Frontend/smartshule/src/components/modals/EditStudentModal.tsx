@@ -139,10 +139,10 @@ export const EditStudentModal: React.FC<EditStudentModalProps> = ({
         if (uploadRes.success && uploadRes.data?.url) {
           setProfilePhotoUrl(uploadRes.data.url);
         } else {
-          setProfilePhotoUrl(base64);
+          setError(uploadRes.message || 'Photo upload failed. Please try again.');
         }
-      } catch {
-        setProfilePhotoUrl(base64);
+      } catch (uploadError: any) {
+        setError(uploadError.message || 'Photo upload failed. Please try again.');
       } finally {
         setIsUploadingPhoto(false);
       }
