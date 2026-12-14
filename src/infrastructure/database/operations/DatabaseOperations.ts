@@ -164,8 +164,12 @@ export class DatabaseOperations {
     const fields: string[] = (await pool.query(schemaQuery)).rows.map(r => r.field);
     const baseline = this.store.state.schema;
     if (baseline?.length) {
-      const actual = new Set(fields);
-      if (baseline.some(field => !actual.has(field))) throw new Error('The destination is missing application tables or has an incompatible schema. Restore a compatible SmartShule backup first.');
+      // Constraint definitions returned by pg_get_constraintdef can vary by
+      // PostgreSQL version (for example Supabase vs Neon), even when the
+      // restored table columns match. Compare the stable column metadata here.
+      const expectedColumns = baseline.filter(field => !field.startsWith('constraint:'));
+      const actualColumns = new Set(fields.filter(field => !field.startsWith('constraint:')));
+      if (expectedColumns.some(field => !actualColumns.has(field))) throw new Error('The destination is missing application tables or has an incompatible column schema. Restore a compatible SmartShule backup first.');
     } else if (!['users', 'schools', 'students', 'deleted_students', 'cbc_report_cards'].every(table => fields.some(field => field.startsWith(table + '.')))) {
       throw new Error('This database does not contain a prepared SmartShule schema.');
     }
@@ -304,6 +308,7 @@ export class DatabaseOperations {
         if (hash.digest('hex') !== record.sha256) throw new Error('Backup checksum does not match. Restore was cancelled.');
         job.stage = 'Restoring application data in one transaction';
         await this.tool(process.env.PG_RESTORE_BIN || 'pg_restore', ['--clean', '--if-exists', '--no-owner', '--no-acl', '--single-transaction', '--exit-on-error', "--dbname=dbname='" + decodeURIComponent(new URL(destination.directUrl).pathname.slice(1)).replace(/\\/g, "\\\\").replace(/'/g, "\\'") + "'", filepath], destination.directUrl);
+        job.stage = 'Verifying restored schema and Super Admin account';
         await this.check(target, actor);
         return { profileId, backupId, message: 'Backup restored. Test the destination, then switch when ready.' };
       } finally { await target.end(); }
