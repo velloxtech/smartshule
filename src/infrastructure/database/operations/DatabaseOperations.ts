@@ -60,8 +60,24 @@ export function postgresPoolOptions(url: string): PoolConfig {
 export function postgresToolEnvironment(url: string): NodeJS.ProcessEnv {
   const parsed = new URL(url);
   const cloud = !['localhost', '127.0.0.1', '::1', 'postgres'].includes(parsed.hostname);
-  return { ...process.env, PGHOST: parsed.hostname, PGPORT: parsed.port || '5432', PGUSER: decodeURIComponent(parsed.username), PGPASSWORD: decodeURIComponent(parsed.password),
-    PGDATABASE: decodeURIComponent(parsed.pathname.slice(1)), PGSSLMODE: parsed.searchParams.get('sslmode') || (cloud ? 'verify-full' : 'disable'), PGCONNECT_TIMEOUT: '10', PGCHANNELBINDING: parsed.searchParams.get('channel_binding') || 'prefer', PGOPTIONS: '', PGSERVICE: '', PGPASSFILE: '/dev/null' };
+  const environment: NodeJS.ProcessEnv = {
+    ...process.env,
+    PGHOST: parsed.hostname,
+    PGPORT: parsed.port || '5432',
+    PGUSER: decodeURIComponent(parsed.username),
+    PGPASSWORD: decodeURIComponent(parsed.password),
+    PGDATABASE: decodeURIComponent(parsed.pathname.slice(1)),
+    PGSSLMODE: parsed.searchParams.get('sslmode') || (cloud ? 'verify-full' : 'disable'),
+    PGCONNECT_TIMEOUT: '10',
+    PGCHANNELBINDING: parsed.searchParams.get('channel_binding') || 'prefer',
+    PGOPTIONS: '',
+    PGPASSFILE: '/dev/null',
+  };
+  // An empty PGSERVICE still makes libpq look up a service named "" and fail.
+  // Remove inherited service settings so pg_dump/pg_restore use the explicit PG* values above.
+  delete environment.PGSERVICE;
+  delete environment.PGSERVICEFILE;
+  return environment;
 }
 export class DatabaseOperations {
   readonly jobs = new Map<string, DatabaseJob>();
