@@ -543,8 +543,12 @@ export const Header: React.FC<HeaderProps> = ({
               title="User Account & Session"
               type="button"
             >
-              <div className="w-8 h-8 rounded-full bg-surface-container-lowest text-primary flex items-center justify-center shrink-0 shadow-xs font-bold text-xs border border-white">
-                {userInitials || <span className="material-symbols-outlined text-[18px]">person</span>}
+              <div className="w-8 h-8 overflow-hidden rounded-full bg-surface-container-lowest text-primary flex items-center justify-center shrink-0 shadow-xs font-bold text-xs border border-white">
+                {user?.profilePhotoUrl ? (
+                  <img src={user.profilePhotoUrl} alt="" className="h-full w-full object-cover" />
+                ) : (
+                  userInitials || <span className="material-symbols-outlined text-[18px]">person</span>
+                )}
               </div>
               <div className="hidden 2xl:flex flex-col text-left leading-tight">
                 <span className="font-bold text-xs text-white truncate max-w-[110px]">

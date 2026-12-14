@@ -184,11 +184,15 @@ export const EditTeacherProfileModal: React.FC<EditTeacherProfileModalProps> = (
         profilePhotoUrl: savedPhotoUrl,
       };
 
-      const res = await apiService.updateMyTeacherProfile(payload);
+      const res = await apiService.submitTeacherCorrectionRequest({
+        fieldName: 'profileUpdate',
+        proposedValue: JSON.stringify(payload),
+        reason: 'Staff profile changes submitted for administrator approval.'
+      });
 
       if (res.success && res.data) {
-        setSuccessMsg('Profile updated successfully!');
-        onProfileUpdated(res.data);
+        setSuccessMsg('Profile update submitted for approval.');
+        onProfileUpdated({ submittedForApproval: true, profilePhotoUrl: savedPhotoUrl });
         setTimeout(() => {
           onClose();
         }, 1200);

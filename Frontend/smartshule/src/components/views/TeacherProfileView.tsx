@@ -120,9 +120,13 @@ export const TeacherProfileView: React.FC = () => {
         };
       }
 
-      const res = await apiService.updateMyTeacherProfile(payload);
+      const res = await apiService.submitTeacherCorrectionRequest({
+        fieldName: 'profileUpdate',
+        proposedValue: JSON.stringify(payload),
+        reason: 'Staff profile changes submitted for administrator approval.'
+      });
       if (res?.success) {
-        setAlert({ type: 'success', message: 'Profile details updated successfully.' });
+        setAlert({ type: 'success', message: 'Profile update submitted. Waiting for administrator approval.' });
         setIsEditModalOpen(false);
         await loadProfileAndRequests();
       } else {

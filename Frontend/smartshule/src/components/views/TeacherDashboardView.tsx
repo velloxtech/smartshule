@@ -60,6 +60,7 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
   const [resolvedAssignedClass, setResolvedAssignedClass] = useState<string>('Assigned Subject Teacher');
   const [loading, setLoading] = useState(true);
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
+  const [profileUpdateMessage, setProfileUpdateMessage] = useState('');
   const [liveNow, setLiveNow] = useState(() => new Date());
 
   useEffect(() => {
@@ -468,6 +469,12 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
 
   return (
     <div className="reference-dashboard reference-teacher space-y-6 pb-12">
+
+      {profileUpdateMessage && (
+        <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
+          {profileUpdateMessage}
+        </p>
+      )}
 
       {/* Burgundy Teacher Welcome Header Strip */}
       <div className="rounded-2xl bg-primary px-4 py-3.5 text-white shadow-sm sm:px-5">
@@ -1023,7 +1030,9 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
         onClose={() => setIsEditProfileOpen(false)}
         teacherProfile={teacherProfile}
         onProfileUpdated={(updated) => {
-          setTeacherProfile(updated);
+          if (updated?.submittedForApproval) {
+            setProfileUpdateMessage('Profile update submitted. Waiting for administrator approval.');
+          }
         }}
       />}</Suspense>
     </div>

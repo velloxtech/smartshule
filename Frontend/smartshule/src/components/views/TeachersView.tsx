@@ -17,6 +17,19 @@ interface TeachersViewProps {
   initialTab?: 'roster' | 'corrections';
 }
 
+const formatCorrectionValue = (request: TeacherCorrectionRequest, value?: string) => {
+  if (!value) return 'None';
+  if (request.fieldName !== 'profileUpdate') return value;
+  try {
+    const profile = JSON.parse(value) as Record<string, unknown>;
+    return Object.entries(profile)
+      .map(([key, item]) => `${key.replace(/[A-Z]/g, letter => ` ${letter.toLowerCase()}`)}: ${typeof item === 'object' ? JSON.stringify(item) : String(item ?? 'None')}`)
+      .join(' · ');
+  } catch {
+    return value;
+  }
+};
+
 const CBC_STANDARD_CLASSES = [
   { name: 'Playgroup', gradeLevel: 'PLAYGROUP', educationLevel: 'PRE_PRIMARY' },
   { name: 'Pre-Primary 1 (PP1)', gradeLevel: 'PP1', educationLevel: 'PRE_PRIMARY' },
@@ -915,11 +928,11 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] pt-1">
                       <div>
                         <span className="text-on-surface-variant">Current Value: </span>
-                        <span className="font-medium text-gray-700">{req.currentValue || 'None'}</span>
+                        <span className="font-medium text-gray-700">{formatCorrectionValue(req, req.currentValue)}</span>
                       </div>
                       <div>
                         <span className="text-on-surface-variant">Proposed Correction: </span>
-                        <strong className="text-primary">{req.proposedValue}</strong>
+                        <strong className="text-primary">{formatCorrectionValue(req, req.proposedValue)}</strong>
                       </div>
                     </div>
 

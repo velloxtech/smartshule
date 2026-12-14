@@ -101,6 +101,7 @@ export interface AssignStreamDTO {
 }
 
 export const RESTRICTED_FIELD_LABELS: Record<string, string> = {
+  profileUpdate: 'Full Staff Profile',
   firstName: 'First Name',
   lastName: 'Last Name',
   email: 'Email Address',
@@ -913,22 +914,18 @@ export class TeacherUseCases {
   }
 
   /**
-   * Teacher directly updates permitted self-service fields:
-   * phone, residentialAddress, emergencyContact, profilePhotoUrl.
-   * Attempting to modify restricted fields directly throws ValidationError.
+   * Profile changes must go through the correction-request workflow so an
+   * administrator can review and approve them before they take effect.
    */
   public async updateMyTeacherProfile(
     userId: string,
     dto: UpdateSelfServiceProfileDTO,
     actor?: { id: string; email?: string; role?: string }
   ) {
-    const restrictedKeys = Object.keys(RESTRICTED_FIELD_LABELS);
-    for (const key of restrictedKeys) {
-      if ((dto as any)[key] !== undefined && (dto as any)[key] !== null) {
-        throw new ValidationError(
-          `Direct updates to restricted field "${RESTRICTED_FIELD_LABELS[key] || key}" are not permitted. Please submit a Profile Correction Request for administrator review.`
-        );
-      }
+    if (Object.keys(dto).length > 0) {
+      throw new ValidationError(
+        'Profile changes require administrator approval. Please submit a Profile Correction Request.'
+      );
     }
 
     const teacher = await this.teacherRepository.findByUserId(userId);
@@ -1051,6 +1048,26 @@ export class TeacherUseCases {
       throw new ValidationError('A clear reason explaining the correction is required.');
     }
 
+    if (dto.fieldName === 'profileUpdate') {
+      let proposedProfile: Record<string, any>;
+      try {
+        proposedProfile = JSON.parse(dto.proposedValue);
+      } catch {
+        throw new ValidationError('The submitted profile changes are not valid.');
+      }
+      const allowedKeys = new Set([
+        'firstName', 'lastName', 'email', 'phone', 'tscNumber', 'employeeNumber',
+        'qualification', 'specialization', 'residentialAddress', 'profilePhotoUrl',
+        'emergencyContact'
+      ]);
+      if (!proposedProfile || typeof proposedProfile !== 'object' || Object.keys(proposedProfile).some(key => !allowedKeys.has(key))) {
+        throw new ValidationError('The submitted profile contains unsupported fields.');
+      }
+      if (!Object.keys(proposedProfile).length) {
+        throw new ValidationError('At least one profile change is required.');
+      }
+    }
+
     const teacher = await this.teacherRepository.findByUserId(userId);
     if (!teacher) throw new NotFoundError('Teacher account', userId);
 
@@ -1106,6 +1123,21 @@ export class TeacherUseCases {
         break;
       case 'department':
         currentValue = teacher.department;
+        break;
+      case 'profileUpdate':
+        currentValue = JSON.stringify({
+          firstName: user.firstName,
+          lastName: user.lastName,
+          email: user.email,
+          phone: user.phone,
+          tscNumber: teacher.tscNumber,
+          employeeNumber: teacher.employeeNumber,
+          qualification: teacher.qualification,
+          specialization: teacher.specialization,
+          residentialAddress: teacher.residentialAddress,
+          profilePhotoUrl: teacher.profilePhotoUrl,
+          emergencyContact: teacher.emergencyContact
+        });
         break;
     }
 
@@ -1291,6 +1323,46 @@ export class TeacherUseCases {
 
       // Apply changes based on field
       switch (request.fieldName) {
+        case 'profileUpdate': {
+          let profile: Record<string, any>;
+          try {
+            profile = JSON.parse(val);
+          } catch {
+            throw new ValidationError('The stored profile change request is invalid.');
+          }
+
+          if (profile.email !== undefined) {
+            const cleanEmail = String(profile.email).toLowerCase().trim();
+            const existing = await this.userRepository.findByEmail(cleanEmail);
+            if (existing && existing.id !== user.id) {
+              throw new ConflictError(`User with email '${cleanEmail}' already exists.`);
+            }
+            user.updateEmail(cleanEmail);
+          }
+          if (profile.firstName !== undefined || profile.lastName !== undefined || profile.phone !== undefined) {
+            user.updateProfile(
+              profile.firstName !== undefined ? String(profile.firstName).trim() : undefined,
+              profile.lastName !== undefined ? String(profile.lastName).trim() : undefined,
+              profile.phone !== undefined ? String(profile.phone).trim() || undefined : undefined
+            );
+          }
+          await this.userRepository.update(user);
+
+          const teacherChanges: Record<string, any> = {};
+          for (const key of [
+            'tscNumber', 'employeeNumber', 'qualification', 'residentialAddress',
+            'profilePhotoUrl', 'emergencyContact', 'specialization'
+          ]) {
+            if (profile[key] !== undefined) teacherChanges[key] = profile[key];
+          }
+          if (Object.keys(teacherChanges).length) {
+            await this.teacherRepository.update((() => {
+              teacher.updateDetails(teacherChanges);
+              return teacher;
+            })());
+          }
+          break;
+        }
         case 'firstName':
           user.updateProfile(val, undefined, undefined);
           await this.userRepository.update(user);
