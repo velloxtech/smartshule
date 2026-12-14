@@ -2980,6 +2980,8 @@ const coreApiService = {
     return apiFetch<ApiResponse<StudentProgressPhoto[]>>(`/media/progress-photos${qs ? `?${qs}` : ''}`);
   },
 
+  deleteProgressPhoto: async (id: string): Promise<ApiResponse<{ id: string }>> => apiFetch<ApiResponse<{ id: string }>>(`/media/progress-photos/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+
   // 12. WhatsApp Real Account & Parent Desk Endpoints
   getWhatsAppStatus: async (): Promise<ApiResponse<WhatsAppConnectionState>> => {
     return apiFetch<ApiResponse<WhatsAppConnectionState>>('/whatsapp/status');

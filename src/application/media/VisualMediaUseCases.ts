@@ -329,4 +329,18 @@ export class VisualMediaUseCases {
 
     return result;
   }
+
+  public async deleteProgressPhoto(id: string, requestingUser: UserContext) {
+    const photo = await this.mediaRepository.findProgressPhotoById(id);
+    if (!photo) throw new NotFoundError('Progress photo not found.');
+    if (requestingUser.schoolId && photo.schoolId !== requestingUser.schoolId) {
+      throw new ForbiddenError('You can only delete progress photos from your school.');
+    }
+    const elevated = [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.HEAD_TEACHER, UserRole.DEPUTY_HEAD_TEACHER].includes(requestingUser.role);
+    if (!elevated && photo.teacherId !== requestingUser.userId) {
+      throw new ForbiddenError('You can only delete progress photos you uploaded.');
+    }
+    await this.mediaRepository.deleteProgressPhoto(id);
+    return { id };
+  }
 }

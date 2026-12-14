@@ -150,6 +150,15 @@ export class MediaController {
     }
   };
 
+  public deleteProgressPhoto = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const result = await this.visualMediaUseCases.deleteProgressPhoto(req.params.id as string, req.user!);
+      return res.status(200).json({ success: true, message: 'Progress photo deleted successfully', data: result });
+    } catch (err) {
+      next(err);
+    }
+  };
+
   public uploadGeneralPhoto = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
       const imageData = req.body.imageDataOrUrl || req.body.photoBase64 || req.body.image;
