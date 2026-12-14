@@ -72,11 +72,12 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
   },
 
   {
-    id: 'learner-profiles-module', title: 'Learner Profiles', icon: 'account_box', isStandalone: true,
+    id: 'learner-profiles-module', title: 'Learner Profiles', icon: 'account_box',
     allowedRoles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.HEAD_TEACHER, UserRole.DEPUTY_HEAD_TEACHER, UserRole.TEACHER],
     items: [
-      { id: 'learner-profiles', label: 'Learner Profiles', icon: 'account_box',
-      allowedRoles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.HEAD_TEACHER, UserRole.DEPUTY_HEAD_TEACHER, UserRole.TEACHER] },
+      { id: 'learner-profiles', label: 'Profile', icon: 'account_box', allowedRoles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.HEAD_TEACHER, UserRole.DEPUTY_HEAD_TEACHER, UserRole.TEACHER] },
+      { id: 'learner-portfolio', label: 'Portfolio', icon: 'folder_open', allowedRoles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.HEAD_TEACHER, UserRole.DEPUTY_HEAD_TEACHER, UserRole.TEACHER] },
+      { id: 'learner-report-cards', label: 'CBC Report Cards', icon: 'description', allowedRoles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.HEAD_TEACHER, UserRole.DEPUTY_HEAD_TEACHER, UserRole.TEACHER] },
     ],
   },
 

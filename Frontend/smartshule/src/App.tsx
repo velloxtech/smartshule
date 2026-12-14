@@ -128,6 +128,7 @@ export default function App() {
   const [databaseRecoveryPage, setDatabaseRecoveryPage] = useState(() => window.location.hash === '#/database-recovery');
   useEffect(() => { const changed = () => setDatabaseRecoveryPage(window.location.hash === '#/database-recovery'); window.addEventListener('hashchange', changed); return () => window.removeEventListener('hashchange', changed); }, []);
   const [currentTab, setCurrentTab] = useState<TabType>('dashboard');
+  const [learnerProfilesNavTab, setLearnerProfilesNavTab] = useState<TabType>('learner-profiles');
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [isSidebarCompact, setIsSidebarCompact] = useState<boolean>(() => {
     try {
@@ -1013,7 +1014,10 @@ export default function App() {
       if (tab === 'archived-records') return;
       clearArchiveRoute();
       if (tab === 'arrears') window.location.hash = '/arrears';
-      setCurrentTab(tab);
+      if (['learner-profiles','learner-portfolio','learner-report-cards'].includes(tab)) {
+        setLearnerProfilesNavTab(tab);
+        setCurrentTab('learner-profiles');
+      } else setCurrentTab(tab);
       setAppView('portal');
       window.scrollTo({top:0,behavior:'smooth'});
     };
@@ -1070,7 +1074,7 @@ export default function App() {
       <SchoolMasthead />
       {/* Fixed Left Navigation Sidebar */}
       <Sidebar
-        currentTab={currentTab}
+        currentTab={currentTab === 'learner-profiles' ? learnerProfilesNavTab : currentTab}
         onSelectTab={(tab) => {
           if (tab === 'archived-records') {
             setAppView('archive');
@@ -1083,7 +1087,10 @@ export default function App() {
           } else if (window.location.hash === '#/arrears' || window.location.hash === '#/fee-arrears') {
             window.history.pushState(null, '', window.location.pathname + window.location.search);
           }
-          setCurrentTab(tab);
+          if (['learner-profiles','learner-portfolio','learner-report-cards'].includes(tab)) {
+            setLearnerProfilesNavTab(tab);
+            setCurrentTab('learner-profiles');
+          } else setCurrentTab(tab);
           setMobileSidebarOpen(false);
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
@@ -1420,7 +1427,7 @@ export default function App() {
 
           {currentTab === 'competencies-strands' && <StrandsView />}
 
-          {currentTab === 'learner-profiles' && <LearnerProfilesView />}
+          {currentTab === 'learner-profiles' && <LearnerProfilesView section={learnerProfilesNavTab === 'learner-portfolio' ? 'portfolio' : learnerProfilesNavTab === 'learner-report-cards' ? 'reports' : 'profile'} />}
           {currentTab === 'learner-support' && <LearnerSupportView />}
 
           {currentTab === 'report-cards' && (

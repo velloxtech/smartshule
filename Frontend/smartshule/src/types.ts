@@ -15,6 +15,8 @@ export type TabType =
   | 'report-cards'
   | 'assessment-tools'
   | 'learner-profiles'
+  | 'learner-portfolio'
+  | 'learner-report-cards'
   | 'learner-support'
   | 'CBC-analytics'
   | 'schemes-lesson-plans'

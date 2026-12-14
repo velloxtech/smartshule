@@ -168,7 +168,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   // Non-dashboard collapsible modules
   const collapsibleModules = useMemo(() => {
-    return navModules.filter((m) => m.id !== 'dashboard-module' && m.id !== 'learner-profiles-module');
+    return navModules.filter((m) => m.id !== 'dashboard-module');
   }, [navModules]);
 
   return (
@@ -281,15 +281,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   </div>
                 </button>
               </div>
-            )}
-
-            {navModules.some(module => module.id === 'learner-profiles-module') && (
-              <button type="button" data-path="learner-profiles" title="Learner Profiles" aria-current={currentTab === 'learner-profiles' ? 'page' : undefined}
-                onClick={() => { onSelectTab('learner-profiles'); onCloseMobile(); }}
-                className={`w-full flex items-center gap-2.5 rounded-xl mb-2 ${isCompact && !mobileOpen ? 'justify-center p-2.5' : 'px-3 py-2'} ${currentTab === 'learner-profiles' ? 'bg-primary/20 text-black font-bold' : 'text-[#40000e] hover:bg-primary/15 font-semibold'}`}>
-                <span className="material-symbols-outlined text-[19px] text-primary">account_box</span>
-                {(!isCompact || mobileOpen) && <span className="text-xs">Learner Profiles</span>}
-              </button>
             )}
 
             {/* Collapsible Accordion Navigation Modules */}
