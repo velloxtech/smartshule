@@ -61,6 +61,7 @@ export interface ExecuteBulkSigningInput {
   batchId: string;
   challengeId: string;
   otpCode: string;
+  retryFailed?: boolean;
   ipAddress?: string;
   userAgent?: string;
 }
@@ -762,14 +763,15 @@ export class SignatureUseCases {
     }
 
     const items = await this.signatureRepo.findBatchItems(batch.id);
-    const readyItems = items.filter(i => i.status === 'READY');
-    if (readyItems.length === 0) {
-      throw new ValidationError('No documents in this batch are eligible/ready for signing.');
+    const actionItems = items.filter(i => i.status === 'READY' || i.status === 'FAILED');
+    if (actionItems.length === 0) {
+      throw new ValidationError('No documents in this batch are eligible for signing or retry.');
     }
 
     // Verify batch digest stability
+    const digestItems = items.filter(i => ['READY', 'FAILED', 'SIGNED'].includes(i.status));
     const currentDigest = this.computeBatchDigest(
-      readyItems.map(i => ({
+      digestItems.map(i => ({
         documentId: i.documentId,
         documentVersion: i.documentVersion,
         documentHash: i.documentHash
@@ -818,7 +820,7 @@ export class SignatureUseCases {
     await this.emailService.sendSigningOtp({
       to: user.email,
       recipientName: user.fullName || 'Authorized Signer',
-      documentTitle: `Bulk Signing: ${batch.scopeDescription} (${readyItems.length} documents)`,
+      documentTitle: `Bulk Signing: ${batch.scopeDescription} (${actionItems.length} documents)`,
       documentReference: batch.id,
       documentVersion: '1.0',
       otpCode,
@@ -901,6 +903,16 @@ export class SignatureUseCases {
 
     const items = await this.signatureRepo.findBatchItems(batch.id);
 
+    if (input.retryFailed) {
+      const failedItems = items.filter(i => i.status === 'FAILED');
+      if (failedItems.length === 0) throw new ValidationError('No failed items found in this batch to retry.');
+      for (const item of failedItems) {
+        item.resetForRetry();
+        await this.signatureRepo.updateBatchItem(item);
+      }
+      batch.updateCounters(0, -failedItems.length);
+    }
+
     // Execute signing on READY items
     for (const item of items) {
       if (item.status !== 'READY') continue;
@@ -974,24 +986,17 @@ export class SignatureUseCases {
       status: string;
     };
   }> {
-    const items = await this.signatureRepo.findBatchItems(input.batchId);
-    const failedItems = items.filter(i => i.status === 'FAILED');
+    const batch = await this.signatureRepo.findBatchById(input.batchId);
+    if (!batch) throw new NotFoundError('Batch not found');
+    if (batch.userId !== userId) throw new ForbiddenError('You are not authorized to sign this batch.');
+    const failedItems = (await this.signatureRepo.findBatchItems(input.batchId)).filter(i => i.status === 'FAILED');
+    if (failedItems.length === 0) throw new ValidationError('No failed items found in this batch to retry.');
 
-    if (failedItems.length === 0) {
-      throw new ValidationError('No failed items found in this batch to retry.');
-    }
-
-    // Reset failed items to READY
-    for (const item of failedItems) {
-      item.resetForRetry();
-      await this.signatureRepo.updateBatchItem(item);
-    }
-
-    // Execute standard signing
     return this.executeBulkSigning(userId, {
       batchId: input.batchId,
       challengeId: input.challengeId,
       otpCode: input.otpCode,
+      retryFailed: true,
       ipAddress: input.ipAddress,
       userAgent: input.userAgent
     });

@@ -1589,7 +1589,7 @@ export default function App() {
           {currentTab === 'fee-deadline-banner' && <FeeDeadlineBannerManagementView />}
           {currentTab === 'sponsored-students' && <SponsoredStudentsView />}
           {currentTab === 'document-serialization' && <DocumentSerializationView key={`${user?.id}:${user?.schoolId}:${effectiveRole}`} />}
-          {currentTab === 'document-signing' && <DocumentSigningCenterView />}
+          {currentTab === 'document-signing' && <DocumentSigningCenterView onNavigateToReportCards={() => setCurrentTab('report-cards')} />}
           {currentTab === 'digital-signature' && <MyDigitalSignatureView />}
           {currentTab === 'teacher-profile' && <TeacherProfileView />}
           {currentTab === 'salary-acknowledgement' && <TeacherSalaryAcknowledgementView />}

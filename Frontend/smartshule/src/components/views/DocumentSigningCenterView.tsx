@@ -27,7 +27,7 @@ import { apiService } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { DocumentSigningModal } from '../common/DocumentSigningModal';
 
-export const DocumentSigningCenterView: React.FC = () => {
+export const DocumentSigningCenterView: React.FC<{ onNavigateToReportCards?: () => void }> = ({ onNavigateToReportCards }) => {
   const { user } = useAuth();
 
   // Tabs: 'bulk' | 'pending' | 'archive' | 'policies'
@@ -65,6 +65,7 @@ export const DocumentSigningCenterView: React.FC = () => {
   const [executingBulk, setExecutingBulk] = useState(false);
   const [bulkError, setBulkError] = useState<string | null>(null);
   const [executionResult, setExecutionResult] = useState<any>(null);
+  const [retryingFailed, setRetryingFailed] = useState(false);
 
   // Archive & Audit Trail State
   const [records, setRecords] = useState<any[]>([]);
@@ -257,11 +258,14 @@ export const DocumentSigningCenterView: React.FC = () => {
     setBulkError(null);
 
     try {
-      const res = await apiService.executeBulkSigning({
+      const payload = {
         batchId: preparedBatch.id,
         challengeId: challengeData.challengeId,
         otpCode: otpCode.trim()
-      });
+      };
+      const res = retryingFailed
+        ? await apiService.retryBulkSigning(payload)
+        : await apiService.executeBulkSigning(payload);
 
       if (res?.success && res.data) {
         setExecutionResult(res.data);
@@ -269,6 +273,7 @@ export const DocumentSigningCenterView: React.FC = () => {
         // Refresh batch details
         setPreparedBatch(res.data.batch);
         setBatchItems(res.data.items);
+        setRetryingFailed(false);
       }
     } catch (err: any) {
       setBulkError(err?.message || 'Bulk signing execution failed.');
@@ -281,6 +286,9 @@ export const DocumentSigningCenterView: React.FC = () => {
   const handleRetryFailed = async () => {
     if (!preparedBatch) return;
     setInitiatingChallenge(true);
+    setBulkError(null);
+    setRetryingFailed(true);
+    setOtpCode('');
     try {
       // Re-challenge for retry
       const chalRes = await apiService.initiateBulkChallenge({
@@ -293,6 +301,7 @@ export const DocumentSigningCenterView: React.FC = () => {
         if (chalRes.data.debugOtp) setOtpCode(chalRes.data.debugOtp);
       }
     } catch (err: any) {
+      setRetryingFailed(false);
       alert(err.message || 'Retry initiation failed');
     } finally {
       setInitiatingChallenge(false);
@@ -671,17 +680,18 @@ export const DocumentSigningCenterView: React.FC = () => {
           <div className="w-14 h-14 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto">
             <Clock className="w-7 h-7" />
           </div>
-          <h3 className="text-base font-bold text-on-surface">Individual Document Signing Queue</h3>
+          <h3 className="text-base font-bold text-on-surface">Documents awaiting signatures</h3>
           <p className="text-xs text-on-surface-variant max-w-md mx-auto">
-            To sign individual report cards, open <a href="#academics/report-cards" className="text-primary font-bold hover:underline">Academics &gt; Report Cards</a> and click the <strong>&quot;Sign Report Card&quot;</strong> action in the toolbar. To sign multiple documents at once, switch to the <strong>Bulk Signing Operations</strong> tab.
+            Open the Report Cards page to review a learner’s official card and sign it individually. Use Bulk Signing Operations to sign eligible cards for a class.
           </p>
           <div className="pt-2">
             <button
-              onClick={() => setActiveTab('bulk')}
+              onClick={() => onNavigateToReportCards?.()}
               className="px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary-container transition-colors cursor-pointer"
             >
-              Go to Bulk Signing Operations
+              Open Report Cards to Sign
             </button>
+            <button type="button" onClick={() => setActiveTab('bulk')} className="ml-2 px-4 py-2 rounded-xl border border-outline-variant/40 text-xs font-bold hover:bg-surface-container-low">Bulk Signing Operations</button>
           </div>
         </div>
       )}
@@ -880,6 +890,7 @@ export const DocumentSigningCenterView: React.FC = () => {
             {bulkError && (
               <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs">
                 {bulkError}
+                {retryingFailed && <button type="button" disabled={initiatingChallenge} onClick={()=>{setIsOtpModalOpen(false);void handleRetryFailed();}} className="ml-2 font-bold underline disabled:opacity-50">Request a new code and retry failed documents</button>}
               </div>
             )}
 
@@ -896,7 +907,7 @@ export const DocumentSigningCenterView: React.FC = () => {
                 className="w-1/2 py-2 rounded-xl bg-primary hover:bg-primary-container text-white text-xs font-bold shadow-xs transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5"
               >
                 {executingBulk ? <RefreshCw className="w-4 h-4 animate-spin" /> : <FileCheck2 className="w-4 h-4" />}
-                <span>{executingBulk ? 'Executing...' : 'Verify & Sign Batch'}</span>
+                <span>{executingBulk ? 'Executing...' : retryingFailed ? 'Verify & Retry Failed' : 'Verify & Sign Batch'}</span>
               </button>
             </div>
           </div>

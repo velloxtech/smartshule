@@ -372,7 +372,7 @@ export const DocumentSigningModal: React.FC<DocumentSigningModalProps> = ({
                     className="text-primary font-bold hover:underline inline-flex items-center gap-1"
                   >
                     <RefreshCw className="w-3 h-3" />
-                    Resend Code
+                    {error ? 'Request New Code & Retry Signing' : 'Resend Code'}
                   </button>
                 )}
               </div>
