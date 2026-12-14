@@ -110,7 +110,12 @@ export const LearnerProfilesView: React.FC<{ section: LearnerProfilesPage }> = (
               {opened ? <div className="space-y-4">
                 <button type="button" className="no-print ui-button ui-button-secondary" onClick={()=>setOpenedId('')}>← Back to report cards</button>
                 <React.Suspense fallback={<p role="status" className="p-6 text-sm">Loading official report card…</p>}>
-                  <OfficialReportCardView key={opened.id} students={[student]} selectedStudent={student} selectedReportCard={opened}/>
+                  <OfficialReportCardView
+                    key={opened.id}
+                    students={[student]}
+                    selectedStudent={student}
+                    selectedReportCard={{ ...opened, generatedDate: opened.createdAt }}
+                  />
                 </React.Suspense>
               </div> : <>
               <div className="no-print flex flex-wrap items-center gap-3">

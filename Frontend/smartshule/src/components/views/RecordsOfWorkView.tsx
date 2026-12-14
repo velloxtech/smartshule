@@ -355,7 +355,7 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
   };
 
   return (
-    <div className="p-4 sm:p-6 space-y-6 pb-12">
+    <div className="p-4 sm:p-6 space-y-6 bg-white pb-12">
       {/* Action Error Banner */}
       {actionError && (
         <div className="p-4 bg-rose-50 border border-rose-200 rounded-2xl flex items-start justify-between gap-3 text-rose-900 shadow-sm">
@@ -436,7 +436,7 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
 
       {/* Metrics & Progression Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="bg-white border border-stone-200 rounded-2xl p-4 shadow-xs">
+        <div className="bg-[#e2e8f0] border border-[#4b5563] rounded-[16px] p-4 shadow-[0_1px_2px_rgba(16,24,40,0.04),0_4px_12px_rgba(16,24,40,0.04)]">
           <p className="text-[11px] font-bold text-stone-500 uppercase tracking-wider">
             Total Records
           </p>
@@ -445,7 +445,7 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
           </h3>
         </div>
 
-        <div className="bg-white border border-emerald-200/80 rounded-2xl p-4 shadow-xs">
+        <div className="bg-[#e2e8f0] border border-[#4b5563] rounded-[16px] p-4 shadow-[0_1px_2px_rgba(16,24,40,0.04),0_4px_12px_rgba(16,24,40,0.04)]">
           <p className="text-[11px] font-bold text-emerald-800 uppercase tracking-wider">
             Approved Records
           </p>
@@ -459,7 +459,7 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
           </div>
         </div>
 
-        <div className="bg-white border border-amber-200/80 rounded-2xl p-4 shadow-xs">
+        <div className="bg-[#e2e8f0] border border-[#4b5563] rounded-[16px] p-4 shadow-[0_1px_2px_rgba(16,24,40,0.04),0_4px_12px_rgba(16,24,40,0.04)]">
           <p className="text-[11px] font-bold text-amber-800 uppercase tracking-wider">
             Pending Review
           </p>
@@ -477,7 +477,7 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
           </div>
         </div>
 
-        <div className="bg-white border border-rose-900/20 rounded-2xl p-4 shadow-xs">
+        <div className="bg-[#e2e8f0] border border-[#4b5563] rounded-[16px] p-4 shadow-[0_1px_2px_rgba(16,24,40,0.04),0_4px_12px_rgba(16,24,40,0.04)]">
           <p className="text-[11px] font-bold text-rose-900 uppercase tracking-wider">
             Returned / Revision
           </p>
@@ -528,7 +528,7 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
       {!loading&&!loadError&&<p role="status" className="text-xs text-on-surface-variant">Showing {filteredRecords.length} of {listState.matching.length} matching records{activeTab!=='ALL'?` · ${activeTab==='SUBMITTED'?'Pending review':activeTab==='OTHER'?'Other status':activeTab.toLowerCase()}`:''}</p>}
 
       {/* Filter and Search Bar */}
-      <div className="bg-white border border-stone-200 rounded-2xl p-3.5 shadow-xs flex flex-col sm:flex-row gap-3 items-center justify-between">
+      <div className="bg-[#e2e8f0] border border-[#4b5563] rounded-[12px] p-3.5 shadow-[0_1px_2px_rgba(16,24,40,0.04),0_4px_12px_rgba(16,24,40,0.04)] flex flex-col sm:flex-row gap-3 items-center justify-between">
         <div className="relative w-full sm:w-80">
           <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 text-[18px]">
             search
@@ -538,7 +538,7 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
             placeholder="Search subject, strand, or reflection..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 text-xs border border-stone-300 rounded-xl focus:ring-2 focus:ring-rose-900/15 focus:border-rose-900 transition-colors"
+            className="w-full pl-9 pr-4 py-2 text-xs border border-[#4b5563] rounded-xl bg-[#f9fafb] focus:ring-2 focus:ring-rose-900/15 focus:border-rose-900 transition-colors"
           />
         </div>
 
@@ -549,7 +549,7 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
           <select
             value={weekFilter}
             onChange={(e) => setWeekFilter(e.target.value)}
-            className="px-3 py-2 text-xs border border-stone-300 rounded-xl focus:ring-2 focus:ring-rose-900/15 focus:border-rose-900 transition-colors bg-stone-50/60 font-semibold text-stone-800 cursor-pointer"
+            className="px-3 py-2 text-xs border border-[#4b5563] rounded-xl focus:ring-2 focus:ring-rose-900/15 focus:border-rose-900 transition-colors bg-[#f9fafb] font-semibold text-stone-800 cursor-pointer"
           >
             <option value="ALL">All Weeks</option>
             {uniqueWeeks.map((w) => (
@@ -563,7 +563,7 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
 
       {/* 2-Column Compact Record Cards Grid */}
       {loading ? (
-        <div className="p-12 text-center text-stone-400 text-sm flex items-center justify-center gap-2 bg-white rounded-2xl border border-stone-200">
+        <div className="p-12 text-center text-stone-400 text-sm flex items-center justify-center gap-2 bg-white rounded-[16px] border border-[#4b5563]">
           <span className="material-symbols-outlined animate-spin text-xl text-rose-900">
             progress_activity
           </span>
@@ -581,7 +581,7 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
             return (
               <article
                 key={record.id}
-                className="min-w-0 flex flex-col justify-between bg-white rounded-xl p-4 shadow-xs border border-stone-200 hover:border-rose-900/35 transition-colors space-y-3"
+                className="min-w-0 flex flex-col justify-between bg-[#e2e8f0] rounded-[16px] p-4 border border-[#4b5563] shadow-[0_1px_2px_rgba(16,24,40,0.04),0_4px_12px_rgba(16,24,40,0.04)] hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(16,24,40,0.08),0_2px_6px_rgba(16,24,40,0.05)] transition-all duration-200 space-y-3"
               >
                 <div className="min-w-0 space-y-2.5">
                   {/* Top Meta Row: Timeline & Status */}
@@ -628,7 +628,7 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
                   </div>
 
                   {/* Work Covered Box */}
-                  <div className="rounded-lg bg-stone-50 border border-stone-100 p-2.5 space-y-1 text-xs">
+                  <div className="rounded-[12px] bg-[#f9fafb] border border-[#4b5563] p-2.5 space-y-1 text-xs">
                     {display.lessonTopic && (
                       <p className="truncate font-bold text-stone-800">{display.lessonTopic}</p>
                     )}
@@ -793,7 +793,7 @@ export const RecordsOfWorkView: React.FC<RecordsOfWorkViewProps> = ({ onNavigate
           })}
         </div>
       ) : (
-        <div className="p-12 flex flex-col items-center justify-center text-center bg-white rounded-2xl border border-stone-200">
+        <div className="p-12 flex flex-col items-center justify-center text-center bg-white rounded-[16px] border border-[#4b5563]">
           <div className="w-14 h-14 bg-rose-950/5 rounded-full flex items-center justify-center mb-3 border border-rose-900/15">
             <span className="material-symbols-outlined text-2xl text-rose-900">history_edu</span>
           </div>

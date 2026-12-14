@@ -204,9 +204,6 @@ export const DailyAttendanceOverviewCard: React.FC<DailyAttendanceOverviewCardPr
             <span className="material-symbols-outlined text-[#7a1228] text-2xl">verified</span>
             <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">{title}</h2>
           </div>
-          <p className="text-xs font-semibold text-slate-700 mt-0.5">
-            Official daily roll-call tracking: expected enrollment, present, absent, late, excused, and register completion.
-          </p>
         </div>
 
         {/* Filter controls */}
@@ -295,7 +292,6 @@ export const DailyAttendanceOverviewCard: React.FC<DailyAttendanceOverviewCardPr
         </div>
       )}
 
-      <p className="text-xs text-on-surface-variant">Morning roll-call attendance = (Present + Late) ÷ marked learners. Excused and Sick are separate recorded absences. Unmarked learners are not counted as absent. Resolving a follow-up does not change the register status.</p>
       {/* Daily Figures Grid: 7 Standard Metric Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-4 gap-3">
         {/* 1. Expected Enrolled */}

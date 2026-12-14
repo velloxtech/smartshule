@@ -1128,7 +1128,7 @@ export const TimetableView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 pb-12 font-body print:space-y-0 print:p-0 print:m-0 print:w-full">
+    <div className="space-y-6 bg-white pb-12 font-body print:space-y-0 print:p-0 print:m-0 print:w-full">
       {/* Print CSS Injected Styles Calibrated for Strict 1-Page A4 Landscape Output Covering the Whole Page */}
       <style>{`
         @media print {
@@ -1330,7 +1330,7 @@ export const TimetableView: React.FC = () => {
       `}</style>
 
       {/* Top Header & Action Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 no-print bg-white rounded-lg shadow-md p-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 no-print bg-[#e2e8f0] rounded-[16px] border border-[#4b5563] shadow-[0_1px_2px_rgba(16,24,40,0.04),0_4px_12px_rgba(16,24,40,0.04)] p-4">
         <div>
           <div className="hidden sm:flex items-center gap-2 font-label-md text-label-md text-on-surface-variant">
             <span>Home</span>
@@ -1434,7 +1434,7 @@ export const TimetableView: React.FC = () => {
       )}
 
       {/* Main Printable Card (Contains Centered School Logo, Letterhead, and Full-Page Grid) */}
-      <div className="printable-card bg-surface-container-lowest rounded-2xl shadow-xs border border-outline-variant/30 p-4 sm:p-6 print:p-0 space-y-4 print:space-y-0 print:border-none print:shadow-none print:w-full print:max-w-none print:m-0 print:rounded-none">
+      <div className="printable-card bg-[#e2e8f0] rounded-[16px] shadow-[0_1px_2px_rgba(16,24,40,0.04),0_4px_12px_rgba(16,24,40,0.04)] border border-[#4b5563] p-4 sm:p-6 print:bg-white print:p-0 space-y-4 print:space-y-0 print:border-none print:shadow-none print:w-full print:max-w-none print:m-0 print:rounded-none">
         
         {/* School Letterhead Header - Logo and Class or Teacher prominently displayed WITHOUT term ribbon */}
         <div className="printable-header hidden md:flex print:flex flex-col items-center justify-center text-center pb-4 print:pb-1 border-b-2 border-primary print:flex-row print:justify-between print:items-center print:text-left">
@@ -1515,7 +1515,7 @@ export const TimetableView: React.FC = () => {
 
       {!isParent&&<section className="no-print flex flex-wrap gap-4 rounded-xl border bg-surface-container-lowest p-4"><label>Planning academic year<select aria-label="Timetable academic year" className="ui-field" value={planningYear} onChange={e=>{if(!isGridDirty||window.confirm('Discard unsaved timetable edits before changing the period?')){setTimetable(null);setIsGridDirty(false);setCurrentContext((old:any)=>({...old,currentYear:planningYears.find(y=>y.id===e.target.value),currentTerm:undefined}));setPlanningYear(e.target.value);}}}>{planningYears.map(y=><option key={y.id} value={y.id}>{y.name}{y.isCurrent?' · Operational':''}</option>)}</select></label><label>Planning term<select aria-label="Timetable term" className="ui-field" value={currentContext?.currentTerm?.id||''} onChange={e=>{if(!isGridDirty||window.confirm('Discard unsaved timetable edits before changing the period?')){setCurrentContext((old:any)=>({...old,currentTerm:planningTerms.find(t=>t.id===e.target.value)}));rememberPlanningScope(user,{academicYearId:planningYear,termId:e.target.value,classRoomId:selectedClassId,streamId:selectedStreamId});}}}>{planningTerms.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></label><p className="text-sm">This selects the timetable you are preparing. It does not activate a future school year.</p></section>}
       {/* Control Filters (Class, Stream, Teacher Selection) */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-3 rounded-xl bg-surface-container-low border border-outline-variant/30 no-print">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-3 rounded-[12px] bg-[#e2e8f0] border border-[#4b5563] no-print">
         {isParent ? (
           <div className="flex items-center gap-2">
             <span className="px-3 py-1.5 rounded-lg text-xs font-bold bg-primary text-white shadow-xs flex items-center gap-1.5">
@@ -1777,7 +1777,7 @@ export const TimetableView: React.FC = () => {
                               </span>
                             </div>
                           ) : (
-                            <div className="slot-card h-full min-h-[52px] print:min-h-0 print:h-auto rounded-lg print:rounded-none bg-surface-container-lowest border border-outline-variant/30 print:border-none p-1.5 print:p-0.5 shadow-xs print:shadow-none hover:border-primary/50 transition-all flex flex-col justify-between items-center text-center">
+                            <div className="slot-card h-full min-h-[52px] print:min-h-0 print:h-auto rounded-[12px] print:rounded-none bg-[#f9fafb] border border-[#4b5563] print:border-none p-1.5 print:p-0.5 shadow-xs print:shadow-none hover:border-primary/50 transition-all flex flex-col justify-between items-center text-center">
                               <div className="slot-teacher w-full text-center">
                                 <span className="text-[10px] print:text-[7px] text-on-surface-variant print:text-gray-600 font-semibold block truncate">
                                   {slot.teacherName || 'Assigned Teacher'}
@@ -1798,13 +1798,13 @@ export const TimetableView: React.FC = () => {
                             </div>
                           )
                         ) : pDef.isBreak ? (
-                          <div className="h-full min-h-[52px] print:min-h-0 print:h-auto rounded-lg print:rounded-none bg-surface-container-low/50 border border-dashed border-outline-variant/30 print:border-none p-2 print:p-0.5 flex flex-col justify-center items-center text-center print:bg-[#fef8ee]">
+                          <div className="h-full min-h-[52px] print:min-h-0 print:h-auto rounded-[12px] print:rounded-none bg-[#eef1f4] border border-dashed border-[#4b5563] print:border-none p-2 print:p-0.5 flex flex-col justify-center items-center text-center print:bg-[#fef8ee]">
                             <span className="text-[11px] print:text-[8px] text-outline italic print:text-[#886200] print:font-bold">
                               {pDef.name || 'Break'}
                             </span>
                           </div>
                         ) : (
-                          <div className="h-full min-h-[52px] print:min-h-0 print:h-auto rounded-lg print:rounded-none border border-dashed border-outline-variant/30 print:border-none p-2 print:p-0.5 flex flex-col justify-center items-center text-center text-outline hover:text-primary hover:border-primary transition-all group">
+                          <div className="h-full min-h-[52px] print:min-h-0 print:h-auto rounded-[12px] print:rounded-none border border-dashed border-[#4b5563] print:border-none bg-[#f9fafb] p-2 print:p-0.5 flex flex-col justify-center items-center text-center text-outline hover:text-primary hover:border-primary transition-all group">
                             {canEditGrid && (
                               <div className="no-print flex flex-col items-center">
                                 <span className="material-symbols-outlined text-xs group-hover:scale-110 transition-transform">add</span>

@@ -176,9 +176,6 @@ export const FacultyAttendanceRosterCard: React.FC<FacultyAttendanceRosterCardPr
               <h2 className="text-base sm:text-lg font-black text-on-surface tracking-tight">
                 Faculty Clock-In & Compound Attendance Roster
               </h2>
-              <p className="text-xs font-semibold text-on-surface-variant mt-0.5">
-                Live biometric roll call for School Director, Head Teacher & Deputy
-              </p>
             </div>
           </div>
         </div>

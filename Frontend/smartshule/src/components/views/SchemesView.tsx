@@ -294,7 +294,7 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
   };
 
   return (
-    <div className="planning-page space-y-4 pb-12">
+    <div className="planning-page space-y-4 bg-white pb-12">
       {deleteError&&<p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{deleteError}</p>}
       {deleteNotice&&<p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">{deleteNotice}</p>}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -370,7 +370,7 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
           {!loading&&!loadError&&<p role="status" className="text-xs text-on-surface-variant">{visibleSchemes.length} {visibleSchemes.length===1?'scheme':'schemes'}{reviewOnly?' awaiting review':''}</p>}
 
           {reviewSchemes.length > 0 && !visibleSchemes.length && (
-            <div className="rounded-xl bg-surface-container-low p-6 text-sm">
+            <div className="rounded-[12px] border border-[#4b5563] bg-[#f9fafb] p-6 text-sm">
               <p>No schemes match your filters.</p>
               <button className="ui-button mt-2" onClick={clearSchemeFilters}>
                 Clear filters
@@ -379,7 +379,7 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
           )}
 
           {reviewOnly && !pendingReviews.length && (
-            <p className="rounded-xl bg-surface-container-low p-4 text-sm">
+            <p className="rounded-[12px] border border-[#4b5563] bg-[#f9fafb] p-4 text-sm">
               No scheme sessions are awaiting review.
             </p>
           )}
@@ -398,14 +398,14 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
                     {user?.role!==UserRole.CURRICULUM_TEACHER&&<button type="button" className="ui-button ui-button-danger" disabled={Boolean(deletingId)} onClick={()=>void deleteDocument('scheme',s.id,s.title)}><span className="material-symbols-outlined text-lg" aria-hidden="true">delete</span>{deletingId===s.id?'Deleting…':'Delete scheme'}</button>}
                   </>}
                   review={isApprover?<SchemeApprovalActions compact scheme={s} onReviewed={loadCurriculum}/>:undefined}>
-                  <div className="flex flex-wrap gap-2 text-xs font-medium text-on-surface-variant"><span className="rounded-lg bg-slate-50 px-3 py-2">{entries.length} lessons</span><span className="rounded-lg bg-slate-50 px-3 py-2">{new Set(entries.map(entry=>entry.weekNumber)).size} weeks planned</span></div>
-                  {preview&&<details className="text-sm"><summary className="cursor-pointer font-semibold text-primary">Lesson outline</summary><div className="mt-2 rounded-xl bg-slate-50 p-3 space-y-2"><p>Week {preview.weekNumber} · {preview.subStrandTitle}</p><p className="text-on-surface-variant">{preview.specificLearningOutcomes?.[0]||'Outcomes available in the scheme'}</p></div></details>}
+                  <div className="flex flex-wrap gap-2 text-xs font-medium text-on-surface-variant"><span className="rounded-lg border border-[#4b5563] bg-[#f9fafb] px-3 py-2">{entries.length} lessons</span><span className="rounded-lg border border-[#4b5563] bg-[#f9fafb] px-3 py-2">{new Set(entries.map(entry=>entry.weekNumber)).size} weeks planned</span></div>
+                  {preview&&<details className="text-sm"><summary className="cursor-pointer font-semibold text-primary">Lesson outline</summary><div className="mt-2 rounded-[12px] border border-[#4b5563] bg-[#f9fafb] p-3 space-y-2"><p>Week {preview.weekNumber} · {preview.subStrandTitle}</p><p className="text-on-surface-variant">{preview.specificLearningOutcomes?.[0]||'Outcomes available in the scheme'}</p></div></details>}
                   {!entries.length&&<p className="text-sm text-on-surface-variant">Add lesson allocations to continue this draft.</p>}
                   {s.reviewRemarks&&<p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"><strong>Review feedback:</strong> {s.reviewRemarks}</p>}
                 </PlanningDocumentCard>;
               })}
             </div>
-          ) : <div className="rounded-2xl border border-dashed border-outline-variant bg-white p-8 text-center space-y-2"><h2 className="font-bold">Your schemes start here</h2><p className="text-sm text-on-surface-variant">Choose New Scheme of Work to plan lessons from your saved syllabus.</p></div>)}
+          ) : <div className="rounded-[16px] border border-dashed border-[#4b5563] bg-white p-8 text-center space-y-2"><h2 className="font-bold">Your schemes start here</h2><p className="text-sm text-on-surface-variant">Choose New Scheme of Work to plan lessons from your saved syllabus.</p></div>)}
         </div>
       )}
 
@@ -443,7 +443,7 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
                 </PlanningDocumentCard>;
               })}
             </div>
-          ) : <div className="rounded-2xl border border-dashed border-outline-variant bg-white p-8 text-center space-y-2"><h2 className="font-bold">{lessonPlans.length?'No lesson plans match':'Prepare your next lesson'}</h2><p className="text-sm text-on-surface-variant">{lessonPlans.length?'Change or clear your filters to see more plans.':'Choose New Lesson Plan and start with an approved scheme.'}</p></div>)}
+          ) : <div className="rounded-[16px] border border-dashed border-[#4b5563] bg-white p-8 text-center space-y-2"><h2 className="font-bold">{lessonPlans.length?'No lesson plans match':'Prepare your next lesson'}</h2><p className="text-sm text-on-surface-variant">{lessonPlans.length?'Change or clear your filters to see more plans.':'Choose New Lesson Plan and start with an approved scheme.'}</p></div>)}
         </div>
       )}
 

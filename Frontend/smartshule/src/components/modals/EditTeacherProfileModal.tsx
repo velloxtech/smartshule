@@ -33,6 +33,10 @@ export const EditTeacherProfileModal: React.FC<EditTeacherProfileModalProps> = (
   const [qualification, setQualification] = useState('B.Ed (Science)');
   const [selectedSubjects, setSelectedSubjects] = useState<string[]>([]);
   const [customSubject, setCustomSubject] = useState('');
+  const [profilePhotoUrl, setProfilePhotoUrl] = useState('');
+  const [photoPreview, setPhotoPreview] = useState('');
+  const [photoDataUrl, setPhotoDataUrl] = useState('');
+  const [photoFileName, setPhotoFileName] = useState('teacher-profile.jpg');
 
   const [dbLearningAreas, setDbLearningAreas] = useState<BackendLearningArea[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -61,6 +65,11 @@ export const EditTeacherProfileModal: React.FC<EditTeacherProfileModalProps> = (
       setSelectedSubjects(
         Array.isArray(teacherProfile.specialization) ? teacherProfile.specialization : []
       );
+      const existingPhoto = teacherProfile.profilePhotoUrl || '';
+      setProfilePhotoUrl(existingPhoto);
+      setPhotoPreview(existingPhoto);
+      setPhotoDataUrl('');
+      setPhotoFileName('teacher-profile.jpg');
     }
 
     // Load available CBC learning areas
@@ -90,6 +99,34 @@ export const EditTeacherProfileModal: React.FC<EditTeacherProfileModalProps> = (
       setSelectedSubjects((prev) => [...prev, trimmed]);
       setCustomSubject('');
     }
+  };
+
+  const handlePhotoChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setError('Please choose an image file (JPG, PNG, or WebP).');
+      event.target.value = '';
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setError('Teacher photos must be 5 MB or smaller.');
+      event.target.value = '';
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      if (result) {
+        setPhotoPreview(result);
+        setPhotoDataUrl(result);
+        setPhotoFileName(file.name || 'teacher-profile.jpg');
+        setError(null);
+      }
+    };
+    reader.onerror = () => setError('Could not read that image. Please choose another file.');
+    reader.readAsDataURL(file);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -123,6 +160,18 @@ export const EditTeacherProfileModal: React.FC<EditTeacherProfileModalProps> = (
       const cleanPhone = phone.trim() ? formatKenyanPhone(phone) : undefined;
       const formattedTsc = tscNumber.trim() ? formatTscNumber(tscNumber) : undefined;
 
+      let savedPhotoUrl = profilePhotoUrl.trim() || undefined;
+      if (photoDataUrl) {
+        const uploadRes = await apiService.uploadPhoto({
+          imageDataOrUrl: photoDataUrl,
+          filename: photoFileName,
+        });
+        if (!uploadRes.success || !uploadRes.data) {
+          throw new Error(uploadRes.message || 'Teacher photo upload failed.');
+        }
+        savedPhotoUrl = uploadRes.data.imageUrl || uploadRes.data.photoUrl || uploadRes.data.url;
+      }
+
       const payload = {
         firstName: firstName.trim(),
         lastName: lastName.trim(),
@@ -132,6 +181,7 @@ export const EditTeacherProfileModal: React.FC<EditTeacherProfileModalProps> = (
         employeeNumber: employeeNumber.trim() || undefined,
         qualification,
         specialization: selectedSubjects,
+        profilePhotoUrl: savedPhotoUrl,
       };
 
       const res = await apiService.updateMyTeacherProfile(payload);
@@ -164,9 +214,6 @@ export const EditTeacherProfileModal: React.FC<EditTeacherProfileModalProps> = (
               </div>
               <div>
                 <h2 className="text-lg font-bold">Edit Teacher / Staff Profile</h2>
-                <p className="text-xs text-rose-100">
-                  Update personal details, contact info, TSC number, and specializations
-                </p>
               </div>
             </div>
             <button aria-label="Close" title="Close"
@@ -258,6 +305,31 @@ export const EditTeacherProfileModal: React.FC<EditTeacherProfileModalProps> = (
                   placeholder="+2547XXXXXXXX"
                   className="w-full bg-surface border border-outline-variant/30 rounded-xl p-2.5 text-sm text-on-surface focus:outline-primary focus:bg-surface font-mono"
                 />
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-outline-variant/30 bg-surface-container-low p-3.5">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full border-2 border-primary/20 bg-primary-fixed flex items-center justify-center">
+                  {photoPreview ? (
+                    <img src={photoPreview} alt="Teacher profile preview" className="h-full w-full object-cover" />
+                  ) : (
+                    <span className="material-symbols-outlined text-4xl text-primary">person</span>
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <label htmlFor="teacher-profile-photo" className="block text-xs font-bold uppercase tracking-wider text-on-surface-variant mb-1">
+                    Teacher Profile Photo
+                  </label>
+                  <input
+                    id="teacher-profile-photo"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handlePhotoChange}
+                    disabled={isLoading}
+                    className="block w-full text-xs text-on-surface-variant file:mr-3 file:rounded-lg file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-primary-container"
+                  />
+                </div>
               </div>
             </div>
           </div>

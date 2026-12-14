@@ -3,7 +3,7 @@ import {curriculumFilterOptions,type CurriculumFilterRow,type CurriculumFilters}
 interface Props {rows:CurriculumFilterRow[];value:CurriculumFilters;onChange:(value:CurriculumFilters)=>void;label?:string}
 export function CurriculumListFilters({rows,value,onChange,label='Filter curriculum work'}:Props){
  const classes=curriculumFilterOptions(rows,'class'),areas=curriculumFilterOptions(rows,'area',value.classId);
- return <section aria-label={label} className="no-print rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-3 sm:p-4">
+ return <section aria-label={label} className="no-print rounded-[16px] border border-[#4b5563] bg-[#e2e8f0] p-3 sm:p-4 shadow-[0_1px_2px_rgba(16,24,40,0.04),0_4px_12px_rgba(16,24,40,0.04)]">
   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto] lg:items-end">
    <label className="block text-xs font-semibold">Class<select className="ui-field mt-1 w-full" value={value.classId} onChange={event=>{const selected=classes.find(row=>row.id===event.target.value);onChange({classId:event.target.value,classLabel:selected?.name,areaId:''});}}>
     <option value="">All classes</option>

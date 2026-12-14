@@ -2052,7 +2052,7 @@ const coreApiService = {
     notifyGuardiansForAbsence?: boolean;
     entries: Array<{
       studentId: string;
-      status: 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED';
+      status: 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED' | 'SICK';
       remarks?: string;
     }>;
   }): Promise<ApiResponse<AttendanceRegister>> => {

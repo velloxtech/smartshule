@@ -308,7 +308,7 @@ export const AssessmentToolReports: React.FC<AssessmentReportsAndAnalyticsProps>
             e.areasRequiringSupport || '',
             e.recommendedIntervention || '',
             s.status,
-            s.source === 'TOOL_SESSION' ? 'Assessment tool session' : s.source === 'CBC_FORMATIVE' ? 'Saved CBC formative result' : 'Saved CBC summative result',
+            s.source === 'TOOL_SESSION' ? 'Assessment tool session' : s.source === 'CBC_FORMATATIVE' ? 'Saved CBC formative result' : 'Saved CBC summative result',
             s.scorePercentage ?? '',
             s.scoreIssue || '',
             s.duplicateIds?.length || 1,
