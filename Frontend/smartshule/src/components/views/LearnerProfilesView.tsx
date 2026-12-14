@@ -86,7 +86,13 @@ export const LearnerProfilesView: React.FC = () => {
         <p className="text-sm text-on-surface-variant mt-1">Open a learner’s profile and portfolio separately.</p>
       </div>
       <div className="grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)] print:block">
-        <section className={`no-print bg-surface-container-lowest rounded-2xl border border-outline-variant/30 p-4 self-start ${choosing?'block':'hidden lg:block'}`}>
+        <section className="no-print bg-surface-container-lowest rounded-2xl border border-outline-variant/30 p-4 self-start space-y-5">
+          <nav aria-label="Learner pages" className="space-y-2">
+            <h2 className="text-sm font-bold text-on-surface">Learner pages</h2>
+            {(['profile','portfolio','reports'] as const).map(section=><button key={section} type="button" disabled={!student} onClick={()=>setLearnerSection(section)} aria-current={learnerSection===section?'page':undefined} className={`w-full rounded-xl border px-3.5 py-2.5 text-left text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50 ${learnerSection===section?'border-primary bg-primary text-white':'border-outline-variant/40 bg-white text-on-surface hover:bg-surface-container-low'}`}>{section==='profile'?'Profile':section==='portfolio'?'Portfolio':'CBC Report Cards'}</button>)}
+            {student && !choosing && <button type="button" className="ui-button ui-button-secondary w-full lg:hidden" onClick={()=>setChoosing(true)}>Change learner</button>}
+          </nav>
+          {(!student || choosing) && <div>
           <label htmlFor="learner-profile-search" className="block text-sm font-semibold mb-2">Find a learner</label>
           <input id="learner-profile-search" type="search" value={search} onChange={e => setSearch(e.target.value)}
             placeholder="Name or admission number" className="ui-field" />
@@ -102,13 +108,10 @@ export const LearnerProfilesView: React.FC = () => {
               </button>)}
             </div>
           )}
+          </div>}
         </section>
         <section className="min-w-0 space-y-5">
           {!student ? <div className="no-print bg-surface-container-lowest rounded-2xl p-10 text-center text-on-surface-variant">Select a learner to open their profile or portfolio.</div> : <>
-            <div className="no-print flex flex-wrap items-center gap-2 border-b border-outline-variant/20 pb-3">
-              {(['profile','portfolio','reports'] as const).map(section=><button key={section} type="button" onClick={()=>setLearnerSection(section)} aria-current={learnerSection===section?'page':undefined} className={`px-3.5 py-2 rounded-xl text-sm font-bold border ${learnerSection===section?'bg-primary text-white border-primary':'bg-white text-on-surface border-outline-variant/40'}`}>{section==='profile'?'Profile':section==='portfolio'?'Portfolio':'CBC Report Cards'}</button>)}
-              <button type="button" className="ui-button ui-button-secondary ml-auto lg:hidden" onClick={()=>setChoosing(true)}>Change learner</button>
-            </div>
             {learnerSection==='profile' && <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 p-4 sm:p-5 space-y-4"><LearnerIdentity student={student}/><div className="border-t border-outline-variant/20 pt-4"><p className="text-sm text-on-surface-variant">Personal details, family contacts and learning support information.</p><button type="button" className="ui-button ui-button-primary mt-3" onClick={()=>setProfileOpen(true)}>Open full profile</button></div></div>}
             {learnerSection==='portfolio' && <div className="space-y-6"><LearnerAssessmentPortfolioPanel studentId={student.id}/><LearnerVisualPortfolio studentId={student.id}/></div>}
             {learnerSection==='reports' && <>
