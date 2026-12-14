@@ -21,8 +21,8 @@ const SchoolCalendarPlanView=lazy(()=>import('./components/views/SchoolCalendarP
 const LandingPage=lazy(()=>import('./components/landing/LandingPage').then(module=>({default:module.LandingPage})));
 import { LoginPage } from './components/auth/LoginPage';
 import { Sidebar } from './components/Sidebar';
-import { Header } from './components/Header';
 import { SchoolMasthead } from './components/SchoolMasthead';
+import { Header } from './components/Header';
 const LearnerSupportView=lazy(()=>import('./components/views/LearnerSupportView').then(module=>({default:module.LearnerSupportView})));
 const DashboardView=lazy(()=>import('./components/views/DashboardView').then(module=>({default:module.DashboardView})));
 
@@ -1024,7 +1024,6 @@ export default function App() {
     return (
       <div className="school-portal min-h-screen bg-surface text-on-surface">
         <SchoolPrintLetterhead scope={user?.id}/>
-        <SchoolMasthead />
         <div className="relative z-50 print:hidden"><Sidebar
           currentTab="archived-records"
           onSelectTab={navigateFromArchive}

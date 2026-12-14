@@ -593,7 +593,7 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
   });
 
   return (
-    <div className="space-y-6 pb-16">
+    <div className="space-y-6 bg-white pb-16">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -727,7 +727,7 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search faculty name, TSC, EMP..."
-              className="w-full pl-9 pr-4 py-1.5 text-xs bg-surface-container-lowest border border-outline-variant/30 rounded-lg focus:outline-primary shadow-xs"
+              className="w-full pl-9 pr-4 py-1.5 text-xs bg-[#f9fafb] border border-[#4b5563] rounded-lg focus:outline-primary shadow-xs"
             />
           </div>
         )}
@@ -737,7 +737,7 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
       {activeTab === 'roster' && (
         <>
           {filteredTeachers.length === 0 ? (
-            <div className="py-16 text-center text-on-surface-variant bg-surface-container-lowest rounded-2xl border border-outline-variant/30 p-8">
+            <div className="py-16 text-center text-on-surface-variant bg-white rounded-2xl border border-[#4b5563] p-8">
               <span className="material-symbols-outlined text-5xl text-outline mb-2">person_off</span>
               <p className="font-bold text-base text-on-surface">No staff match this view</p>
               <p className="text-xs text-outline">Adjust your search or category to find staff.</p>
@@ -749,7 +749,7 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
                 return (
                   <div
                     key={t.id}
-                    className="bg-surface-container-lowest rounded-xl p-5 shadow-xs border border-outline-variant/30 flex flex-col justify-between hover:shadow-md transition-all"
+                    className="bg-[#e2e8f0] rounded-[16px] p-5 border border-[#4b5563] shadow-[0_1px_2px_rgba(16,24,40,0.04),0_4px_12px_rgba(16,24,40,0.04)] hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(16,24,40,0.08),0_2px_6px_rgba(16,24,40,0.05)] transition-all duration-200 flex flex-col justify-between min-w-0"
                   >
                     <div>
                       <div className="flex items-start justify-between">
@@ -844,7 +844,7 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
 
       {/* VIEW TAB 2: CORRECTION REQUESTS REVIEW */}
       {activeTab === 'corrections' && (
-        <div className="bg-surface-container-lowest rounded-2xl p-6 border border-outline-variant/30 shadow-xs space-y-4">
+        <div className="bg-white rounded-2xl p-6 border border-[#4b5563] shadow-xs space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-outline-variant/20 pb-3">
             <div>
               <h2 className="text-base font-bold text-on-surface">Teacher Profile Correction Requests</h2>
@@ -886,7 +886,7 @@ export const TeachersView: React.FC<TeachersViewProps> = ({
               {filteredCorrectionRequests.map((req) => (
                 <div
                   key={req.id}
-                  className="p-4 rounded-xl border border-outline-variant/25 bg-surface-container-low hover:bg-surface-container transition-all flex flex-col md:flex-row items-start md:items-center justify-between gap-4 text-xs"
+                  className="p-4 rounded-[12px] border border-[#4b5563] bg-[#e2e8f0] hover:bg-[#d9e0e8] transition-all flex flex-col md:flex-row items-start md:items-center justify-between gap-4 text-xs"
                 >
                   <div className="space-y-1.5 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">

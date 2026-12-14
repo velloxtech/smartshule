@@ -60,6 +60,12 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
   const [resolvedAssignedClass, setResolvedAssignedClass] = useState<string>('Assigned Subject Teacher');
   const [loading, setLoading] = useState(true);
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
+  const [liveNow, setLiveNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setLiveNow(new Date()), 30000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const todayDate = new Date().toISOString().split('T')[0];
 
@@ -314,12 +320,16 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
   const todayWeekday = weekdayNames[new Date().getDay()];
   const todaySlots = mySlots.filter((s) => String(s.dayOfWeek || '').toUpperCase() === todayWeekday);
   const displayedSlots = (todaySlots.length > 0 ? todaySlots : mySlots).slice(0, 4);
-  const nowHHMM = new Date().toTimeString().slice(0, 5);
-  const formattedTodayHeader = new Date().toLocaleDateString('en-KE', {
+  const nowHHMM = liveNow.toTimeString().slice(0, 5);
+  const formattedTodayHeader = liveNow.toLocaleDateString('en-KE', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
     year: 'numeric',
+  });
+  const formattedCurrentTime = liveNow.toLocaleTimeString('en-KE', {
+    hour: '2-digit',
+    minute: '2-digit',
   });
 
   const downloadRosterPDF = async () => {
@@ -481,6 +491,11 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
                 <span>{assignedClass}</span>
                 <span>·</span>
                 <span>{formattedTodayHeader}</span>
+                <span aria-hidden="true">·</span>
+                <span className="inline-flex items-center gap-1 font-semibold text-white">
+                  <span className="material-symbols-outlined text-[14px]" aria-hidden="true">schedule</span>
+                  <span>{formattedCurrentTime}</span>
+                </span>
                 {currentContext?.currentTerm?.name && (
                   <>
                     <span>·</span>

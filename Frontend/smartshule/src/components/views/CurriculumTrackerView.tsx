@@ -759,7 +759,7 @@ export const CurriculumTrackerView: React.FC<CurriculumTrackerViewProps> = ({ on
   };
 
   return (
-    <div className="w-full space-y-6 pb-12">
+    <div className="w-full space-y-6 bg-white pb-12">
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 no-print">
         <div>
@@ -793,7 +793,7 @@ export const CurriculumTrackerView: React.FC<CurriculumTrackerViewProps> = ({ on
         </div>
       </div>
 
-      <div className="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-4 shadow-xs flex flex-col md:flex-row gap-4 items-center justify-between no-print">
+      <div className="bg-[#e2e8f0] border border-[#4b5563] rounded-[16px] p-4 shadow-[0_1px_2px_rgba(16,24,40,0.04),0_4px_12px_rgba(16,24,40,0.04)] flex flex-col md:flex-row gap-4 items-center justify-between no-print">
         <div className="flex items-center gap-2 w-full md:w-auto">
           <label className="text-xs font-bold text-on-surface-variant uppercase tracking-wider flex items-center gap-1.5">
             <span className="material-symbols-outlined text-primary text-[18px]">auto_stories</span>
@@ -833,7 +833,7 @@ export const CurriculumTrackerView: React.FC<CurriculumTrackerViewProps> = ({ on
 
       {/* OVERALL CURRICULUM PROGRESS BAR & 3-STEP INSTRUCTIONAL PIPELINE */}
       {selectedTracker && (
-        <div className="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-5 shadow-xs space-y-4 no-print">
+        <div className="bg-[#e2e8f0] border border-[#4b5563] rounded-[16px] p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04),0_4px_12px_rgba(16,24,40,0.04)] space-y-4 no-print">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
@@ -844,7 +844,7 @@ export const CurriculumTrackerView: React.FC<CurriculumTrackerViewProps> = ({ on
                 {selectedTracker.subjectName} · {selectedTracker.className} {selectedTracker.streamName ? `· ${selectedTracker.streamName}` : ''} · Whole Curriculum Term Progression
               </p>
             </div>
-            <div className="flex items-baseline gap-2 bg-surface px-3.5 py-1.5 rounded-xl border border-outline-variant/30">
+            <div className="flex items-baseline gap-2 bg-[#f9fafb] px-3.5 py-1.5 rounded-xl border border-[#4b5563]">
               <span className="text-2xl font-black text-primary">{completionPercentage}%</span>
               <span className="text-xs font-bold text-on-surface-variant">Curriculum Covered</span>
             </div>
@@ -877,7 +877,7 @@ export const CurriculumTrackerView: React.FC<CurriculumTrackerViewProps> = ({ on
           {/* 3-Step Process Summary Metric Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-outline-variant/20">
             {/* 1. Planned */}
-            <div className="flex items-center gap-3 p-3 rounded-xl bg-surface border border-outline-variant/30">
+            <div className="flex items-center gap-3 p-3 rounded-[12px] bg-[#f9fafb] border border-[#4b5563]">
               <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
                 <span className="material-symbols-outlined text-xl">assignment</span>
               </div>
@@ -896,7 +896,7 @@ export const CurriculumTrackerView: React.FC<CurriculumTrackerViewProps> = ({ on
             </div>
 
             {/* 2. Taught */}
-            <div className="flex items-center gap-3 p-3 rounded-xl bg-surface border border-outline-variant/30">
+            <div className="flex items-center gap-3 p-3 rounded-[12px] bg-[#f9fafb] border border-[#4b5563]">
               <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
                 <span className="material-symbols-outlined text-xl">school</span>
               </div>
@@ -915,7 +915,7 @@ export const CurriculumTrackerView: React.FC<CurriculumTrackerViewProps> = ({ on
             </div>
 
             {/* 3. Reflection */}
-            <div className="flex items-center gap-3 p-3 rounded-xl bg-surface border border-outline-variant/30">
+            <div className="flex items-center gap-3 p-3 rounded-[12px] bg-[#f9fafb] border border-[#4b5563]">
               <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-800 flex items-center justify-center shrink-0">
                 <span className="material-symbols-outlined text-xl">psychology</span>
               </div>
@@ -955,7 +955,7 @@ export const CurriculumTrackerView: React.FC<CurriculumTrackerViewProps> = ({ on
 
       {/* WEEKLY TAB */}
       {activeTab === 'weekly' && selectedTracker && (
-        <div className="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl shadow-sm overflow-hidden print-full-width">
+        <div className="bg-white border border-[#4b5563] rounded-[16px] shadow-[0_1px_2px_rgba(16,24,40,0.04),0_4px_12px_rgba(16,24,40,0.04)] overflow-hidden print-full-width">
           <ResponsiveTable className="overflow-x-auto">
             <table className="min-w-full text-left text-sm print-table">
               <thead className="bg-surface/80 border-b border-outline-variant/30">
@@ -1084,7 +1084,7 @@ export const CurriculumTrackerView: React.FC<CurriculumTrackerViewProps> = ({ on
           
           <div className="space-y-4">
             {filteredDailyLogs.map((log) => (
-              <div key={log.id} className="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-5 shadow-xs">
+              <div key={log.id} className="bg-[#e2e8f0] border border-[#4b5563] rounded-[16px] p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04),0_4px_12px_rgba(16,24,40,0.04)]">
                 <div className="flex justify-between border-b border-outline-variant/30 pb-3 mb-3">
                   <div className="font-bold text-xs bg-surface-container-low px-3 py-1 rounded-xl text-on-surface">
                     {log.date} ({log.dayOfWeek}) · Wk {log.weekNumber}
@@ -1102,7 +1102,7 @@ export const CurriculumTrackerView: React.FC<CurriculumTrackerViewProps> = ({ on
                   </div>
                 </div>
                 <h4 className="text-sm font-bold text-on-surface">{log.strand} &mdash; <span className="font-semibold text-on-surface-variant">{log.subStrand}</span></h4>
-                <div className="mt-2 text-xs text-on-surface-variant bg-surface p-2.5 rounded-xl border border-outline-variant/30">
+                <div className="mt-2 text-xs text-on-surface-variant bg-[#f9fafb] p-2.5 rounded-[12px] border border-[#4b5563]">
                   <strong className="block">Outcomes Taught:</strong> {log.learningOutcomesTaught}
                 </div>
                 {log.reflection && (
@@ -1128,7 +1128,7 @@ export const CurriculumTrackerView: React.FC<CurriculumTrackerViewProps> = ({ on
           </div>
           <div className="space-y-4">
             {filteredLeadershipLogs.map((log) => (
-              <div key={`${log.trackerId}-${log.id}`} className="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-5 shadow-xs">
+              <div key={`${log.trackerId}-${log.id}`} className="bg-[#e2e8f0] border border-[#4b5563] rounded-[16px] p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04),0_4px_12px_rgba(16,24,40,0.04)]">
                 <div className="flex items-center justify-between border-b border-outline-variant/30 pb-3 mb-3">
                   <div className="flex gap-2">
                     <span className="px-3 py-1 bg-primary/10 text-primary font-bold text-xs rounded-xl">{log.subjectName}</span>

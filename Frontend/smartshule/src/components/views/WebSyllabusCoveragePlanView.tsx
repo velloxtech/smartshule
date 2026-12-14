@@ -306,7 +306,7 @@ export function WebSyllabusCoveragePlanView({
 
   return (
     <div
-      className="w-full space-y-4 min-w-0 text-stone-900"
+      className="w-full space-y-4 min-w-0 bg-white text-stone-900"
       data-presentation="web"
     >
       {/* Maroon Hero Header */}
@@ -401,7 +401,7 @@ export function WebSyllabusCoveragePlanView({
       {/* Step 1: Teaching Context Card */}
       {screen === 'areas' && (
         <section
-          className="rounded-xl border border-stone-200 bg-white p-4"
+          className="rounded-[16px] border border-[#4b5563] bg-[#e2e8f0] p-4 shadow-[0_1px_2px_rgba(16,24,40,0.04),0_4px_12px_rgba(16,24,40,0.04)]"
           aria-label="Planning context"
         >
           {mode!=='workspace'&&<h2 className="mb-3 text-base font-semibold text-stone-900">Term and class</h2>}
@@ -523,10 +523,10 @@ export function WebSyllabusCoveragePlanView({
       {/* Assigned Learning Areas — Compact 2-Per-Row Cards */}
       {mode !== 'workspace' && screen === 'areas' && (
         <section
-          className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-xs"
+          className="overflow-hidden rounded-[16px] border border-[#4b5563] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04),0_4px_12px_rgba(16,24,40,0.04)]"
           aria-label="Assigned learning areas"
         >
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-stone-200 bg-rose-950/[0.02] p-5">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#4b5563] bg-[#f9fafb] p-5">
             <div>
               <h2 className="text-base font-bold text-stone-900">
                 {mode === 'monitoring' && admin ? 'Class subject coverage' : coverageMode === 'class' ? 'My class coverage' : 'My subjects'}
@@ -581,7 +581,7 @@ export function WebSyllabusCoveragePlanView({
                     return (
                       <article
                         key={a.learningAreaId}
-                        className="min-w-0 flex flex-col justify-between rounded-xl border border-stone-200 bg-white p-4 shadow-xs hover:border-rose-900/35 transition-colors space-y-3"
+                        className="min-w-0 flex flex-col justify-between rounded-[16px] border border-[#4b5563] bg-[#e2e8f0] p-4 shadow-[0_1px_2px_rgba(16,24,40,0.04),0_4px_12px_rgba(16,24,40,0.04)] hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(16,24,40,0.08),0_2px_6px_rgba(16,24,40,0.05)] transition-all duration-200 space-y-3"
                       >
                         <div className="space-y-2">
                           {/* Card Header: Subject Name & Status Badge */}
@@ -605,7 +605,7 @@ export function WebSyllabusCoveragePlanView({
                           {mode === 'monitoring' && <SubjectCoverageProgress subject={a.name} progress={a.coverageProgress} />}
 
                           {/* Compact Lesson Allocation Strip */}
-                          <div className="flex items-center justify-between rounded-lg bg-stone-50 px-3 py-2 text-xs">
+                          <div className="flex items-center justify-between rounded-[12px] border border-[#4b5563] bg-[#f9fafb] px-3 py-2 text-xs">
                             <span className="text-stone-600">
                               <strong className="font-bold text-stone-900">
                                 {a.required ?? '—'}
@@ -694,7 +694,7 @@ export function WebSyllabusCoveragePlanView({
       )}
 
       {mode !== 'workspace' && canInspectPlans && screen === 'areas' && (
-        <details className="rounded-xl border border-stone-200 bg-white px-4 py-3"><summary className="cursor-pointer text-sm font-semibold">Saved syllabus plans</summary><div className="mt-3"><SavedSyllabusPlans year={year} term={term} yearName={years.find(y => y.id === year)?.name || ''}
+        <details className="rounded-[16px] border border-[#4b5563] bg-[#e2e8f0] px-4 py-3 shadow-[0_1px_2px_rgba(16,24,40,0.04),0_4px_12px_rgba(16,24,40,0.04)]"><summary className="cursor-pointer text-sm font-semibold">Saved syllabus plans</summary><div className="mt-3"><SavedSyllabusPlans year={year} term={term} yearName={years.find(y => y.id === year)?.name || ''}
           termName={terms.find(t => t.id === term)?.name || ''} classes={classes} refreshKey={workspace}
           monitoring={mode === 'monitoring'} onNavigateTab={onNavigateTab} /></div></details>
       )}

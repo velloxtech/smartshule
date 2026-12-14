@@ -258,7 +258,7 @@ export const LearningAreasView: React.FC<{onNavigateTab?:(tab:string)=>void}> = 
   };
 
   return (
-    <div className="space-y-6 pb-16">
+    <div className="space-y-6 bg-white pb-16">
       <label className="block text-sm font-semibold">Planning academic year
         <select aria-label="Learning area assignment academic year" className="ui-field mt-2" value={selectedYearId} onChange={event=>{setSelectedYearId(event.target.value);setIsAssignLeadOpen(false);}}>
           {academicYears.map(year=><option key={year.id} value={year.id}>{year.name}{year.isCurrent?' · Current':''}</option>)}
@@ -319,13 +319,13 @@ export const LearningAreasView: React.FC<{onNavigateTab?:(tab:string)=>void}> = 
                 placeholder="Search subject or code..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-8 pr-3 py-1.5 text-xs bg-surface border border-outline-variant/30 rounded-xl focus:outline-primary"
+                className="pl-8 pr-3 py-1.5 text-xs bg-[#f9fafb] border border-[#4b5563] rounded-xl focus:outline-primary"
               />
             </div>
             <select
               value={selectedGradeFilter}
               onChange={(e) => setSelectedGradeFilter(e.target.value)}
-              className="py-1.5 px-3 text-xs font-semibold bg-surface border border-outline-variant/30 rounded-xl focus:outline-primary cursor-pointer"
+              className="py-1.5 px-3 text-xs font-semibold bg-[#f9fafb] border border-[#4b5563] rounded-xl focus:outline-primary cursor-pointer"
             >
               <option value="ALL">All Grades ({learningAreas.length})</option>
               <option value="PLAYGROUP">Playgroup</option>
@@ -345,16 +345,16 @@ export const LearningAreasView: React.FC<{onNavigateTab?:(tab:string)=>void}> = 
         </div>
 
         {loading ? (
-          <div className="py-16 text-center text-xs text-on-surface-variant bg-[#F8F5F5] rounded-2xl border border-outline-variant/30">Loading learning areas...</div>
+          <div className="py-16 text-center text-xs text-on-surface-variant bg-white rounded-2xl border border-[#4b5563]">Loading learning areas...</div>
         ) : filteredAreas.length === 0 ? (
-          <div className="py-16 text-center text-on-surface-variant bg-[#F8F5F5] rounded-2xl border border-outline-variant/30 p-8">
+          <div className="py-16 text-center text-on-surface-variant bg-white rounded-2xl border border-[#4b5563] p-8">
             <p className="font-bold text-sm text-on-surface mt-2">No subjects found</p>
             <p className="text-xs text-on-surface-variant mt-1">Adjust your search or filter, or click "Create Subject Offering" to add a new learning area.</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredAreas.map((la) => (
-              <div key={la.id} className="bg-[#F8F5F5] rounded-2xl p-5 shadow-xs border border-outline-variant/30 flex flex-col justify-between hover:shadow-md transition-all">
+              <div key={la.id} className="bg-[#e2e8f0] rounded-[16px] p-5 border border-[#4b5563] shadow-[0_1px_2px_rgba(16,24,40,0.04),0_4px_12px_rgba(16,24,40,0.04)] hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(16,24,40,0.08),0_2px_6px_rgba(16,24,40,0.05)] transition-all duration-200 flex flex-col justify-between min-w-0">
                 <div>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-1.5">
@@ -387,22 +387,22 @@ export const LearningAreasView: React.FC<{onNavigateTab?:(tab:string)=>void}> = 
                     const isAssigned = leadName && leadName !== 'Unassigned';
 
                     return (
-                      <div className="mt-4 pt-3 border-t border-outline-variant/80 space-y-2 text-xs">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-1.5 min-w-0">
+                      <div className="mt-4 rounded-[12px] border border-[#4b5563] bg-[#f9fafb] p-3 space-y-2 text-xs">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <div className="flex min-w-0 flex-1 basis-[160px] items-center gap-1.5">
                             <span className="material-symbols-outlined text-[15px] text-primary">psychology</span>
                             <span className="text-on-surface-variant font-medium shrink-0">Subject Lead:</span>
                             {isAssigned ? (
-                              <span className="font-bold text-primary bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded text-[11px] truncate">
+                              <span className="min-w-0 truncate rounded border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[11px] font-bold text-primary">
                                 {leadName}
                               </span>
                             ) : (
-                              <span className="text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded text-[10px] font-medium">
+                              <span className="shrink-0 rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">
                                 Unassigned
                               </span>
                             )}
                           </div>
-                          <div className="flex items-center gap-1 shrink-0">
+                          <div className="ml-auto flex shrink-0 items-center gap-1">
                             {canManageAssignments && <button
                               onClick={() =>
                                 openAssignLeadModal(
@@ -412,7 +412,7 @@ export const LearningAreasView: React.FC<{onNavigateTab?:(tab:string)=>void}> = 
                                   activeLead?.teacherId || la.teacherId
                                 )
                               }
-                              className="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+                              className="whitespace-nowrap text-[11px] font-semibold text-primary hover:underline cursor-pointer"
                             >
                               Assign teacher
                             </button>}
@@ -427,7 +427,7 @@ export const LearningAreasView: React.FC<{onNavigateTab?:(tab:string)=>void}> = 
                         </div>
                         <div className="space-y-2" aria-label={`${la.name} teaching assignments`}>
                           {subjectAssignments.filter(a => a.isActive && a.academicYearId === selectedYearId && a.learningAreaId === la.id && a.classRoomId).map(a => (
-                            <div key={a.id} className="rounded-lg border border-outline-variant/30 bg-surface-container-lowest p-2 flex items-start justify-between gap-2">
+                            <div key={a.id} className="rounded-lg border border-[#4b5563] bg-white p-2 flex items-start justify-between gap-2">
                               <div><p className="font-semibold text-on-surface">{a.teacherName || a.teacherId}</p><p className="text-on-surface-variant">{a.className || classes.find(c => c.id === a.classRoomId)?.name} · {a.streamName || 'All streams'}</p><p className="text-on-surface-variant">{a.role === 'SUBJECT_LEAD' ? 'Subject lead' : 'Subject teacher'} · From {a.effectiveFrom || 'start of year'}</p></div>
                               {canManageAssignments && <button type="button" disabled={Boolean(removingAssignmentId)} onClick={() => handleRemoveAssignment(a.id)} className="text-rose-700 font-semibold disabled:opacity-50">{removingAssignmentId === a.id ? 'Removing…' : 'Remove'}</button>}
                             </div>

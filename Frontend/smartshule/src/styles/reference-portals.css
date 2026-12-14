@@ -1,7 +1,7 @@
 /* Screenshot-inspired portal presentation. Screen-only rules leave school documents intact. */
 @media screen {
   .school-portal {
-    --portal-masthead-height: 104px;
+    --portal-masthead-height: 68px;
     --portal-toolbar-height: 56px;
     --portal-brand: #790c2b;
     --portal-brand-dark: #600c23;
@@ -25,6 +25,7 @@
     background: #fff;
     color: var(--portal-brand);
     border-bottom: 2px solid var(--portal-brand);
+    display: flex;
   }
   .school-masthead-identity { display: flex; flex: 1; align-items: center; gap: 22px; min-width: 0; }
   .school-masthead-identity img { width: 90px; height: 84px; object-fit: contain; flex-shrink: 0; }
@@ -44,7 +45,6 @@
   .school-portal .portal-footer { box-shadow: none; background: var(--portal-brand); padding-block: 13px; }
   .school-portal #main-sidebar { background: linear-gradient(180deg, #790c2b, #650c26); border: 0; box-shadow: none; color: #fff; }
   .school-portal #main-sidebar > div:first-child { background: transparent; border-color: #ffffff30; }
-  .school-portal #main-sidebar > div:first-child img { display: none; }
   .school-portal #main-sidebar > div:first-child > div > div:last-child { display: none; }
   .school-portal #main-sidebar :is(button, summary) { color: #fff; }
   .school-portal #main-sidebar :is(button, summary) .material-symbols-outlined,
@@ -102,6 +102,52 @@
   .reference-teacher .teacher-summary > button > span { width: 60px; height: 60px; background: transparent; color: var(--portal-brand); }
   .reference-teacher .teacher-summary > button > span .material-symbols-outlined { font-size: 48px; }
   .reference-teacher :is(h2, h3) { font-size: 17px; }
+
+  /* Compact teacher welcome bar: roughly half the previous vertical footprint. */
+  .reference-teacher .teacher-welcome-strip {
+    padding-block: 7px;
+    padding-inline: 12px;
+  }
+  .reference-teacher .teacher-welcome-strip .h-10 {
+    width: 32px;
+    height: 32px;
+  }
+  .reference-teacher .teacher-welcome-strip .h-10 .material-symbols-outlined {
+    font-size: 18px;
+  }
+  .reference-teacher .teacher-welcome-strip button {
+    padding-block: 5px;
+  }
+
+  /* Teacher workspace: softer grey canvas and quieter surfaces than the global portal shell. */
+  .school-portal:has(.reference-teacher) {
+    --portal-canvas: #e5e7eb;
+    --portal-line: #d1d5db;
+  }
+  .reference-teacher {
+    color: #303744;
+  }
+  .reference-teacher :is(.bg-surface-container-lowest, .bg-white) {
+    background-color: #f8f8f9;
+  }
+  .reference-teacher .bg-surface-container-low {
+    background-color: #f0f1f3;
+  }
+  .reference-teacher .bg-surface-container,
+  .reference-teacher .bg-surface-container-high {
+    background-color: #e6e8eb;
+  }
+  .reference-teacher .border-outline-variant\/40,
+  .reference-teacher .border-outline-variant\/30,
+  .reference-teacher .border-outline-variant\/25 {
+    border-color: #d1d5db;
+  }
+  .reference-teacher .bg-primary {
+    background-color: #84243f;
+  }
+  .reference-teacher .text-primary {
+    color: #84243f;
+  }
   .reference-admin .admin-summary > button:nth-child(1) { background: #fff5f8; }
   .reference-admin .admin-summary > button:nth-child(2) { background: #f0f1fe; }
   .reference-admin .admin-summary > button:nth-child(3) { background: #edf8f5; }
@@ -175,4 +221,93 @@
   .reference-parent .parent-overview h2 { font-size: 16px; }
   .reference-assessments .assessment-template-list article { grid-template-columns: minmax(0,1fr); gap: 10px; }
   .reference-assessments .assessment-template-list article > button { justify-self: start; }
+}
+
+/* Compact screenshot-inspired two-row header. */
+@media screen and (min-width: 48rem) {
+  .school-portal {
+    --portal-masthead-height: 68px;
+    --portal-toolbar-height: 38px;
+  }
+  .school-portal .school-masthead {
+    height: var(--portal-masthead-height);
+    min-height: var(--portal-masthead-height);
+    gap: 16px;
+    padding: 5px 12px;
+  }
+  .school-portal .school-masthead-identity { gap: 12px; }
+  .school-portal .school-masthead-identity img { width: 64px; height: 58px; }
+  .school-portal .school-masthead-identity > div { padding-left: 14px; }
+  .school-portal .school-masthead-name { font-size: 30px; }
+  .school-portal .school-masthead-identity p { margin-top: 2px; font-size: 15px; }
+  .school-portal .school-masthead-portal { gap: 7px; padding: 8px 14px; border-radius: 6px; font-size: 16px; }
+  .school-portal .school-masthead-portal .material-symbols-outlined { font-size: 24px; }
+  .school-portal .school-masthead-user { gap: 7px; padding-left: 12px; max-width: 190px; }
+  .school-portal .school-masthead-avatar { width: 36px; height: 36px; font-size: 24px; }
+  .school-portal .school-masthead-user strong { font-size: 12px; }
+  .school-portal .school-masthead-user div > span { font-size: 10px; margin-top: 1px; }
+  .school-portal .school-masthead-chevron { font-size: 18px; }
+  .school-portal .portal-header { top: var(--portal-masthead-height); height: var(--portal-toolbar-height); min-height: var(--portal-toolbar-height); z-index: 50; }
+  .school-portal .portal-header-actions { gap: 4px; align-items: center; }
+  .school-portal .portal-header-actions > button,
+  .school-portal .portal-header-actions > div > button {
+    height: 30px;
+    min-height: 0;
+    padding: 4px;
+    line-height: 1;
+  }
+  .school-portal .portal-header-actions .material-symbols-outlined { font-size: 18px; }
+  .school-portal .portal-header-actions .portal-profile-toggle {
+    height: 30px;
+    min-height: 0;
+    padding: 1px 6px;
+  }
+  .school-portal .portal-header-actions .portal-profile-toggle > div:first-child {
+    width: 28px;
+    height: 28px;
+  }
+  .school-portal .portal-term-toggle {
+    height: 30px;
+    min-height: 0;
+    padding-block: 4px;
+    padding-inline: 8px;
+  }
+  .school-portal #main-sidebar { top: var(--portal-masthead-height); }
+  .school-portal #main-sidebar > div:first-child { height: var(--portal-toolbar-height); justify-content: flex-end; }
+  .school-portal #main-sidebar > div:first-child > div { display: none; }
+  .school-portal #main-sidebar > div:first-child img { display: none; }
+  .school-portal #main-sidebar > div:first-child > div > div:last-child { display: none; }
+
+}
+
+@media screen and (max-width: 47.999rem) {
+  .school-portal { --portal-masthead-height: 76px; }
+  .school-portal .school-masthead { display: flex; }
+  .school-portal .portal-header { top: 0; z-index: 50; }
+  .school-portal #main-sidebar { top: 0; }
+  .school-portal .portal-header-profile { position: fixed; top: 14px; right: 8px; z-index: 60; }
+  .school-portal .portal-header-profile .portal-profile-toggle { min-width: 0; height: 30px; padding: 1px 6px; background: transparent; border-color: transparent; }
+  .school-portal .portal-header-profile .portal-profile-toggle > div:first-child { width: 28px; height: 28px; background: var(--portal-brand); color: white; border-color: var(--portal-brand); }
+  .school-portal .portal-header-profile .portal-profile-toggle > div:nth-child(2) { display: none; }
+  .school-portal .portal-header-profile .portal-profile-toggle > span { display: inline-flex; color: var(--portal-brand); }
+}
+
+/* Keep the sidebar's compact brand row hidden when the full masthead is visible. */
+@media screen and (min-width: 48rem) {
+  .school-portal #main-sidebar > div:first-child {
+    height: var(--portal-toolbar-height);
+    justify-content: flex-end;
+  }
+  .school-portal #main-sidebar > div:first-child > div { display: none; }
+  .school-portal #main-sidebar > div:first-child img { display: none; }
+  .school-portal #main-sidebar > div:first-child > div > div:last-child { display: none; }
+  .school-portal .portal-header-profile { position: fixed; top: 14px; right: 12px; z-index: 60; }
+  .school-portal .portal-header-profile .portal-profile-toggle { min-width: 174px; height: 36px; padding: 2px 7px; background: transparent; border-color: transparent; color: #191827; }
+  .school-portal .portal-header-profile .portal-profile-toggle:hover { background: #f4f1f3; }
+  .school-portal .portal-header-profile .portal-profile-toggle > div:first-child { width: 32px; height: 32px; background: var(--portal-brand); color: white; border-color: var(--portal-brand); }
+  .school-portal .portal-header-profile .portal-profile-toggle > div:nth-child(2) { display: flex; }
+  .school-portal .portal-header-profile .portal-profile-toggle > div:nth-child(2) span:first-child { color: #191827; }
+  .school-portal .portal-header-profile .portal-profile-toggle > div:nth-child(2) span:last-child { color: #526174; }
+  .school-portal .portal-header-profile .portal-profile-toggle > span { display: inline-flex; color: var(--portal-brand); }
+
 }

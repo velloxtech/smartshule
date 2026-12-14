@@ -535,7 +535,7 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
 
           {/* User Profile Menu */}
-          <div className="relative">
+          <div className="fixed top-3 right-3 z-[60] portal-header-profile">
             <button
               onClick={() => setUserMenuOpen(!userMenuOpen)}
               className="portal-profile-toggle flex items-center gap-2 py-1 px-2.5 rounded-xl bg-primary-container hover:bg-primary-container transition-colors cursor-pointer border border-white/20 text-white"

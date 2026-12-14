@@ -1,7 +1,7 @@
 import {useEffect,useRef} from 'react';
 
-export function useDialogFocus(open:boolean,onClose:()=>void,busy=false){
-  const ref=useRef<HTMLElement|null>(null);
+export function useDialogFocus<T extends HTMLElement = HTMLDivElement>(open:boolean,onClose:()=>void,busy=false){
+  const ref=useRef<T|null>(null);
   const state=useRef({onClose,busy});state.current={onClose,busy};
   useEffect(()=>{
     if(!open)return;
