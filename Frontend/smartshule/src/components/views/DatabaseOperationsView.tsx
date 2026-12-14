@@ -295,7 +295,7 @@ export function DatabaseOperationsView({ recovery = false, onExit }: { recovery?
 
         <section>
           <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
-            <div><h2 className="text-lg font-bold">Configured databases</h2><p className="mt-1 text-sm text-on-surface-variant">Test a connection before using it as a recovery destination.</p></div>
+            <div><h2 className="text-lg font-bold">Configured databases</h2><p className="mt-1 text-sm text-on-surface-variant">Check reachability here. Schema and account compatibility are validated after restoring a backup or before switching.</p></div>
             <span className="rounded-full bg-surface-container-low px-3 py-1 text-xs font-semibold text-on-surface-variant">{status.profiles.length} configured</span>
           </div>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{status.profiles.map((profile) => {
@@ -309,7 +309,7 @@ export function DatabaseOperationsView({ recovery = false, onExit }: { recovery?
               </div>
               {tests[profile.id] && <p className="mt-4 rounded-xl bg-success-container px-3 py-2 text-xs font-medium text-on-success-container">{tests[profile.id]}</p>}
               <div className="mt-4 flex flex-wrap gap-2 border-t border-outline-variant/40 pt-4">
-                <button disabled={running} className="ui-button inline-flex items-center gap-2" onClick={() => action(async () => { const result = await api.test(profile.id); setTests((previous) => ({ ...previous, [profile.id]: `Compatible · ${result.students} learners · ${new Date(result.checkedAt).toLocaleString()}` })); })}><PlugZap size={15} /> Test connection</button>
+                <button disabled={running} className="ui-button inline-flex items-center gap-2" onClick={() => action(async () => { const result = await api.test(profile.id); const schemaStatus = result.coreTablesPresent ? `Core tables present · ${result.students} learners` : 'Core SmartShule tables missing'; setTests((previous) => ({ ...previous, [profile.id]: `${result.connected ? 'Reachable' : 'Unavailable'} · ${result.writable ? 'writable' : 'read-only'} · ${schemaStatus} · ${new Date(result.checkedAt).toLocaleString()}` })); })}><PlugZap size={15} /> Test connection</button>
                 {!isActive && <button disabled={running} className="ui-button ui-button-primary inline-flex items-center gap-2" onClick={() => changeDatabase(profile.id, profile.label)}><ArrowRight size={15} /> Switch to this DB</button>}
               </div>
             </article>;

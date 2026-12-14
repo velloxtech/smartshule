@@ -13,6 +13,23 @@ import { UserRole } from '../../../core/domain/user/User';
 
 export interface DatabaseActor { userId: string; schoolId?: string; role: UserRole; recovery?: boolean }
 export interface DatabaseJob { id: string; type: string; status: 'RUNNING' | 'COMPLETED' | 'FAILED'; stage: string; startedAt: string; recovery?: boolean; finishedAt?: string; result?: any; error?: string }
+class PostgresToolError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'PostgresToolError';
+  }
+}
+
+function sanitizePostgresToolOutput(value: string): string {
+  return value
+    .replace(/\u001b\[[0-9;]*m/g, '')
+    .replace(/(?:postgres(?:ql)?|postgres):\/\/[^\s'"<>]+/gi, '[database URL]')
+    .replace(/\b(PGPASSWORD|password|passfile)\s*[:=]\s*(?:'[^']*'|"[^"]*"|[^\s,;]+)/gi, '$1=[redacted]')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 500);
+}
+
 const schemaQuery = `SELECT table_name || '.' || column_name || ':' || data_type || ':' || udt_name || ':' || is_nullable AS field
   FROM information_schema.columns WHERE table_schema='public'
   UNION ALL
@@ -106,9 +123,22 @@ export class DatabaseOperations {
       recoveryConfigured: Boolean(process.env.DATABASE_RECOVERY_KEY && process.env.DATABASE_RECOVERY_KEY.length >= 32),
       persistentStorageConfigured: Boolean(process.env.DATABASE_OPERATIONS_DIR) };
   }
-  async inspect(id: string, actor?: DatabaseActor) {
+  async inspect(id: string) {
     const pool = this.poolFactory(this.profile(id).url);
-    try { return await this.check(pool, actor); }
+    try {
+      await pool.query('SELECT 1');
+      const readOnly = (await pool.query('SHOW transaction_read_only')).rows[0]?.transaction_read_only !== 'off';
+      const appTables = ['users', 'schools', 'students', 'deleted_students', 'cbc_report_cards'];
+      const tableCheck = await pool.query(
+        "SELECT count(*)::int AS found FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE' AND table_name = ANY($1::text[])",
+        [appTables]
+      );
+      const coreTablesPresent = Number(tableCheck.rows[0]?.found || 0) === appTables.length;
+      const studentCount = coreTablesPresent
+        ? String((await pool.query('SELECT count(*)::text AS count FROM students')).rows[0].count)
+        : undefined;
+      return { connected: true, writable: !readOnly, coreTablesPresent, students: studentCount, checkedAt: new Date().toISOString() };
+    }
     finally { await pool.end(); }
   }
   private async check(pool: Pool, actor?: DatabaseActor) {
@@ -137,7 +167,13 @@ export class DatabaseOperations {
     this.jobs.set(job.id, job);
     void (async () => {
       try { await this.audit(type + '_STARTED', actor, { jobId: job.id }); job.result = await work(job); job.status = 'COMPLETED'; job.stage = 'Completed'; }
-      catch (error: any) { job.status = 'FAILED'; job.error = this.safeError(error); job.stage = 'Failed'; }
+      catch (error: any) {
+        const failedStage = job.stage;
+        job.status = 'FAILED';
+        job.error = this.safeError(error);
+        job.stage = `Failed during ${failedStage.toLowerCase()}`;
+        console.error(`[DatabaseOperations] ${type} failed during ${failedStage}: ${job.error}`);
+      }
       finally {
         job.finishedAt = new Date().toISOString(); this.busy = false;
         await this.audit(type + '_' + job.status, actor, { jobId: job.id, error: job.error }).catch(() => {});
@@ -148,6 +184,7 @@ export class DatabaseOperations {
   }
   safeError(error: any) {
     // Infrastructure errors can embed URLs/passwords. Return only our controlled messages or known safe categories.
+    if (error?.name === 'PostgresToolError') return String(error.message || 'PostgreSQL backup tool failed.').slice(0, 520);
     if (error?.code) return error.code === 'ENOENT' ? 'A required backup file or PostgreSQL tool is missing. Check server storage and client-tool installation.' : `Database operation failed (${String(error.code).replace(/[^A-Z0-9_]/g, '').slice(0, 20)}). Check server configuration and connectivity.`;
     const message = String(error?.message || 'Database operation failed.');
     if (/postgres(?:ql)?:\/\/|password|connection string|connect ECONN|certificate|timeout|fetch failed/i.test(message)) return 'Database connection or transfer failed. Check connectivity, TLS, credentials and permissions.';
@@ -183,11 +220,23 @@ export class DatabaseOperations {
     }
     await new Promise<void>((resolve, reject) => {
       const child = spawn(binary, args, { env, stdio: ['ignore', 'ignore', 'pipe'], shell: false });
-      let versionMismatch = false;
-      child.stderr.on('data', chunk => { if (/server version|version mismatch/i.test(String(chunk))) versionMismatch = true; });
-      const timer = setTimeout(() => { child.kill('SIGTERM'); }, 30 * 60000);
+      let stderr = '';
+      let timedOut = false;
+      child.stderr.on('data', chunk => {
+        if (stderr.length < 8192) stderr += String(chunk).slice(0, 8192 - stderr.length);
+      });
+      const timer = setTimeout(() => { timedOut = true; child.kill('SIGTERM'); }, 30 * 60000);
       child.once('error', error => { clearTimeout(timer); reject(error); });
-      child.once('close', code => { clearTimeout(timer); code === 0 ? resolve() : reject(new Error(versionMismatch ? 'Install PostgreSQL client tools at least as new as the database server.' : 'PostgreSQL export or restore failed. Check database privileges, storage space and connection settings.')); });
+      child.once('close', code => {
+        clearTimeout(timer);
+        if (code === 0) { resolve(); return; }
+        const output = sanitizePostgresToolOutput(stderr);
+        const toolName = path.basename(binary);
+        const cause = /server version|version mismatch/i.test(output)
+          ? 'The PostgreSQL client tools are older than the database server.'
+          : output || 'The tool returned no error details.';
+        reject(new PostgresToolError(`${toolName} ${timedOut ? 'timed out' : `exited with code ${code ?? 'unknown'}`}: ${cause}`));
+      });
     });
   }
   startBackup(toDrive: boolean, actor: DatabaseActor) {
