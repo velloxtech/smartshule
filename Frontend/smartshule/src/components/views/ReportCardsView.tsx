@@ -19,6 +19,7 @@ import { DocumentSigningModal } from '../common/DocumentSigningModal';
 interface ReportCardsViewProps {
   students?: Student[];
   selectedStudent?: Student;
+  selectedReportCard?: CBCReportCardData & { academicYearName?: string; termName?: string; termNumber?: number };
 }
 
 const LOWER_PRIMARY_CBC_SUBJECTS = [
@@ -106,6 +107,7 @@ const normalizeSubjectCode = (rawCode?: string, rawName?: string): string => {
 export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
   students: propStudents = [],
   selectedStudent: initialStudent,
+  selectedReportCard,
 }) => {
   const [students, setStudents] = useState<Student[]>(propStudents);
   const [selectedId, setSelectedId] = useState<string>(
@@ -113,13 +115,13 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
   );
   const [loadingStudents, setLoadingStudents] = useState<boolean>(!initialStudent && (!propStudents || propStudents.length === 0));
   const [searchTerm, setSearchTerm] = useState<string>('');
-  const [reportCardData, setReportCardData] = useState<CBCReportCardData | null>(null);
+  const [reportCardData, setReportCardData] = useState<CBCReportCardData | null>(selectedReportCard || null);
   const [broadsheetData, setBroadsheetData] = useState<BroadsheetResult | null>(null);
 
   const [currentYear, setCurrentYear] = useState<any>(null);
   const [currentTerm, setCurrentTerm] = useState<any>(null);
   const [availableTerms, setAvailableTerms] = useState<any[]>([]);
-  const [selectedTermId, setSelectedTermId] = useState<string>('');
+  const [selectedTermId, setSelectedTermId] = useState<string>(selectedReportCard?.termId || '');
   const [schoolInfo, setSchoolInfo] = useState<any>(null);
   const [learningAreas, setLearningAreas] = useState<any[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -206,7 +208,7 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
             setAvailableTerms(ctxRes.data.allTerms);
           }
           if (ctxRes.data.currentTerm?.id) {
-            setSelectedTermId(ctxRes.data.currentTerm.id);
+            setSelectedTermId(selectedReportCard?.termId || ctxRes.data.currentTerm.id);
           }
         }
         if (scRes?.data) {
@@ -214,6 +216,19 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
         }
         if (laRes?.data && Array.isArray(laRes.data) && laRes.data.length > 0) {
           setLearningAreas(laRes.data);
+        }
+        if (selectedReportCard) {
+          const [yearsRes, termsRes] = await Promise.all([
+            apiService.getYears().catch(() => null),
+            apiService.getAcademicTermsByYear(selectedReportCard.academicYearId).catch(() => null),
+          ]);
+          const historicalYear = yearsRes?.data?.find(year => year.id === selectedReportCard.academicYearId);
+          const historicalTerm = termsRes?.data?.find(term => term.id === selectedReportCard.termId);
+          setCurrentYear(historicalYear || { id: selectedReportCard.academicYearId, name: selectedReportCard.academicYearName || selectedReportCard.academicYearId });
+          setAvailableTerms(termsRes?.data || []);
+          setCurrentTerm(historicalTerm || { id: selectedReportCard.termId, name: selectedReportCard.termName || selectedReportCard.termId, termNumber: selectedReportCard.termNumber || 0, academicYearId: selectedReportCard.academicYearId });
+          setSelectedTermId(selectedReportCard.termId);
+          setReportCardData(selectedReportCard);
         }
       } catch (err) {
         console.error('Failed to load academic context:', err);
@@ -299,6 +314,10 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
 
   useEffect(() => {
     if (isParent && checkingClearance) return;
+    if (selectedReportCard) {
+      setReportCardData(selectedReportCard);
+      return;
+    }
     if (isParent && !isAcademicAccessAvailable) {
       setReportCardData(null);
       setBroadsheetData(null);
@@ -310,7 +329,7 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
       loadReportCard(student.id, activeTermId, termYearId);
     }
     return () => { reportRequest.current++; };
-  }, [student?.id, selectedTermId, currentTerm?.id, currentYear?.id, availableTerms, student?.streamId, student?.classroomId, student?.grade, isParent, isAcademicAccessAvailable, checkingClearance]);
+  }, [student?.id, selectedTermId, currentTerm?.id, currentYear?.id, availableTerms, student?.streamId, student?.classroomId, student?.grade, isParent, isAcademicAccessAvailable, checkingClearance, selectedReportCard]);
 
   const activeTerm = availableTerms.find(t => t.id === selectedTermId) || currentTerm;
 
@@ -1684,6 +1703,7 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
             <span className="text-[11px] font-bold text-gray-500 uppercase tracking-wider shrink-0">Term:</span>
             <select
               value={selectedTermId || currentTerm?.id || ''}
+              disabled={Boolean(selectedReportCard)}
               onChange={(e) => {
                 const newTermId = e.target.value;
                 setSelectedTermId(newTermId);
@@ -1709,6 +1729,7 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
           <div className="flex items-center rounded-lg border border-outline-variant/40 bg-surface-container-low p-0.5 text-xs font-semibold shadow-xs">
             <button
               type="button"
+              disabled={Boolean(selectedReportCard)}
               onClick={() => setEvaluationPeriod('END_OF_TERM')}
               className={`px-2.5 py-1.5 rounded-md font-bold transition-all cursor-pointer ${
                 isEndTerm
@@ -1720,6 +1741,7 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
             </button>
             <button
               type="button"
+              disabled={Boolean(selectedReportCard)}
               onClick={() => setEvaluationPeriod('MID_TERM')}
               className={`px-2.5 py-1.5 rounded-md font-bold transition-all cursor-pointer ${
                 !isEndTerm
@@ -1731,7 +1753,7 @@ export const ReportCardsView: React.FC<ReportCardsViewProps> = ({
             </button>
           </div>
 
-          {!isParent && (
+          {!isParent && !selectedReportCard && (
             <button
               onClick={handleGenerateReportCard}
               disabled={isGenerating}

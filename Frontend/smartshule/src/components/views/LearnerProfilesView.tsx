@@ -1,13 +1,13 @@
-import {ResponsiveTable} from '../common/ResponsiveData';
 import {LearnerIdentity} from '../common/LearnerProfileSections';
 import {LearnerProfileModal} from '../modals/LearnerProfileModal';
 import {LearnerAssessmentPortfolioPanel} from '../assessments/LearnerAssessmentPortfolioPanel';
 import {LearnerVisualPortfolio} from '../assessments/LearnerVisualPortfolio';
-import {printSchoolDocument} from '../../utils/documents/printSchoolDocument';
 import React, { useEffect, useMemo, useState } from 'react';
 import { apiService } from '../../services/api';
 import { LearnerReportCardHistory, Student } from '../../types';
 import { resolveGradeName } from '../../utils/formatters';
+
+const OfficialReportCardView = React.lazy(() => import('./ReportCardsView').then(module => ({ default: module.ReportCardsView })));
 
 const label = (value?: string) => value ? value.replace(/_/g, ' ') : '—';
 const dateLabel = (value?: string) => value && !Number.isNaN(Date.parse(value))
@@ -27,15 +27,8 @@ export const LearnerProfilesView: React.FC<{ section: LearnerProfilesPage }> = (
   const [learnerError, setLearnerError] = useState('');
   const [historyError, setHistoryError] = useState('');
   const [retry, setRetry] = useState(0);
-  const [schoolName, setSchoolName] = useState('');
   const [profileOpen,setProfileOpen]=useState(false),[choosing,setChoosing]=useState(true);
   useEffect(()=>{if(choosing&&student&&window.matchMedia('(max-width: 1023px)').matches)document.getElementById('learner-profile-search')?.focus();},[choosing]);
-
-  useEffect(() => {
-    let live = true;
-    apiService.getSchool().then(res => { if (live && res.success) setSchoolName(res.data?.name || ''); }).catch(() => {});
-    return () => { live = false; };
-  }, []);
 
   useEffect(() => {
     let live = true;
@@ -114,6 +107,12 @@ export const LearnerProfilesView: React.FC<{ section: LearnerProfilesPage }> = (
             {loadingHistory ? <p role="status" className="no-print">Loading report card history…</p> : historyError ? (
               <div role="alert" className="no-print rounded-xl bg-error-container p-4"><p>{historyError}</p><button onClick={() => setRetry(n => n + 1)} className="underline mt-2">Retry</button></div>
             ) : reports.length === 0 ? <div className="no-print bg-surface-container-lowest p-8 rounded-2xl text-center">No saved report cards for this learner yet. Reports will appear here once they have been generated.</div> : <>
+              {opened ? <div className="space-y-4">
+                <button type="button" className="no-print ui-button ui-button-secondary" onClick={()=>setOpenedId('')}>← Back to report cards</button>
+                <React.Suspense fallback={<p role="status" className="p-6 text-sm">Loading official report card…</p>}>
+                  <OfficialReportCardView key={opened.id} students={[student]} selectedStudent={student} selectedReportCard={opened}/>
+                </React.Suspense>
+              </div> : <>
               <div className="no-print flex flex-wrap items-center gap-3">
                 <label htmlFor="learner-history-year" className="text-sm font-semibold">Academic year</label>
                 <select id="learner-history-year" value={year} onChange={e => { setYear(e.target.value); setOpenedId(''); }} className="ui-field w-full sm:w-auto">
@@ -134,30 +133,7 @@ export const LearnerProfilesView: React.FC<{ section: LearnerProfilesPage }> = (
                   ))}</div>
                 </section>)}
               </div>
-              {opened && <article className="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-5 sm:p-7 space-y-5 print:border-0 print:p-0" aria-label="Selected report card">
-                <div className="flex flex-wrap justify-between gap-3">
-                  <div><p className="font-bold text-primary">{schoolName}</p><h3 className="text-lg font-bold">{opened.academicYearName} · {opened.termName} Report Card</h3><p className="text-sm">{resolveGradeName(opened.gradeLevel)} · {label(opened.overallPerformanceLevel)}</p></div>
-                  <button onClick={() => void printSchoolDocument()} className="no-print self-start bg-primary text-white px-4 py-2 rounded-xl text-sm">Print / Save PDF</button>
-                </div>
-                <ResponsiveTable className="overflow-x-auto" role="region" aria-label="Report card learning areas" tabIndex={0}><table className="w-full min-w-[640px] print:min-w-0 text-sm text-left">
-                  <thead><tr><th className="p-2">Learning area</th><th className="p-2">Score</th><th className="p-2">Performance</th><th className="p-2">Remarks</th></tr></thead>
-                  <tbody>{opened.learningAreaAssessments.map((area, i) => <tr key={`${area.learningAreaId}-${i}`}>
-                    <td className="p-2">{area.learningAreaName}</td><td className="p-2">{area.score ?? '—'}</td><td className="p-2">{label(area.performanceLevel)}</td><td className="p-2">{area.teacherRemarks || '—'}</td>
-                  </tr>)}</tbody>
-                </table></ResponsiveTable>
-                <div className="flex flex-wrap gap-6 text-sm">
-                  {opened.meanGrade && <p><strong>Mean grade:</strong> {opened.meanGrade}</p>}
-                  {opened.totalMarks != null && <p><strong>Total marks:</strong> {opened.totalMarks}</p>}
-                  {opened.classPosition != null && <p><strong>Class position:</strong> {opened.classPosition} / {opened.classPopulation ?? '—'}</p>}
-                  {opened.attendanceSummary && <p><strong>Attendance:</strong> {opened.attendanceSummary.present} / {opened.attendanceSummary.total} days</p>}
-                </div>
-                {[{ title: 'Core competencies', entries: opened.coreCompetencyAssessments?.map(c => ({ name: c.competency, ...c })) },
-                  { title: 'Core values', entries: opened.valueAssessments?.map(v => ({ name: v.value, ...v })) }].map(group => group.entries?.length ? (
-                  <div key={group.title}><h4 className="font-semibold mb-2">{group.title}</h4><div className="grid gap-2 sm:grid-cols-2 text-sm">{group.entries.map(entry => <p key={entry.name}>{label(entry.name)}: {label(entry.performanceLevel)}{entry.remarks ? ` · ${entry.remarks}` : ''}</p>)}</div></div>
-                ) : null)}
-                <div className="text-sm space-y-3"><p><strong>Class teacher remarks:</strong> {opened.classTeacherRemarks || '—'}</p><p><strong>Head teacher remarks:</strong> {opened.headTeacherRemarks || '—'}</p></div>
-                <p className="text-xs text-on-surface-variant">Closing date: {dateLabel(opened.closingDate)} · Next term opens: {dateLabel(opened.nextTermOpeningDate)}</p>
-              </article>}
+              </>}
             </>}
             </>}
           </>}
