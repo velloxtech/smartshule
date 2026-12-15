@@ -158,16 +158,25 @@ export class SchemeImportService {
   const issueRows=new Set(validation.issues.map(issue=>issue.row));const rows=session.data.rows.filter((row:ImportLesson)=>issueRows.has(row.sourceRow)).slice(0,100);
   const terms=await this.academic.findTermsByYear(session.data.scope.academicYearId);
   const curriculum=validation.dictionary.flatMap((strand:any)=>strand.subStrands.map((sub:any)=>({strandId:strand.id,strand:strand.title,subStrandId:sub.id,subStrand:sub.title,outcomes:sub.outcomes.slice(0,30)}))).slice(0,500);
-  const suggestions=await this.gemini.suggestSchemeImportRepairs({documentName:String(session.data.fileName||''),sourceText:String(session.data.source?.text||'').slice(0,30000),rows,issues:validation.issues.slice(0,300),terms:terms.map(term=>({termNumber:term.termNumber,name:term.name})),curriculum});
-  const rowIndex=new Map(session.data.rows.map((row:ImportLesson)=>[row.sourceRow,row]));const validTerms=new Set(terms.map(term=>term.termNumber));const validSubs=new Map<string,string>();const validStrands=new Set<string>();for(const strand of validation.dictionary){validStrands.add(strand.id);for(const sub of strand.subStrands)validSubs.set(sub.id,strand.id);}
-  const allowedFields=new Set(['termNumber','strand','subStrand','assessmentMethods']);const issueKeys=new Set(validation.issues.map(issue=>`${issue.row}:${issue.field}`));
-  return suggestions.filter(item=>{
-   const row=rowIndex.get(item.sourceRow) as ImportLesson|undefined;if(!row||!allowedFields.has(item.field)||!issueKeys.has(`${item.sourceRow}:${item.field}`)||!item.value.trim())return false;
-   if(item.field==='termNumber')return validTerms.has(Number(item.value));
-   if(item.field==='strand')return validStrands.has(item.value);
-   if(item.field==='subStrand')return validSubs.get(item.value)===row.strand||validSubs.get(item.value)===validation.dictionary.find((strand:any)=>strand.id===row.strand||strand.title===row.strand)?.id;
-   return item.field==='assessmentMethods'&&item.value.length<=500;
-  });
+  let generated:any[]=[];try{generated=await this.gemini.suggestSchemeImportRepairs({documentName:String(session.data.fileName||''),sourceText:String(session.data.source?.text||'').slice(0,30000),rows,issues:validation.issues.slice(0,300),terms:terms.map(term=>({termNumber:term.termNumber,name:term.name})),curriculum});}catch{/* Use only evidence-based local fallbacks below when Gemini is unavailable. */}
+  const rowIndex=new Map(session.data.rows.map((row:ImportLesson)=>[row.sourceRow,row]));const validTerms=new Set(terms.map(term=>term.termNumber));const issueKeys=new Set(validation.issues.map(issue=>`${issue.row}:${issue.field}`));const result=new Map<string,any>();
+  const fieldName=(value:string)=>{const key=String(value).toLowerCase().replace(/[^a-z]/g,'');return ({term:'termNumber',termno:'termNumber',termnumber:'termNumber',strand:'strand',substrand:'subStrand',assessment:'assessmentMethods',assessmentmethod:'assessmentMethods',assessmentmethods:'assessmentMethods'} as any)[key] as string|undefined;};
+  const termFrom=(value:string)=>{const normalized=String(value).replace(/[_-]+/g,' ');const match=normalized.match(/\bterm\s*(1|2|3|one|two|three|i{1,3})\b/i);return match?termNumber(match[0]):null;};
+  const add=(sourceRow:number,field:string,value:string,reason:string,confidence:'high'|'medium'|'low')=>{if(issueKeys.has(`${sourceRow}:${field}`)&&String(value).trim())result.set(`${sourceRow}:${field}`,{sourceRow,field,value:String(value),reason,confidence});};
+  for(const raw of generated){const field=fieldName(raw.field);const row=rowIndex.get(Number(raw.sourceRow)) as ImportLesson|undefined;if(!row||!field||!issueKeys.has(`${row.sourceRow}:${field}`))continue;let value=String(raw.value??'').trim();
+   if(field==='termNumber'){const parsed=termFrom(value)||Number(value);if(validTerms.has(parsed))value=String(parsed);else continue;}
+   if(field==='subStrand'){const exact=curriculum.filter(item=>item.subStrandId===value||item.subStrand.toLowerCase()===value.toLowerCase());if(exact.length===1)value=exact[0].subStrandId;else continue;}
+   if(field==='strand'){const exact=validation.dictionary.filter((item:any)=>item.id===value||item.title.toLowerCase()===value.toLowerCase());if(exact.length===1)value=exact[0].id;else continue;}
+   if(field==='assessmentMethods'&&value.length>500)continue;
+   const confidence=['high','medium','low'].includes(raw.confidence)?raw.confidence:'medium';add(row.sourceRow,field,value,String(raw.reason||'Gemini suggestion; review before applying.'),confidence);
+  }
+  const fileName=String(session.data.fileName||'');const sourceText=String(session.data.source?.text||'');const namedTerm=termFrom(fileName);const observedTerms=[...new Set((sourceText.match(/\bterm\s*(?:1|2|3|one|two|three|i{1,3})\b/gi)||[]).map(termFrom).filter((value):value is number=>Boolean(value)))];const inferredTerm=namedTerm&&validTerms.has(namedTerm)?namedTerm:observedTerms.length===1&&validTerms.has(observedTerms[0])?observedTerms[0]:null;
+  for(const issue of validation.issues){if(result.has(`${issue.row}:${issue.field}`))continue;const row=rowIndex.get(issue.row) as ImportLesson|undefined;if(!row)continue;
+   if(issue.field==='termNumber'&&inferredTerm)add(issue.row,'termNumber',String(inferredTerm),`Inferred from the document title or its single explicit term heading (${terms.find(term=>term.termNumber===inferredTerm)?.name||`Term ${inferredTerm}`}). Verify this matches the lesson.`,namedTerm?'high':'medium');
+   if(issue.field==='subStrand'){const strand=validation.dictionary.find((item:any)=>item.id===row.strand||item.title.toLowerCase()===row.strand.toLowerCase());const outcomeKeys=new Set(row.specificLearningOutcomes.map(curriculumKey));const matches=(strand?.subStrands||[]).filter((sub:any)=>sub.outcomes.some((outcome:string)=>outcomeKeys.has(curriculumKey(outcome))));if(matches.length===1)add(issue.row,'subStrand',matches[0].id,'Matched the lesson outcome to the exact outcome listed under this curriculum sub-strand. Verify the mapping.', 'medium');}
+   if(issue.field==='assessmentMethods'&&(row.specificLearningOutcomes.length||row.learningExperiences.length))add(issue.row,'assessmentMethods','Teacher observation of learners during the lesson activity','Suggested assessment method based on the lesson activity; review and edit as needed.','low');
+  }
+  return [...result.values()];
  }
  async delete(actor:AcademicActor,id:string){const session=await this.session(actor,id);await this.access.repository.deleteImport(actor.schoolId!,session.id);return {deleted:true};}
  async list(actor:AcademicActor){if(!ACADEMIC_STAFF.includes(actor.role))throw new ForbiddenError('Scheme import access denied.');const sessions=await this.access.repository.list(actor.schoolId!,'IMPORT');return sessions.filter(s=>s.data.ownerId===actor.userId||ACADEMIC_MANAGERS.includes(actor.role)).map(s=>({id:s.id.slice(7),revision:s.revision,status:s.data.status,createdAt:s.data.createdAt,fileName:s.data.fileName,scope:s.data.scope,schemeIds:s.data.schemeIds}));}
