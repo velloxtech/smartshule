@@ -51,7 +51,6 @@ export const UpdateTeacherProfileSchema = z.object({
   employmentType: z.string().optional(),
   employmentStatus: z.string().optional(),
   department: z.string().optional(),
-  specialization: z.array(z.string()).optional(),
   status: z.nativeEnum(UserStatus).optional(),
   emergencyContact: z.object({
     name: z.string().min(1),
@@ -76,6 +75,7 @@ export const SelfServiceUpdateSchema = z.object({
   employmentType: z.string().optional(),
   employmentStatus: z.string().optional(),
   department: z.string().optional(),
+  specialization: z.array(z.string()).optional(),
   emergencyContact: z.object({
     name: z.string().min(1),
     phone: z.string().min(1),

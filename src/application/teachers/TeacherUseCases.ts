@@ -35,7 +35,6 @@ export interface RegisterTeacherDTO {
   employmentDate?: string;
   employmentType?: string;
   department?: string;
-  specialization?: string[];
   emergencyContact?: TeacherEmergencyContact;
 }
 
@@ -80,7 +79,9 @@ export interface UpdateSelfServiceProfileDTO {
   employeeNumber?: string;
   employmentDate?: string;
   employmentType?: string;
+  employmentStatus?: string;
   department?: string;
+  specialization?: string[];
 }
 
 export interface SubmitCorrectionRequestDTO {
