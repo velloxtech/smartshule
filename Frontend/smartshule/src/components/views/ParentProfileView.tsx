@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { apiService } from '../../services/api';
+import { apiService, resolveMediaUrl } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { resolveAcademicYearName, resolveStreamName, resolveClassName, resolveGradeName } from '../../utils/formatters';
 
@@ -30,6 +30,7 @@ export const ParentProfileView: React.FC<ParentProfileViewProps> = ({ onNavigate
   // Edit Child State
   const [isEditingChild, setIsEditingChild] = useState(false);
   const [savingChild, setSavingChild] = useState(false);
+  const [uploadingChildPhoto, setUploadingChildPhoto] = useState(false);
   const [childForm, setChildForm] = useState({
     firstName: '',
     middleName: '',
@@ -167,6 +168,41 @@ export const ParentProfileView: React.FC<ParentProfileViewProps> = ({ onNavigate
       showNotification('error', err.message || 'An error occurred while saving child profile.');
     } finally {
       setSavingChild(false);
+    }
+  };
+
+  const handleChildPhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      showNotification('error', 'Please choose an image file.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      showNotification('error', 'Child photos must be 5 MB or smaller.');
+      return;
+    }
+
+    setUploadingChildPhoto(true);
+    try {
+      const imageData = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('Unable to read image.'));
+        reader.onerror = () => reject(new Error('Unable to read image.'));
+        reader.readAsDataURL(file);
+      });
+      const uploadRes = await apiService.uploadPhoto({ imageDataOrUrl: imageData, filename: file.name });
+      const uploadedUrl = uploadRes.data?.imageUrl || uploadRes.data?.photoUrl || uploadRes.data?.url;
+      if (!uploadRes.success || !uploadedUrl) {
+        throw new Error(uploadRes.message || 'Child photo upload failed.');
+      }
+      setChildForm((previous) => ({ ...previous, profilePhotoUrl: uploadedUrl }));
+      showNotification('success', 'Child photo uploaded. Save learner details to apply it.');
+    } catch (err: any) {
+      showNotification('error', err?.message || 'Child photo upload failed.');
+    } finally {
+      setUploadingChildPhoto(false);
     }
   };
 
@@ -488,20 +524,20 @@ export const ParentProfileView: React.FC<ParentProfileViewProps> = ({ onNavigate
       </div>
 
       {/* LEARNER / CHILD SECTION */}
-      <div className="bg-surface-container-lowest rounded-2xl p-6 shadow-xs border border-outline-variant/30 space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-outline-variant/30 gap-3">
+      <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant/40 shadow-xs overflow-hidden flex flex-col">
+        <div className="bg-primary px-4 py-3 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-primary-fixed text-on-primary-fixed flex items-center justify-center font-bold text-lg shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center font-bold text-lg shrink-0">
               <span className="material-symbols-outlined text-[24px]">school</span>
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold text-on-surface">Enrolled Child / Learner Profile</h2>
-                <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[11px] font-bold uppercase tracking-wider">
+                <h2 className="text-sm font-bold tracking-tight text-white">Enrolled Child / Learner Profile</h2>
+                <span className="px-2 py-0.5 rounded-full bg-white text-primary text-[10px] font-bold uppercase tracking-wider">
                   CBE Registered
                 </span>
               </div>
-              <p className="text-xs text-on-surface-variant">
+              <p className="text-[11px] text-white/75">
                 Student demographic records, CBE admission number, NEMIS/UPI, and health/medical disclosures.
               </p>
             </div>
@@ -535,7 +571,7 @@ export const ParentProfileView: React.FC<ParentProfileViewProps> = ({ onNavigate
 
         {/* Child Selector Tabs (if parent has multiple children) */}
         {children.length > 1 && (
-          <div className="flex flex-wrap items-center gap-2 p-1.5 bg-surface-container-low rounded-xl">
+          <div className="mx-4 mt-4 flex flex-wrap items-center gap-2 p-1.5 bg-surface-container-low rounded-xl">
             <span className="text-xs font-bold text-on-surface-variant px-2 uppercase tracking-wider">
               Learners:
             </span>
@@ -560,14 +596,14 @@ export const ParentProfileView: React.FC<ParentProfileViewProps> = ({ onNavigate
         )}
 
         {!currentChild ? (
-          <div className="p-8 text-center bg-surface rounded-xl border border-outline-variant/30">
+          <div className="m-4 p-8 text-center bg-surface rounded-xl border border-outline-variant/30">
             <span className="material-symbols-outlined text-4xl text-slate-400">person_off</span>
             <p className="text-sm font-semibold text-on-surface-variant mt-2">No learner currently linked.</p>
             <p className="text-xs text-on-surface-variant">Contact the school administration to link your student admission records.</p>
           </div>
         ) : isEditingChild ? (
           /* CHILD EDIT FORM */
-          <form onSubmit={handleSaveChild} className="space-y-5">
+          <form onSubmit={handleSaveChild} className="p-4 sm:p-5 space-y-5">
             <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 flex items-center gap-2">
               <span className="material-symbols-outlined text-[18px] text-primary">info</span>
               <span>
@@ -667,15 +703,21 @@ export const ParentProfileView: React.FC<ParentProfileViewProps> = ({ onNavigate
                 />
               </div>
 
-              <div className="md:col-span-3">
-                <label className="block text-xs font-bold text-on-surface-variant mb-1">Profile Photo URL</label>
-                <input
-                  type="url"
-                  value={childForm.profilePhotoUrl}
-                  onChange={(e) => setChildForm({ ...childForm, profilePhotoUrl: e.target.value })}
-                  className="w-full px-3 py-2 border border-outline-variant/30 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 font-mono"
-                  placeholder="https://..."
-                />
+              <div className="md:col-span-3 rounded-xl border border-outline-variant/30 bg-surface-container-low p-3">
+                <label className="block text-xs font-bold text-on-surface-variant mb-2">Child Profile Photo</label>
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                  <div className="w-16 h-16 rounded-xl overflow-hidden bg-primary/10 text-primary flex items-center justify-center font-bold shrink-0">
+                    {childForm.profilePhotoUrl ? (
+                      <img src={resolveMediaUrl(childForm.profilePhotoUrl)} alt="Child preview" className="w-full h-full object-cover" />
+                    ) : (
+                      <span>{childForm.firstName?.[0]}{childForm.lastName?.[0]}</span>
+                    )}
+                  </div>
+                  <div className="space-y-1">
+                    <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleChildPhotoChange} disabled={uploadingChildPhoto} className="block w-full text-xs text-on-surface-variant file:mr-3 file:rounded-lg file:border-0 file:bg-primary file:px-3 file:py-2 file:text-xs file:font-bold file:text-white hover:file:bg-primary-container" />
+                    <p className="text-[11px] text-on-surface-variant">JPG, PNG, or WebP up to 5 MB. Upload, then save learner details.</p>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -699,12 +741,12 @@ export const ParentProfileView: React.FC<ParentProfileViewProps> = ({ onNavigate
           </form>
         ) : (
           /* CHILD VIEW DISPLAY */
-          <div className="space-y-6">
+          <div className="p-4 sm:p-5 space-y-6">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 rounded-xl bg-surface border border-outline-variant/30">
               <div className="flex items-center gap-4">
                 {currentChild.profilePhotoUrl ? (
                   <img
-                    src={currentChild.profilePhotoUrl}
+                    src={resolveMediaUrl(currentChild.profilePhotoUrl)}
                     alt={currentChild.firstName}
                     className="w-16 h-16 rounded-2xl object-cover border border-outline-variant/30 shadow-xs shrink-0"
                     onError={(e) => {

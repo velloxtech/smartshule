@@ -172,6 +172,17 @@ const API_BASE_URL = resolveApiBaseUrl();
 
 export const getApiBaseUrl = (): string => API_BASE_URL;
 
+/** Resolve backend-hosted media paths when the frontend and API use different hosts. */
+export const resolveMediaUrl = (value?: string): string | undefined => {
+  if (!value) return undefined;
+  if (/^(data:|https?:\/\/|blob:)/i.test(value)) return value;
+  if (!value.startsWith('/')) return value;
+
+  const configuredApiOrigin = API_BASE_URL.match(/^(https?:\/\/[^/]+)/i)?.[1];
+  const origin = configuredApiOrigin || (typeof window !== 'undefined' ? window.location.origin : '');
+  return origin ? `${origin}${value}` : value;
+};
+
 let authToken: string | null = safeStorage.getItem('smartshule_token') || null;
 
 export const setAuthToken = (token: string | null) => {
@@ -1263,8 +1274,22 @@ const coreApiService = {
   },
 
   updateMyTeacherProfile: async (data: {
+    firstName?: string;
+    lastName?: string;
     phone?: string;
+    email?: string;
     residentialAddress?: string;
+    tscNumber?: string;
+    employeeNumber?: string;
+    qualification?: string;
+    dateOfBirth?: string;
+    gender?: string;
+    nationalId?: string;
+    employmentDate?: string;
+    employmentType?: string;
+    employmentStatus?: string;
+    department?: string;
+    specialization?: string[];
     emergencyContact?: TeacherEmergencyContact;
     profilePhotoUrl?: string;
   }): Promise<ApiResponse<TeacherProfileData>> => {

@@ -269,6 +269,7 @@ export interface AuthUser {
   fullName: string;
   name?: string;
   schoolName?: string;
+  profilePhotoUrl?: string;
   role: UserRole;
   additionalRoles?: UserRole[];
   phone?: string;

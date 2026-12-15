@@ -22,7 +22,7 @@ export const EditTeacherProfileModal: React.FC<EditTeacherProfileModalProps> = (
   teacherProfile,
   onProfileUpdated,
 }) => {
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
 
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -187,8 +187,9 @@ export const EditTeacherProfileModal: React.FC<EditTeacherProfileModalProps> = (
       const res = await apiService.updateMyTeacherProfile(payload);
 
       if (res.success && res.data) {
-        setSuccessMsg('Profile updated successfully!');
-        onProfileUpdated(res.data);
+        if (savedPhotoUrl) updateUser({ profilePhotoUrl: savedPhotoUrl });
+        setSuccessMsg('Profile updated successfully.');
+        onProfileUpdated({ ...res.data, updated: true, profilePhotoUrl: savedPhotoUrl });
         setTimeout(() => {
           onClose();
         }, 1200);

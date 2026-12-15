@@ -51,6 +51,7 @@ export const UpdateTeacherProfileSchema = z.object({
   employmentType: z.string().optional(),
   employmentStatus: z.string().optional(),
   department: z.string().optional(),
+  specialization: z.array(z.string()).optional(),
   status: z.nativeEnum(UserStatus).optional(),
   emergencyContact: z.object({
     name: z.string().min(1),
@@ -60,8 +61,21 @@ export const UpdateTeacherProfileSchema = z.object({
 }).passthrough();
 
 export const SelfServiceUpdateSchema = z.object({
+  firstName: z.string().min(1).optional(),
+  lastName: z.string().min(1).optional(),
   phone: z.string().optional(),
+  email: z.string().email().optional().or(z.literal('')),
   residentialAddress: z.string().optional(),
+  tscNumber: z.string().optional(),
+  employeeNumber: z.string().optional(),
+  qualification: z.string().optional(),
+  dateOfBirth: z.string().optional(),
+  gender: z.string().optional(),
+  nationalId: z.string().optional(),
+  employmentDate: z.string().optional(),
+  employmentType: z.string().optional(),
+  employmentStatus: z.string().optional(),
+  department: z.string().optional(),
   emergencyContact: z.object({
     name: z.string().min(1),
     phone: z.string().min(1),

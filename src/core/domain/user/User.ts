@@ -200,6 +200,11 @@ export class User extends Entity<UserProps> {
     this.touch();
   }
 
+  public updateEmail(email?: string): void {
+    this._props.email = email;
+    this.touch();
+  }
+
   public updatePassword(newPasswordHash: string): void {
     this._props.passwordHash = newPasswordHash;
     this._props.mustChangePassword = false;
