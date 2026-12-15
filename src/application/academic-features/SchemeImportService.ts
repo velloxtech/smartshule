@@ -158,7 +158,7 @@ export class SchemeImportService {
   const issueRows=new Set(validation.issues.map(issue=>issue.row));const rows=session.data.rows.filter((row:ImportLesson)=>issueRows.has(row.sourceRow)).slice(0,100);
   const terms=await this.academic.findTermsByYear(session.data.scope.academicYearId);
   const curriculum=validation.dictionary.flatMap((strand:any)=>strand.subStrands.map((sub:any)=>({strandId:strand.id,strand:strand.title,subStrandId:sub.id,subStrand:sub.title,outcomes:sub.outcomes.slice(0,30)}))).slice(0,500);
-  let generated:any[]=[];try{generated=await this.gemini.suggestSchemeImportRepairs({documentName:String(session.data.fileName||''),sourceText:String(session.data.source?.text||'').slice(0,30000),rows,issues:validation.issues.slice(0,300),terms:terms.map(term=>({termNumber:term.termNumber,name:term.name})),curriculum});}catch{/* Use only evidence-based local fallbacks below when Gemini is unavailable. */}
+  let generated:any[]=[];let geminiError:unknown;try{generated=await this.gemini.suggestSchemeImportRepairs({documentName:String(session.data.fileName||''),sourceText:String(session.data.source?.text||'').slice(0,30000),rows,issues:validation.issues.slice(0,300),terms:terms.map(term=>({termNumber:term.termNumber,name:term.name})),curriculum});}catch(error){geminiError=error;}
   const rowIndex=new Map(session.data.rows.map((row:ImportLesson)=>[row.sourceRow,row]));const validTerms=new Set(terms.map(term=>term.termNumber));const issueKeys=new Set(validation.issues.map(issue=>`${issue.row}:${issue.field}`));const result=new Map<string,any>();
   const fieldName=(value:string)=>{const key=String(value).toLowerCase().replace(/[^a-z]/g,'');return ({term:'termNumber',termno:'termNumber',termnumber:'termNumber',strand:'strand',substrand:'subStrand',assessment:'assessmentMethods',assessmentmethod:'assessmentMethods',assessmentmethods:'assessmentMethods'} as any)[key] as string|undefined;};
   const termFrom=(value:string)=>{const normalized=String(value).replace(/[_-]+/g,' ');const match=normalized.match(/\bterm\s*(1|2|3|one|two|three|i{1,3})\b/i);return match?termNumber(match[0]):null;};
@@ -176,6 +176,7 @@ export class SchemeImportService {
    if(issue.field==='subStrand'){const strand=validation.dictionary.find((item:any)=>item.id===row.strand||item.title.toLowerCase()===row.strand.toLowerCase());const outcomeKeys=new Set(row.specificLearningOutcomes.map(curriculumKey));const matches=(strand?.subStrands||[]).filter((sub:any)=>sub.outcomes.some((outcome:string)=>outcomeKeys.has(curriculumKey(outcome))));if(matches.length===1)add(issue.row,'subStrand',matches[0].id,'Matched the lesson outcome to the exact outcome listed under this curriculum sub-strand. Verify the mapping.', 'medium');}
    if(issue.field==='assessmentMethods'&&(row.specificLearningOutcomes.length||row.learningExperiences.length))add(issue.row,'assessmentMethods','Teacher observation of learners during the lesson activity','Suggested assessment method based on the lesson activity; review and edit as needed.','low');
   }
+  if(!result.size&&geminiError)throw geminiError;
   return [...result.values()];
  }
  async delete(actor:AcademicActor,id:string){const session=await this.session(actor,id);await this.access.repository.deleteImport(actor.schoolId!,session.id);return {deleted:true};}
