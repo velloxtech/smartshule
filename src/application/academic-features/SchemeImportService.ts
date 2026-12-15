@@ -177,8 +177,9 @@ export class SchemeImportService {
   const validation=await this.validate(actor,session.data.scope,session.data.rows);
   if(!validation.canSaveDraft)throw new ValidationError('Resolve all curriculum, term and lesson validation errors before import.');
   if(input.alignCalendar&&!validation.canAlign)throw new ConflictError('Resolve missing calendar/timetable setup or insufficient periods. You may save all content as an unaligned draft.');
-  const teacher=await this.planning.access.assignments(actor,{...session.data.scope,termId:validation.schedules[0]?.termId});
-  if(!teacher)throw new ValidationError('A linked teacher profile is required to own imported schemes.');
+  let ownerTeacherId=actor.userId;
+  try{ownerTeacherId=(await this.planning.access.assignments(actor,{...session.data.scope,termId:validation.schedules[0]?.termId})).teacher.id;}
+  catch(error){if(!ACADEMIC_MANAGERS.includes(actor.role)||!(error instanceof ForbiddenError))throw error;}
   const schemes:SchemeOfWork[]=[];const replacements:AcademicSchemeReplacement[]=[];const replacedSnapshots:any[]=[];
   for(const schedule of validation.schedules){
    if(input.alignCalendar&&input.calendarFingerprints[schedule.termId]!==schedule.fingerprint)throw new ConflictError('The calendar or timetable changed. Review the latest alignment before confirming.');
@@ -204,7 +205,7 @@ export class SchemeImportService {
     }
    }
    const allocations:TermAllocation[]=[...new Set(entries.map((entry:SchemeOfWorkEntry)=>entry.subStrandId!))].map(subStrandId=>{const selected=entries.filter((entry:SchemeOfWorkEntry)=>entry.subStrandId===subStrandId);return {subStrandId,lessons:selected.length,slotIds:selected.map((entry:SchemeOfWorkEntry)=>entry.slotId!),specificLearningOutcomes:[...new Set<string>(selected.flatMap((entry:SchemeOfWorkEntry)=>entry.specificLearningOutcomes))]};});
-   const draft=SchemeOfWork.create({teacherId:choice.mode==='REPLACE_DRAFT'?target!.teacherId:teacher.teacher.id,...session.data.scope,termId:schedule.termId,title:choice.mode==='REPLACE_DRAFT'?target!.title:`Imported scheme — Term ${schedule.termNumber}`,entries,status:SchemeStatus.DRAFT,planningState:{revision:0,locked:false,allocations,weeklyPlanningStarted:true,coverageReviewStatus:'SAVED',scheduleFingerprint:input.alignCalendar?schedule.fingerprint:'pending-schedule',history:[],sourceImportId:id,sourceFileName:session.data.fileName,calendarAligned:input.alignCalendar}},choice.mode==='REPLACE_DRAFT'?target!.id:randomUUID(),choice.mode==='REPLACE_DRAFT'?target!.createdAt:undefined);
+   const draft=SchemeOfWork.create({teacherId:choice.mode==='REPLACE_DRAFT'?target!.teacherId:ownerTeacherId,...session.data.scope,termId:schedule.termId,title:choice.mode==='REPLACE_DRAFT'?target!.title:`Imported scheme — Term ${schedule.termNumber}`,entries,status:SchemeStatus.DRAFT,planningState:{revision:0,locked:false,allocations,weeklyPlanningStarted:true,coverageReviewStatus:'SAVED',scheduleFingerprint:input.alignCalendar?schedule.fingerprint:'pending-schedule',history:[],sourceImportId:id,sourceFileName:session.data.fileName,calendarAligned:input.alignCalendar}},choice.mode==='REPLACE_DRAFT'?target!.id:randomUUID(),choice.mode==='REPLACE_DRAFT'?target!.createdAt:undefined);
    if(choice.mode==='REPLACE_DRAFT'&&target){
     const snapshot=target.toJSON();replacedSnapshots.push(snapshot);
     draft.setPlanningState({...draft.planningState!,revision:(target.planningState?.revision||0)+1});
