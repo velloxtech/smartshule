@@ -153,6 +153,22 @@ export class SchemeImportService {
   return {issues,schedules,canSaveDraft:issues.length===0,canAlign:issues.length===0&&schedules.every(s=>!s.setupRequired&&!s.insufficient),dictionary:strands.map(s=>({id:s.id,title:s.title,subStrands:subs.filter(sub=>sub.strandId===s.id).map(sub=>({id:sub.id,title:sub.title,outcomes:sub.specificLearningOutcomes}))})),mapped};
  }
  async get(actor:AcademicActor,id:string){const session=await this.session(actor,id);return {...session,validation:await this.validate(actor,session.data.scope,session.data.rows)};}
+ async suggestRepairs(actor:AcademicActor,id:string){
+  const session=await this.session(actor,id);const validation=await this.validate(actor,session.data.scope,session.data.rows);if(!validation.issues.length)return [];
+  const issueRows=new Set(validation.issues.map(issue=>issue.row));const rows=session.data.rows.filter((row:ImportLesson)=>issueRows.has(row.sourceRow)).slice(0,100);
+  const terms=await this.academic.findTermsByYear(session.data.scope.academicYearId);
+  const curriculum=validation.dictionary.flatMap((strand:any)=>strand.subStrands.map((sub:any)=>({strandId:strand.id,strand:strand.title,subStrandId:sub.id,subStrand:sub.title,outcomes:sub.outcomes.slice(0,30)}))).slice(0,500);
+  const suggestions=await this.gemini.suggestSchemeImportRepairs({documentName:String(session.data.fileName||''),sourceText:String(session.data.source?.text||'').slice(0,30000),rows,issues:validation.issues.slice(0,300),terms:terms.map(term=>({termNumber:term.termNumber,name:term.name})),curriculum});
+  const rowIndex=new Map(session.data.rows.map((row:ImportLesson)=>[row.sourceRow,row]));const validTerms=new Set(terms.map(term=>term.termNumber));const validSubs=new Map<string,string>();const validStrands=new Set<string>();for(const strand of validation.dictionary){validStrands.add(strand.id);for(const sub of strand.subStrands)validSubs.set(sub.id,strand.id);}
+  const allowedFields=new Set(['termNumber','strand','subStrand','assessmentMethods']);const issueKeys=new Set(validation.issues.map(issue=>`${issue.row}:${issue.field}`));
+  return suggestions.filter(item=>{
+   const row=rowIndex.get(item.sourceRow) as ImportLesson|undefined;if(!row||!allowedFields.has(item.field)||!issueKeys.has(`${item.sourceRow}:${item.field}`)||!item.value.trim())return false;
+   if(item.field==='termNumber')return validTerms.has(Number(item.value));
+   if(item.field==='strand')return validStrands.has(item.value);
+   if(item.field==='subStrand')return validSubs.get(item.value)===row.strand||validSubs.get(item.value)===validation.dictionary.find((strand:any)=>strand.id===row.strand||strand.title===row.strand)?.id;
+   return item.field==='assessmentMethods'&&item.value.length<=500;
+  });
+ }
  async delete(actor:AcademicActor,id:string){const session=await this.session(actor,id);await this.access.repository.deleteImport(actor.schoolId!,session.id);return {deleted:true};}
  async list(actor:AcademicActor){if(!ACADEMIC_STAFF.includes(actor.role))throw new ForbiddenError('Scheme import access denied.');const sessions=await this.access.repository.list(actor.schoolId!,'IMPORT');return sessions.filter(s=>s.data.ownerId===actor.userId||ACADEMIC_MANAGERS.includes(actor.role)).map(s=>({id:s.id.slice(7),revision:s.revision,status:s.data.status,createdAt:s.data.createdAt,fileName:s.data.fileName,scope:s.data.scope,schemeIds:s.data.schemeIds}));}
  async commit(actor:AcademicActor,id:string,input:{revision:number;reviewConfirmed:boolean;mode:'NEW_DRAFT';alignCalendar:boolean;calendarFingerprints:Record<string,string>;conflicts?:Record<string,ImportConflictChoice>}){
