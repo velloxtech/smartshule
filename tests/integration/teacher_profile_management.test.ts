@@ -121,6 +121,14 @@ describe('Teacher Profile Management and Self-Service Profile Corrections (Phase
     expect(res.body.data.emergencyContact.name).toBe('David Mwangi');
     expect(res.body.data.emergencyContact.relationship).toBe('Spouse');
 
+    // A fresh authentication must read the persisted photo, not only the
+    // in-memory profile returned by the update request.
+    const reloginRes = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ email: 'sarah.mwangi@smartshule.ac.ke', password: 'Teacher@123' });
+    expect(reloginRes.status).toBe(200);
+    expect(reloginRes.body.data.user.profilePhotoUrl).toBe('https://smartshule.ac.ke/photos/sarah.jpg');
+
     // Verify audit entry in SystemLog
     const auditRes = await request(app)
       .get(`/api/v1/teachers/${teacherId}/audit-history`)

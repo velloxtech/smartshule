@@ -75,13 +75,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => window.removeEventListener('smartshule:session-expired', expireSession);
   }, []);
 
+  const hydrateTeacherPhoto = async (account: AuthUser): Promise<AuthUser> => {
+    const teacherRoles = [UserRole.TEACHER, UserRole.CURRICULUM_TEACHER, UserRole.HEAD_TEACHER, UserRole.DEPUTY_HEAD_TEACHER];
+    if (!teacherRoles.includes(account.role)) return account;
+    try {
+      const profile = await apiService.getMyTeacherProfile();
+      const profilePhotoUrl = profile.data?.profilePhotoUrl;
+      return profilePhotoUrl ? { ...account, profilePhotoUrl } : account;
+    } catch {
+      return account;
+    }
+  };
+
   const refreshProfile = async () => {
     const isCurrentScope = captureApiRequestScope();
     try {
       const res = await apiService.getProfile();
       if (!isCurrentScope()) return;
       if (res.success && res.data) {
-        setUser(res.data);
+        setUser(await hydrateTeacherPhoto(res.data));
       }
     } catch {
       if (!isCurrentScope()) return;
@@ -124,7 +136,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const res = await apiService.login(email, password);
       if (res.success && res.data) {
-        setUser(res.data.user);
+        setUser(await hydrateTeacherPhoto(res.data.user));
         setToken(res.data.accessToken);
         setIsLoading(false);
         return true;
@@ -151,7 +163,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const res = await biometricService.loginWithBiometrics(identifier);
       if (res.success && res.data) {
-        setUser(res.data.user);
+        // Biometric login returns the same account payload as password login,
+        // but older/authenticator responses may not include teacher profile
+        // fields. Reload the persisted teacher profile before rendering so a
+        // profile photo survives every login method.
+        setUser(await hydrateTeacherPhoto(res.data.user));
         setToken(res.data.accessToken);
         setIsLoading(false);
         return true;
