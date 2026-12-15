@@ -1,4 +1,5 @@
 import type {AssessmentReportRecord} from '../types';
+import type {UserRole} from '../types';
 import type { TransportEnrollment, TransportEnrollmentInput, TransportPaymentInput, TransportExpense, TransportExpenseInput } from '../types/transport';
 import type { AdmissionEnquiry, AdmissionEnquiryStatus, EnquiryInbox, EnquiryReplyResponse } from '../types';
 import {safeStorage} from '../utils/safeStorage';
@@ -226,7 +227,7 @@ const getHeaders = () => {
   const token = getStoredAuthToken();
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
-    'X-Portal-View': safeStorage.getItem('smartshule_active_view_mode') === 'PARENT' ? 'PARENT' : 'STAFF',
+    'X-Portal-View': ['PARENT','CURRICULUM_TEACHER'].includes(safeStorage.getItem('smartshule_active_view_mode') || '') ? (safeStorage.getItem('smartshule_active_view_mode') || 'STAFF') : 'STAFF',
     'X-Device-Fingerprint': getDeviceFingerprint(),
   };
   if (token) {
@@ -257,7 +258,7 @@ export function captureApiRequestScope(): () => boolean {
   return () => generation === requestGeneration;
 }
 
-export function setApiPortalView(mode: 'STAFF' | 'PARENT') {
+export function setApiPortalView(mode: 'STAFF' | 'PARENT' | 'CURRICULUM_TEACHER') {
   const previous = safeStorage.getItem('smartshule_active_view_mode') || 'STAFF';
   safeStorage.setItem('smartshule_active_view_mode', mode);
   if (previous !== mode) resetApiRequestScope();
@@ -683,6 +684,7 @@ const coreApiService = {
       lastName?: string;
       phone?: string;
       role?: string;
+      additionalRoles?: UserRole[];
       email?: string;
       status?: string;
       schoolId?: string;

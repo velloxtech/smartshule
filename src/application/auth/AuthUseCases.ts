@@ -43,6 +43,7 @@ export interface AuthResponseDTO {
     lastName: string;
     fullName: string;
     role: UserRole;
+    additionalRoles?: UserRole[];
     phone?: string;
     schoolId?: string;
     schoolName?: string;
@@ -58,6 +59,7 @@ export interface AdminUpdateUserDTO {
   lastName?: string;
   phone?: string;
   role?: UserRole;
+  additionalRoles?: UserRole[];
   email?: string;
   status?: UserStatus;
   schoolId?: string;
@@ -170,6 +172,7 @@ export class AuthUseCases {
         lastName: user.lastName,
         fullName: user.fullName,
         role: user.role,
+        additionalRoles: user.additionalRoles,
         phone: user.phone,
         schoolId: user.schoolId || 'school-001',
         schoolName: 'Grace Seeds School'
@@ -330,6 +333,7 @@ export class AuthUseCases {
         lastName: user.lastName,
         fullName: user.fullName,
         role: user.role,
+        additionalRoles: user.additionalRoles,
         phone: user.phone,
         schoolId: user.schoolId || 'school-001',
         schoolName: 'Grace Seeds School',
@@ -401,6 +405,7 @@ export class AuthUseCases {
     if (!user) {
       throw new NotFoundError('User', userId);
     }
+
     const profile = user.toJSON();
     const guardianLink = await this.resolveGuardianLink(user.id, user.phone, user.email);
     return {
@@ -876,6 +881,15 @@ export class AuthUseCases {
       throw new NotFoundError('User', userId);
     }
 
+    if (dto.additionalRoles !== undefined) {
+      if (dto.additionalRoles.some(role => role !== UserRole.CURRICULUM_TEACHER)) {
+        throw new ValidationError('Only Curriculum Teacher can be added as an additional role.');
+      }
+      if (dto.additionalRoles.length && (dto.role ?? user.role) !== UserRole.TEACHER) {
+        throw new ValidationError('Curriculum Teacher access can only be added to a Teacher account.');
+      }
+    }
+
     const previousUser = user.toJSON();
     let previousTeacher: any = null;
     let updatedTeacher: any = null;
@@ -983,6 +997,15 @@ export class AuthUseCases {
     if (dto.role && dto.role !== user.role) {
       user.updateRole(dto.role);
       fieldsChanged.push('role');
+      if (dto.role !== UserRole.TEACHER && user.additionalRoles.length) {
+        user.setAdditionalRoles([]);
+        fieldsChanged.push('additionalRoles');
+      }
+    }
+
+    if (dto.additionalRoles !== undefined) {
+      user.setAdditionalRoles(dto.additionalRoles);
+      fieldsChanged.push('additionalRoles');
     }
 
     // 8. Account Status Update

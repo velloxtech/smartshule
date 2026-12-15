@@ -5,7 +5,7 @@ import { UserRole } from '../types';
 /** School identity shared by the four portal workspaces. Account actions stay in Header. */
 export function SchoolMasthead() {
   const { user, activeViewMode, isStaffWithChildren } = useAuth();
-  const role = isStaffWithChildren && activeViewMode === 'PARENT' ? UserRole.PARENT : user?.role;
+  const role = activeViewMode === 'CURRICULUM_TEACHER' && user?.additionalRoles?.includes(UserRole.CURRICULUM_TEACHER) ? UserRole.CURRICULUM_TEACHER : isStaffWithChildren && activeViewMode === 'PARENT' ? UserRole.PARENT : user?.role;
   const parent = role === UserRole.PARENT || role === UserRole.GUARDIAN;
   const teacher = role === UserRole.TEACHER || role === UserRole.CURRICULUM_TEACHER;
   const title = parent ? 'Parents Portal' : teacher ? 'Teachers Portal' : role === UserRole.SUPER_ADMIN ? 'Superadmin Portal' : 'School Management System';

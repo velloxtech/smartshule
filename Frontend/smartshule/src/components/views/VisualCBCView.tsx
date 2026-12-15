@@ -58,7 +58,7 @@ const normalizeStudent = (st: any): Student => {
 
 export const VisualCBCView: React.FC = () => {
   const { user, activeViewMode, isStaffWithChildren } = useAuth();
-  const effectiveRole = (isStaffWithChildren && activeViewMode === 'PARENT') ? UserRole.PARENT : user?.role;
+  const effectiveRole = activeViewMode === 'CURRICULUM_TEACHER' && user?.additionalRoles?.includes(UserRole.CURRICULUM_TEACHER) ? UserRole.CURRICULUM_TEACHER : (isStaffWithChildren && activeViewMode === 'PARENT') ? UserRole.PARENT : user?.role;
   const isGuardian = effectiveRole === UserRole.GUARDIAN || effectiveRole === UserRole.PARENT;
   const isTeacher = effectiveRole === UserRole.TEACHER || effectiveRole === UserRole.HEAD_TEACHER || effectiveRole === UserRole.SUPER_ADMIN || effectiveRole === UserRole.ADMIN || effectiveRole === UserRole.SCHOOL_ADMIN;
 

@@ -220,6 +220,7 @@ export interface ManageableUser {
   lastName: string;
   fullName: string;
   role: UserRole;
+  additionalRoles?: UserRole[];
   phone?: string;
   status: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED';
   schoolId?: string;
@@ -269,6 +270,7 @@ export interface AuthUser {
   name?: string;
   schoolName?: string;
   role: UserRole;
+  additionalRoles?: UserRole[];
   phone?: string;
   schoolId?: string;
   status?: string;

@@ -1553,6 +1553,7 @@ export class PostgresDatabaseInitializer {
       ALTER TABLE users ADD COLUMN IF NOT EXISTS reset_password_token VARCHAR(255);
       ALTER TABLE users ADD COLUMN IF NOT EXISTS reset_password_expires TIMESTAMP;
       ALTER TABLE users ADD COLUMN IF NOT EXISTS reset_password_attempts INT DEFAULT 0;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS additional_roles TEXT[] NOT NULL DEFAULT '{}';
       CREATE INDEX IF NOT EXISTS idx_users_reset_token ON users(reset_password_token);
       ALTER TABLE schools ADD COLUMN IF NOT EXISTS latitude DOUBLE PRECISION;
       ALTER TABLE schools ADD COLUMN IF NOT EXISTS longitude DOUBLE PRECISION;
@@ -1849,6 +1850,7 @@ export class PostgresUserRepository implements IUserRepository {
       firstName: r.first_name,
       lastName: r.last_name,
       role: r.role,
+      additionalRoles: Array.isArray(r.additional_roles) ? r.additional_roles : [],
       phone: r.phone,
       status: r.status,
       schoolId: r.school_id,
@@ -1904,10 +1906,10 @@ export class PostgresUserRepository implements IUserRepository {
   public async save(user: User): Promise<void> {
     const q = `INSERT INTO users (
                  id, email, password_hash, first_name, last_name, role, phone, status, school_id, 
-                 must_change_password, reset_password_token, reset_password_expires, reset_password_attempts, 
+                 must_change_password, reset_password_token, reset_password_expires, reset_password_attempts, additional_roles,
                  created_at, updated_at
                )
-               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
                ON CONFLICT (id) DO UPDATE SET 
                  email = EXCLUDED.email, 
                  password_hash = EXCLUDED.password_hash, 
@@ -1921,6 +1923,7 @@ export class PostgresUserRepository implements IUserRepository {
                  reset_password_token = EXCLUDED.reset_password_token,
                  reset_password_expires = EXCLUDED.reset_password_expires,
                  reset_password_attempts = EXCLUDED.reset_password_attempts,
+                 additional_roles = EXCLUDED.additional_roles,
                  updated_at = NOW()`;
     const cleanEmail = (user.email && user.email.trim() !== '') ? user.email.trim().toLowerCase() : null;
     try {
@@ -1938,6 +1941,7 @@ export class PostgresUserRepository implements IUserRepository {
         user.resetPasswordToken || null,
         user.resetPasswordExpires || null,
         user.resetPasswordAttempts,
+        user.additionalRoles,
         user.createdAt,
         user.updatedAt
       ]);

@@ -14,7 +14,7 @@ interface LearnerProfileModalProps {
 }
 export const LearnerProfileModal:React.FC<LearnerProfileModalProps>=({isOpen,student,onClose,onGradeStudent,onManageParents})=>{
  const {user,activeViewMode,isStaffWithChildren}=useAuth();
- const effectiveRole=isStaffWithChildren&&activeViewMode==='PARENT'?UserRole.PARENT:user?.role;
+ const effectiveRole=activeViewMode==='CURRICULUM_TEACHER'&&(user?.role===UserRole.CURRICULUM_TEACHER||user?.additionalRoles?.includes(UserRole.CURRICULUM_TEACHER))?UserRole.CURRICULUM_TEACHER:isStaffWithChildren&&activeViewMode==='PARENT'?UserRole.PARENT:user?.role;
  const scopeKey=`${user?.schoolId}:${user?.userId||user?.id}:${effectiveRole}:${student?.id}`;
  const [details,setDetails]=useState<any>(null),[feePosition,setFeePosition]=useState<any>(null);
  const [loading,setLoading]=useState(false),[error,setError]=useState(''),[attempt,setAttempt]=useState(0);

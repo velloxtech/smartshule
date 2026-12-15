@@ -85,6 +85,7 @@ export interface UserProps {
   firstName: string;
   lastName: string;
   role: UserRole;
+  additionalRoles?: UserRole[];
   phone?: string;
   status: UserStatus;
   schoolId?: string;
@@ -121,6 +122,16 @@ export class User extends Entity<UserProps> {
 
   public get role(): UserRole {
     return this._props.role;
+  }
+
+  public get additionalRoles(): UserRole[] {
+    return this._props.additionalRoles || [];
+  }
+
+  public setAdditionalRoles(roles: UserRole[]): void {
+    const allowed = new Set<UserRole>([UserRole.CURRICULUM_TEACHER]);
+    this._props.additionalRoles = [...new Set(roles)].filter(role => allowed.has(role) && role !== this.role);
+    this.touch();
   }
 
   public get phone(): string | undefined {
@@ -221,6 +232,7 @@ export class User extends Entity<UserProps> {
       lastName: this.lastName,
       fullName: this.fullName,
       role: this.role,
+      additionalRoles: this.additionalRoles,
       phone: this.phone,
       status: this.status,
       schoolId: this.schoolId || 'school-001',

@@ -46,6 +46,7 @@ export const AdminUpdateUserSchema = z.object({
   lastName: z.string().min(1).optional(),
   phone: z.string().optional(),
   role: z.nativeEnum(UserRole).optional(),
+  additionalRoles: z.array(z.nativeEnum(UserRole)).optional(),
   status: z.nativeEnum(UserStatus).optional(),
   schoolId: z.string().optional(),
   teacherProfile: z.object({

@@ -35,7 +35,7 @@ export const STATUS_CONFIG: Record<string, { label: string; badgeClass: string; 
 
 export const ConcernsView: React.FC = () => {
   const { user, activeViewMode, isStaffWithChildren } = useAuth();
-  const effectiveRole = (isStaffWithChildren && activeViewMode === 'PARENT') ? UserRole.PARENT : user?.role;
+  const effectiveRole = activeViewMode === 'CURRICULUM_TEACHER' && user?.additionalRoles?.includes(UserRole.CURRICULUM_TEACHER) ? UserRole.CURRICULUM_TEACHER : (isStaffWithChildren && activeViewMode === 'PARENT') ? UserRole.PARENT : user?.role;
 
   // Role Checks
   const isParent = effectiveRole === UserRole.PARENT || effectiveRole === UserRole.GUARDIAN;

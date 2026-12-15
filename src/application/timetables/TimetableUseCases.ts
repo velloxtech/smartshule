@@ -46,7 +46,7 @@ export class TimetableUseCases {
 
   private async assertCanEdit(actor: AcademicActor | undefined, scope: TeachingScope) {
     if (!actor) return; // Internal callers retain their existing contract.
-    if (!['SUPER_ADMIN', 'ADMIN', 'SCHOOL_ADMIN', 'HEAD_TEACHER', 'DEPUTY_HEAD_TEACHER', 'TEACHER'].includes(actor.role)) {
+    if (!['SUPER_ADMIN', 'ADMIN', 'SCHOOL_ADMIN', 'HEAD_TEACHER', 'DEPUTY_HEAD_TEACHER', 'CURRICULUM_TEACHER', 'TEACHER'].includes(actor.role)) {
       throw new ForbiddenError('Timetable editing access denied.');
     }
     const access = new TeacherAssignmentAccess(this.academicRepository, this.teacherRepository);
