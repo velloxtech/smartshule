@@ -8,7 +8,10 @@ async function bootstrap() {
   const container = await AppContainer.create();
 
   const app = createExpressApp(container);
-  const PORT = process.env.PORT || 3000;
+  const port = Number.parseInt(process.env.PORT || '3000', 10);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error(`Invalid PORT value: ${process.env.PORT}`);
+  }
 
   // Startup catches expiries while the server was offline; hourly checks run independently of page visits.
   let archiveCleanupRunning = false;
@@ -25,12 +28,12 @@ async function bootstrap() {
   void cleanExpiredArchives();
   setInterval(() => { void cleanExpiredArchives(); }, 60 * 60 * 1000).unref();
 
-  app.listen(PORT, () => {
+  app.listen(port, '0.0.0.0', () => {
     console.log('====================================================');
-    console.log(`SmartShule School Management API running on port ${PORT}`);
-    console.log(`URL: http://localhost:${PORT}`);
-    console.log(`Health: http://localhost:${PORT}/health`);
-    console.log(`API Root: http://localhost:${PORT}/api/v1`);
+    console.log(`SmartShule School Management API running on port ${port}`);
+    console.log(`URL: http://localhost:${port}`);
+    console.log(`Health: http://localhost:${port}/health`);
+    console.log(`API Root: http://localhost:${port}/api/v1`);
     console.log('----------------------------------------------------');
     const dbType = process.env.DB_TYPE || 'in-memory';
     const dbTarget = process.env.ACTIVE_DB_TARGET ? ` (${process.env.ACTIVE_DB_TARGET.toUpperCase()})` : '';
