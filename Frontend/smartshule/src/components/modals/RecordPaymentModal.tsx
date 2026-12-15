@@ -105,6 +105,12 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
   const [schoolBankAccount, setSchoolBankAccount] = useState('');
   const [isSlipVerified, setIsSlipVerified] = useState(false);
 
+  // Bank-to-bank transfer fields
+  const [transferFromBank, setTransferFromBank] = useState('');
+  const [transferToBank, setTransferToBank] = useState('');
+  const [transferAccountNumber, setTransferAccountNumber] = useState('');
+  const [transferSenderName, setTransferSenderName] = useState('');
+
   // M-Pesa / Transfer / Cheque fields
   const [transactionReference, setTransactionReference] = useState('');
   const [mpesaPhoneNumber, setMpesaPhoneNumber] = useState('');
@@ -320,6 +326,10 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
       setDepositorName('');
       setSchoolBankAccount('');
       setIsSlipVerified(false);
+      setTransferFromBank('');
+      setTransferToBank('');
+      setTransferAccountNumber('');
+      setTransferSenderName('');
       setTransactionReference('');
       setMpesaPhoneNumber('');
       setPaymentNotes('');
@@ -752,6 +762,17 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
       }
     }
 
+    if (paymentChannel === 'BANK_TRANSFER') {
+      if (!transferFromBank.trim() || !transferToBank.trim()) {
+        setFeedback({ type: 'error', message: 'Please enter both the sending bank and receiving bank.' });
+        return;
+      }
+      if (!transactionReference.trim()) {
+        setFeedback({ type: 'error', message: 'Please enter the bank transfer reference number.' });
+        return;
+      }
+    }
+
     setIsSubmittingPayment(true);
     setFeedback(null);
 
@@ -782,6 +803,9 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
         notes: [
           paymentChannel === 'CASH' && cashDenominations ? `Notes: ${cashDenominations}` : null,
           paymentChannel === 'BANK_DEPOSIT' && schoolBankAccount ? `A/C: ${schoolBankAccount}` : null,
+            paymentChannel === 'BANK_TRANSFER' ? `Bank-to-bank transfer: ${transferFromBank.trim()} -> ${transferToBank.trim()}` : null,
+            paymentChannel === 'BANK_TRANSFER' && transferAccountNumber.trim() ? `Receiving A/C: ${transferAccountNumber.trim()}` : null,
+            paymentChannel === 'BANK_TRANSFER' && transferSenderName.trim() ? `Sender: ${transferSenderName.trim()}` : null,
           paymentNotes.trim() ? paymentNotes.trim() : null,
         ].filter(Boolean).join(' | ') || undefined,
       });
@@ -805,6 +829,10 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
           channel: paymentChannel,
           bankName: effectiveBank,
           slipNumber,
+          transferFromBank,
+          transferToBank,
+          transferAccountNumber,
+          transferSenderName,
           cashReceiptRef: finalTxRef,
           paymentDate,
           amountPaid: numAmount,
@@ -1111,6 +1139,20 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                     <span className="text-slate-600">Bank Slip / Teller #:</span>
                     <span className="font-mono font-bold text-slate-900">{recordedResult.slipNumber}</span>
                   </div>
+                )}
+                {recordedResult.channel === 'BANK_TRANSFER' && (
+                  <>
+                    <div className="flex justify-between">
+                      <span className="text-slate-600">Transfer Route:</span>
+                      <span className="font-semibold text-slate-900">{recordedResult.transferFromBank} → {recordedResult.transferToBank}</span>
+                    </div>
+                    {recordedResult.transferAccountNumber && (
+                      <div className="flex justify-between">
+                        <span className="text-slate-600">Receiving Account:</span>
+                        <span className="font-mono font-bold text-slate-900">{recordedResult.transferAccountNumber}</span>
+                      </div>
+                    )}
+                  </>
                 )}
                 {recordedResult.channel === 'CASH' && (
                   <div className="flex justify-between">
@@ -1461,7 +1503,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                   </div>
                 )}
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                   {/* Cash */}
                   <button
                     type="button"
@@ -1502,6 +1544,20 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                   >
                     <span className="material-symbols-outlined text-[18px]">account_balance</span>
                     <span>Bank Deposit</span>
+                  </button>
+
+                  {/* Bank-to-bank transfer */}
+                  <button
+                    type="button"
+                    onClick={() => setPaymentChannel('BANK_TRANSFER')}
+                    className={`flex items-center justify-center gap-2 p-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                      paymentChannel === 'BANK_TRANSFER'
+                        ? 'bg-primary text-white border-primary shadow-sm ring-2 ring-primary'
+                        : 'bg-white border-outline-variant/30 text-on-surface-variant hover:bg-surface'
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[18px]">sync_alt</span>
+                    <span>Bank Transfer</span>
                   </button>
 
                   {/* Cheque / Wire */}
@@ -1718,6 +1774,75 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                         className="w-full bg-surface border border-primary rounded-lg p-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
                       />
                     </div>
+                  </div>
+                </div>
+              )}
+
+              {/* 2b. BANK-TO-BANK TRANSFER */}
+              {paymentChannel === 'BANK_TRANSFER' && (
+                <div className="bg-sky-50/80 rounded-xl p-3 border border-sky-200 space-y-2.5">
+                  <div className="flex items-start gap-2 text-[11px] text-sky-950">
+                    <span className="material-symbols-outlined text-[16px]">account_balance</span>
+                    <span>Record a transfer made from one bank account into the school receiving account.</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-sky-950 mb-1">Sending Bank *</label>
+                      <select
+                        required
+                        value={transferFromBank}
+                        onChange={(e) => setTransferFromBank(e.target.value)}
+                        className="w-full bg-surface border border-sky-300 rounded-lg p-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary font-semibold"
+                      >
+                        <option value="">-- Select Sending Bank --</option>
+                        {KENYAN_BANKS.map((b) => <option key={b} value={b}>{b}</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-sky-950 mb-1">Receiving Bank *</label>
+                      <select
+                        required
+                        value={transferToBank}
+                        onChange={(e) => setTransferToBank(e.target.value)}
+                        className="w-full bg-surface border border-sky-300 rounded-lg p-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary font-semibold"
+                      >
+                        <option value="">-- Select Receiving Bank --</option>
+                        {KENYAN_BANKS.map((b) => <option key={b} value={b}>{b}</option>)}
+                      </select>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-sky-950 mb-1">Transfer Reference *</label>
+                      <input
+                        type="text"
+                        required
+                        value={transactionReference}
+                        onChange={(e) => setTransactionReference(e.target.value.toUpperCase())}
+                        placeholder="e.g. FT-2026-008921"
+                        className="w-full bg-surface border border-sky-300 rounded-lg p-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary font-mono font-bold uppercase"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-sky-950 mb-1">Receiving Account Number</label>
+                      <input
+                        type="text"
+                        value={transferAccountNumber}
+                        onChange={(e) => setTransferAccountNumber(e.target.value)}
+                        placeholder="e.g. 1234567890"
+                        className="w-full bg-surface border border-sky-300 rounded-lg p-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary font-mono"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-sky-950 mb-1">Sender / Account Name</label>
+                    <input
+                      type="text"
+                      value={transferSenderName}
+                      onChange={(e) => setTransferSenderName(e.target.value)}
+                      placeholder="e.g. John Ouma"
+                      className="w-full bg-surface border border-sky-300 rounded-lg p-2 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary"
+                    />
                   </div>
                 </div>
               )}
