@@ -13,6 +13,7 @@ import { createAccountabilityMiddleware } from './middlewares/accountabilityMidd
 import { createOptionalAuthMiddleware } from './middlewares/authMiddleware';
 import { generalApiLimiter } from './middlewares/rateLimiter';
 import { requestReadCache } from '../database/RequestReadCache';
+import env from '../config/env';
 
 export function createExpressApp(container: AppContainer): Express {
   const app = express();
@@ -71,7 +72,7 @@ export function createExpressApp(container: AppContainer): Express {
   app.use(createAccountabilityMiddleware(container.systemLogUseCases));
 
   // Serve uploads directory statically for photo storage
-  const uploadDir = path.resolve(process.cwd(), 'data', 'uploads');
+  const uploadDir = path.resolve(env.storage.uploadDir);
   if (!fs.existsSync(uploadDir)) {
     try {
       fs.mkdirSync(uploadDir, { recursive: true });

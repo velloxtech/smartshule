@@ -140,6 +140,7 @@ const TeacherSchema = new Schema({
   specialization: [String],
   assignedClassStreamIds: [String],
   qualification: String,
+  profilePhotoUrl: String,
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now }
 });
