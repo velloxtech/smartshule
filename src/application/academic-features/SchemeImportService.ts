@@ -41,6 +41,25 @@ export function mapSchemeTables(document:ExtractedSchemeDocument,mapping:Record<
  if(!result.length)throw new ValidationError('No lesson rows were found. Use columns for Strand and Sub-strand, or correct the document headers.');
  return result;
 }
+/** Give rows without positions a provisional five-lesson weekly pace until the real timetable is available. */
+export function assignProvisionalWeeklyPacing(rows:ImportLesson[]):{rows:ImportLesson[];assigned:number}{
+ const reserved=new Map<string,Set<string>>();
+ const groupKey=(row:ImportLesson)=>String(row.termNumber??'unassigned');
+ for(const row of rows)if(row.weekNumber>0&&row.lessonNumber>0){const key=groupKey(row);if(!reserved.has(key))reserved.set(key,new Set());reserved.get(key)!.add(`${row.weekNumber}:${row.lessonNumber}`);}
+ const cursors=new Map<string,number>();let assigned=0;
+ return {rows:rows.map(row=>{
+  if(row.weekNumber>0&&row.lessonNumber>0)return row;
+  const key=groupKey(row),occupied=reserved.get(key)||new Set<string>();let index=Math.max(cursors.get(key)||0,row.weekNumber>0?(row.weekNumber-1)*5:0);let week=0,lesson=0;
+  for(;index<52*5;index++){
+   week=Math.floor(index/5)+1;
+   lesson=row.lessonNumber>=1&&row.lessonNumber<=5?row.lessonNumber:index%5+1;
+   if(!occupied.has(`${week}:${lesson}`))break;
+  }
+  if(index>=52*5)throw new ValidationError('The provisional pace exceeds 52 weeks. Add explicit week and lesson positions.');
+  occupied.add(`${week}:${lesson}`);reserved.set(key,occupied);cursors.set(key,(week-1)*5+lesson);assigned++;
+  return {...row,weekNumber:week,lessonNumber:lesson};
+ }),assigned};
+}
 let activeExtractions=0;
 export async function extractSchemeOffThread(name:string,bytes:Buffer):Promise<ExtractedSchemeDocument>{
  if(activeExtractions>=2)throw new ConflictError('Two documents are currently being analysed. Retry shortly; your source file is retained.');
@@ -75,7 +94,7 @@ export class SchemeImportService {
   const sha256=createHash('sha256').update(bytes).digest('hex');
   const id=createHash('sha256').update(JSON.stringify([actor.schoolId,actor.userId,sha256,scope.academicYearId,scope.classRoomId,scope.streamId||'',scope.learningAreaId])).digest('hex');
   const existing=await this.access.repository.get(actor.schoolId!,'import:'+id);if(existing)return {...existing,validation:await this.validate(actor,scope,existing.data.rows)};
-  const source=extension==='.pdf'?await extractSchemePdf(bytes):await extractSchemeOffThread(name,bytes);let rows:ImportLesson[]=[];try{rows=mapSchemeTables(source,mapping);}catch(error){if(!(error instanceof ValidationError))throw error;source.warnings.push(error.message);}
+  const source=extension==='.pdf'?await extractSchemePdf(bytes):await extractSchemeOffThread(name,bytes);let rows:ImportLesson[]=[];try{const pacing=assignProvisionalWeeklyPacing(mapSchemeTables(source,mapping));rows=pacing.rows;if(pacing.assigned)source.warnings.push(`${pacing.assigned} lesson(s) without complete week/lesson positions were provisionally paced at five lessons per week. Adjust the draft if your school uses four lessons per week.`);}catch(error){if(!(error instanceof ValidationError))throw error;source.warnings.push(error.message);}
   const detected={academicYears:[...new Set(source.text.match(/\b20\d{2}\b/g)||[])],grades:[...new Set([...source.text.matchAll(/\b(?:grade\s*[1-9]|pp\s*[12])\b/gi)].map(match=>match[0]))],learningAreas:(await this.academic.findAllLearningAreas({schoolId:actor.schoolId})).filter(area=>source.text.toLowerCase().includes(area.name.toLowerCase())).map(area=>({id:area.id,name:area.name})),termNumbers:[...new Set(rows.map(row=>row.termNumber).filter(Boolean))]};
   const document={id:'import:'+id,schoolId:actor.schoolId!,kind:'IMPORT' as const,revision:1,data:{ownerId:actor.userId,fileName:path.basename(name).replace(/[\r\n\x00-\x1f]/g,'').slice(0,160),fileSha256:sha256,scope,source,detected,rows,mapping,status:'PREVIEW',createdAt:new Date().toISOString(),schemeIds:[]}};
   try{await this.access.save(actor,document,0,'SCHEME_IMPORT_PREVIEW_CREATED',{fileName:document.data.fileName,fileSha256:sha256,rowCount:rows.length});}catch(error){if(error instanceof ConflictError){const concurrent=await this.access.repository.get(actor.schoolId!,document.id);if(concurrent)return {...concurrent,validation:await this.validate(actor,scope,concurrent.data.rows)};}throw error;}
@@ -83,7 +102,7 @@ export class SchemeImportService {
  }
  async update(actor:AcademicActor,id:string,revision:number,rows:ImportLesson[],mapping?:Record<string,string>){
   const session=await this.session(actor,id);if(session.data.status==='COMMITTED')throw new ConflictError('This import has already generated drafts. Edit those drafts in Schemes of Work.');
-  const updated=mapping?mapSchemeTables(session.data.source,mapping):rows;
+  const updated=assignProvisionalWeeklyPacing(mapping?mapSchemeTables(session.data.source,mapping):rows).rows;
   const next={...session,revision:revision+1,data:{...session.data,rows:updated,mapping:mapping||session.data.mapping}};
   await this.access.save(actor,next,revision,'SCHEME_IMPORT_PREVIEW_SAVED',{rowCount:updated.length});return {...next,validation:await this.validate(actor,session.data.scope,updated)};
  }
