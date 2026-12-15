@@ -36,6 +36,19 @@ services:
         value: https://smartshule-vg15.onrender.com
       - key: FRONTEND_URL
         value: https://smartshule-vg15.onrender.com
+      # WhatsApp Cloud API credentials. Add the Meta values in Render's Environment page.
+      - key: WHATSAPP_ACCESS_TOKEN
+        sync: false
+      - key: WHATSAPP_PHONE_NUMBER_ID
+        sync: false
+      - key: WHATSAPP_BUSINESS_ACCOUNT_ID
+        sync: false
+      - key: WHATSAPP_VERIFY_TOKEN
+        sync: false
+      - key: WHATSAPP_APP_SECRET
+        sync: false
+      - key: WHATSAPP_API_BASE_URL
+        value: https://graph.facebook.com/v21.0
       - key: STORAGE_PROVIDER
         value: cloudinary
       - key: CLOUDINARY_CLOUD_NAME
