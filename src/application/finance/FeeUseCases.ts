@@ -63,6 +63,7 @@ import { SponsorshipStatus } from '../../core/domain/sponsorship/StudentSponsors
 import { CBCGradeLevel } from '../../core/domain/user/Student';
 import { UserRole, BILLING_AUTHORIZED_ROLES, isBillingAuthorizedRole, isReversalApprovalAuthorizedRole } from '../../core/domain/user/User';
 import { WhatsAppClientManager } from '../../infrastructure/services/WhatsAppClientManager';
+import { parseMpesaMessage } from './MpesaMessageParser';
 
 export interface ReceiptDeliveryInfo {
   email: { sent: boolean; recipient?: string; error?: string };
@@ -231,9 +232,9 @@ export interface KcbBuniStkDTO {
 
 export interface ForwardPaymentTransactionDTO {
   studentId: string;
-  amount: number;
+  amount?: number;
   paymentMethod: PaymentMethod;
-  transactionReference: string;
+  transactionReference?: string;
   paymentDate?: string;
   mpesaPhoneNumber?: string;
   senderName?: string;
@@ -7804,7 +7805,8 @@ ${receipt.schoolName} Accounts Office | Tel: ${receipt.schoolPhone} | ${receipt.
       }
     }
 
-    const ref = dto.transactionReference?.trim().toUpperCase();
+    const parsedMessage = dto.smsMessage ? parseMpesaMessage(dto.smsMessage) : {};
+    const ref = (dto.transactionReference?.trim() || parsedMessage.transactionReference)?.toUpperCase();
     if (!ref) {
       throw new ValidationError('Transaction reference or confirmation code is required.');
     }
@@ -7816,7 +7818,7 @@ ${receipt.schoolName} Accounts Office | Tel: ${receipt.schoolPhone} | ${receipt.
     }
 
     const schoolId = dto.schoolId || student.schoolId || 'school-001';
-    const amount = Number(dto.amount);
+    const amount = Number(dto.amount ?? parsedMessage.amount);
     if (!amount || amount <= 0) {
       throw new ValidationError('Payment amount must be greater than zero.');
     }
@@ -7844,8 +7846,8 @@ ${receipt.schoolName} Accounts Office | Tel: ${receipt.schoolPhone} | ${receipt.
         amount,
         paymentMethod: dto.paymentMethod || PaymentMethod.MPESA,
         transactionReference: ref,
-        mpesaPhoneNumber: dto.mpesaPhoneNumber,
-        paymentDate: dto.paymentDate || new Date().toISOString().split('T')[0],
+        mpesaPhoneNumber: dto.mpesaPhoneNumber || parsedMessage.phoneNumber,
+        paymentDate: dto.paymentDate || parsedMessage.paymentDate || new Date().toISOString().split('T')[0],
         recordedByUserId: requestingUser?.userId || 'usr-guardian-portal',
         status: PaymentStatus.PENDING,
         notes

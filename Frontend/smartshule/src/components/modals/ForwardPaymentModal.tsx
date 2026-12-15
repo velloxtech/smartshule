@@ -70,7 +70,8 @@ export const ForwardPaymentModal: React.FC<ForwardPaymentModalProps> = ({
     let extractedPhone = '';
 
     // 1. Transaction Code (e.g. QK7823LM91, RJ489210PL, etc. - 10 uppercase alphanumeric chars)
-    const codeMatch = text.match(/\b([A-Z0-9]{10})\b/);
+    const codeMatch = text.match(/\b([A-Z0-9]{8,12})\b(?=\s+confirmed\b)/i)
+      || text.match(/\b([A-Z0-9]{8,12})\b/);
     if (codeMatch) {
       extractedCode = codeMatch[1];
       setTransactionReference(extractedCode);

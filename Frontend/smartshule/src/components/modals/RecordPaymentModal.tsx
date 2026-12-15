@@ -618,7 +618,8 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
     let detectedChannel: PaymentChannel = 'MPESA';
 
     // 1. Transaction Code (e.g. QK7823LM91, 10 alphanumeric uppercase chars)
-    const codeMatch = text.match(/\b([A-Z0-9]{10})\b/);
+    const codeMatch = text.match(/\b([A-Z0-9]{8,12})\b(?=\s+confirmed\b)/i)
+      || text.match(/\b([A-Z0-9]{8,12})\b/);
     if (codeMatch) {
       extractedCode = codeMatch[1];
       setTransactionReference(extractedCode);

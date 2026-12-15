@@ -186,9 +186,9 @@ export const KcbBuniConfirmationSchema = z.object({
 
 export const ForwardPaymentTransactionSchema = z.object({
   studentId: z.string().min(1, 'Student ID is required'),
-  amount: z.number().positive('Amount must be greater than zero'),
+  amount: z.number().positive('Amount must be greater than zero').optional(),
   paymentMethod: z.nativeEnum(PaymentMethod).optional().default(PaymentMethod.MPESA),
-  transactionReference: z.string().min(1, 'Transaction reference code or slip number is required'),
+  transactionReference: z.string().min(1, 'Transaction reference code or slip number is required').optional(),
   paymentDate: z.string().optional(),
   mpesaPhoneNumber: z.string().optional(),
   senderName: z.string().optional(),
@@ -196,7 +196,9 @@ export const ForwardPaymentTransactionSchema = z.object({
   notes: z.string().optional(),
   schoolId: z.string().optional(),
   invoiceId: z.string().optional()
-}).passthrough();
+}).passthrough().refine(data => Boolean(data.transactionReference?.trim() || data.smsMessage?.trim()), {
+  message: 'Paste the M-Pesa confirmation message or enter its transaction code.'
+});
 
 export const VerifyForwardedPaymentSchema = z.object({
   action: z.enum(['APPROVE', 'REJECT']),
