@@ -11,6 +11,11 @@ export class PostgresAcademicFeaturesRepository implements AcademicRepository {
  async get(schoolId:string,id:string){const r=await this.pool.query('SELECT * FROM academic_feature_documents WHERE school_id=$1 AND id=$2',[schoolId,id]);return r.rows[0]?this.map(r.rows[0]):null;}
  async list(schoolId:string,kind:AcademicDocumentKind,studentId?:string){const r=await this.pool.query(`SELECT * FROM academic_feature_documents WHERE school_id=$1 AND kind=$2 AND ($3::text IS NULL OR student_id=$3 OR (student_id IS NULL AND data->>'studentIdSnapshot'=$3))`,[schoolId,kind,studentId||null]);return r.rows.map(r=>this.map(r));}
  async history(schoolId:string,id:string){const r=await this.pool.query('SELECT * FROM academic_feature_events WHERE school_id=$1 AND document_id=$2 ORDER BY at,id',[schoolId,id]);return r.rows.map(r=>({id:r.id,schoolId:r.school_id,documentId:r.document_id,actorId:r.actor_id,at:r.at.toISOString(),action:r.action,details:r.details}));}
+ async deleteImport(schoolId:string,id:string){
+  const client=await this.pool.connect();
+  try{await client.query('BEGIN');const record=await client.query("SELECT kind FROM academic_feature_documents WHERE school_id=$1 AND id=$2 FOR UPDATE",[schoolId,id]);if(record.rows[0]?.kind!=='IMPORT')throw new ConflictError('Saved import was not found.');await client.query('DELETE FROM academic_feature_events WHERE school_id=$1 AND document_id=$2',[schoolId,id]);await client.query('DELETE FROM academic_feature_documents WHERE school_id=$1 AND id=$2',[schoolId,id]);await client.query('COMMIT');}
+  catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
+ }
  async save(d:AcademicDocument,expected:number,event:AcademicEvent,schemes:SchemeOfWork[]=[],replacements:AcademicSchemeReplacement[]=[]){
   if(d.revision!==expected+1)throw new ConflictError('Invalid academic document revision.');
   const client=await this.pool.connect();

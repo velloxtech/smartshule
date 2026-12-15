@@ -153,6 +153,7 @@ export class SchemeImportService {
   return {issues,schedules,canSaveDraft:issues.length===0,canAlign:issues.length===0&&schedules.every(s=>!s.setupRequired&&!s.insufficient),dictionary:strands.map(s=>({id:s.id,title:s.title,subStrands:subs.filter(sub=>sub.strandId===s.id).map(sub=>({id:sub.id,title:sub.title,outcomes:sub.specificLearningOutcomes}))})),mapped};
  }
  async get(actor:AcademicActor,id:string){const session=await this.session(actor,id);return {...session,validation:await this.validate(actor,session.data.scope,session.data.rows)};}
+ async delete(actor:AcademicActor,id:string){const session=await this.session(actor,id);await this.access.repository.deleteImport(actor.schoolId!,session.id);return {deleted:true};}
  async list(actor:AcademicActor){if(!ACADEMIC_STAFF.includes(actor.role))throw new ForbiddenError('Scheme import access denied.');const sessions=await this.access.repository.list(actor.schoolId!,'IMPORT');return sessions.filter(s=>s.data.ownerId===actor.userId||ACADEMIC_MANAGERS.includes(actor.role)).map(s=>({id:s.id.slice(7),revision:s.revision,status:s.data.status,createdAt:s.data.createdAt,fileName:s.data.fileName,scope:s.data.scope,schemeIds:s.data.schemeIds}));}
  async commit(actor:AcademicActor,id:string,input:{revision:number;reviewConfirmed:boolean;mode:'NEW_DRAFT';alignCalendar:boolean;calendarFingerprints:Record<string,string>;conflicts?:Record<string,ImportConflictChoice>}){
   const session=await this.session(actor,id);if(session.data.status==='COMMITTED')return {schemeIds:session.data.schemeIds,idempotent:true};
