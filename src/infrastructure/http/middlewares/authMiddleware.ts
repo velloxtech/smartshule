@@ -11,6 +11,7 @@ export interface AuthenticatedRequest extends Request {
     phone?: string;
     role: UserRole;
     schoolId?: string;
+    additionalRoles?: UserRole[];
   };
 }
 
@@ -19,15 +20,22 @@ async function authenticatedActor(req: AuthenticatedRequest, tokenService: IAuth
   if (!header?.startsWith('Bearer ')) throw new UnauthorizedError('Authorization token required');
   const payload = tokenService.verifyAccessToken(header.split(' ')[1]);
   if (!payload) throw new UnauthorizedError('Invalid or expired token');
+  let additionalRoles: UserRole[] = [];
   if (users) {
     const user = await users.findById(payload.userId);
     if (!user || user.status !== UserStatus.ACTIVE || user.role !== payload.role || user.schoolId !== payload.schoolId) {
       throw new UnauthorizedError('Your account permissions have changed. Please sign in again.');
     }
+    additionalRoles = user.additionalRoles;
   }
-  // Parent View can reduce authority; a header can never grant a staff role.
-  return req.headers['x-portal-view'] === 'PARENT' && payload.role !== UserRole.STUDENT
-    ? {...payload,role:UserRole.PARENT} : payload;
+  const requestedView = req.headers['x-portal-view'];
+  if (requestedView === 'PARENT' && payload.role !== UserRole.STUDENT) {
+    return {...payload,role:UserRole.PARENT,additionalRoles:[]};
+  }
+  if (requestedView === 'CURRICULUM_TEACHER' && additionalRoles.includes(UserRole.CURRICULUM_TEACHER)) {
+    return {...payload,role:UserRole.CURRICULUM_TEACHER,additionalRoles};
+  }
+  return {...payload,additionalRoles};
 }
 
 export function createAuthMiddleware(tokenService: IAuthTokenService, users?: IUserRepository) {

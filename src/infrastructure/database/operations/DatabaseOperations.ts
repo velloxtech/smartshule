@@ -13,6 +13,23 @@ import { UserRole } from '../../../core/domain/user/User';
 
 export interface DatabaseActor { userId: string; schoolId?: string; role: UserRole; recovery?: boolean }
 export interface DatabaseJob { id: string; type: string; status: 'RUNNING' | 'COMPLETED' | 'FAILED'; stage: string; startedAt: string; recovery?: boolean; finishedAt?: string; result?: any; error?: string }
+class PostgresToolError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'PostgresToolError';
+  }
+}
+
+function sanitizePostgresToolOutput(value: string): string {
+  return value
+    .replace(/\u001b\[[0-9;]*m/g, '')
+    .replace(/(?:postgres(?:ql)?|postgres):\/\/[^\s'"<>]+/gi, '[database URL]')
+    .replace(/\b(PGPASSWORD|password|passfile)\s*[:=]\s*(?:'[^']*'|"[^"]*"|[^\s,;]+)/gi, '$1=[redacted]')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 500);
+}
+
 const schemaQuery = `SELECT table_name || '.' || column_name || ':' || data_type || ':' || udt_name || ':' || is_nullable AS field
   FROM information_schema.columns WHERE table_schema='public'
   UNION ALL
@@ -43,8 +60,24 @@ export function postgresPoolOptions(url: string): PoolConfig {
 export function postgresToolEnvironment(url: string): NodeJS.ProcessEnv {
   const parsed = new URL(url);
   const cloud = !['localhost', '127.0.0.1', '::1', 'postgres'].includes(parsed.hostname);
-  return { ...process.env, PGHOST: parsed.hostname, PGPORT: parsed.port || '5432', PGUSER: decodeURIComponent(parsed.username), PGPASSWORD: decodeURIComponent(parsed.password),
-    PGDATABASE: decodeURIComponent(parsed.pathname.slice(1)), PGSSLMODE: parsed.searchParams.get('sslmode') || (cloud ? 'verify-full' : 'disable'), PGCONNECT_TIMEOUT: '10', PGCHANNELBINDING: parsed.searchParams.get('channel_binding') || 'prefer', PGOPTIONS: '', PGSERVICE: '', PGPASSFILE: '/dev/null' };
+  const environment: NodeJS.ProcessEnv = {
+    ...process.env,
+    PGHOST: parsed.hostname,
+    PGPORT: parsed.port || '5432',
+    PGUSER: decodeURIComponent(parsed.username),
+    PGPASSWORD: decodeURIComponent(parsed.password),
+    PGDATABASE: decodeURIComponent(parsed.pathname.slice(1)),
+    PGSSLMODE: parsed.searchParams.get('sslmode') || (cloud ? 'verify-full' : 'disable'),
+    PGCONNECT_TIMEOUT: '10',
+    PGCHANNELBINDING: parsed.searchParams.get('channel_binding') || 'prefer',
+    PGOPTIONS: '',
+    PGPASSFILE: '/dev/null',
+  };
+  // An empty PGSERVICE still makes libpq look up a service named "" and fail.
+  // Remove inherited service settings so pg_dump/pg_restore use the explicit PG* values above.
+  delete environment.PGSERVICE;
+  delete environment.PGSERVICEFILE;
+  return environment;
 }
 export class DatabaseOperations {
   readonly jobs = new Map<string, DatabaseJob>();
@@ -106,9 +139,22 @@ export class DatabaseOperations {
       recoveryConfigured: Boolean(process.env.DATABASE_RECOVERY_KEY && process.env.DATABASE_RECOVERY_KEY.length >= 32),
       persistentStorageConfigured: Boolean(process.env.DATABASE_OPERATIONS_DIR) };
   }
-  async inspect(id: string, actor?: DatabaseActor) {
+  async inspect(id: string) {
     const pool = this.poolFactory(this.profile(id).url);
-    try { return await this.check(pool, actor); }
+    try {
+      await pool.query('SELECT 1');
+      const readOnly = (await pool.query('SHOW transaction_read_only')).rows[0]?.transaction_read_only !== 'off';
+      const appTables = ['users', 'schools', 'students', 'deleted_students', 'cbc_report_cards'];
+      const tableCheck = await pool.query(
+        "SELECT count(*)::int AS found FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE' AND table_name = ANY($1::text[])",
+        [appTables]
+      );
+      const coreTablesPresent = Number(tableCheck.rows[0]?.found || 0) === appTables.length;
+      const studentCount = coreTablesPresent
+        ? String((await pool.query('SELECT count(*)::text AS count FROM students')).rows[0].count)
+        : undefined;
+      return { connected: true, writable: !readOnly, coreTablesPresent, students: studentCount, checkedAt: new Date().toISOString() };
+    }
     finally { await pool.end(); }
   }
   private async check(pool: Pool, actor?: DatabaseActor) {
@@ -118,8 +164,12 @@ export class DatabaseOperations {
     const fields: string[] = (await pool.query(schemaQuery)).rows.map(r => r.field);
     const baseline = this.store.state.schema;
     if (baseline?.length) {
-      const actual = new Set(fields);
-      if (baseline.some(field => !actual.has(field))) throw new Error('The destination is missing application tables or has an incompatible schema. Restore a compatible SmartShule backup first.');
+      // Constraint definitions returned by pg_get_constraintdef can vary by
+      // PostgreSQL version (for example Supabase vs Neon), even when the
+      // restored table columns match. Compare the stable column metadata here.
+      const expectedColumns = baseline.filter(field => !field.startsWith('constraint:'));
+      const actualColumns = new Set(fields.filter(field => !field.startsWith('constraint:')));
+      if (expectedColumns.some(field => !actualColumns.has(field))) throw new Error('The destination is missing application tables or has an incompatible column schema. Restore a compatible SmartShule backup first.');
     } else if (!['users', 'schools', 'students', 'deleted_students', 'cbc_report_cards'].every(table => fields.some(field => field.startsWith(table + '.')))) {
       throw new Error('This database does not contain a prepared SmartShule schema.');
     }
@@ -137,7 +187,13 @@ export class DatabaseOperations {
     this.jobs.set(job.id, job);
     void (async () => {
       try { await this.audit(type + '_STARTED', actor, { jobId: job.id }); job.result = await work(job); job.status = 'COMPLETED'; job.stage = 'Completed'; }
-      catch (error: any) { job.status = 'FAILED'; job.error = this.safeError(error); job.stage = 'Failed'; }
+      catch (error: any) {
+        const failedStage = job.stage;
+        job.status = 'FAILED';
+        job.error = this.safeError(error);
+        job.stage = `Failed during ${failedStage.toLowerCase()}`;
+        console.error(`[DatabaseOperations] ${type} failed during ${failedStage}: ${job.error}`);
+      }
       finally {
         job.finishedAt = new Date().toISOString(); this.busy = false;
         await this.audit(type + '_' + job.status, actor, { jobId: job.id, error: job.error }).catch(() => {});
@@ -148,6 +204,7 @@ export class DatabaseOperations {
   }
   safeError(error: any) {
     // Infrastructure errors can embed URLs/passwords. Return only our controlled messages or known safe categories.
+    if (error?.name === 'PostgresToolError') return String(error.message || 'PostgreSQL backup tool failed.').slice(0, 520);
     if (error?.code) return error.code === 'ENOENT' ? 'A required backup file or PostgreSQL tool is missing. Check server storage and client-tool installation.' : `Database operation failed (${String(error.code).replace(/[^A-Z0-9_]/g, '').slice(0, 20)}). Check server configuration and connectivity.`;
     const message = String(error?.message || 'Database operation failed.');
     if (/postgres(?:ql)?:\/\/|password|connection string|connect ECONN|certificate|timeout|fetch failed/i.test(message)) return 'Database connection or transfer failed. Check connectivity, TLS, credentials and permissions.';
@@ -183,11 +240,23 @@ export class DatabaseOperations {
     }
     await new Promise<void>((resolve, reject) => {
       const child = spawn(binary, args, { env, stdio: ['ignore', 'ignore', 'pipe'], shell: false });
-      let versionMismatch = false;
-      child.stderr.on('data', chunk => { if (/server version|version mismatch/i.test(String(chunk))) versionMismatch = true; });
-      const timer = setTimeout(() => { child.kill('SIGTERM'); }, 30 * 60000);
+      let stderr = '';
+      let timedOut = false;
+      child.stderr.on('data', chunk => {
+        if (stderr.length < 8192) stderr += String(chunk).slice(0, 8192 - stderr.length);
+      });
+      const timer = setTimeout(() => { timedOut = true; child.kill('SIGTERM'); }, 30 * 60000);
       child.once('error', error => { clearTimeout(timer); reject(error); });
-      child.once('close', code => { clearTimeout(timer); code === 0 ? resolve() : reject(new Error(versionMismatch ? 'Install PostgreSQL client tools at least as new as the database server.' : 'PostgreSQL export or restore failed. Check database privileges, storage space and connection settings.')); });
+      child.once('close', code => {
+        clearTimeout(timer);
+        if (code === 0) { resolve(); return; }
+        const output = sanitizePostgresToolOutput(stderr);
+        const toolName = path.basename(binary);
+        const cause = /server version|version mismatch/i.test(output)
+          ? 'The PostgreSQL client tools are older than the database server.'
+          : output || 'The tool returned no error details.';
+        reject(new PostgresToolError(`${toolName} ${timedOut ? 'timed out' : `exited with code ${code ?? 'unknown'}`}: ${cause}`));
+      });
     });
   }
   startBackup(toDrive: boolean, actor: DatabaseActor) {
@@ -239,6 +308,7 @@ export class DatabaseOperations {
         if (hash.digest('hex') !== record.sha256) throw new Error('Backup checksum does not match. Restore was cancelled.');
         job.stage = 'Restoring application data in one transaction';
         await this.tool(process.env.PG_RESTORE_BIN || 'pg_restore', ['--clean', '--if-exists', '--no-owner', '--no-acl', '--single-transaction', '--exit-on-error', "--dbname=dbname='" + decodeURIComponent(new URL(destination.directUrl).pathname.slice(1)).replace(/\\/g, "\\\\").replace(/'/g, "\\'") + "'", filepath], destination.directUrl);
+        job.stage = 'Verifying restored schema and Super Admin account';
         await this.check(target, actor);
         return { profileId, backupId, message: 'Backup restored. Test the destination, then switch when ready.' };
       } finally { await target.end(); }

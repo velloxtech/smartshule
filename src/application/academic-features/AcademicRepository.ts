@@ -10,6 +10,7 @@ export interface AcademicRepository {
  get(schoolId:string,id:string):Promise<AcademicDocument|null>;
  list(schoolId:string,kind:AcademicDocumentKind,studentId?:string):Promise<AcademicDocument[]>;
  history(schoolId:string,id:string):Promise<AcademicEvent[]>;
+ deleteImport(schoolId:string,id:string):Promise<void>;
  /** CAS, audit append and any generated schemes commit as one transaction. */
  save(document:AcademicDocument,expectedRevision:number,event:AcademicEvent,schemes?:SchemeOfWork[],replacements?:AcademicSchemeReplacement[]):Promise<void>;
 }
@@ -20,6 +21,7 @@ export class MemoryAcademicRepository implements AcademicRepository {
  async get(schoolId:string,id:string){return structuredClone(this.documents.get(this.key(schoolId,id))||null);}
  async list(schoolId:string,kind:AcademicDocumentKind,studentId?:string){return structuredClone([...this.documents.values()].filter(d=>d.schoolId===schoolId&&d.kind===kind&&(!studentId||d.studentId===studentId)));}
  async history(schoolId:string,id:string){return structuredClone(this.events.filter(e=>e.schoolId===schoolId&&e.documentId===id));}
+ async deleteImport(schoolId:string,id:string){const key=this.key(schoolId,id);const document=this.documents.get(key);if(!document||document.kind!=='IMPORT')throw new ConflictError('Saved import was not found.');this.documents.delete(key);this.events=this.events.filter(event=>event.schoolId!==schoolId||event.documentId!==id);}
  async save(d:AcademicDocument,expected:number,event:AcademicEvent,schemes:SchemeOfWork[]=[],replacements:AcademicSchemeReplacement[]=[]){
   const key=this.key(d.schoolId,d.id);
   if((this.documents.get(key)?.revision||0)!==expected||d.revision!==expected+1)throw new ConflictError('This record changed. Reload before saving.');
@@ -39,5 +41,6 @@ export class UnavailableAcademicRepository implements AcademicRepository {
  }
  async list():Promise<AcademicDocument[]>{return [];}
  async history():Promise<AcademicEvent[]>{return [];}
+ async deleteImport():Promise<void>{throw new ConflictError('Academic feature persistence requires the PostgreSQL adapter.');}
  async save():Promise<void>{throw new ConflictError('Academic feature persistence requires the PostgreSQL adapter. Configure and verify persistent storage before enabling these workflows.');}
 }

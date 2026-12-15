@@ -22,7 +22,7 @@ export interface NavGroupDef {
   items: NavItemDef[];
 }
 
-export const CURRICULUM_TEACHER_TABS: TabType[] = ['syllabus-coverage-plan','schemes-lesson-plans','scheme-of-work-builder','lesson-plans','records-of-work','document-serialization','staff-leave','learner-support'];
+export const CURRICULUM_TEACHER_TABS: TabType[] = ['syllabus-coverage-plan','schemes-lesson-plans','scheme-of-work-builder','lesson-plans','records-of-work','document-serialization','staff-leave','learner-support','timetable','school-calendar-plan'];
 
 export const ALL_NAV_MODULES: NavModuleDef[] = [
   {id:'learner-support-module',title:'Learning Support',icon:'volunteer_activism',
@@ -1078,6 +1078,8 @@ export function normalizeRoleAliases(role?: UserRole): UserRole[] {
 
 export function getFilteredNavModules(role?: UserRole): NavModuleDef[] {
   if(role===UserRole.CURRICULUM_TEACHER)return [{id:'curriculum-review',title:'Curriculum Documents & Approvals',icon:'fact_check',allowedRoles:[role],items:[
+    {id:'timetable',label:'Class Timetable',icon:'calendar_view_week',allowedRoles:[role]},
+    {id:'school-calendar-plan',label:'School Calendar Plan',icon:'calendar_month',allowedRoles:[role]},
     {id:'learner-support',label:'Learner support',icon:'volunteer_activism',allowedRoles:[role]},
     {id:'syllabus-coverage-plan',label:'Syllabus Planning',icon:'calendar_month',allowedRoles:[role]},
     {id:'schemes-lesson-plans',label:'Scheme Approvals',icon:'fact_check',allowedRoles:[role]},

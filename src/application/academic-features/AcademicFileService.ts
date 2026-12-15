@@ -11,7 +11,7 @@ export class AcademicFileService {
   if(process.env.NODE_ENV==='production'&&!process.env.ACADEMIC_PRIVATE_STORAGE_ROOT)throw new ValidationError('Persistent private academic storage has not been configured. Contact the school administrator.');
   return path.resolve(process.env.ACADEMIC_PRIVATE_STORAGE_ROOT||path.join(process.cwd(),'data/private-academic'));
  }
- async upload(actor:AcademicActor,input:{studentId?:string;purpose:'EVIDENCE'|'SCHEME_SOURCE';name:string;base64:string}){
+ async upload(actor:AcademicActor,input:{studentId?:string;purpose:'EVIDENCE';name:string;base64:string}){
   if(!ACADEMIC_STAFF.includes(actor.role))throw new ForbiddenError('Only authorized academic staff may upload academic files.');
   if(input.purpose==='EVIDENCE'){if(!input.studentId)throw new ValidationError('Select a learner.');await this.access.learner(actor,input.studentId);}
   if(!/^[A-Za-z0-9+/]*={0,2}$/.test(input.base64)||input.base64.length%4!==0)throw new ValidationError('Invalid base64 file.');
@@ -20,7 +20,7 @@ export class AcademicFileService {
   if(!bytes.length||bytes.length>max)throw new ValidationError(`The file must be between 1 byte and ${max/1024/1024} MB.`);
   const ext=path.extname(input.name).toLowerCase();
   const types:Record<string,string>={'.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png','.webp':'image/webp','.pdf':'application/pdf','.csv':'text/csv','.docx':'application/vnd.openxmlformats-officedocument.wordprocessingml.document','.xlsx':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'};
-  const allowed=input.purpose==='EVIDENCE'?['.jpg','.jpeg','.png','.webp','.pdf']:['.csv','.docx','.xlsx','.pdf'];
+  const allowed=['.jpg','.jpeg','.png','.webp','.pdf'];
   if(!allowed.includes(ext))throw new ValidationError('Unsupported file format. Legacy .doc and scanned PDF OCR require a school-approved converter; convert to DOCX or XLSX first.');
   const magic=bytes.subarray(0,12);
   const valid=(['.jpg','.jpeg'].includes(ext)&&magic[0]===255&&magic[1]===216&&magic[2]===255)||(ext==='.png'&&magic.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))||(ext==='.webp'&&magic.subarray(0,4).toString()==='RIFF'&&magic.subarray(8,12).toString()==='WEBP')||(ext==='.pdf'&&magic.subarray(0,5).toString()==='%PDF-')||(['.docx','.xlsx'].includes(ext)&&magic.subarray(0,4).equals(Buffer.from([80,75,3,4])))||(ext==='.csv'&&!bytes.includes(0)&&!bytes.toString('utf8').includes('\ufffd'));

@@ -118,7 +118,8 @@ import { CookieBanner } from './components/legal/CookieBanner';
 
 export default function App() {
   const { user, isAuthenticated, isLoading, error: authError, activeViewMode, isStaffWithChildren, updateUser, logout } = useAuth();
-  const effectiveRole = (isStaffWithChildren && activeViewMode === 'PARENT') ? UserRole.PARENT : user?.role;
+  const effectiveRole = activeViewMode === 'CURRICULUM_TEACHER' && (user?.role === UserRole.CURRICULUM_TEACHER || user?.additionalRoles?.includes(UserRole.CURRICULUM_TEACHER)) ? UserRole.CURRICULUM_TEACHER
+    : (isStaffWithChildren && activeViewMode === 'PARENT') ? UserRole.PARENT : user?.role;
   const isGuardian = effectiveRole === UserRole.GUARDIAN || effectiveRole === UserRole.PARENT;
   const dataScopeKey = `${user?.id}:${user?.schoolId}:${effectiveRole}`;
   const activeDataScope = useRef(dataScopeKey);

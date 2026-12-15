@@ -47,6 +47,7 @@ export const Header: React.FC<HeaderProps> = ({
     isStaffWithChildren,
     enrolledChildrenCount,
   } = useAuth();
+  const hasCurriculumRole = user?.additionalRoles?.includes(UserRole.CURRICULUM_TEACHER) || user?.role === UserRole.CURRICULUM_TEACHER;
   const [termDropdownOpen, setTermDropdownOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -395,7 +396,7 @@ export const Header: React.FC<HeaderProps> = ({
         {/* Right Actions: Dual-View Switcher, System Pulse, Alerts, Help, Profile */}
         <div className="portal-header-actions flex shrink-0 items-center gap-1 md:gap-3">
           {/* Dual-View Toggle for Staff/Teachers with Children in School */}
-          {isStaffWithChildren && (
+          {(isStaffWithChildren || hasCurriculumRole) && (
             <div className="hidden 2xl:flex items-center p-0.5 rounded-xl bg-[#590000] border border-white/20 shadow-xs">
               <button
                 type="button"
@@ -414,7 +415,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <span className="hidden sm:inline">{user?.role === UserRole.TEACHER ? 'Teacher Workspace' : 'Staff Workspace'}</span>
                 <span className="sm:hidden">{user?.role === UserRole.TEACHER ? 'Teacher' : 'Staff'}</span>
               </button>
-              <button
+              {isStaffWithChildren && <button
                 type="button"
                 onClick={() => {
                   setActiveViewMode('PARENT');
@@ -441,7 +442,19 @@ export const Header: React.FC<HeaderProps> = ({
                     {enrolledChildrenCount}
                   </span>
                 )}
-              </button>
+              </button>}
+              {hasCurriculumRole && <button
+                type="button"
+                onClick={() => {
+                  setActiveViewMode('CURRICULUM_TEACHER');
+                  if (onNavigateTab) onNavigateTab('schemes-lesson-plans');
+                }}
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${activeViewMode === 'CURRICULUM_TEACHER' ? 'bg-white text-primary shadow-xs font-bold' : 'text-white/80 hover:text-white hover:bg-white/10'}`}
+                title="Curriculum and timetable supervision workspace"
+              >
+                <span className="material-symbols-outlined text-[16px]">fact_check</span>
+                <span className="hidden sm:inline">Curriculum</span>
+              </button>}
             </div>
           )}
 
@@ -576,21 +589,21 @@ export const Header: React.FC<HeaderProps> = ({
                 <div className="py-2 space-y-1">
                   <button type="button" className="md:hidden ui-button w-full justify-start" onClick={()=>{setUserMenuOpen(false);setShowMobileSearch(true);}}>Search school</button>
                   <button type="button" className="sm:hidden ui-button w-full justify-start" onClick={()=>{setUserMenuOpen(false);setShowHelp(true);}}>CBE guidelines</button>
-                  {isStaffWithChildren && (
+                  {(isStaffWithChildren || hasCurriculumRole) && (
                     <div className="p-2 mb-2 rounded-xl bg-rose-50 border border-primary/20">
                       <div className="text-[11px] font-bold text-primary flex items-center justify-between">
                         <span>{user?.role === UserRole.TEACHER ? 'Teacher & Parent Role' : 'Staff Dual Role'}</span>
                         <span className="px-1.5 py-0.5 rounded text-[10px] bg-surface-container-lowest text-primary font-bold border border-primary/20">
-                          {activeViewMode === 'STAFF' ? (user?.role === UserRole.TEACHER ? 'Teacher Workspace' : 'Staff Workspace') : 'Parent View'}
+                          {activeViewMode === 'STAFF' ? (user?.role === UserRole.TEACHER ? 'Teacher Workspace' : 'Staff Workspace') : activeViewMode === 'PARENT' ? 'Parent View' : 'Curriculum Workspace'}
                         </span>
                       </div>
                       <p className="text-[10px] text-on-surface-variant mt-1">
-                        Active role: {activeViewMode === 'STAFF' ? (user?.role === UserRole.TEACHER ? 'Teacher' : 'School Staff') : 'Parent / Guardian'}
+                        Active role: {activeViewMode === 'STAFF' ? (user?.role === UserRole.TEACHER ? 'Teacher' : 'School Staff') : activeViewMode === 'PARENT' ? 'Parent / Guardian' : 'Curriculum Teacher'}
                       </p>
-                      <button
+                      {isStaffWithChildren && <button
                         type="button"
                         onClick={() => {
-                          const nextMode = activeViewMode === 'STAFF' ? 'PARENT' : 'STAFF';
+                          const nextMode = activeViewMode === 'PARENT' ? 'STAFF' : 'PARENT';
                           setActiveViewMode(nextMode);
                           setUserMenuOpen(false);
                           if (onNavigateTab) onNavigateTab('dashboard');
@@ -601,9 +614,23 @@ export const Header: React.FC<HeaderProps> = ({
                           {activeViewMode === 'STAFF' ? 'family_restroom' : 'badge'}
                         </span>
                         <span>
-                          {activeViewMode === 'STAFF' ? 'Switch to Parent View' : (user?.role === UserRole.TEACHER ? 'Switch to Teacher Workspace' : 'Switch to Staff Workspace')}
+                          {activeViewMode === 'PARENT' ? (user?.role === UserRole.TEACHER ? 'Switch to Teacher Workspace' : 'Switch to Staff Workspace') : 'Switch to Parent View'}
                         </span>
                       </button>
+                      }
+                      {hasCurriculumRole && <button
+                        type="button"
+                        onClick={() => {
+                          const nextMode = activeViewMode === 'CURRICULUM_TEACHER' ? 'STAFF' : 'CURRICULUM_TEACHER';
+                          setActiveViewMode(nextMode);
+                          setUserMenuOpen(false);
+                          if (onNavigateTab) onNavigateTab(nextMode === 'CURRICULUM_TEACHER' ? 'schemes-lesson-plans' : 'dashboard');
+                        }}
+                        className="mt-2 w-full py-1.5 px-2 rounded-lg bg-primary text-white text-xs font-bold hover:bg-primary-container transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        <span className="material-symbols-outlined text-[15px]">fact_check</span>
+                        <span>{activeViewMode === 'CURRICULUM_TEACHER' ? 'Switch to Teacher Workspace' : 'Switch to Curriculum Workspace'}</span>
+                      </button>}
                     </div>
                   )}
                   {!isParent && onNavigateTab && [UserRole.TEACHER,UserRole.HEAD_TEACHER,UserRole.DEPUTY_HEAD_TEACHER].includes(user?.role as UserRole) && (

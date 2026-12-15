@@ -77,7 +77,7 @@ export const formatSubjectAbbreviation = (rawName?: string, rawCode?: string): s
 
 export const TimetableView: React.FC = () => {
   const { user, activeViewMode, isStaffWithChildren } = useAuth();
-  const effectiveRole = (isStaffWithChildren && activeViewMode === 'PARENT') ? UserRole.PARENT : user?.role;
+  const effectiveRole = activeViewMode === 'CURRICULUM_TEACHER' && user?.additionalRoles?.includes(UserRole.CURRICULUM_TEACHER) ? UserRole.CURRICULUM_TEACHER : (isStaffWithChildren && activeViewMode === 'PARENT') ? UserRole.PARENT : user?.role;
   const isTeacher = effectiveRole === UserRole.TEACHER;
   const isParent = effectiveRole === UserRole.PARENT || effectiveRole === UserRole.GUARDIAN;
   const canManageTimetable = !isParent && (effectiveRole === UserRole.SUPER_ADMIN || effectiveRole === UserRole.SCHOOL_ADMIN || effectiveRole === UserRole.HEAD_TEACHER || effectiveRole === UserRole.TEACHER|| effectiveRole === UserRole.ADMIN || effectiveRole === UserRole.DEPUTY_HEAD_TEACHER);

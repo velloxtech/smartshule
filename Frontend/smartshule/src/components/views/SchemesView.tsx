@@ -524,7 +524,7 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
       )}
 
       {/* Modals */}
-      {importOpen&&<SchemeImportWizard classes={planClasses} areas={planAreas} years={planYears} onClose={()=>setImportOpen(false)} onImported={()=>void loadCurriculum()}/>}
+      {importOpen&&<SchemeImportWizard classes={planClasses} areas={planAreas} years={planYears} onClose={()=>setImportOpen(false)} onImported={()=>{setReviewOnly(false);setSchemeSearch('');clearFilters();void loadCurriculum();}}/>}
       <CreateSchemeModal
         isOpen={isCreateSchemeOpen}
         onOpenSyllabus={onNavigateTab ? () => { setIsCreateSchemeOpen(false); onNavigateTab('syllabus-coverage-plan'); } : undefined}

@@ -390,7 +390,7 @@ export class AppContainer {
     this.calendarPlanning = new CalendarPlanningService(this.planningRepository,this.academicRepository,this.timetableRepository,this.schemeOfWorkRepository,this.assignmentAccess);
     this.academicAccess = new AcademicAccessService(this.academicFeaturesRepository,this.studentRepository,this.academicRepository,this.CBCAssessmentRepository,this.assignmentAccess,userId=>this.CBCUseCases.getLinkedStudentIdsForUser(userId),this.lessonPlanRepository);
     this.academicFiles = new AcademicFileService(this.academicAccess);
-    this.schemeImports = new SchemeImportService(this.academicAccess,this.academicFiles,this.calendarPlanning,this.academicRepository,this.CBCAssessmentRepository,this.schemeOfWorkRepository,this.lessonPlanRepository);
+    this.schemeImports = new SchemeImportService(this.academicAccess,this.calendarPlanning,this.academicRepository,this.CBCAssessmentRepository,this.schemeOfWorkRepository,this.lessonPlanRepository);
     this.academicPortfolio = new AcademicPortfolioService(this.academicAccess,this.CBCAssessmentRepository,this.academicRepository,this.assignmentAccess,this.attendanceRepository);
     this.CBCUseCases.academicAccess = this.academicAccess;
     this.studentUseCases.academicAccess = this.academicAccess;
@@ -403,6 +403,11 @@ export class AppContainer {
       this.recordOfWorkRepository,
       this.userRepository
     );
+    this.curriculumUseCases.setImportedDraftAutoAligner(async(schemeId,actor)=>{
+      const scheme=await this.schemeOfWorkRepository.findById(schemeId);
+      if(!scheme)return;
+      return this.schemeImports.alignDraft(actor,schemeId,scheme.planningState?.revision||0);
+    });
     this.termAllocations = new TermAllocationService(this);
     this.planningWorkflow = new PlanningWorkflowService(this);
     this.curriculumProposals = new CurriculumProposalService(this);

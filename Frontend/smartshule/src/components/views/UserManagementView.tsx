@@ -38,6 +38,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({ onNaviga
   const [editEmail, setEditEmail] = useState('');
   const [editPhone, setEditPhone] = useState('');
   const [editRole, setEditRole] = useState<UserRole>(UserRole.TEACHER);
+  const [editCurriculumAccess, setEditCurriculumAccess] = useState(false);
   const [editStatus, setEditStatus] = useState<'ACTIVE' | 'INACTIVE' | 'SUSPENDED'>('ACTIVE');
   const [editSchoolId, setEditSchoolId] = useState('');
   const [editEmployeeNumber, setEditEmployeeNumber] = useState('');
@@ -100,6 +101,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({ onNaviga
     setEditEmail(u.email || '');
     setEditPhone(u.phone || '');
     setEditRole(u.role);
+    setEditCurriculumAccess(Boolean(u.additionalRoles?.includes(UserRole.CURRICULUM_TEACHER)));
     setEditStatus(u.status || 'ACTIVE');
     setEditSchoolId(u.schoolId || 'school-001');
     setEditEmployeeNumber(u.teacherProfile?.employeeNumber || '');
@@ -191,6 +193,7 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({ onNaviga
         email: editEmail.trim() ? editEmail.trim().toLowerCase() : undefined,
         phone: editPhone.trim() || undefined,
         role: editRole,
+        additionalRoles: editRole === UserRole.TEACHER && editCurriculumAccess ? [UserRole.CURRICULUM_TEACHER] : [],
         status: editStatus,
         schoolId: (currentUser?.role === UserRole.SUPER_ADMIN && editSchoolId.trim()) ? editSchoolId.trim() : undefined,
         teacherProfile: teacherProfilePayload,
@@ -1014,6 +1017,13 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({ onNaviga
                       <p className="text-[10px] text-amber-700 mt-1">Cannot change your own role</p>
                     )}
                   </div>
+
+                  {editRole === UserRole.TEACHER && (
+                    <label className="flex items-start gap-2 rounded-lg border border-outline-variant/50 bg-surface-container-lowest p-2.5 text-xs">
+                      <input type="checkbox" checked={editCurriculumAccess} onChange={e => setEditCurriculumAccess(e.target.checked)} className="mt-0.5 accent-primary" />
+                      <span><strong className="block">Curriculum & timetable supervisor</strong><span className="text-on-surface-variant">Adds review and timetable access while keeping the Teacher role and assignments.</span></span>
+                    </label>
+                  )}
 
                   <div>
                     <label className="block font-bold text-on-surface-variant mb-1 uppercase text-[10px]">

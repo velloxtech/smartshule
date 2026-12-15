@@ -16,7 +16,7 @@ import { IUserRepository } from '../../core/ports/repositories/IUserRepository';
 import { SchemeOfWork, SchemeOfWorkEntry, SchemeStatus } from '../../core/domain/curriculum-plan/SchemeOfWork';
 import { LessonPlan, LessonDevelopmentStep, LessonPlanStatus } from '../../core/domain/curriculum-plan/LessonPlan';
 import { CoreCompetency, CoreValue } from '../../core/domain/cbc/CbcAssessment';
-import { IdGenerator, NotFoundError, ValidationError, ForbiddenError } from '../../core/domain/shared/Errors';
+import { IdGenerator, NotFoundError, ValidationError, ForbiddenError, ConflictError } from '../../core/domain/shared/Errors';
 
 export interface CreateSchemeDTO {
   teacherId: string;
@@ -66,6 +66,7 @@ export interface CreateLessonPlanDTO {
 }
 
 export class CurriculumPlanUseCases {
+  private importedDraftAutoAligner?: (schemeId:string,actor:AcademicActor)=>Promise<unknown>;
   constructor(
     private readonly schemeRepository: ISchemeOfWorkRepository,
     private readonly lessonPlanRepository: ILessonPlanRepository,
@@ -75,6 +76,24 @@ export class CurriculumPlanUseCases {
     private readonly records?: IRecordOfWorkRepository,
     private readonly users?: IUserRepository
   ) {}
+
+  setImportedDraftAutoAligner(aligner:(schemeId:string,actor:AcademicActor)=>Promise<unknown>){this.importedDraftAutoAligner=aligner;}
+
+  /** Attempt deferred imported-draft alignment when a teacher opens the schemes display. */
+  public async autoAlignPendingImportedDrafts(filters:SchemeFilterCriteria,actor?:AcademicActor){
+    if(!actor||!this.importedDraftAutoAligner)return;
+    for(const scheme of await this.schemeRepository.findAll(filters)){
+      const row=scheme.toJSON(),state=row.planningState;
+      if(!state?.sourceImportId||state.calendarAligned||row.status!==SchemeStatus.DRAFT||state.locked)continue;
+      if(this.access&&!await this.access.can(actor,row,true))continue;
+      try{await this.importedDraftAutoAligner(row.id,actor);}
+      catch(error){
+        // Keep drafts pending while setup, access, lesson capacity or a concurrent edit blocks alignment.
+        if(error instanceof ConflictError||error instanceof ForbiddenError)continue;
+        throw error;
+      }
+    }
+  }
 
   private async lessonAuthor(teacherId:string,actor?:AcademicActor){
     if(!teacherId||!this.users)return {};

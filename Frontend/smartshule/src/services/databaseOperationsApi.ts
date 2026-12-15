@@ -19,7 +19,7 @@ export function databaseOperationsApi(recoveryKey = '') {
   return {
     status: () => request<DatabaseOperationsStatus>('/status'),
     addProfile: (input: { label: string; url: string; directUrl?: string }) => request('/profiles', input),
-    test: (id: string) => request<{ students: string; checkedAt: string }>(`/profiles/${encodeURIComponent(id)}/test`, {}),
+    test: (id: string) => request<{ connected: boolean; writable: boolean; coreTablesPresent: boolean; students?: string; checkedAt: string }>(`/profiles/${encodeURIComponent(id)}/test`, {}),
     switch: (profileId: string) => request<DatabaseOperationJob>('/switch', { profileId, confirmation: 'SWITCH DATABASE' }),
     backup: (toDrive: boolean) => request<DatabaseOperationJob>('/backups', { toDrive }),
     upload: (id: string) => request<DatabaseOperationJob>(`/backups/${encodeURIComponent(id)}/google-drive`, {}),
