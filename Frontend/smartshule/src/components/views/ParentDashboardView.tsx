@@ -1,6 +1,6 @@
 import {AcademicRestrictedNotice} from '../academic/AcademicPortfolio';
 import React, { useState, useEffect, lazy } from 'react';
-import { apiService } from '../../services/api';
+import { apiService, resolveMediaUrl } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { FeeBannerConfig, EDiaryEntry } from '../../types';
 const EditStudentModal=lazy(()=>import('../modals/EditStudentModal').then(module=>({default:module.EditStudentModal})));
@@ -308,7 +308,7 @@ export const ParentDashboardView: React.FC<ParentDashboardViewProps> = ({
           {/* Top 2-Column Hero: Learner Information & Fee Summary */}
           <div className="parent-overview grid grid-cols-1 xl:grid-cols-12 gap-5">
             {/* Learner Information Card */}
-            <div className="xl:col-span-5 rounded-2xl border border-outline-variant/40 bg-surface-container-lowest shadow-xs overflow-hidden flex flex-col">
+            <div className="xl:col-span-5 bg-[#e2e8f0] rounded-[16px] p-5 border border-[#4b5563] shadow-[0_1px_2px_rgba(16,24,40,0.04),0_4px_12px_rgba(16,24,40,0.04)] hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(16,24,40,0.08),0_2px_6px_rgba(16,24,40,0.05)] transition-all duration-200 flex flex-col min-w-0">
               <div className="bg-primary px-4 py-2.5 text-white flex items-center justify-between gap-2">
                 <h2 className="text-sm font-bold tracking-tight flex items-center gap-2">
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">badge</span>
@@ -318,13 +318,13 @@ export const ParentDashboardView: React.FC<ParentDashboardViewProps> = ({
                   {resolveGradeName(currentChild.gradeLevel)}
                 </span>
               </div>
-              <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4">
+              <div className="mt-4 rounded-[12px] bg-white border border-[#4b5563] p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4">
                 <div className="flex items-start gap-4">
                   <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-primary/20 bg-primary-fixed flex items-center justify-center font-bold text-2xl text-primary shadow-2xs">
                     <span>{currentChild.firstName?.[0]}{currentChild.lastName?.[0]}</span>
                     {currentChild.profilePhotoUrl && (
                       <img
-                        src={currentChild.profilePhotoUrl}
+                        src={resolveMediaUrl(currentChild.profilePhotoUrl)}
                         alt={currentChild.fullName || `${currentChild.firstName} ${currentChild.lastName}`}
                         className="absolute inset-0 h-full w-full object-cover"
                         onError={(e) => {
@@ -360,7 +360,7 @@ export const ParentDashboardView: React.FC<ParentDashboardViewProps> = ({
                     className="inline-flex items-center gap-1.5 px-3 py-2 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-lg text-xs font-bold border border-outline-variant/40 transition-all cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">manage_accounts</span>
-                    <span>Full Profile & Edit Records</span>
+                    <span>Change Learner Profile</span>
                   </button>
 
                   {hasReportAccess ? (
@@ -421,7 +421,7 @@ export const ParentDashboardView: React.FC<ParentDashboardViewProps> = ({
             </div>
 
             {/* Fee Summary Card */}
-            <div className="xl:col-span-7 rounded-2xl border border-outline-variant/40 bg-surface-container-lowest shadow-xs overflow-hidden flex flex-col">
+            <div className="xl:col-span-7 bg-[#e2e8f0] rounded-[16px] p-5 border border-[#4b5563] shadow-[0_1px_2px_rgba(16,24,40,0.04),0_4px_12px_rgba(16,24,40,0.04)] hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(16,24,40,0.08),0_2px_6px_rgba(16,24,40,0.05)] transition-all duration-200 flex flex-col min-w-0">
               <div className="bg-primary px-4 py-2.5 text-white flex items-center justify-between gap-2">
                 <h2 className="text-sm font-bold tracking-tight flex items-center gap-2">
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">account_balance_wallet</span>
@@ -439,7 +439,7 @@ export const ParentDashboardView: React.FC<ParentDashboardViewProps> = ({
                 )}
               </div>
               {canViewFinances ? (
-                <div className="p-4 sm:p-5 flex-1 grid grid-cols-1 sm:grid-cols-3 gap-3 items-stretch">
+                <div className="mt-4 rounded-[12px] bg-white border border-[#4b5563] p-4 sm:p-5 flex-1 grid grid-cols-1 sm:grid-cols-3 gap-3 items-stretch">
                   <div className="rounded-xl border border-outline-variant/30 bg-surface-container-low p-4 flex flex-col justify-between text-center">
                     <span className="text-xs font-semibold text-on-surface-variant">Current Term Fees</span>
                     <div className="my-2 text-xl sm:text-2xl font-black font-data-mono text-on-surface">

@@ -1,4 +1,4 @@
-import {apiService} from '../services/api';
+import {apiService, resolveMediaUrl} from '../services/api';
 import {LearnerSupportNotification,useLearnerSupportNotifications} from './common/LearnerSupportNotifications';
 import React, { useState, useRef, useEffect } from 'react';
 import { Student, Teacher, AcademicContext, AcademicTerm, UserRole } from '../types';
@@ -558,7 +558,7 @@ export const Header: React.FC<HeaderProps> = ({
             >
               <div className="w-8 h-8 overflow-hidden rounded-full bg-surface-container-lowest text-primary flex items-center justify-center shrink-0 shadow-xs font-bold text-xs border border-white">
                 {user?.profilePhotoUrl ? (
-                  <img src={user.profilePhotoUrl} alt="" className="h-full w-full object-cover" />
+                  <img src={resolveMediaUrl(user.profilePhotoUrl)} alt="" className="h-full w-full object-cover" />
                 ) : (
                   userInitials || <span className="material-symbols-outlined text-[18px]">person</span>
                 )}

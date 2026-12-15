@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { apiService } from '../../services/api';
+import { apiService, resolveMediaUrl } from '../../services/api';
 import { TeacherProfileData, TeacherCorrectionRequest, TeacherEmergencyContact } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 
@@ -19,7 +19,7 @@ const RESTRICTED_FIELDS = [
 ];
 
 export const TeacherProfileView: React.FC = () => {
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
   const [profile, setProfile] = useState<TeacherProfileData | null>(null);
   const [requests, setRequests] = useState<TeacherCorrectionRequest[]>([]);
   const [loading, setLoading] = useState(true);
@@ -83,6 +83,12 @@ export const TeacherProfileView: React.FC = () => {
     loadProfileAndRequests();
   }, [loadProfileAndRequests]);
 
+  useEffect(() => {
+    if (alert?.type !== 'success') return;
+    const timer = window.setTimeout(() => setAlert(null), 3000);
+    return () => window.clearTimeout(timer);
+  }, [alert]);
+
   const handleOpenEditModal = () => {
     if (!profile) return;
     setEditForm({
@@ -120,13 +126,12 @@ export const TeacherProfileView: React.FC = () => {
         };
       }
 
-      const res = await apiService.submitTeacherCorrectionRequest({
-        fieldName: 'profileUpdate',
-        proposedValue: JSON.stringify(payload),
-        reason: 'Staff profile changes submitted for administrator approval.'
-      });
+      const res = await apiService.updateMyTeacherProfile(payload);
       if (res?.success) {
-        setAlert({ type: 'success', message: 'Profile update submitted. Waiting for administrator approval.' });
+        if (res.data?.profilePhotoUrl) {
+          updateUser({ profilePhotoUrl: res.data.profilePhotoUrl });
+        }
+        setAlert({ type: 'success', message: 'Profile updated successfully.' });
         setIsEditModalOpen(false);
         await loadProfileAndRequests();
       } else {
@@ -195,20 +200,17 @@ export const TeacherProfileView: React.FC = () => {
     setSubmittingCorrection(true);
     setAlert(null);
     try {
-      const res = await apiService.submitTeacherCorrectionRequest({
-        fieldName: correctionForm.fieldName,
-        proposedValue: correctionForm.proposedValue.trim(),
-        reason: correctionForm.reason.trim(),
-        evidenceUrl: correctionForm.evidenceUrl.trim() || undefined,
+      const res = await apiService.updateMyTeacherProfile({
+        [correctionForm.fieldName]: correctionForm.proposedValue.trim(),
       });
 
       if (res?.success) {
         setAlert({
           type: 'success',
-          message: 'Correction request submitted. It is now queued for administrative verification.',
+          message: 'Profile updated successfully.',
         });
         setIsCorrectionModalOpen(false);
-        setActiveTab('requests');
+        setActiveTab('profile');
         await loadProfileAndRequests();
       } else {
         setAlert({ type: 'error', message: res?.message || 'Failed to submit correction request.' });
@@ -289,7 +291,7 @@ export const TeacherProfileView: React.FC = () => {
             </span>
           </div>
           <p className="text-xs text-on-surface-variant mt-0.5">
-            View verified employment information, directly update contact & emergency details, or submit correction requests for restricted fields.
+            View and update your profile information directly.
           </p>
         </div>
 
@@ -308,7 +310,7 @@ export const TeacherProfileView: React.FC = () => {
             className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-primary text-white hover:bg-primary/90 rounded-lg text-xs font-semibold shadow-xs transition-all cursor-pointer"
           >
             <span className="material-symbols-outlined text-[16px]">rule</span>
-            <span>Request Correction</span>
+            <span>Edit Profile Information</span>
           </button>
         </div>
       </div>
@@ -342,7 +344,7 @@ export const TeacherProfileView: React.FC = () => {
           <div className="relative group">
             {profile?.profilePhotoUrl ? (
               <img
-                src={profile.profilePhotoUrl}
+                src={resolveMediaUrl(profile.profilePhotoUrl)}
                 alt="Teacher Profile"
                 className="w-20 h-20 rounded-2xl object-cover border-2 border-primary/20 shadow-xs"
               />

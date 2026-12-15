@@ -1030,8 +1030,10 @@ export const TeacherDashboardView: React.FC<TeacherDashboardViewProps> = ({
         onClose={() => setIsEditProfileOpen(false)}
         teacherProfile={teacherProfile}
         onProfileUpdated={(updated) => {
-          if (updated?.submittedForApproval) {
-            setProfileUpdateMessage('Profile update submitted. Waiting for administrator approval.');
+          if (updated?.updated) {
+            setTeacherProfile((previous: any) => ({ ...previous, ...updated }));
+            setProfileUpdateMessage('Profile updated successfully.');
+            window.setTimeout(() => setProfileUpdateMessage(''), 3000);
           }
         }}
       />}</Suspense>

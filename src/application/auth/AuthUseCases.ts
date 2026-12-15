@@ -45,6 +45,7 @@ export interface AuthResponseDTO {
     role: UserRole;
     additionalRoles?: UserRole[];
     phone?: string;
+    profilePhotoUrl?: string;
     schoolId?: string;
     schoolName?: string;
     mustChangePassword?: boolean;
@@ -322,6 +323,9 @@ export class AuthUseCases {
     const refreshToken = this.tokenService.generateRefreshToken(tokenPayload);
 
     const guardianLink = await this.resolveGuardianLink(user.id, user.phone, user.email);
+    const teacherProfile = this.teacherRepository
+      ? await this.teacherRepository.findByUserId(user.id)
+      : null;
 
     return {
       accessToken,
@@ -335,6 +339,7 @@ export class AuthUseCases {
         role: user.role,
         additionalRoles: user.additionalRoles,
         phone: user.phone,
+        profilePhotoUrl: teacherProfile?.profilePhotoUrl,
         schoolId: user.schoolId || 'school-001',
         schoolName: 'Grace Seeds School',
         mustChangePassword: Boolean(mustChangePassword),
@@ -407,9 +412,13 @@ export class AuthUseCases {
     }
 
     const profile = user.toJSON();
+    const teacherProfile = this.teacherRepository
+      ? await this.teacherRepository.findByUserId(user.id)
+      : null;
     const guardianLink = await this.resolveGuardianLink(user.id, user.phone, user.email);
     return {
       ...profile,
+      profilePhotoUrl: teacherProfile?.profilePhotoUrl,
       hasEnrolledChildren: guardianLink.hasEnrolledChildren,
       enrolledChildIds: guardianLink.enrolledChildIds,
       guardianId: guardianLink.guardianId

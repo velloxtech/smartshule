@@ -35,6 +35,7 @@ export interface RegisterTeacherDTO {
   employmentDate?: string;
   employmentType?: string;
   department?: string;
+  specialization?: string[];
   emergencyContact?: TeacherEmergencyContact;
 }
 
@@ -64,14 +65,13 @@ export interface UpdateTeacherProfileDTO {
 }
 
 export interface UpdateSelfServiceProfileDTO {
+  firstName?: string;
+  lastName?: string;
   phone?: string;
+  email?: string;
   residentialAddress?: string;
   emergencyContact?: TeacherEmergencyContact;
   profilePhotoUrl?: string;
-  // Restricted keys that must cause rejection if directly supplied:
-  firstName?: string;
-  lastName?: string;
-  email?: string;
   tscNumber?: string;
   nationalId?: string;
   dateOfBirth?: string;
@@ -914,20 +914,14 @@ export class TeacherUseCases {
   }
 
   /**
-   * Profile changes must go through the correction-request workflow so an
-   * administrator can review and approve them before they take effect.
+   * Update the authenticated teacher's permitted self-service fields.
+   * The authenticated teacher can update their own profile directly.
    */
   public async updateMyTeacherProfile(
     userId: string,
     dto: UpdateSelfServiceProfileDTO,
     actor?: { id: string; email?: string; role?: string }
   ) {
-    if (Object.keys(dto).length > 0) {
-      throw new ValidationError(
-        'Profile changes require administrator approval. Please submit a Profile Correction Request.'
-      );
-    }
-
     const teacher = await this.teacherRepository.findByUserId(userId);
     if (!teacher) throw new NotFoundError('Teacher account', userId);
 
@@ -980,10 +974,29 @@ export class TeacherUseCases {
       await this.userRepository.update(user);
     }
 
+    if (dto.firstName !== undefined || dto.lastName !== undefined || dto.email !== undefined) {
+      user.updateProfile(dto.firstName, dto.lastName, undefined);
+      if (dto.email !== undefined) user.updateEmail(dto.email.trim() || undefined);
+      await this.userRepository.update(user);
+    }
+
     teacher.updateSelfServiceProfile({
       residentialAddress: dto.residentialAddress !== undefined ? dto.residentialAddress.trim() : undefined,
       profilePhotoUrl: dto.profilePhotoUrl,
       emergencyContact: dto.emergencyContact
+    });
+    teacher.updateDetails({
+      tscNumber: dto.tscNumber,
+      employeeNumber: dto.employeeNumber,
+      qualification: dto.qualification,
+      dateOfBirth: dto.dateOfBirth,
+      gender: dto.gender,
+      nationalId: dto.nationalId,
+      employmentDate: dto.employmentDate,
+      employmentType: dto.employmentType,
+      employmentStatus: dto.employmentStatus,
+      department: dto.department,
+      specialization: dto.specialization
     });
 
     await this.teacherRepository.update(teacher);
