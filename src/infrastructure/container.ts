@@ -403,6 +403,11 @@ export class AppContainer {
       this.recordOfWorkRepository,
       this.userRepository
     );
+    this.curriculumUseCases.setImportedDraftAutoAligner(async(schemeId,actor)=>{
+      const scheme=await this.schemeOfWorkRepository.findById(schemeId);
+      if(!scheme)return;
+      return this.schemeImports.alignDraft(actor,schemeId,scheme.planningState?.revision||0);
+    });
     this.termAllocations = new TermAllocationService(this);
     this.planningWorkflow = new PlanningWorkflowService(this);
     this.curriculumProposals = new CurriculumProposalService(this);

@@ -166,14 +166,17 @@ export class CurriculumPlanController {
   public listSchemes = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const { teacherId, learningAreaId, classRoomId, termId, academicYearId, status } = req.query;
-      const schemes = await this.curriculumUseCases.listSchemes({
+      const filters = {
         teacherId: teacherId as string,
         learningAreaId: learningAreaId as string,
         classRoomId: classRoomId as string,
         termId: termId as string,
         academicYearId: academicYearId as string,
         status: status as SchemeStatus
-      }, (req as any).user);
+      };
+      const actor=(req as any).user;
+      await this.curriculumUseCases.autoAlignPendingImportedDrafts(filters,actor);
+      const schemes = await this.curriculumUseCases.listSchemes(filters,actor);
       return res.status(200).json({ success: true, count: schemes.length, data: schemes });
     } catch (err) {
       next(err);
