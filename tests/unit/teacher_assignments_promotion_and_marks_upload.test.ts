@@ -474,6 +474,28 @@ describe('Teacher Assignments, Class Promotion Continuity, and Marks Upload Pipe
       );
     });
 
+    it('rejects duplicate learner IDs before promoting anyone', async () => {
+      await expect(container.studentUseCases.promoteStudentsBulk({
+        studentIds: [student1.id, student1.id],
+        targetGradeLevel: CBCGradeLevel.GRADE_8,
+        targetAcademicYearId: 'year-2027',
+        targetTermId: 'term-2027-1'
+      })).rejects.toThrow('duplicate learners');
+
+      expect((await container.studentRepository.findById(student1.id))?.gradeLevel).toBe(CBCGradeLevel.GRADE_7);
+    });
+
+    it('checks the full cohort before promoting any learner when an ID is missing', async () => {
+      await expect(container.studentUseCases.promoteStudentsBulk({
+        studentIds: [student1.id, 'missing-student'],
+        targetGradeLevel: CBCGradeLevel.GRADE_8,
+        targetAcademicYearId: 'year-2027',
+        targetTermId: 'term-2027-1'
+      })).rejects.toThrow('Student');
+
+      expect((await container.studentRepository.findById(student1.id))?.gradeLevel).toBe(CBCGradeLevel.GRADE_7);
+    });
+
     it('FOLLOW_COHORT mode: moves the cohort class teacher to the destination grade upon promotion', async () => {
       // Promote student 1 with FOLLOW_COHORT
       await container.studentUseCases.promoteStudent(student1.id, {

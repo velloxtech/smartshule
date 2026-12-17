@@ -2595,7 +2595,7 @@ export class StudentUseCases {
           }
         }
       } catch (continuityErr) {
-        // Continue promotion without breaking student record update
+        throw continuityErr;
       }
     }
 
@@ -2840,6 +2840,7 @@ export class StudentUseCases {
         }
       } catch (err) {
         console.error('[StudentUseCases] Error during fee structure charging on promotion:', err);
+        throw err;
       }
     }
 
@@ -2860,32 +2861,42 @@ export class StudentUseCases {
   }
 
   public async promoteStudentsBulk(dto: BulkPromoteStudentsDTO) {
-    const results: any[] = [];
-    const errors: any[] = [];
+    const studentIds = [...new Set(dto.studentIds)];
+    if (studentIds.length !== dto.studentIds.length) {
+      throw new ValidationError('The promotion list contains duplicate learners. Refresh the selection and try again.');
+    }
 
-    for (const studentId of dto.studentIds) {
-      try {
-        const res = await this.promoteStudent(studentId, {
-          targetGradeLevel: dto.targetGradeLevel,
-          targetAcademicYearId: dto.targetAcademicYearId,
-          targetTermId: dto.targetTermId,
-          targetClassroomId: dto.targetClassroomId,
-          targetStreamId: dto.targetStreamId,
-          carryForwardBalance: dto.carryForwardBalance,
-          teacherContinuityMode: dto.teacherContinuityMode
-        });
-        results.push(res);
-      } catch (err: any) {
-        errors.push({ studentId, error: err.message });
-      }
+    // Validate the entire cohort before changing any learner. Previously missing
+    // IDs were discovered inside the mutation loop, after earlier learners had
+    // already been promoted.
+    const students = await Promise.all(studentIds.map(id => this.studentRepository.findById(id)));
+    const missingIds = studentIds.filter((_, index) => !students[index]);
+    if (missingIds.length) {
+      throw new NotFoundError('Student', missingIds.join(', '));
+    }
+
+    const results: any[] = [];
+    for (const studentId of studentIds) {
+      // Do not turn an individual failure into a successful partial batch.
+      // Let it abort the request so the caller never reports completion.
+      const res = await this.promoteStudent(studentId, {
+        targetGradeLevel: dto.targetGradeLevel,
+        targetAcademicYearId: dto.targetAcademicYearId,
+        targetTermId: dto.targetTermId,
+        targetClassroomId: dto.targetClassroomId,
+        targetStreamId: dto.targetStreamId,
+        carryForwardBalance: dto.carryForwardBalance,
+        teacherContinuityMode: dto.teacherContinuityMode
+      });
+      results.push(res);
     }
 
     return {
-      totalRequested: dto.studentIds.length,
+      totalRequested: studentIds.length,
       promotedCount: results.length,
-      failedCount: errors.length,
+      failedCount: 0,
       promoted: results,
-      errors
+      errors: []
     };
   }
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Student, AcademicYear, AcademicTerm, FeeStructure } from '../../types';
 import { apiService } from '../../services/api';
 
@@ -79,6 +79,7 @@ export const PromoteStudentModal: React.FC<PromoteStudentModalProps> = ({
   const [feeStructures, setFeeStructures] = useState<FeeStructure[]>([]);
 
   const [isLoading, setIsLoading] = useState(false);
+  const submitInFlight = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
@@ -225,6 +226,8 @@ export const PromoteStudentModal: React.FC<PromoteStudentModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitInFlight.current) return;
+    submitInFlight.current = true;
     setIsLoading(true);
     setError(null);
     setSuccess(null);
@@ -242,14 +245,14 @@ export const PromoteStudentModal: React.FC<PromoteStudentModalProps> = ({
           teacherContinuityMode,
         });
 
-        if (res.success) {
+        if (res.success && (res.data?.failedCount || 0) === 0 && res.data?.promotedCount === studentIds.length) {
           setSuccess(res.message || `Successfully promoted ${res.data?.promotedCount || studentIds.length} learner(s).`);
           setTimeout(() => {
             onPromoted(res.data);
             onClose();
           }, 1200);
         } else {
-          setError(res.message || 'Failed to promote learners');
+          setError(res.message || 'Promotion did not complete for every selected learner. No successful completion was reported.');
         }
       } else if (student) {
         const res = await apiService.promoteStudent(student.id, {
@@ -274,13 +277,14 @@ export const PromoteStudentModal: React.FC<PromoteStudentModalProps> = ({
     } catch (err: any) {
       setError(err.message || 'Error occurred while promoting learner');
     } finally {
+      submitInFlight.current = false;
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
-      <div className="bg-surface-container-lowest rounded-2xl shadow-2xl max-w-lg w-full flex flex-col overflow-hidden border border-outline-variant/30 my-auto">
+    <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm overflow-y-auto overscroll-contain">
+      <div className="bg-surface-container-lowest rounded-2xl shadow-2xl max-w-lg w-full max-h-[calc(100vh-1.5rem)] sm:max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden border border-outline-variant/30 my-auto">
         {/* Header */}
         <div className="bg-primary text-white p-4 sm:p-5 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
@@ -307,7 +311,7 @@ export const PromoteStudentModal: React.FC<PromoteStudentModalProps> = ({
         </div>
 
         {/* Content Form */}
-        <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1 overscroll-contain text-xs sm:text-sm">
+        <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 overflow-y-auto min-h-0 flex-1 overscroll-contain text-xs sm:text-sm">
           {error && (
             <div className="p-3 rounded-lg bg-error/10 border border-error/20 text-error text-xs font-medium flex items-center gap-2">
               <span className="material-symbols-outlined text-[18px]">error</span>
