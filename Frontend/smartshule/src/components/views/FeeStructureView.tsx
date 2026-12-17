@@ -2,7 +2,8 @@ import React, { useState, useEffect, useMemo } from 'react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { apiService } from '../../services/api';
-import { FeeStructure, SchoolInfo, AcademicTerm, AcademicYear } from '../../types';
+import { FeeStructure, SchoolInfo, AcademicTerm, AcademicYear, UserRole } from '../../types';
+import { useAuth } from '../../context/AuthContext';
 import { CreateFeeStructureModal } from '../modals/CreateFeeStructureModal';
 import { StationeryRequirementsModal } from '../modals/StationeryRequirementsModal';
 import { resolveGradeName, resolveAcademicYearName } from '../../utils/formatters';
@@ -16,6 +17,8 @@ const OTHER_CHARGES = [
 ];
 
 export const FeeStructureView: React.FC = () => {
+  const { user, activeViewMode, isStaffWithChildren } = useAuth();
+  const isParentView = user?.role === UserRole.PARENT || user?.role === UserRole.GUARDIAN || (isStaffWithChildren && activeViewMode === 'PARENT');
   const [structures, setStructures] = useState<FeeStructure[]>([]);
   const [loading, setLoading] = useState(true);
   const [termsLoading,setTermsLoading]=useState(false);
@@ -68,8 +71,9 @@ export const FeeStructureView: React.FC = () => {
   };
 
   useEffect(() => {
+    if (isParentView) setStructures([]);
     loadData();
-  }, []);
+  }, [isParentView]);
 
   const handleOpenEdit = (s: FeeStructure) => {
     setEditingStructure(s);
@@ -342,18 +346,22 @@ export const FeeStructureView: React.FC = () => {
             </span>
           </h1>
           <p className="text-xs text-on-surface-variant mt-0.5">
-            Manage annual and termly fee schedules, statutory levies, and line-item breakdowns across all classes.
+            {isParentView
+              ? 'View and download the fee schedules that apply to your linked learner(s).'
+              : 'Manage annual and termly fee schedules, statutory levies, and line-item breakdowns across all classes.'}
           </p>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <button
-            onClick={() => setIsRequirementsOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-surface text-on-surface-variant font-semibold rounded-xl text-xs border border-outline-variant/30 shadow-2xs transition-all cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-[17px] text-on-surface-variant">menu_book</span>
-            <span>Stationery &amp; Books</span>
-          </button>
+          {!isParentView && (
+            <button
+              onClick={() => setIsRequirementsOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-surface text-on-surface-variant font-semibold rounded-xl text-xs border border-outline-variant/30 shadow-2xs transition-all cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[17px] text-on-surface-variant">menu_book</span>
+              <span>Stationery &amp; Books</span>
+            </button>
+          )}
 
           <button
             disabled={loading||termsLoading||!filteredStructures.length}
@@ -365,13 +373,15 @@ export const FeeStructureView: React.FC = () => {
             <span>Download Itemized PDF</span>
           </button>
 
-          <button
-            onClick={() => handleOpenCreate()}
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-primary hover:bg-primary-container text-white rounded-xl text-xs sm:text-sm font-semibold shadow-sm transition-all cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-[18px]">add</span>
-            <span>New Fee Schedule</span>
-          </button>
+          {!isParentView && (
+            <button
+              onClick={() => handleOpenCreate()}
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-primary hover:bg-primary-container text-white rounded-xl text-xs sm:text-sm font-semibold shadow-sm transition-all cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[18px]">add</span>
+              <span>New Fee Schedule</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -540,9 +550,9 @@ export const FeeStructureView: React.FC = () => {
       ) : structures.length === 0 ? (
         <div className="p-12 text-center bg-surface-container-lowest rounded-2xl border border-outline-variant/30 text-on-surface-variant space-y-3">
           <span className="material-symbols-outlined text-4xl text-gray-300">database</span>
-          <p className="font-bold text-sm text-on-surface">No fee structures exist in the database</p>
+          <p className="font-bold text-sm text-on-surface">No fee structures are available</p>
           <p className="text-xs text-on-surface-variant">
-            Click &quot;New Fee Schedule&quot; to define your school&apos;s term fees, or check your database connection.
+            {isParentView ? 'There is no published fee schedule for your linked learner(s).' : 'Create a fee schedule or check your database connection.'}
           </p>
         </div>
       ) : filteredTiers.length === 0 && filteredStructures.length === 0 ? (
@@ -589,7 +599,7 @@ export const FeeStructureView: React.FC = () => {
                     <th className="py-3 px-3 text-center">Term 2</th>
                     <th className="py-3 px-3 text-center">Term 3</th>
                     <th className="py-3 px-4 text-right text-on-surface font-bold">Annual Invoiced</th>
-                    <th className="py-3 px-3 text-right">Actions</th>
+                    {!isParentView && <th className="py-3 px-3 text-right">Actions</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 font-medium">
@@ -606,18 +616,18 @@ export const FeeStructureView: React.FC = () => {
                       <td className="py-3.5 px-3 text-center font-mono">
                         {tier.totalT1 > 0 ? (
                           <div
-                            className="group relative inline-block cursor-pointer"
-                            onClick={() => tier.term1 && handleOpenEdit(tier.term1)}
+                            className={`group relative inline-block ${isParentView ? '' : 'cursor-pointer'}`}
+                            onClick={isParentView ? undefined : () => tier.term1 && handleOpenEdit(tier.term1)}
                           >
-                            <span className="font-bold text-on-surface hover:text-primary hover:underline">
+                            <span className={`font-bold text-on-surface ${isParentView ? '' : 'hover:text-primary hover:underline'}`}>
                               KES {tier.totalT1.toLocaleString()}
                             </span>
                             <span className="text-[10px] text-on-surface-variant block font-sans">
-                              {tier.term1?.items?.length || 0} item(s) · click to edit
+                              {tier.term1?.items?.length || 0} item(s){isParentView ? '' : ' · click to edit'}
                             </span>
                           </div>
                         ) : (
-                          <button
+                          isParentView ? <span className="text-[11px] text-on-surface-variant">Not configured</span> : <button
                             onClick={() => handleOpenCreate('TERM_1', tier.gradeLevel)}
                             className="text-gray-600 hover:text-primary text-[11px] font-semibold underline cursor-pointer"
                             title={`Define Term 1 fee for ${tier.gradeName}`}
@@ -631,18 +641,18 @@ export const FeeStructureView: React.FC = () => {
                       <td className="py-3.5 px-3 text-center font-mono">
                         {tier.totalT2 > 0 ? (
                           <div
-                            className="group relative inline-block cursor-pointer"
-                            onClick={() => tier.term2 && handleOpenEdit(tier.term2)}
+                            className={`group relative inline-block ${isParentView ? '' : 'cursor-pointer'}`}
+                            onClick={isParentView ? undefined : () => tier.term2 && handleOpenEdit(tier.term2)}
                           >
-                            <span className="font-bold text-on-surface hover:text-primary hover:underline">
+                            <span className={`font-bold text-on-surface ${isParentView ? '' : 'hover:text-primary hover:underline'}`}>
                               KES {tier.totalT2.toLocaleString()}
                             </span>
                             <span className="text-[10px] text-on-surface-variant block font-sans">
-                              {tier.term2?.items?.length || 0} item(s) · click to edit
+                              {tier.term2?.items?.length || 0} item(s){isParentView ? '' : ' · click to edit'}
                             </span>
                           </div>
                         ) : (
-                          <button
+                          isParentView ? <span className="text-[11px] text-on-surface-variant">Not configured</span> : <button
                             onClick={() => handleOpenCreate('TERM_2', tier.gradeLevel)}
                             className="text-gray-600 hover:text-primary text-[11px] font-semibold underline cursor-pointer"
                             title={`Define Term 2 fee for ${tier.gradeName}`}
@@ -656,18 +666,18 @@ export const FeeStructureView: React.FC = () => {
                       <td className="py-3.5 px-3 text-center font-mono">
                         {tier.totalT3 > 0 ? (
                           <div
-                            className="group relative inline-block cursor-pointer"
-                            onClick={() => tier.term3 && handleOpenEdit(tier.term3)}
+                            className={`group relative inline-block ${isParentView ? '' : 'cursor-pointer'}`}
+                            onClick={isParentView ? undefined : () => tier.term3 && handleOpenEdit(tier.term3)}
                           >
-                            <span className="font-bold text-on-surface hover:text-primary hover:underline">
+                            <span className={`font-bold text-on-surface ${isParentView ? '' : 'hover:text-primary hover:underline'}`}>
                               KES {tier.totalT3.toLocaleString()}
                             </span>
                             <span className="text-[10px] text-on-surface-variant block font-sans">
-                              {tier.term3?.items?.length || 0} item(s) · click to edit
+                              {tier.term3?.items?.length || 0} item(s){isParentView ? '' : ' · click to edit'}
                             </span>
                           </div>
                         ) : (
-                          <button
+                          isParentView ? <span className="text-[11px] text-on-surface-variant">Not configured</span> : <button
                             onClick={() => handleOpenCreate('TERM_3', tier.gradeLevel)}
                             className="text-gray-600 hover:text-primary text-[11px] font-semibold underline cursor-pointer"
                             title={`Define Term 3 fee for ${tier.gradeName}`}
@@ -683,7 +693,7 @@ export const FeeStructureView: React.FC = () => {
                       </td>
 
                       {/* Actions */}
-                      <td className="py-3.5 px-3 text-right">
+                      {!isParentView && <td className="py-3.5 px-3 text-right">
                         <div className="flex items-center justify-end gap-1">
                           {(tier.annual || tier.term1 || tier.term2 || tier.term3) && (
                             <button
@@ -695,7 +705,7 @@ export const FeeStructureView: React.FC = () => {
                             </button>
                           )}
                         </div>
-                      </td>
+                      </td>}
                     </tr>
                   ))}
                 </tbody>
@@ -713,7 +723,7 @@ export const FeeStructureView: React.FC = () => {
                     </th>
                     <th className="py-3 px-4">Itemized Levies &amp; Components for {getTermName(selectedTerm)}</th>
                     <th className="py-3 px-4 text-right text-on-surface font-bold">Annual Total Reference</th>
-                    <th className="py-3 px-3 text-right">Actions</th>
+                    {!isParentView && <th className="py-3 px-3 text-right">Actions</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 font-medium">
@@ -742,10 +752,10 @@ export const FeeStructureView: React.FC = () => {
                         <td className="py-3.5 px-3 text-center font-mono">
                           {activeRate > 0 ? (
                             <div
-                              className="inline-block cursor-pointer"
-                              onClick={() => activeStructure && handleOpenEdit(activeStructure)}
+                              className={`inline-block ${isParentView ? '' : 'cursor-pointer'}`}
+                              onClick={isParentView ? undefined : () => activeStructure && handleOpenEdit(activeStructure)}
                             >
-                              <span className="font-bold text-base text-primary hover:underline">
+                              <span className={`font-bold text-base text-primary ${isParentView ? '' : 'hover:underline'}`}>
                                 KES {activeRate.toLocaleString()}
                               </span>
                               <span className="text-[10px] text-on-surface-variant block font-sans">
@@ -753,7 +763,7 @@ export const FeeStructureView: React.FC = () => {
                               </span>
                             </div>
                           ) : (
-                            <button
+                            isParentView ? <span className="text-[11px] text-on-surface-variant">Not configured</span> : <button
                               onClick={() => handleOpenCreate(selectedTerm, tier.gradeLevel)}
                               className="text-gray-600 hover:text-primary text-[11px] font-semibold underline cursor-pointer"
                               title={`Define ${getTermName(selectedTerm)} fee for ${tier.gradeName}`}
@@ -798,7 +808,7 @@ export const FeeStructureView: React.FC = () => {
                         </td>
 
                         {/* Actions */}
-                        <td className="py-3.5 px-3 text-right">
+                        {!isParentView && <td className="py-3.5 px-3 text-right">
                           {activeStructure && (
                             <button
                               onClick={() => handleOpenEdit(activeStructure)}
@@ -808,7 +818,7 @@ export const FeeStructureView: React.FC = () => {
                               <span className="material-symbols-outlined text-[17px]">edit</span>
                             </button>
                           )}
-                        </td>
+                        </td>}
                       </tr>
                     );
                   })}
@@ -852,7 +862,7 @@ export const FeeStructureView: React.FC = () => {
                       </h3>
                     </div>
 
-                    <div className="flex items-center gap-1">
+                    {!isParentView && <div className="flex items-center gap-1">
                       <button
                         onClick={() => handleOpenEdit(s)}
                         className="p-1.5 rounded-lg text-on-surface-variant hover:text-primary hover:bg-rose-50 transition-colors cursor-pointer"
@@ -867,7 +877,7 @@ export const FeeStructureView: React.FC = () => {
                       >
                         <span className="material-symbols-outlined text-[17px]">delete</span>
                       </button>
-                    </div>
+                    </div>}
                   </div>
 
                   <div className="bg-rose-50/50 rounded-xl p-3 border border-rose-100 flex items-center justify-between">
@@ -935,13 +945,13 @@ export const FeeStructureView: React.FC = () => {
 
                 <div className="pt-2 border-t border-outline-variant/30 flex items-center justify-between text-[11px] text-gray-400">
                   <span>{resolveAcademicYearName(s.academicYearId)}</span>
-                  <button
+                  {!isParentView && <button
                     onClick={() => handleOpenEdit(s)}
                     className="font-bold text-primary hover:underline cursor-pointer flex items-center gap-1"
                   >
                     <span className="material-symbols-outlined text-[14px]">edit</span>
                     <span>Edit Schedule</span>
-                  </button>
+                  </button>}
                 </div>
               </div>
             );
@@ -971,7 +981,7 @@ export const FeeStructureView: React.FC = () => {
       </div>
 
       {/* Create / Edit Fee Structure Modal */}
-      <CreateFeeStructureModal
+      {!isParentView && <CreateFeeStructureModal
         isOpen={isCreateOpen}
         onClose={() => {
           setIsCreateOpen(false);
@@ -992,13 +1002,13 @@ export const FeeStructureView: React.FC = () => {
         defaultYear={selectedYear}
         defaultTerm={modalTerm}
         defaultGrade={modalGrade}
-      />
+      />}
 
       {/* Stationery & Requirements Modal */}
-      <StationeryRequirementsModal
+      {!isParentView && <StationeryRequirementsModal
         isOpen={isRequirementsOpen}
         onClose={() => setIsRequirementsOpen(false)}
-      />
+      />}
     </div>
   );
 };

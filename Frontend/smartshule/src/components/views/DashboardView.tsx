@@ -1231,7 +1231,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-center justify-between gap-4">
                 {/* Donut Chart */}
                 <div className="relative w-36 h-36 shrink-0 flex items-center justify-center">
-                  <svg viewBox="0 0 140 140" className="w-36 h-36 -rotate-90" role="img" aria-label="Learner enrollment by class donut chart">
+                  <svg viewBox="0 0 140 140" className="w-36 h-36 -rotate-90" role="img" aria-label="Active learner enrollment by class donut chart">
                     <circle
                       cx="70"
                       cy="70"
@@ -1260,7 +1260,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     <span className="font-display font-black text-xl text-slate-900 leading-none font-data-mono">
                       {enrollmentDonutData.totalInDonut}
                     </span>
-                    <span className="text-[11px] font-bold text-slate-600 mt-0.5">Total</span>
+                    <span className="text-[11px] font-bold text-slate-600 mt-0.5">Active</span>
                   </div>
                 </div>
 

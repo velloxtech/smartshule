@@ -287,9 +287,9 @@ export class FinanceController {
     }
   };
 
-  public listFeeStructures = async (req: Request, res: Response, next: NextFunction) => {
+  public listFeeStructures = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
-      const structures = await this.feeUseCases.listFeeStructures(req.query.schoolId as string);
+      const structures = await this.feeUseCases.listFeeStructures(req.query.schoolId as string, req.user);
       return res.status(200).json({ success: true, count: structures.length, data: structures });
     } catch (err) {
       next(err);
