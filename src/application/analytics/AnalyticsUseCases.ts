@@ -659,6 +659,15 @@ export class AnalyticsUseCases {
     // 6. Real enrolment by assigned classroom. Count each active learner once;
     // grade-level fallback is grouped separately so sibling classrooms do not
     // each absorb every learner in the same grade.
+    const classesById = new Map(allClasses.map(c => [c.id, c] as const));
+    const classesByGrade = new Map<string, typeof allClasses>();
+    allClasses.forEach(classroom => {
+      if (!classroom.gradeLevel) return;
+      const gradeClasses = classesByGrade.get(classroom.gradeLevel) || [];
+      gradeClasses.push(classroom);
+      classesByGrade.set(classroom.gradeLevel, gradeClasses);
+    });
+    const streamsById = new Map(allStreams.map(stream => [stream.id, stream] as const));
     const classDistributionById = new Map(allClasses.map(c => [c.id, {
       id: c.id,
       name: c.name,
@@ -670,9 +679,27 @@ export class AnalyticsUseCases {
     }]));
 
     activeStudents.forEach(student => {
-      let cohortId = student.classroomId && classDistributionById.has(student.classroomId)
-        ? student.classroomId
-        : `unassigned:${student.gradeLevel || 'UNKNOWN'}`;
+      const gradeMatches = (classroom: (typeof allClasses)[number] | undefined) =>
+        Boolean(classroom && (!classroom.gradeLevel || !student.gradeLevel || classroom.gradeLevel === student.gradeLevel));
+      let cohortClass = student.classroomId ? classesById.get(student.classroomId) : undefined;
+      if (!gradeMatches(cohortClass)) cohortClass = undefined;
+
+      // Older promotions can retain the previous classroom ID. Prefer the
+      // learner's current stream when it identifies a classroom in the new grade.
+      if (!cohortClass && student.streamId) {
+        const streamClassId = streamsById.get(student.streamId)?.classRoomId;
+        const streamClass = streamClassId ? classesById.get(streamClassId) : undefined;
+        if (gradeMatches(streamClass)) cohortClass = streamClass;
+      }
+
+      // If the grade has exactly one classroom, use it for promoted learners
+      // whose old classroom/stream no longer matches their current grade.
+      if (!cohortClass && student.gradeLevel) {
+        const gradeClasses = classesByGrade.get(student.gradeLevel) || [];
+        if (gradeClasses.length === 1) cohortClass = gradeClasses[0];
+      }
+
+      const cohortId = cohortClass?.id || `unassigned:${student.gradeLevel || 'UNKNOWN'}`;
       if (!classDistributionById.has(cohortId)) {
         const gradeName = (student.gradeLevel || 'UNKNOWN').replace(/_/g, ' ');
         classDistributionById.set(cohortId, {
@@ -693,7 +720,7 @@ export class AnalyticsUseCases {
       else if (gender === 'girl' || gender === 'female') cohort.girls += 1;
     });
 
-    const classDistribution = Array.from(classDistributionById.values()).filter(cohort => cohort.total > 0);
+    const classDistribution = Array.from(classDistributionById.values());
 
     // 7. Pending Approvals & Operational Queue for Director
     let pendingSignaturesCount = 0;

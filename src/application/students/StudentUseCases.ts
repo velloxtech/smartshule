@@ -2492,12 +2492,56 @@ export class StudentUseCases {
     const sourceClassroomId = student.classroomId;
     const sourceStreamId = student.streamId;
     const sourceAcademicYearId = student.academicYearId;
+    let destinationClassroomId = dto.targetClassroomId;
+    let destinationStreamId = dto.targetStreamId;
+
+    if (this.academicRepository) {
+      const schoolClasses = await this.academicRepository.findAllClasses(student.schoolId);
+      const classById = new Map(schoolClasses.map(classroom => [classroom.id, classroom]));
+      if (destinationClassroomId) {
+        const selectedClass = classById.get(destinationClassroomId);
+        if (!selectedClass) throw new NotFoundError('Classroom', destinationClassroomId);
+        if (selectedClass.gradeLevel !== nextGrade) {
+          throw new ValidationError('The selected classroom does not match the target grade.');
+        }
+      }
+
+      if (destinationStreamId) {
+        const selectedStream = await this.academicRepository.findStreamById(destinationStreamId);
+        if (!selectedStream) throw new NotFoundError('Stream', destinationStreamId);
+        const streamClass = classById.get(selectedStream.classRoomId);
+        if (!streamClass || streamClass.gradeLevel !== nextGrade) {
+          throw new ValidationError('The selected stream does not belong to the target grade.');
+        }
+        if (destinationClassroomId && destinationClassroomId !== streamClass.id) {
+          throw new ValidationError('The selected stream does not belong to the selected classroom.');
+        }
+        destinationClassroomId = streamClass.id;
+      }
+
+      if (!destinationClassroomId) {
+        const currentClass = sourceClassroomId ? classById.get(sourceClassroomId) : undefined;
+        if (currentClass?.gradeLevel === nextGrade) {
+          destinationClassroomId = currentClass.id;
+        } else {
+          const gradeClasses = schoolClasses.filter(classroom => classroom.gradeLevel === nextGrade);
+          if (gradeClasses.length === 1) destinationClassroomId = gradeClasses[0].id;
+          else if (gradeClasses.length > 1) {
+            throw new ValidationError(`Select a target classroom for ${String(nextGrade).replace(/_/g, ' ')}.`);
+          }
+        }
+      }
+    }
+
+    if (destinationStreamId === undefined && destinationClassroomId === sourceClassroomId) {
+      destinationStreamId = sourceStreamId;
+    }
 
     // Update student's grade, stream, classroom, academic year
     student.promoteOrTransfer(
       nextGrade as CBCGradeLevel,
-      dto.targetClassroomId || student.classroomId,
-      dto.targetStreamId !== undefined ? dto.targetStreamId : student.streamId,
+      destinationClassroomId || student.classroomId,
+      destinationStreamId,
       targetAcademicYearId
     );
     student.setStatus(StudentStatus.ACTIVE);
@@ -2506,8 +2550,8 @@ export class StudentUseCases {
     // Apply teacher continuity mode if specified
     if (dto.teacherContinuityMode && this.academicRepository) {
       try {
-        const destClassroomId = dto.targetClassroomId || student.classroomId;
-        const destStreamId = dto.targetStreamId !== undefined ? dto.targetStreamId : student.streamId;
+        const destClassroomId = destinationClassroomId || student.classroomId;
+        const destStreamId = destinationStreamId;
 
         if (dto.teacherContinuityMode === 'FOLLOW_COHORT') {
           // Find active teacher for cohort's source class/stream

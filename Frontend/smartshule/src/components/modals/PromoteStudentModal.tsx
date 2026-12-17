@@ -72,6 +72,8 @@ export const PromoteStudentModal: React.FC<PromoteStudentModalProps> = ({
   const [selectedYearId, setSelectedYearId] = useState('');
   const [terms, setTerms] = useState<AcademicTerm[]>([]);
   const [selectedTermId, setSelectedTermId] = useState('');
+  const [availableTargetClasses, setAvailableTargetClasses] = useState<{ id: string; name: string }[]>([]);
+  const [targetClassroomId, setTargetClassroomId] = useState('');
   const [availableStreams, setAvailableStreams] = useState<{ id: string; name: string }[]>([]);
   const [targetStreamId, setTargetStreamId] = useState('');
   const [carryForwardBalance, setCarryForwardBalance] = useState(true);
@@ -94,6 +96,10 @@ export const PromoteStudentModal: React.FC<PromoteStudentModalProps> = ({
     setError(null);
     setSuccess(null);
     setCarryForwardBalance(true);
+    setAvailableTargetClasses([]);
+    setTargetClassroomId('');
+    setAvailableStreams([]);
+    setTargetStreamId('');
 
     async function loadAcademicData() {
       try {
@@ -122,12 +128,19 @@ export const PromoteStudentModal: React.FC<PromoteStudentModalProps> = ({
         }
 
         if (classesRes?.success && classesRes.data) {
-          const matchedClass = classesRes.data.find(c => c.gradeLevel === defaultNextGrade);
-          if (matchedClass) {
-            const streamsRes = await apiService.getStreamsByClass(matchedClass.id);
+          const targetClasses = classesRes.data
+            .filter(c => c.gradeLevel === defaultNextGrade)
+            .map(c => ({ id: c.id, name: c.name }));
+          setAvailableTargetClasses(targetClasses);
+          const defaultClassId = targetClasses.length === 1 ? targetClasses[0].id : '';
+          setTargetClassroomId(defaultClassId);
+          if (defaultClassId) {
+            const streamsRes = await apiService.getStreamsByClass(defaultClassId);
             if (streamsRes?.success && streamsRes.data) {
               setAvailableStreams(streamsRes.data.map(st => ({ id: st.id, name: st.name })));
             }
+          } else {
+            setAvailableStreams([]);
           }
         }
       } catch (err) {
@@ -155,19 +168,41 @@ export const PromoteStudentModal: React.FC<PromoteStudentModalProps> = ({
   const handleGradeChange = async (newGrade: string) => {
     setTargetGradeLevel(newGrade);
     setTargetStreamId('');
+    setTargetClassroomId('');
+    setAvailableTargetClasses([]);
+    setAvailableStreams([]);
+    if (newGrade === 'GRADUATED') return;
     try {
       const classesRes = await apiService.getClasses();
       if (classesRes.success && classesRes.data) {
-        const matchedClass = classesRes.data.find(c => c.gradeLevel === newGrade);
-        if (matchedClass) {
-          const streamsRes = await apiService.getStreamsByClass(matchedClass.id);
+        const targetClasses = classesRes.data
+          .filter(c => c.gradeLevel === newGrade)
+          .map(c => ({ id: c.id, name: c.name }));
+        setAvailableTargetClasses(targetClasses);
+        const defaultClassId = targetClasses.length === 1 ? targetClasses[0].id : '';
+        setTargetClassroomId(defaultClassId);
+        if (defaultClassId) {
+          const streamsRes = await apiService.getStreamsByClass(defaultClassId);
           if (streamsRes.success && streamsRes.data) {
             setAvailableStreams(streamsRes.data.map(st => ({ id: st.id, name: st.name })));
-            return;
           }
         }
       }
+    } catch {
       setAvailableStreams([]);
+    }
+  };
+
+  const handleClassChange = async (classroomId: string) => {
+    setTargetClassroomId(classroomId);
+    setTargetStreamId('');
+    setAvailableStreams([]);
+    if (!classroomId) return;
+    try {
+      const streamsRes = await apiService.getStreamsByClass(classroomId);
+      if (streamsRes.success && streamsRes.data) {
+        setAvailableStreams(streamsRes.data.map(stream => ({ id: stream.id, name: stream.name })));
+      }
     } catch {
       setAvailableStreams([]);
     }
@@ -240,6 +275,7 @@ export const PromoteStudentModal: React.FC<PromoteStudentModalProps> = ({
           targetGradeLevel,
           targetAcademicYearId: selectedYearId || undefined,
           targetTermId: selectedTermId || undefined,
+          targetClassroomId: targetClassroomId || undefined,
           targetStreamId: targetStreamId || undefined,
           carryForwardBalance,
           teacherContinuityMode,
@@ -259,6 +295,7 @@ export const PromoteStudentModal: React.FC<PromoteStudentModalProps> = ({
           targetGradeLevel,
           targetAcademicYearId: selectedYearId || undefined,
           targetTermId: selectedTermId || undefined,
+          targetClassroomId: targetClassroomId || undefined,
           targetStreamId: targetStreamId || undefined,
           carryForwardBalance,
           teacherContinuityMode,
@@ -420,6 +457,32 @@ export const PromoteStudentModal: React.FC<PromoteStudentModalProps> = ({
               </select>
             </div>
           </div>
+
+          {targetGradeLevel !== 'GRADUATED' && availableTargetClasses.length > 1 && (
+            <div>
+              <label className="block text-xs font-semibold uppercase text-on-surface-variant mb-1" htmlFor="promotion-target-classroom">
+                Target Classroom
+              </label>
+              <select
+                id="promotion-target-classroom"
+                value={targetClassroomId}
+                onChange={(e) => void handleClassChange(e.target.value)}
+                required
+                className="w-full bg-surface-container-low border border-outline-variant/40 rounded-lg p-2.5 text-sm text-on-surface focus:outline-primary font-medium"
+              >
+                <option value="">Choose a classroom for {targetGradeLevel.replace(/_/g, ' ')}</option>
+                {availableTargetClasses.map(classroom => (
+                  <option key={classroom.id} value={classroom.id}>{classroom.name}</option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {targetGradeLevel !== 'GRADUATED' && availableTargetClasses.length === 0 && (
+            <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+              No classroom is configured for {targetGradeLevel.replace(/_/g, ' ')}. The learner can be promoted, but will remain unassigned until a classroom is set up.
+            </p>
+          )}
 
           {/* Stream Assignment */}
           {availableStreams.length > 0 && targetGradeLevel !== 'GRADUATED' && (
