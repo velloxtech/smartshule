@@ -141,7 +141,7 @@ export function createFinanceAccessBoundary(c:AppContainer) {
       if(!isParent&&!financeReaders.includes(actor.role)&&path!=='/fee-banner')throw new ForbiddenError('Finance access denied.');
       if(isParent){
         const read=req.method==='GET';
-        const allowed = (read&&/^(\/invoices(?:\/[^/]+)?|\/payments|\/payments\/[^/]+\/receipt|\/payments\/forwarded|\/summary|\/fee-banner|\/statements\/[^/]+|\/students\/[^/]+\/(fee-position|payment-preview|credit-receipts)|\/credits\/[^/]+|\/credit-receipts(?:\/[^/]+(?:\/pdf)?)?|\/kcb-buni\/status\/[^/]+)$/.test(path)) ||
+        const allowed = (read&&/^(\/invoices(?:\/[^/]+)?|\/payments|\/payments\/[^/]+\/receipt|\/payments\/forwarded|\/summary|\/fee-banner|\/structures|\/statements\/[^/]+|\/students\/[^/]+\/(fee-position|payment-preview|credit-receipts)|\/credits\/[^/]+|\/credit-receipts(?:\/[^/]+(?:\/pdf)?)?|\/kcb-buni\/status\/[^/]+)$/.test(path)) ||
           (req.method==='POST'&&/^\/payments\/[^/]+\/issue-receipt$/.test(path)) ||
           (req.method==='POST'&&['/payments/preview-allocation','/payments/forward-transaction','/kcb-buni/stk-push','/mpesa/stk-push'].includes(path));
         if(!allowed)throw new ForbiddenError('Only your children’s fee records and payment actions are available in the parent portal.');

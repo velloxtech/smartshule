@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Student, AcademicYear, AcademicTerm, FeeStructure } from '../../types';
 import { apiService } from '../../services/api';
 
@@ -72,6 +72,8 @@ export const PromoteStudentModal: React.FC<PromoteStudentModalProps> = ({
   const [selectedYearId, setSelectedYearId] = useState('');
   const [terms, setTerms] = useState<AcademicTerm[]>([]);
   const [selectedTermId, setSelectedTermId] = useState('');
+  const [availableTargetClasses, setAvailableTargetClasses] = useState<{ id: string; name: string }[]>([]);
+  const [targetClassroomId, setTargetClassroomId] = useState('');
   const [availableStreams, setAvailableStreams] = useState<{ id: string; name: string }[]>([]);
   const [targetStreamId, setTargetStreamId] = useState('');
   const [carryForwardBalance, setCarryForwardBalance] = useState(true);
@@ -79,6 +81,7 @@ export const PromoteStudentModal: React.FC<PromoteStudentModalProps> = ({
   const [feeStructures, setFeeStructures] = useState<FeeStructure[]>([]);
 
   const [isLoading, setIsLoading] = useState(false);
+  const submitInFlight = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
@@ -93,6 +96,10 @@ export const PromoteStudentModal: React.FC<PromoteStudentModalProps> = ({
     setError(null);
     setSuccess(null);
     setCarryForwardBalance(true);
+    setAvailableTargetClasses([]);
+    setTargetClassroomId('');
+    setAvailableStreams([]);
+    setTargetStreamId('');
 
     async function loadAcademicData() {
       try {
@@ -121,12 +128,19 @@ export const PromoteStudentModal: React.FC<PromoteStudentModalProps> = ({
         }
 
         if (classesRes?.success && classesRes.data) {
-          const matchedClass = classesRes.data.find(c => c.gradeLevel === defaultNextGrade);
-          if (matchedClass) {
-            const streamsRes = await apiService.getStreamsByClass(matchedClass.id);
+          const targetClasses = classesRes.data
+            .filter(c => c.gradeLevel === defaultNextGrade)
+            .map(c => ({ id: c.id, name: c.name }));
+          setAvailableTargetClasses(targetClasses);
+          const defaultClassId = targetClasses.length === 1 ? targetClasses[0].id : '';
+          setTargetClassroomId(defaultClassId);
+          if (defaultClassId) {
+            const streamsRes = await apiService.getStreamsByClass(defaultClassId);
             if (streamsRes?.success && streamsRes.data) {
               setAvailableStreams(streamsRes.data.map(st => ({ id: st.id, name: st.name })));
             }
+          } else {
+            setAvailableStreams([]);
           }
         }
       } catch (err) {
@@ -154,19 +168,41 @@ export const PromoteStudentModal: React.FC<PromoteStudentModalProps> = ({
   const handleGradeChange = async (newGrade: string) => {
     setTargetGradeLevel(newGrade);
     setTargetStreamId('');
+    setTargetClassroomId('');
+    setAvailableTargetClasses([]);
+    setAvailableStreams([]);
+    if (newGrade === 'GRADUATED') return;
     try {
       const classesRes = await apiService.getClasses();
       if (classesRes.success && classesRes.data) {
-        const matchedClass = classesRes.data.find(c => c.gradeLevel === newGrade);
-        if (matchedClass) {
-          const streamsRes = await apiService.getStreamsByClass(matchedClass.id);
+        const targetClasses = classesRes.data
+          .filter(c => c.gradeLevel === newGrade)
+          .map(c => ({ id: c.id, name: c.name }));
+        setAvailableTargetClasses(targetClasses);
+        const defaultClassId = targetClasses.length === 1 ? targetClasses[0].id : '';
+        setTargetClassroomId(defaultClassId);
+        if (defaultClassId) {
+          const streamsRes = await apiService.getStreamsByClass(defaultClassId);
           if (streamsRes.success && streamsRes.data) {
             setAvailableStreams(streamsRes.data.map(st => ({ id: st.id, name: st.name })));
-            return;
           }
         }
       }
+    } catch {
       setAvailableStreams([]);
+    }
+  };
+
+  const handleClassChange = async (classroomId: string) => {
+    setTargetClassroomId(classroomId);
+    setTargetStreamId('');
+    setAvailableStreams([]);
+    if (!classroomId) return;
+    try {
+      const streamsRes = await apiService.getStreamsByClass(classroomId);
+      if (streamsRes.success && streamsRes.data) {
+        setAvailableStreams(streamsRes.data.map(stream => ({ id: stream.id, name: stream.name })));
+      }
     } catch {
       setAvailableStreams([]);
     }
@@ -225,6 +261,8 @@ export const PromoteStudentModal: React.FC<PromoteStudentModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitInFlight.current) return;
+    submitInFlight.current = true;
     setIsLoading(true);
     setError(null);
     setSuccess(null);
@@ -237,25 +275,27 @@ export const PromoteStudentModal: React.FC<PromoteStudentModalProps> = ({
           targetGradeLevel,
           targetAcademicYearId: selectedYearId || undefined,
           targetTermId: selectedTermId || undefined,
+          targetClassroomId: targetClassroomId || undefined,
           targetStreamId: targetStreamId || undefined,
           carryForwardBalance,
           teacherContinuityMode,
         });
 
-        if (res.success) {
+        if (res.success && (res.data?.failedCount || 0) === 0 && res.data?.promotedCount === studentIds.length) {
           setSuccess(res.message || `Successfully promoted ${res.data?.promotedCount || studentIds.length} learner(s).`);
           setTimeout(() => {
             onPromoted(res.data);
             onClose();
           }, 1200);
         } else {
-          setError(res.message || 'Failed to promote learners');
+          setError(res.message || 'Promotion did not complete for every selected learner. No successful completion was reported.');
         }
       } else if (student) {
         const res = await apiService.promoteStudent(student.id, {
           targetGradeLevel,
           targetAcademicYearId: selectedYearId || undefined,
           targetTermId: selectedTermId || undefined,
+          targetClassroomId: targetClassroomId || undefined,
           targetStreamId: targetStreamId || undefined,
           carryForwardBalance,
           teacherContinuityMode,
@@ -274,13 +314,14 @@ export const PromoteStudentModal: React.FC<PromoteStudentModalProps> = ({
     } catch (err: any) {
       setError(err.message || 'Error occurred while promoting learner');
     } finally {
+      submitInFlight.current = false;
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
-      <div className="bg-surface-container-lowest rounded-2xl shadow-2xl max-w-lg w-full flex flex-col overflow-hidden border border-outline-variant/30 my-auto">
+    <div className="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm overflow-y-auto overscroll-contain">
+      <div className="bg-surface-container-lowest rounded-2xl shadow-2xl max-w-lg w-full max-h-[calc(100vh-1.5rem)] sm:max-h-[calc(100vh-2rem)] flex flex-col overflow-hidden border border-outline-variant/30 my-auto">
         {/* Header */}
         <div className="bg-primary text-white p-4 sm:p-5 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
@@ -307,7 +348,7 @@ export const PromoteStudentModal: React.FC<PromoteStudentModalProps> = ({
         </div>
 
         {/* Content Form */}
-        <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1 overscroll-contain text-xs sm:text-sm">
+        <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 overflow-y-auto min-h-0 flex-1 overscroll-contain text-xs sm:text-sm">
           {error && (
             <div className="p-3 rounded-lg bg-error/10 border border-error/20 text-error text-xs font-medium flex items-center gap-2">
               <span className="material-symbols-outlined text-[18px]">error</span>
@@ -416,6 +457,32 @@ export const PromoteStudentModal: React.FC<PromoteStudentModalProps> = ({
               </select>
             </div>
           </div>
+
+          {targetGradeLevel !== 'GRADUATED' && availableTargetClasses.length > 1 && (
+            <div>
+              <label className="block text-xs font-semibold uppercase text-on-surface-variant mb-1" htmlFor="promotion-target-classroom">
+                Target Classroom
+              </label>
+              <select
+                id="promotion-target-classroom"
+                value={targetClassroomId}
+                onChange={(e) => void handleClassChange(e.target.value)}
+                required
+                className="w-full bg-surface-container-low border border-outline-variant/40 rounded-lg p-2.5 text-sm text-on-surface focus:outline-primary font-medium"
+              >
+                <option value="">Choose a classroom for {targetGradeLevel.replace(/_/g, ' ')}</option>
+                {availableTargetClasses.map(classroom => (
+                  <option key={classroom.id} value={classroom.id}>{classroom.name}</option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {targetGradeLevel !== 'GRADUATED' && availableTargetClasses.length === 0 && (
+            <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+              No classroom is configured for {targetGradeLevel.replace(/_/g, ' ')}. The learner can be promoted, but will remain unassigned until a classroom is set up.
+            </p>
+          )}
 
           {/* Stream Assignment */}
           {availableStreams.length > 0 && targetGradeLevel !== 'GRADUATED' && (

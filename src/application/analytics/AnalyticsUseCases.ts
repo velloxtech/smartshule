@@ -656,30 +656,71 @@ export class AnalyticsUseCases {
       };
     }
 
-    // 6. Real Enrolment & Class Breakdown (using pre-fetched allClasses)
-    const classDistribution = allClasses.map(c => {
-      const enrolled = students.filter(
-        s => s.classroomId === c.id || (s.gradeLevel && s.gradeLevel === c.gradeLevel)
-      );
-      const boys = enrolled.filter(s => {
-        const g = (s.gender || '').toLowerCase();
-        return g === 'boy' || g === 'male';
-      }).length;
-      const girls = enrolled.filter(s => {
-        const g = (s.gender || '').toLowerCase();
-        return g === 'girl' || g === 'female';
-      }).length;
-
-      return {
-        id: c.id,
-        name: c.name,
-        streamCount: 1,
-        boys,
-        girls,
-        total: enrolled.length,
-        teacherName: undefined
-      };
+    // 6. Real enrolment by assigned classroom. Count each active learner once;
+    // grade-level fallback is grouped separately so sibling classrooms do not
+    // each absorb every learner in the same grade.
+    const classesById = new Map(allClasses.map(c => [c.id, c] as const));
+    const classesByGrade = new Map<string, typeof allClasses>();
+    allClasses.forEach(classroom => {
+      if (!classroom.gradeLevel) return;
+      const gradeClasses = classesByGrade.get(classroom.gradeLevel) || [];
+      gradeClasses.push(classroom);
+      classesByGrade.set(classroom.gradeLevel, gradeClasses);
     });
+    const streamsById = new Map(allStreams.map(stream => [stream.id, stream] as const));
+    const classDistributionById = new Map(allClasses.map(c => [c.id, {
+      id: c.id,
+      name: c.name,
+      streamCount: 1,
+      boys: 0,
+      girls: 0,
+      total: 0,
+      teacherName: undefined as string | undefined
+    }]));
+
+    activeStudents.forEach(student => {
+      const gradeMatches = (classroom: (typeof allClasses)[number] | undefined) =>
+        Boolean(classroom && (!classroom.gradeLevel || !student.gradeLevel || classroom.gradeLevel === student.gradeLevel));
+      let cohortClass = student.classroomId ? classesById.get(student.classroomId) : undefined;
+      if (!gradeMatches(cohortClass)) cohortClass = undefined;
+
+      // Older promotions can retain the previous classroom ID. Prefer the
+      // learner's current stream when it identifies a classroom in the new grade.
+      if (!cohortClass && student.streamId) {
+        const streamClassId = streamsById.get(student.streamId)?.classRoomId;
+        const streamClass = streamClassId ? classesById.get(streamClassId) : undefined;
+        if (gradeMatches(streamClass)) cohortClass = streamClass;
+      }
+
+      // If the grade has exactly one classroom, use it for promoted learners
+      // whose old classroom/stream no longer matches their current grade.
+      if (!cohortClass && student.gradeLevel) {
+        const gradeClasses = classesByGrade.get(student.gradeLevel) || [];
+        if (gradeClasses.length === 1) cohortClass = gradeClasses[0];
+      }
+
+      const cohortId = cohortClass?.id || `unassigned:${student.gradeLevel || 'UNKNOWN'}`;
+      if (!classDistributionById.has(cohortId)) {
+        const gradeName = (student.gradeLevel || 'UNKNOWN').replace(/_/g, ' ');
+        classDistributionById.set(cohortId, {
+          id: cohortId,
+          name: `Unassigned · ${gradeName}`,
+          streamCount: 1,
+          boys: 0,
+          girls: 0,
+          total: 0,
+          teacherName: undefined
+        });
+      }
+
+      const cohort = classDistributionById.get(cohortId)!;
+      cohort.total += 1;
+      const gender = (student.gender || '').toLowerCase();
+      if (gender === 'boy' || gender === 'male') cohort.boys += 1;
+      else if (gender === 'girl' || gender === 'female') cohort.girls += 1;
+    });
+
+    const classDistribution = Array.from(classDistributionById.values());
 
     // 7. Pending Approvals & Operational Queue for Director
     let pendingSignaturesCount = 0;

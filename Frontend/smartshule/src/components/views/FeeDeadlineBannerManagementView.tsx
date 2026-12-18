@@ -183,6 +183,43 @@ export const FeeDeadlineBannerManagementView: React.FC = () => {
     }
   };
 
+  const handleToggleBanner = async () => {
+    if (saving) return;
+    const nextEnabled = !isEnabled;
+    setSaving(true);
+    setSaveError(null);
+    setSaveSuccess(false);
+
+    try {
+      const payload: Partial<FeeBannerConfig> = {
+        schoolId: user?.schoolId || 'school-001',
+        deadlineDate,
+        bannerTitle: bannerTitle.trim() || 'School Fee Payment Notice',
+        customMessage: customMessage.trim(),
+        paybillNumber: paybillNumber.trim() || '522533',
+        bankName: bankName.trim() || 'KCB Bank',
+        bankAccountNumber: bankAccountNumber.trim() || '1234567890',
+        isEnabled: nextEnabled,
+        showOnlyToDefaulters,
+      };
+      const res = await apiService.updateFeeBannerConfig(payload);
+      if (!res.success || !res.data) {
+        const errObj = res.error as any;
+        throw new Error(errObj?.message || (typeof res.error === 'string' ? res.error : 'Failed to update fee notice visibility.'));
+      }
+      setIsEnabled(res.data.isEnabled);
+      if (res.data.updatedByUserName) setLastUpdatedBy(res.data.updatedByUserName);
+      if (res.data.updatedAt) setLastUpdatedAt(res.data.updatedAt);
+      setSaveSuccess(true);
+      setTimeout(() => setSaveSuccess(false), 5000);
+    } catch (err: any) {
+      console.error('Failed to update fee banner visibility:', err);
+      setSaveError(err.message || 'An error occurred while updating notice visibility.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <div className="space-y-6 pb-12 animate-fade-in">
       {/* Top Banner Header */}
@@ -203,6 +240,20 @@ export const FeeDeadlineBannerManagementView: React.FC = () => {
           </div>
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={handleToggleBanner}
+              disabled={loading || saving}
+              aria-pressed={isEnabled}
+              className={`px-4 py-2.5 rounded-xl font-bold text-xs border transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 ${
+                isEnabled
+                  ? 'bg-white text-rose-800 border-white hover:bg-rose-50'
+                  : 'bg-emerald-500 text-white border-emerald-300 hover:bg-emerald-600'
+              }`}
+            >
+              <span className="material-symbols-outlined text-[18px]">{isEnabled ? 'toggle_on' : 'toggle_off'}</span>
+              <span>{saving ? 'Updating...' : isEnabled ? 'Turn Notice Off' : 'Turn Notice On'}</span>
+            </button>
             <button
               onClick={loadBannerConfig}
               disabled={loading}

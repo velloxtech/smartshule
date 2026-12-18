@@ -3,7 +3,7 @@ import {AppContainer} from '../../../src/infrastructure/container';
 import {User,UserRole,UserStatus} from '../../../src/core/domain/user/User';
 import {Guardian,GuardianRelationship} from '../../../src/core/domain/user/Guardian';
 import {Student,StudentGender,StudentStatus,CBCGradeLevel} from '../../../src/core/domain/user/Student';
-import {StudentInvoice,Payment,InvoiceStatus,PaymentStatus,PaymentMethod} from '../../../src/core/domain/finance/Fee';
+import {StudentInvoice,Payment,InvoiceStatus,PaymentStatus,PaymentMethod,FeeStructure} from '../../../src/core/domain/finance/Fee';
 import {createAccessBoundary,createFinanceAccessBoundary} from '../../../src/infrastructure/http/middlewares/accessBoundary';
 import {createAuthMiddleware} from '../../../src/infrastructure/http/middlewares/authMiddleware';
 import {GuardianIdentityResolver} from '../../../src/application/shared/GuardianIdentityResolver';
@@ -23,9 +23,13 @@ describe('School, parent-view and finance authorization boundaries',()=>{
   await c.guardianRepository.save(Guardian.create({userId:'parent',relationship:GuardianRelationship.MOTHER,nationalId:'test',emergencyContact:'+254700000001',studentIds:['own','unowned']},'guardian'));
   await c.guardianRepository.save(Guardian.create({userId:'staff',relationship:GuardianRelationship.FATHER,nationalId:'staff',emergencyContact:'+254700000002',studentIds:['staff-child']},'staff-guardian'));
   for(const [id,schoolId,guardianIds] of [['own','school',['guardian']],['other','school',['other-guardian']],['unowned','school',[]],['foreign','foreign',['guardian']],['staff-child','school',['staff-guardian']]] as const){
-   await c.studentRepository.save(Student.create({schoolId,firstName:id,lastName:'Synthetic',admissionNumber:id,dateOfBirth:'2015-01-01',gender:StudentGender.MALE,gradeLevel:CBCGradeLevel.GRADE_4,classroomId:id==='own'?'own-class':'other-class',academicYearId:'year',guardianIds:[...guardianIds],status:StudentStatus.ACTIVE},id));
+   const gradeLevel=id==='other'?CBCGradeLevel.GRADE_5:CBCGradeLevel.GRADE_4;
+   await c.studentRepository.save(Student.create({schoolId,firstName:id,lastName:'Synthetic',admissionNumber:id,dateOfBirth:'2015-01-01',gender:StudentGender.MALE,gradeLevel,classroomId:id==='own'?'own-class':'other-class',academicYearId:'year',guardianIds:[...guardianIds],status:StudentStatus.ACTIVE},id));
    await c.feeRepository.saveInvoice(StudentInvoice.create({schoolId,studentId:id,feeStructureId:'structure',academicYearId:'year',termId:'term',invoiceNumber:'INV-'+id,items:[],amountBilled:1000,discountAmount:0,amountPayable:1000,amountPaid:100,balance:900,status:InvoiceStatus.PARTIALLY_PAID,dueDate:'2026-12-01'},'invoice-'+id));
    await c.feeRepository.savePayment(Payment.create({schoolId,studentId:id,invoiceId:'invoice-'+id,receiptNumber:'RCT-'+id,amount:100,paymentMethod:PaymentMethod.CASH,transactionReference:'REF-'+id,paymentDate:'2026-11-22',recordedByUserId:'staff',status:PaymentStatus.COMPLETED},'payment-'+id));
+  }
+  for(const gradeLevel of [CBCGradeLevel.GRADE_4,CBCGradeLevel.GRADE_5]){
+   await c.feeRepository.saveFeeStructure(FeeStructure.create({schoolId:'school',academicYearId:'year',termId:'ALL',gradeLevel,title:`${gradeLevel} schedule`,items:[{id:`item-${gradeLevel}`,name:'Tuition',amount:1000,category:'TUITION',isOptional:false}],dueDate:'2026-12-01'},`structure-${gradeLevel}`));
   }
  });
  const run=async(handler:any,path:string,actor:any=parent,method='GET',query:any={},body:any={})=>{
@@ -48,6 +52,13 @@ describe('School, parent-view and finance authorization boundaries',()=>{
   expect(await c.feeUseCases.getFinanceSummary(undefined,parent)).toMatchObject({isParentView:true,childrenCount:1,totalCollected:100,totalBalance:900});
   expect(await c.feeUseCases.listPayments({requestingUser:orphan})).toEqual([]);
   expect(await c.feeUseCases.getFinanceSummary(undefined,orphan)).toMatchObject({totalCollected:0,childrenCount:0});
+ });
+ it('lets parents read only fee structures matching linked learners with finance access',async()=>{
+  expect((await c.feeUseCases.listFeeStructures('school',parent)).map(row=>row.gradeLevel)).toEqual([CBCGradeLevel.GRADE_4]);
+  await c.studentRepository.saveParentPermissions!('parent','own','school',{canViewFinances:false,canViewAcademics:true});
+  expect(await c.feeUseCases.listFeeStructures('school',parent)).toEqual([]);
+  expect((await run(createFinanceAccessBoundary(c),'/structures')).error).toBeUndefined();
+  expect((await run(createFinanceAccessBoundary(c),'/structures',parent,'POST')).error).toBeInstanceOf(ForbiddenError);
  });
  it('denies direct receipt and invoice IDs for other children or schools',async()=>{
   for(const child of ['other','foreign','unowned']){
@@ -92,7 +103,7 @@ describe('School, parent-view and finance authorization boundaries',()=>{
   await expect(c.feeUseCases.getPaymentReceipt('payment-foreign',staff)).rejects.toBeInstanceOf(ForbiddenError);
   await expect(c.feeUseCases.getFinanceSummary(undefined,teacher)).rejects.toBeInstanceOf(ForbiddenError);
  });
- it.each(['/structures','/student-accounts','/reversals','/defaulters','/expenses','/income','/cashflow-ledger','/arrears/summary','/approvals/pending'])('blocks parent access to finance administration %s',async path=>{
+ it.each(['/student-accounts','/reversals','/defaulters','/expenses','/income','/cashflow-ledger','/arrears/summary','/approvals/pending'])('blocks parent access to finance administration %s',async path=>{
   expect((await run(createFinanceAccessBoundary(c),path)).error).toBeInstanceOf(ForbiddenError);
  });
  it.each(['/teachers','/analytics/dashboard','/students/deleted','/clinic/visits','/inventory','/discipline/incidents','/curriculum/planning/catalogue','/staff-messages/contacts','/system-logs'])('blocks parent access to staff modules %s',async path=>{

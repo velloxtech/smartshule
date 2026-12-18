@@ -518,20 +518,24 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   // SVG Donut Data for Learner Enrollment by Class
   const enrollmentDonutData = useMemo(() => {
-    const cohorts = gradeEnrollmentBreakdown.filter((c) => c.total > 0);
+    const classes = gradeEnrollmentBreakdown.map((cohort, idx) => ({
+      ...cohort,
+      color: ENROLLMENT_COLORS[idx % ENROLLMENT_COLORS.length],
+    }));
+    const cohorts = classes.filter((c) => c.total > 0);
     const totalInDonut = cohorts.reduce((acc, c) => acc + c.total, 0);
     const radius = 52;
     const circumference = 2 * Math.PI * radius;
     let cumulative = 0;
 
-    const slices = cohorts.map((cohort, idx) => {
+    const slices = cohorts.map((cohort) => {
       const fraction = totalInDonut > 0 ? cohort.total / totalInDonut : 0;
       const strokeLength = fraction * circumference;
       const dashOffset = -cumulative * circumference;
       cumulative += fraction;
       return {
         ...cohort,
-        color: ENROLLMENT_COLORS[idx % ENROLLMENT_COLORS.length],
+        color: cohort.color,
         strokeLength,
         dashOffset,
       };
@@ -539,11 +543,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
     return {
       slices,
-      totalInDonut: totalInDonut > 0 ? totalInDonut : totalStudents,
+      classes,
+      classCount: classes.length,
+      totalInDonut,
       radius,
       circumference,
     };
-  }, [gradeEnrollmentBreakdown, totalStudents]);
+  }, [gradeEnrollmentBreakdown]);
 
   // SVG Ring Math for Fee Collection Summary
   const feeRingMath = useMemo(() => {
@@ -1218,7 +1224,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </h2>
             </div>
             <span className="text-[11px] font-semibold text-rose-100 shrink-0">
-              {enrollmentDonutData.slices.length} classes
+              {enrollmentDonutData.classCount} classes
             </span>
           </div>
 
@@ -1231,7 +1237,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-center justify-between gap-4">
                 {/* Donut Chart */}
                 <div className="relative w-36 h-36 shrink-0 flex items-center justify-center">
-                  <svg viewBox="0 0 140 140" className="w-36 h-36 -rotate-90" role="img" aria-label="Learner enrollment by class donut chart">
+                  <svg viewBox="0 0 140 140" className="w-36 h-36 -rotate-90" role="img" aria-label="Active learner enrollment by class donut chart">
                     <circle
                       cx="70"
                       cy="70"
@@ -1260,13 +1266,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     <span className="font-display font-black text-xl text-slate-900 leading-none font-data-mono">
                       {enrollmentDonutData.totalInDonut}
                     </span>
-                    <span className="text-[11px] font-bold text-slate-600 mt-0.5">Total</span>
+                    <span className="text-[11px] font-bold text-slate-600 mt-0.5">Active</span>
                   </div>
                 </div>
 
                 {/* Class Breakdown List */}
                 <div className="w-full flex-1 space-y-1.5 max-h-48 overflow-y-auto pr-1">
-                  {enrollmentDonutData.slices.map((slice) => (
+                  {enrollmentDonutData.classes.map((slice) => (
                     <button
                       key={slice.id}
                       type="button"

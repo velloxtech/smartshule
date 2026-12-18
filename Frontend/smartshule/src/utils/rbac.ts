@@ -643,6 +643,8 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
           UserRole.SCHOOL_ADMIN,
           UserRole.BURSAR,
           UserRole.ACCOUNTANT,
+          UserRole.PARENT,
+          UserRole.GUARDIAN,
         ],
       },
       {

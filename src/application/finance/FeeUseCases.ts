@@ -931,8 +931,16 @@ export class FeeUseCases {
     return results;
   }
 
-  public async listFeeStructures(schoolId?: string) {
-    const structures = await this.feeRepository.findAllFeeStructures(schoolId);
+  public async listFeeStructures(schoolId?: string, requestingUser?: UserContext) {
+    const targetSchoolId = schoolId || requestingUser?.schoolId;
+    const structures = await this.feeRepository.findAllFeeStructures(targetSchoolId);
+    if (requestingUser && (requestingUser.role === UserRole.PARENT || requestingUser.role === UserRole.GUARDIAN)) {
+      const linkedIds = await this.getFinanceStudentIdsForUser(requestingUser.userId);
+      if (linkedIds.length === 0) return [];
+      const children = await this.studentRepository.findByIds(linkedIds);
+      const childGrades = new Set(children.filter(s => s.schoolId === targetSchoolId).map(s => s.gradeLevel));
+      return structures.filter(s => s.schoolId === targetSchoolId && childGrades.has(s.gradeLevel)).map(s => s.toJSON());
+    }
     return structures.map(s => s.toJSON());
   }
 
