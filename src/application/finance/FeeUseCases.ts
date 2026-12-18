@@ -2802,6 +2802,9 @@ ${receipt.schoolName} Accounts Office | Tel: ${receipt.schoolPhone} | ${receipt.
   public async reissuePaymentReceipt(paymentId: string, requestingUser?: UserContext, channel?: 'email' | 'whatsapp') {
     const payment = await this.feeRepository.findPaymentById(paymentId);
     if (!payment) throw new NotFoundError('Payment Record', paymentId);
+    if (payment.status !== PaymentStatus.COMPLETED) {
+      throw new ConflictError('An official receipt is available only after an administrator approves the payment.');
+    }
     await this.assertStudentFinanceAccess(payment.studentId, requestingUser);
 
     const student = await this.studentRepository.findById(payment.studentId);
@@ -2829,6 +2832,9 @@ ${receipt.schoolName} Accounts Office | Tel: ${receipt.schoolPhone} | ${receipt.
   public async getPaymentReceipt(paymentId: string, requestingUser?: UserContext) {
     const payment = await this.feeRepository.findPaymentById(paymentId);
     if (!payment) throw new NotFoundError('Payment Record', paymentId);
+    if (payment.status !== PaymentStatus.COMPLETED) {
+      throw new ConflictError('This payment is awaiting administrator approval; no official receipt has been issued.');
+    }
     await this.assertStudentFinanceAccess(payment.studentId,requestingUser);
 
     const student = await this.studentRepository.findById(payment.studentId);
@@ -3072,7 +3078,11 @@ ${receipt.schoolName} Accounts Office | Tel: ${receipt.schoolPhone} | ${receipt.
       const paidAmount = (callbackData.amount !== undefined && callbackData.amount > 0)
         ? callbackData.amount
         : (pending?.amount || (invoice ? invoice.balance : 0));
-      const receiptNumber = `REC-KCB-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
+      // Gateway callbacks confirm that money reached the school's payment
+      // provider, but they are still parent-originated submissions.  Do not
+      // issue an official receipt or change the learner ledger until an
+      // authorised administrator approves the pending payment.
+      const receiptNumber = `FWD-KCB-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
 
       const payment = Payment.create(
         {
@@ -3088,92 +3098,26 @@ ${receipt.schoolName} Accounts Office | Tel: ${receipt.schoolPhone} | ${receipt.
             ? callbackData.transactionDate.split('T')[0]
             : new Date().toISOString().split('T')[0],
           recordedByUserId: 'usr-kcb-buni-gateway',
-          status: PaymentStatus.COMPLETED,
-          notes: `KCB Buni M-Pesa Express. Ref: ${transactionCode}. CheckoutReq: ${callbackData.checkoutRequestId}`
+          status: PaymentStatus.PENDING,
+          notes: `KCB Buni M-Pesa Express submitted for admin verification. Ref: ${transactionCode}. CheckoutReq: ${callbackData.checkoutRequestId}`
         },
         IdGenerator.generate()
       );
 
-      // 1. UPDATE INVOICE BALANCE IN DATABASE WITH AUTHORITATIVE ALLOCATION
-      if (invoice) {
-        const studentInvoices = await this.feeRepository.findInvoices({ studentId: invoice.studentId });
-        const obligations = FeePaymentAllocationService.calculateObligations(
-          invoice.studentId,
-          studentInvoices,
-          invoice.termId,
-          invoice.academicYearId
-        );
-        const allocation = FeePaymentAllocationService.allocatePayment(paidAmount, obligations);
-
-        for (const [_, item] of allocation.perInvoiceTotals) {
-          item.invoice.recordPayment(item.totalPaid);
-          await this.feeRepository.updateInvoice(item.invoice);
-        }
-
-        if (allocation.overpaymentAmount > 0) {
-          const feeCredit = StudentFeeCredit.create(
-            {
-              schoolId: invoice.schoolId,
-              studentId: invoice.studentId,
-              originatingPaymentId: payment.id,
-              originatingReceiptNumber: payment.receiptNumber,
-              academicYearId: invoice.academicYearId,
-              termId: invoice.termId,
-              amount: allocation.overpaymentAmount,
-              amountUsed: 0,
-              balance: allocation.overpaymentAmount,
-              status: 'AVAILABLE',
-              notes: `KCB Buni M-Pesa Advance Overpayment Credit. Ref: ${transactionCode}`
-            },
-            IdGenerator.generate()
-          );
-          await this.feeRepository.saveCredit(feeCredit);
-          await this.autoReconcileStudentFeeCredits(invoice.studentId, {
-            triggerSource: 'NEW_OVERPAYMENT_KCB',
-            schoolId: invoice.schoolId
-          });
-          console.log(`[KCB Buni Webhook] Created overpayment credit of KES ${allocation.overpaymentAmount} for student ${invoice.studentId}`);
-        }
-
-        payment.setAllocations(
-          allocation.arrearsPaid,
-          allocation.currentFeesPaid,
-          allocation.overpaymentAmount,
-          allocation.invoiceAllocations
-        );
-        console.log(`[KCB Buni Webhook] Updated invoice ${invoice.invoiceNumber}. New balance: KES ${invoice.balance}`);
-      }
-
-      // 2. STORE TRANSACTION RECORD IN DATABASE
+      // Store only the pending submission. Allocation and receipt issuance
+      // happen in verifyForwardedTransaction after admin approval.
       await this.feeRepository.savePayment(payment);
-      console.log(`[KCB Buni Webhook] Stored transaction code '${transactionCode}' in database with Receipt #${receiptNumber}`);
+      console.log(`[KCB Buni Webhook] Stored transaction code '${transactionCode}' as pending admin verification`);
 
       this.pendingKcbTransactions.delete(callbackData.checkoutRequestId);
-
-      if (invoice) {
-        const student = await this.studentRepository.findById(invoice.studentId);
-        if (student) {
-          const guardians = await this.guardianRepository.findByStudentId(student.id);
-          for (const g of guardians) {
-            const u = await this.userRepository.findById(g.userId);
-            if (u && u.phone) {
-              await this.notificationService.sendSms(
-                u.phone,
-                `Grace Seeds School KCB Buni: Received KES ${paidAmount} for ${student.fullName} (Adm: ${student.admissionNumber}). Receipt #${receiptNumber} (Ref: ${transactionCode}). Balance: KES ${invoice.balance}.`
-              );
-            }
-          }
-        }
-      }
 
       return {
         status: 'SUCCESS',
         receiptNumber: transactionCode,
-        schoolReceiptNumber: receiptNumber,
         amount: paidAmount,
         invoiceId: invoice ? invoice.id : undefined,
-        newBalance: invoice ? invoice.balance : undefined,
-        message: 'Payment processed, transaction code stored, and balance updated successfully via KCB Buni Gateway'
+        paymentStatus: PaymentStatus.PENDING,
+        message: 'Payment received and queued for administrator verification. The fee ledger will update after approval.'
       };
     }
 
@@ -3324,47 +3268,9 @@ ${receipt.schoolName} Accounts Office | Tel: ${receipt.schoolPhone} | ${receipt.
     }
 
     const invoices = await this.feeRepository.findInvoices({ studentId: student.id });
-    const period = await this.resolveAcademicYearAndTerm(student.academicYearId, undefined, student.schoolId);
-    const obligations = FeePaymentAllocationService.calculateObligations(
-      student.id,
-      invoices,
-      period.termId,
-      period.yearId
-    );
-    const allocation = FeePaymentAllocationService.allocatePayment(dto.transactionAmount, obligations);
-
-    for (const [_, item] of allocation.perInvoiceTotals) {
-      item.invoice.recordPayment(item.totalPaid);
-      await this.feeRepository.updateInvoice(item.invoice);
-    }
-
-    const receiptNumber = `REC-KCB-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
-    const primaryInvoiceId = allocation.invoiceAllocations[0]?.invoiceId || invoices[0]?.id || 'unknown';
+    const receiptNumber = `FWD-KCB-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
+    const primaryInvoiceId = invoices.find(i => i.balance > 0)?.id || invoices[0]?.id || 'unknown';
     const paymentId = IdGenerator.generate();
-
-    if (allocation.overpaymentAmount > 0) {
-      const feeCredit = StudentFeeCredit.create(
-        {
-          schoolId: student.schoolId,
-          studentId: student.id,
-          originatingPaymentId: paymentId,
-          originatingReceiptNumber: receiptNumber,
-          academicYearId: period.yearId,
-          termId: period.termId,
-          amount: allocation.overpaymentAmount,
-          amountUsed: 0,
-          balance: allocation.overpaymentAmount,
-          status: 'AVAILABLE',
-          notes: `KCB Buni Paybill Advance Overpayment Credit. Ref: ${dto.transactionId}`
-        },
-        IdGenerator.generate()
-      );
-      await this.feeRepository.saveCredit(feeCredit);
-      await this.autoReconcileStudentFeeCredits(student.id, {
-        triggerSource: 'NEW_OVERPAYMENT_FORWARDED',
-        schoolId: student.schoolId
-      });
-    }
 
     const payment = Payment.create(
       {
@@ -3380,44 +3286,21 @@ ${receipt.schoolName} Accounts Office | Tel: ${receipt.schoolPhone} | ${receipt.
           ? dto.transactionTime.split('T')[0]
           : new Date().toISOString().split('T')[0],
         recordedByUserId: 'usr-kcb-buni-c2b',
-        status: PaymentStatus.COMPLETED,
-        notes: `KCB Buni Paybill 522533 Confirmation (Acc: ${billRef}). Channel: ${dto.channel || 'KCB_APP'}. Sender: ${dto.senderName || 'Parent'}`,
-        arrearsPaid: allocation.arrearsPaid,
-        currentFeesPaid: allocation.currentFeesPaid,
-        overpaymentAmount: allocation.overpaymentAmount,
-        allocationBreakdown: allocation.invoiceAllocations
+        status: PaymentStatus.PENDING,
+        notes: `KCB Buni Paybill 522533 confirmation submitted for admin verification (Acc: ${billRef}). Channel: ${dto.channel || 'KCB_APP'}. Sender: ${dto.senderName || 'Parent'}`
       },
       paymentId
     );
 
     await this.feeRepository.savePayment(payment);
 
-    // Issue official receipt via Email, WhatsApp, and SMS
-    const allInvs = await this.feeRepository.findInvoices({ studentId: student.id });
-    const remainingBalance = Math.round(
-      allInvs
-        .filter(i => (i.status as any) !== 'CARRIED_FORWARD' && (i.status as any) !== InvoiceStatus.CARRIED_FORWARD)
-        .reduce((sum, i) => sum + (Number(i.balance) || 0), 0) * 100
-    ) / 100;
-
-    let receiptResult: any = null;
-    if (student) {
-      receiptResult = await this.issuePaymentReceipt({
-        payment,
-        student,
-        remainingBalance,
-        servedBy: 'KCB Buni Paybill 522533 Gateway'
-      });
-    }
-
     return {
       resultCode: '0',
-      resultDesc: 'Payment confirmed successfully',
+      resultDesc: 'Payment confirmation received and queued for administrator verification',
       paymentId: payment.id,
       receiptNumber,
       studentId: student.id,
-      receipt: receiptResult?.receipt,
-      delivery: receiptResult?.delivery
+      paymentStatus: PaymentStatus.PENDING
     };
   }
 

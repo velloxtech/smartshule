@@ -149,16 +149,21 @@ export const ForwardPaymentModal: React.FC<ForwardPaymentModalProps> = ({
         notes: notes.trim() || undefined,
       });
 
-      if (res.success && res.data) {
+      // The endpoint currently returns the forwarding result directly
+      // (`{ success, payment }`), while other API endpoints wrap it in
+      // `data`. Accept both shapes so a successful submission always shows
+      // the pending-approval confirmation instead of a false error.
+      const forwarded = (res as any).data || res;
+      if (res.success && forwarded?.payment) {
         setSuccessResult({
-          ...res.data,
+          ...forwarded,
           studentName,
           admissionNumber: admNo,
           amount: numAmount,
           reference: cleanRef,
         });
         if (onSuccess) {
-          onSuccess(res.data);
+          onSuccess(forwarded);
         }
       } else {
         setError(res.message || 'Failed to submit payment notice. Please try again.');
@@ -229,7 +234,7 @@ export const ForwardPaymentModal: React.FC<ForwardPaymentModalProps> = ({
               <div className="flex justify-between">
                 <span className="text-on-surface-variant font-body">Verification Status:</span>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900">
-                  Pending Bursar Approval
+                Pending Administrator Approval
                 </span>
               </div>
             </div>
@@ -240,7 +245,7 @@ export const ForwardPaymentModal: React.FC<ForwardPaymentModalProps> = ({
                 <span>What happens next?</span>
               </div>
               <p className="text-[11px] leading-relaxed text-amber-900/90">
-                The school bursar will reconcile your reference against the school bank statement. Once verified, an official receipt SMS will be sent to your phone and the remaining fee balance will update instantly.
+                The school accounts administrator will reconcile your reference against the school bank statement. Only after approval will an official receipt SMS be sent and the remaining fee balance update.
               </p>
             </div>
 

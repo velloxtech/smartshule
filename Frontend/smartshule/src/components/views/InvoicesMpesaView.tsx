@@ -128,6 +128,14 @@ export const InvoicesMpesaView: React.FC<InvoicesMpesaViewProps> = ({
   const loadData = async (isCancelled: () => boolean = () => false) => {
     setLoading(true);
     try {
+      // Keep a UI-side deny-list as a final safety net when switching from a
+      // staff session to Parent View. The API is still authoritative and
+      // scopes this request server-side, but stale/wrong-role responses must
+      // never be rendered in the parent invoice table.
+      const parentPortal = isGuardian ? await apiService.getGuardianPortalData().catch(() => null) : null;
+      const linkedChildIds = isGuardian
+        ? new Set((parentPortal?.data?.children || []).map((child: any) => child.id).filter(Boolean))
+        : null;
       const [invRes, summaryRes, schoolRes, fwdRes] = await Promise.all([
         apiService.getInvoices().catch(() => null),
         apiService.getFinanceSummary().catch(() => null),
@@ -137,7 +145,7 @@ export const InvoicesMpesaView: React.FC<InvoicesMpesaViewProps> = ({
 
       if(isCancelled())return;
       if (invRes?.data && Array.isArray(invRes.data)) {
-        setInvoices(invRes.data);
+        setInvoices(linkedChildIds ? invRes.data.filter((invoice: any) => linkedChildIds.has(invoice.studentId)) : invRes.data);
       }
       if (summaryRes?.data) {
         setFinanceSummary(summaryRes.data);

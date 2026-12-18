@@ -121,6 +121,7 @@ describe('School, parent-view and finance authorization boundaries',()=>{
   const req:any={headers:{authorization:'Bearer '+c.tokenService.generateAccessToken(tokenData(staff)),'x-portal-view':'PARENT'}};
   const next=jest.fn();await middleware(req,{} as any,next);expect(next.mock.calls[0]?.[0]).toBeUndefined();expect(req.user.role).toBe(UserRole.PARENT);
   expect((await c.feeUseCases.listPayments({requestingUser:req.user})).map(p=>p.studentId)).toEqual(['staff-child']);
+  expect((await c.feeUseCases.listInvoices({requestingUser:req.user})).map(i=>i.studentId)).toEqual(['staff-child']);
   const ordinary:any={headers:{authorization:'Bearer '+c.tokenService.generateAccessToken(tokenData(parent)),'x-portal-view':'STAFF'}};
   await middleware(ordinary,{} as any,jest.fn());expect(ordinary.user.role).toBe(UserRole.PARENT);
  });

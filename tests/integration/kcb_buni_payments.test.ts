@@ -120,7 +120,7 @@ describe('KCB Buni API Platform Integration Tests', () => {
       expect(res.body.data.receiptNumber).toBeUndefined();
     });
 
-    it('processes KCB Buni callback and records payment into invoice', async () => {
+    it('queues a successful KCB Buni callback for admin approval without changing the invoice', async () => {
       const callbackPayload = {
         checkoutRequestId,
         merchantRequestId: 'MR_KCB_TEST_001',
@@ -142,12 +142,14 @@ describe('KCB Buni API Platform Integration Tests', () => {
       expect(res.body.data.status).toBe('SUCCESS');
       expect(res.body.data.amount).toBe(5000);
 
-      // Verify invoice balance decreased by 5,000
+      expect(res.body.data.paymentStatus).toBe(PaymentStatus.PENDING);
+
+      // Parent/gateway confirmation must not change the invoice before approval.
       const invoice = await container.feeRepository.findInvoiceById(testInvoiceId);
       expect(invoice).not.toBeNull();
-      expect(invoice?.amountPaid).toBe(5000);
-      expect(invoice?.balance).toBe(initialBalance - 5000);
-      expect(invoice?.status).toBe(InvoiceStatus.PARTIALLY_PAID);
+      expect(invoice?.amountPaid).toBe(0);
+      expect(invoice?.balance).toBe(initialBalance);
+      expect(invoice?.status).toBe(InvoiceStatus.UNPAID);
     });
   });
 
@@ -166,7 +168,7 @@ describe('KCB Buni API Platform Integration Tests', () => {
       expect(res.body.resultCode).toBe('0');
       expect(res.body.resultDesc).toBe('Validation Successful');
       expect(res.body.studentName).toContain('Baraka Otieno');
-      expect(res.body.currentBalance).toBe(initialBalance - 5000);
+      expect(res.body.currentBalance).toBe(initialBalance);
     });
 
     it('successfully validates bill reference starting with 8048859#<name of the child & grade>', async () => {
@@ -183,7 +185,7 @@ describe('KCB Buni API Platform Integration Tests', () => {
       expect(res.body.resultCode).toBe('0');
       expect(res.body.resultDesc).toBe('Validation Successful');
       expect(res.body.studentName).toContain('Baraka Otieno');
-      expect(res.body.currentBalance).toBe(initialBalance - 5000);
+      expect(res.body.currentBalance).toBe(initialBalance);
     });
 
     it('rejects validation for unknown student admission number', async () => {
@@ -202,7 +204,7 @@ describe('KCB Buni API Platform Integration Tests', () => {
   });
 
   describe('4. KCB Buni C2B Bill Confirmation (Paybill 522533 / KCB App)', () => {
-    it('confirms payment from KCB Paybill 522533 using 8048859# reference and updates invoice balance', async () => {
+    it('queues KCB Paybill confirmation for admin approval without changing the invoice', async () => {
       const confirmAmount = initialBalance - 7000;
       const transactionId = 'KCBTX_' + Date.now();
       const res = await request(app)
@@ -220,22 +222,22 @@ describe('KCB Buni API Platform Integration Tests', () => {
 
       expect(res.status).toBe(200);
       expect(res.body.resultCode).toBe('0');
-      expect(res.body.resultDesc).toBe('Payment confirmed successfully');
+      expect(res.body.resultDesc).toContain('queued for administrator verification');
       expect(res.body.paymentId).toBeDefined();
 
-      // Verify invoice balance is now 2000
+      // Verify invoice remains unchanged until the admin approves the queue item.
       const invoice = await container.feeRepository.findInvoiceById(testInvoiceId);
       expect(invoice).not.toBeNull();
-      expect(invoice?.balance).toBe(2000);
-      expect(invoice?.amountPaid).toBe(5000 + confirmAmount);
-      expect(invoice?.status).toBe(InvoiceStatus.PARTIALLY_PAID);
+      expect(invoice?.balance).toBe(initialBalance);
+      expect(invoice?.amountPaid).toBe(0);
+      expect(invoice?.status).toBe(InvoiceStatus.UNPAID);
 
       // Verify payment entity recorded with KCB_BUNI payment method
       const payment = await container.feeRepository.findPaymentByReference(transactionId);
       expect(payment).not.toBeNull();
       expect(payment?.paymentMethod).toBe(PaymentMethod.KCB_BUNI);
       expect(payment?.amount).toBe(confirmAmount);
-      expect(payment?.status).toBe(PaymentStatus.COMPLETED);
+      expect(payment?.status).toBe(PaymentStatus.PENDING);
     });
 
     it('is idempotent when same transactionId is confirmed again', async () => {
