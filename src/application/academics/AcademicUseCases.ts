@@ -44,6 +44,34 @@ export class AcademicUseCases {
     private readonly systemLogRepository?: ISystemLogRepository
   ) {}
 
+  /**
+   * Keep the account school reference aligned with the canonical academic
+   * school when an authorized administrator assigns a teacher. Legacy teacher
+   * accounts may have a missing schoolId; the first valid school assignment
+   * repairs that record. A populated different schoolId remains protected.
+   */
+  private async ensureTeacherBelongsToSchool(teacherId: string, schoolId: string): Promise<any> {
+    if (!this.teacherRepository) return null;
+
+    const teacher = await this.teacherRepository.findById(teacherId);
+    if (!teacher) throw new NotFoundError('Teacher', teacherId);
+
+    const teacherUser = this.userRepository
+      ? await this.userRepository.findById(teacher.userId)
+      : null;
+
+    if (teacherUser && teacherUser.schoolId && teacherUser.schoolId !== schoolId) {
+      throw new ValidationError('Select a teacher belonging to this school.');
+    }
+
+    if (teacherUser && !teacherUser.schoolId) {
+      teacherUser.setSchoolId(schoolId);
+      await this.userRepository!.update(teacherUser);
+    }
+
+    return teacherUser;
+  }
+
   // School
   public async setupSchool(props: SchoolProps, schoolId?: string) {
     const id = schoolId || IdGenerator.generate();
@@ -857,16 +885,7 @@ export class AcademicUseCases {
     }
 
     // Validate Teacher if teacherRepository available
-    let teacherUser: any = null;
-    if (this.teacherRepository) {
-      const teacher = await this.teacherRepository.findById(dto.teacherId);
-      if (!teacher) {
-        throw new NotFoundError('Teacher', dto.teacherId);
-      }
-      if (this.userRepository) {
-        teacherUser = await this.userRepository.findById(teacher.userId);
-      }
-    }
+    const teacherUser = await this.ensureTeacherBelongsToSchool(dto.teacherId, dto.schoolId);
 
     const effectiveFrom = dto.effectiveFrom || new Date().toISOString().split('T')[0];
 
@@ -1069,18 +1088,7 @@ export class AcademicUseCases {
     }
 
     // Validate teacher
-    let teacherUser: any = null;
-    if (this.teacherRepository) {
-      const teacher = await this.teacherRepository.findById(dto.teacherId);
-      if (!teacher) {
-        throw new NotFoundError('Teacher', dto.teacherId);
-      }
-      if (this.userRepository) {
-        teacherUser = await this.userRepository.findById(teacher.userId);
-      }
-    }
-
-    if (teacherUser && teacherUser.schoolId !== dto.schoolId) throw new ValidationError('Select a teacher belonging to this school.');
+    const teacherUser = await this.ensureTeacherBelongsToSchool(dto.teacherId, dto.schoolId);
     const effectiveFrom = dto.effectiveFrom || new Date().toISOString().split('T')[0];
 
     const existing = (await this.academicRepository.findSubjectTeacherAssignments({

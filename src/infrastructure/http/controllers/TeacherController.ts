@@ -298,7 +298,7 @@ export class TeacherController {
   public listTeachers = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const authReq = req as AuthenticatedRequest;
-      const schoolId = (req.query.schoolId as string) || authReq.user?.schoolId;
+      const schoolId = (req.query.schoolId as string) || authReq.user?.schoolId || 'school-001';
       const teachers = await this.teacherUseCases.listTeachers({ schoolId });
       return res.status(200).json({
         success: true,

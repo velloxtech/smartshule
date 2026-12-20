@@ -24,6 +24,6 @@ export function watchCurriculumUpdates(refresh:()=>Promise<unknown>|void,interva
   window.addEventListener('storage',storage);
   window.addEventListener('focus',schedule);
   document.addEventListener('visibilitychange',schedule);
-  const interval=window.setInterval(schedule,intervalMs);
-  return()=>{disposed=true;window.clearTimeout(timer);window.clearInterval(interval);window.removeEventListener(CURRICULUM_UPDATED,schedule);window.removeEventListener('storage',storage);window.removeEventListener('focus',schedule);document.removeEventListener('visibilitychange',schedule);};
+  const interval=intervalMs>0?window.setInterval(schedule,intervalMs):undefined;
+  return()=>{disposed=true;window.clearTimeout(timer);if(interval!==undefined)window.clearInterval(interval);window.removeEventListener(CURRICULUM_UPDATED,schedule);window.removeEventListener('storage',storage);window.removeEventListener('focus',schedule);document.removeEventListener('visibilitychange',schedule);};
 }

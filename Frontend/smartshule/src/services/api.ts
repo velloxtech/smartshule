@@ -375,7 +375,10 @@ async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise
 
       const json = await res.json();
       if (!isCurrentScope()) throw new DOMException('Account or portal changed', 'AbortError');
-      if(method!=='GET'&&method!=='HEAD'&&json?.success!==false&&/^\/(curriculum|curriculum-tracker|curriculum-trackers|syllabus-coverage)(\/|$)/.test(endpoint))publishCurriculumUpdate();
+      // Strand/sub-strand edits live under /CBC, but they are source data for
+      // syllabus planning. Invalidate both views after every successful
+      // curriculum or CBC curriculum mutation.
+      if(method!=='GET'&&method!=='HEAD'&&json?.success!==false&&/^\/(curriculum|curriculum-tracker|curriculum-trackers|syllabus-coverage|CBC\/(?:strands|sub-strands))(\/|$)/i.test(endpoint))publishCurriculumUpdate();
       if (isCacheable && readRevision === dataRevision) {
         if (apiCache.size >= MAX_CACHED_RESPONSES) {
           apiCache.delete(apiCache.keys().next().value!);
@@ -1345,8 +1348,9 @@ const coreApiService = {
     });
   },
 
-  getTeachers: async (): Promise<ApiResponse<any[]>> => {
-    return apiFetch<ApiResponse<any[]>>('/teachers');
+  getTeachers: async (schoolId?: string): Promise<ApiResponse<any[]>> => {
+    const query = schoolId ? `?schoolId=${encodeURIComponent(schoolId)}` : '';
+    return apiFetch<ApiResponse<any[]>>(`/teachers${query}`);
   },
 
   getTeacherById: async (id: string): Promise<ApiResponse<any>> => {

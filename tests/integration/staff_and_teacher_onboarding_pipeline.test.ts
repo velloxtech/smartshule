@@ -439,6 +439,17 @@ describe('Staff and Teacher Onboarding & Editing Pipeline (Generic & Resilient)'
       const updatedDuties = await container.academicRepository.findClassTeacherAssignments({ teacherId, isActive: true });
       expect(updatedDuties.map(d => d.streamId)).toEqual(['stream-g7-east']);
 
+      // Reassignment must update the canonical duty and stream reference, not
+      // only the teacher profile cache.
+      const clearRes = await request(app)
+        .put(`/api/v1/teachers/${teacherId}/admin-profile`)
+        .set('Authorization', `Bearer ${schoolAdminToken}`)
+        .send({ assignedClassStreamIds: [] });
+      expect(clearRes.status).toBe(200);
+      expect(clearRes.body.data.assignedClassStreamIds).toEqual([]);
+      expect(await container.academicRepository.findClassTeacherAssignments({ teacherId, isActive: true })).toEqual([]);
+      expect((await container.academicRepository.findStreamById('stream-g7-east'))?.classTeacherId).toBeUndefined();
+
       // 3. Confirm original IDs were preserved (no accidental recreation or orphaned replacement)
       expect(updateRes.body.data.id).toBe(teacherId);
       expect(updateRes.body.data.userId).toBe(initialUserId);

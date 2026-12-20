@@ -46,6 +46,7 @@ export function WebSyllabusCoveragePlanView({
   const [classId, setClassId] = useState('');
   const [stream, setStream] = useState('');
   const [workspace, setWorkspace] = useState<any>();
+  const [curriculumRevision, setCurriculumRevision] = useState(0);
   const [areaId, setAreaId] = useState('');
   const [sequence, setSequence] = useState<string[]>([]);
   const [sequential, setSequential] = useState(false);
@@ -197,6 +198,9 @@ export function WebSyllabusCoveragePlanView({
       if(!r.success||!r.data)throw new Error(r.message||'Coverage progress could not be loaded.');
       if (!current()) return;
       setWorkspace(r.data);
+      // Remount the planner when the source curriculum changes so its local
+      // catalogue cannot retain the previous strand/outcome snapshot.
+      setCurriculumRevision((revision) => revision + 1);
       setCoverageMode((old) =>
         old === 'class' && r.data.canViewClass
           ? 'class'
@@ -230,7 +234,7 @@ export function WebSyllabusCoveragePlanView({
       if (current()) setLoading(false);
     }
   };
-  useCoverageAutoRefresh(()=>load(true),mode==='monitoring'&&Boolean(year&&term&&classId)&&!busy&&!planDirty,`${user?.id}:${contextKey}`);
+  useCoverageAutoRefresh(()=>load(true),mode!=='workspace'&&Boolean(year&&term&&classId)&&!busy&&!planDirty,`${user?.id}:${contextKey}`,mode==='monitoring'?30000:0);
 
   useEffect(() => {
     ++workspaceRequest.current;
@@ -725,6 +729,7 @@ export function WebSyllabusCoveragePlanView({
               />
             ) : (
               <Planner
+                key={`${contextKey}:${curriculumRevision}`}
                 onNavigateTab={onNavigateTab}
                 presentation="web"
                 onDirtyChange={setPlanDirty}

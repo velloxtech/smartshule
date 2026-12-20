@@ -773,6 +773,40 @@ export class TeacherUseCases {
   }
 
   /**
+   * Remove the current canonical class-teacher duty when an administrator
+   * clears the assigned class from a teacher profile. The profile cache alone
+   * is not authoritative; assignment, stream and access records must agree.
+   */
+  private async clearCurrentClassTeacherDuty(teacher: Teacher, schoolId?: string): Promise<void> {
+    if (!this.academicRepository) return;
+
+    const resolvedSchoolId = schoolId || 'school-001';
+    const year = await this.academicRepository.findCurrentYear(resolvedSchoolId);
+    if (!year) return;
+
+    const today = new Date().toISOString().split('T')[0];
+    const activeAssignments = await this.academicRepository.findClassTeacherAssignments({
+      schoolId: resolvedSchoolId,
+      academicYearId: year.id,
+      teacherId: teacher.id,
+      isActive: true
+    });
+
+    for (const assignment of activeAssignments) {
+      assignment.deactivate(today);
+      await this.academicRepository.saveClassTeacherAssignment(assignment);
+
+      if (assignment.streamId) {
+        const stream = await this.academicRepository.findStreamById(assignment.streamId);
+        if (stream?.classTeacherId === teacher.id) {
+          stream.setClassTeacher(undefined);
+          await this.academicRepository.updateStream(stream);
+        }
+      }
+    }
+  }
+
+  /**
    * Comprehensive Teacher Self-Service Profile retrieval:
    * Returns personal, contact, professional, employment, assignments, emergency contact,
    * security status, and any active pending correction requests.
@@ -1688,8 +1722,16 @@ export class TeacherUseCases {
       await this.teacherRepository.save(teacher);
     }
 
-    if (teacher && dto.assignedClassStreamIds?.length) {
-      await this.assignStream({ teacherId: teacher.id, streamId: dto.assignedClassStreamIds[0] });
+    if (teacher && dto.assignedClassStreamIds !== undefined) {
+      const nextStreamId = dto.assignedClassStreamIds[0]?.trim();
+      if (nextStreamId) {
+        // This also releases the previous canonical class-teacher duty and
+        // updates the old stream before activating the new assignment.
+        await this.assignStream({ teacherId: teacher.id, streamId: nextStreamId });
+      } else {
+        await this.clearCurrentClassTeacherDuty(teacher, user.schoolId);
+        await this.teacherRepository.update(teacher);
+      }
     }
 
     if (this.systemLogRepository) {

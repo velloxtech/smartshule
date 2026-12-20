@@ -67,7 +67,7 @@ export const LearningAreasView: React.FC<{onNavigateTab?:(tab:string)=>void}> = 
         apiService.getSchool().catch(() => null),
         apiService.getLearningAreas().catch(() => null),
         apiService.getClasses().catch(() => null),
-        apiService.getTeachers().catch(() => null),
+        apiService.getTeachers(user?.schoolId || 'school-001').catch(() => null),
         apiService.getYears().catch(() => null),
         apiService.getSubjectTeacherAssignments().catch(() => null),
         apiService.getGlobalSubjects().catch(() => null),
