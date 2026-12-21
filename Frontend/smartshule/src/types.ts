@@ -80,7 +80,8 @@ export type TabType =
   // Consents & Salary Acknowledgement
   | 'parent-consent'
   | 'consent-management'
-  | 'salary-acknowledgement';
+  | 'salary-acknowledgement'
+  | 'enhancement-center';
 
 export interface FeeBannerConfig {
   id: string;

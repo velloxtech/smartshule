@@ -92,6 +92,9 @@ import { IFinancialApprovalRepository } from '../core/ports/repositories/IFinanc
 import { InMemoryFinancialApprovalRepository } from './database/in-memory/InMemoryRepositories';
 import { FinancialApprovalUseCases } from '../application/finance/FinancialApprovalUseCases';
 import { IParentConsentRepository } from '../core/ports/repositories/IParentConsentRepository';
+import { ISystemEnhancementRepository } from '../core/ports/repositories/ISystemEnhancementRepository';
+import { InMemorySystemEnhancementRepository } from './database/in-memory/InMemorySystemEnhancementRepository';
+import { SystemEnhancementUseCases } from '../application/system-enhancements/SystemEnhancementUseCases';
 import { InMemoryParentConsentRepository } from './database/in-memory/InMemoryParentConsentRepository';
 import { ParentConsentUseCases } from '../application/consent/ParentConsentUseCases';
 
@@ -186,6 +189,7 @@ export class AppContainer {
   public financialApprovalRepository: IFinancialApprovalRepository;
   public parentConsentRepository: IParentConsentRepository;
   public biometricCredentialRepository: IBiometricCredentialRepository;
+  public systemEnhancementRepository: ISystemEnhancementRepository;
 
   public assessmentToolRepository: IAssessmentToolRepository;
   public assessmentToolUseCases!: AssessmentToolUseCases;
@@ -241,6 +245,7 @@ export class AppContainer {
   public signatureUseCases!: SignatureUseCases;
   public financialApprovalUseCases!: FinancialApprovalUseCases;
   public parentConsentUseCases!: ParentConsentUseCases;
+  public systemEnhancementUseCases!: SystemEnhancementUseCases;
 
   constructor(customRepositories?: Partial<RepositoryBundle>) {
     this.assessmentToolRepository = customRepositories?.assessmentToolRepository || new InMemoryAssessmentToolRepository();
@@ -302,6 +307,7 @@ export class AppContainer {
       customRepositories?.financialApprovalRepository || new InMemoryFinancialApprovalRepository();
     this.parentConsentRepository =
       customRepositories?.parentConsentRepository || new InMemoryParentConsentRepository();
+    this.systemEnhancementRepository = customRepositories?.systemEnhancementRepository || new InMemorySystemEnhancementRepository();
 
     this.databaseOperations = customRepositories?.databaseOperations;
     this.initUseCases();
@@ -594,6 +600,7 @@ export class AppContainer {
       this.userRepository,
       this.systemLogRepository
     );
+    this.systemEnhancementUseCases = new SystemEnhancementUseCases(this.systemEnhancementRepository);
     this.learnerSupportUseCases = new LearnerSupportUseCases({
       cases: this.learnerSupportRepository, students: this.studentRepository, archivedStudents: this.deletedStudentRepository,
       academic: this.academicRepository, teachers: this.teacherRepository,

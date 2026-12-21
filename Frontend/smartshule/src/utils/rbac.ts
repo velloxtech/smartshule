@@ -660,6 +660,12 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
         ],
       },
       {
+        id: 'enhancement-center',
+        label: 'Enhancement Centre',
+        icon: 'hub',
+        allowedRoles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.HEAD_TEACHER, UserRole.BURSAR, UserRole.ACCOUNTANT, UserRole.ADMISSIONS],
+      },
+      {
         id: 'transport-management',
         label: 'Transport',
         icon: 'directions_bus',

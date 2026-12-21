@@ -34,6 +34,7 @@ export const LearningAreasView: React.FC<{onNavigateTab?:(tab:string)=>void}> = 
   const [leadRole, setLeadRole] = useState<'SUBJECT_LEAD' | 'SUBJECT_TEACHER'>('SUBJECT_LEAD');
   const [leadClassId, setLeadClassId] = useState('');
   const [leadStreamId, setLeadStreamId] = useState('');
+  const [leadGradeLevel, setLeadGradeLevel] = useState('');
   const [assignmentError, setAssignmentError] = useState('');
   const [removingAssignmentId, setRemovingAssignmentId] = useState('');
   const [leadEffectiveFrom, setLeadEffectiveFrom] = useState(new Date().toISOString().split('T')[0]);
@@ -115,6 +116,7 @@ export const LearningAreasView: React.FC<{onNavigateTab?:(tab:string)=>void}> = 
     setLeadTeacherId(currentTeacherId || '');
     setLeadRole('SUBJECT_TEACHER');
     const area = learningAreas.find(a => a.id === learningAreaId);
+    setLeadGradeLevel(area?.gradeLevel || '');
     const matching = classes.filter(c => c.gradeLevel === area?.gradeLevel);
     setLeadClassId(matching.length === 1 ? matching[0].id : '');
     setLeadStreamId('');
@@ -280,6 +282,20 @@ export const LearningAreasView: React.FC<{onNavigateTab?:(tab:string)=>void}> = 
 
         {canManageAssignments && (
           <div className="flex flex-wrap items-center gap-2">
+            <label className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-[#4b5563] bg-[#f9fafb] text-xs font-bold text-on-surface">
+              <span className="material-symbols-outlined text-[16px] text-primary">filter_alt</span>
+              <span className="sr-only">Choose grade</span>
+              <select
+                aria-label="Choose grade to display learning areas"
+                value={selectedGradeFilter}
+                onChange={(e) => setSelectedGradeFilter(e.target.value)}
+                className="bg-transparent focus:outline-none cursor-pointer"
+              >
+                <option value="ALL">All Grades ({learningAreas.length})</option>
+                <option value="PLAYGROUP">Playgroup</option><option value="PP1">PP1</option><option value="PP2">PP2</option>
+                {[1,2,3,4,5,6,7,8,9].map(grade => <option key={grade} value={`GRADE_${grade}`}>Grade {grade}</option>)}
+              </select>
+            </label>
             <button onClick={() => setIsAddSubjectOpen(true)} className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-primary hover:bg-primary-container text-white rounded-xl text-xs font-bold shadow-xs transition-all cursor-pointer">
               <span className="material-symbols-outlined text-[16px]">add</span>
               <span>Create Learning Area</span>
@@ -322,25 +338,6 @@ export const LearningAreasView: React.FC<{onNavigateTab?:(tab:string)=>void}> = 
                 className="pl-8 pr-3 py-1.5 text-xs bg-[#f9fafb] border border-[#4b5563] rounded-xl focus:outline-primary"
               />
             </div>
-            <select
-              value={selectedGradeFilter}
-              onChange={(e) => setSelectedGradeFilter(e.target.value)}
-              className="py-1.5 px-3 text-xs font-semibold bg-[#f9fafb] border border-[#4b5563] rounded-xl focus:outline-primary cursor-pointer"
-            >
-              <option value="ALL">All Grades ({learningAreas.length})</option>
-              <option value="PLAYGROUP">Playgroup</option>
-              <option value="PP1">PP1</option>
-              <option value="PP2">PP2</option>
-              <option value="GRADE_1">Grade 1</option>
-              <option value="GRADE_2">Grade 2</option>
-              <option value="GRADE_3">Grade 3</option>
-              <option value="GRADE_4">Grade 4</option>
-              <option value="GRADE_5">Grade 5</option>
-              <option value="GRADE_6">Grade 6</option>
-              <option value="GRADE_7">Grade 7</option>
-              <option value="GRADE_8">Grade 8</option>
-              <option value="GRADE_9">Grade 9</option>
-            </select>
           </div>
         </div>
 
@@ -568,11 +565,39 @@ export const LearningAreasView: React.FC<{onNavigateTab?:(tab:string)=>void}> = 
                 </p>
               </div>
               {assignmentError && <p role="alert" className="rounded-lg bg-red-50 border border-red-200 p-3 text-red-800">{assignmentError}</p>}
+              <div className="ui-editor-grid">
+                <div>
+                  <label htmlFor="subject-assignment-grade" className="block font-bold text-on-surface-variant mb-1 uppercase">Grade *</label>
+                  <select id="subject-assignment-grade" required value={leadGradeLevel} onChange={e => {
+                    const grade = e.target.value;
+                    setLeadGradeLevel(grade);
+                    setLeadClassId('');
+                    setLeadStreamId('');
+                    const firstArea = learningAreas.find(a => a.gradeLevel === grade);
+                    if (firstArea) setAssigningLeadTarget(previous => previous ? ({ ...previous, learningAreaId: firstArea.id, learningAreaName: firstArea.name, learningAreaCode: firstArea.code }) : previous);
+                  }} className="ui-field">
+                    <option value="">Choose grade</option>
+                    {[...new Set(learningAreas.map(a => a.gradeLevel).filter(Boolean))].map(grade => <option key={grade} value={grade}>{String(grade).replace('_', ' ')}</option>)}
+                  </select>
+                  <p className="mt-1 text-on-surface-variant">Choose the class grade first.</p>
+                </div>
+                <div>
+                  <label htmlFor="subject-assignment-learning-area" className="block font-bold text-on-surface-variant mb-1 uppercase">Learning area *</label>
+                  <select id="subject-assignment-learning-area" required value={assigningLeadTarget.learningAreaId} onChange={e => {
+                    const area = learningAreas.find(item => item.id === e.target.value);
+                    if (area) setAssigningLeadTarget(previous => previous ? ({ ...previous, learningAreaId: area.id, learningAreaName: area.name, learningAreaCode: area.code }) : previous);
+                  }} className="ui-field" disabled={!leadGradeLevel}>
+                    <option value="">Choose learning area</option>
+                    {learningAreas.filter(area => area.gradeLevel === leadGradeLevel).map(area => <option key={area.id} value={area.id}>{area.name} ({area.code})</option>)}
+                  </select>
+                  <p className="mt-1 text-on-surface-variant">Only learning areas configured for the selected grade are shown.</p>
+                </div>
+              </div>
               <div>
                 <label htmlFor="subject-assignment-class" className="block font-bold text-on-surface-variant mb-1 uppercase">Class *</label>
                 <select id="subject-assignment-class" required value={leadClassId} onChange={e => { setLeadClassId(e.target.value); setLeadStreamId(''); }} className="ui-field">
                   <option value="">Choose class</option>
-                  {classes.filter(c => c.gradeLevel === learningAreas.find(a => a.id === assigningLeadTarget.learningAreaId)?.gradeLevel).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  {classes.filter(c => c.gradeLevel === leadGradeLevel).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
                 <p className="mt-1 text-on-surface-variant">Only classes matching this learning area's grade are available.</p>
               </div>

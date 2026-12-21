@@ -95,6 +95,7 @@ const TeacherProfileView = lazy(() => import('./components/views/TeacherProfileV
 const ParentConsentView = lazy(() => import('./components/views/ParentConsentView').then(m => ({ default: m.ParentConsentView })));
 const AdminConsentManagementView = lazy(() => import('./components/views/AdminConsentManagementView').then(m => ({ default: m.AdminConsentManagementView })));
 const TeacherSalaryAcknowledgementView = lazy(() => import('./components/views/TeacherSalaryAcknowledgementView').then(m => ({ default: m.TeacherSalaryAcknowledgementView })));
+const EnhancementCenterView = lazy(() => import('./components/views/EnhancementCenterView').then(m => ({ default: m.EnhancementCenterView })));
 
 const StaffMessagesView = lazy(() => import('./components/views/StaffMessagesView').then(m => ({default:m.StaffMessagesView})));
 
@@ -1593,6 +1594,7 @@ export default function App() {
           {currentTab === 'digital-signature' && <MyDigitalSignatureView />}
           {currentTab === 'teacher-profile' && <TeacherProfileView />}
           {currentTab === 'salary-acknowledgement' && <TeacherSalaryAcknowledgementView />}
+          {currentTab === 'enhancement-center' && <EnhancementCenterView />}
           {(currentTab === 'concerns' || currentTab === 'complaints') && <ConcernsView />}
           {currentTab === 'transport-management' && <TransportManagementView />}
           {currentTab === 'lunch-fee-management' && <LunchFeeManagementView />}

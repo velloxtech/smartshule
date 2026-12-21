@@ -270,6 +270,7 @@ import {
 import { StudentSponsorshipController } from '../controllers/StudentSponsorshipController';
 import { SignatureController } from '../controllers/SignatureController';
 import { ParentConsentController } from '../controllers/ParentConsentController';
+import { SystemEnhancementController, ScholarshipSchema, PayerSchema, RouteSchema, MpesaSchema, ReviewSchema, AdmissionApplicationSchema, RestrictionSchema, ComplianceDocumentSchema } from '../controllers/SystemEnhancementController';
 
 export function createApiRouter(container: AppContainer): Router {
   const router = Router();
@@ -366,6 +367,33 @@ export function createApiRouter(container: AppContainer): Router {
   const sponsorshipController = new StudentSponsorshipController(container.studentSponsorshipUseCases);
   const signatureController = new SignatureController(container.signatureUseCases);
   const parentConsentController = new ParentConsentController(container.parentConsentUseCases);
+  const enhancementController = new SystemEnhancementController(container.systemEnhancementUseCases);
+
+  // Additive IABMS enhancement APIs. All school-scoped writes are backend validated.
+  const enhancementRouter = Router();
+  enhancementRouter.use(authMiddleware);
+  const enhancementAdmins = requireRoles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.BURSAR, UserRole.ACCOUNTANT);
+  enhancementRouter.get('/dashboard', enhancementAdmins, enhancementController.dashboard);
+  enhancementRouter.get('/scholarships', enhancementAdmins, enhancementController.listScholarships);
+  enhancementRouter.post('/scholarships', enhancementAdmins, validateBody(ScholarshipSchema), enhancementController.createScholarship);
+  enhancementRouter.post('/scholarships/:id/review', enhancementAdmins, enhancementController.reviewScholarship);
+  enhancementRouter.get('/fee-payers/:studentId', enhancementAdmins, enhancementController.listPayers);
+  enhancementRouter.post('/fee-payers', enhancementAdmins, validateBody(PayerSchema), enhancementController.setPayer);
+  enhancementRouter.get('/transport/routes', enhancementAdmins, enhancementController.listRoutes);
+  enhancementRouter.post('/transport/routes', enhancementAdmins, validateBody(RouteSchema), enhancementController.createRoute);
+  enhancementRouter.get('/mpesa-submissions', enhancementAdmins, enhancementController.listMpesa);
+  enhancementRouter.post('/mpesa-submissions', authMiddleware, validateBody(MpesaSchema), enhancementController.submitMpesa);
+  enhancementRouter.post('/mpesa-submissions/:id/review', enhancementAdmins, enhancementController.reviewMpesa);
+  enhancementRouter.get('/compliance-documents', enhancementAdmins, enhancementController.listDocuments);
+  enhancementRouter.post('/compliance-documents', enhancementAdmins, validateBody(ComplianceDocumentSchema), enhancementController.createDocument);
+  enhancementRouter.get('/admission-applications', enhancementAdmins, enhancementController.listApplications);
+  enhancementRouter.post('/admission-applications/:id/review', enhancementAdmins, enhancementController.reviewApplication);
+  enhancementRouter.get('/restrictions', enhancementAdmins, enhancementController.listRestrictions);
+  enhancementRouter.post('/restrictions', enhancementAdmins, validateBody(RestrictionSchema), enhancementController.createRestriction);
+  enhancementRouter.post('/restrictions/:id/lift', enhancementAdmins, enhancementController.liftRestriction);
+  // Parent/guardian application intake: no school-wide read access is granted here.
+  enhancementRouter.post('/admission-applications', validateBody(AdmissionApplicationSchema), enhancementController.createApplication);
+  router.use('/system-enhancements', enhancementRouter);
 
   // ==========================================
   // 1. AUTH ROUTES

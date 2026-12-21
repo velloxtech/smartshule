@@ -5032,6 +5032,27 @@ export const parentConsentApi = {
 export const apiService = {
   learnerSupport: <T=any>(path='',options:RequestInit={}):Promise<ApiResponse<T>> => apiFetch(`/learner-support${path}`,options),
 
+  // IABMS enhancement APIs. Financial values are calculated and validated on the server.
+  enhancementDashboard: ():Promise<ApiResponse<any>> => apiFetch('/system-enhancements/dashboard'),
+  listScholarships: (studentId?:string):Promise<ApiResponse<any[]>> => apiFetch(`/system-enhancements/scholarships${studentId ? `?studentId=${encodeURIComponent(studentId)}` : ''}`),
+  createScholarship: (data:any):Promise<ApiResponse<any>> => apiFetch('/system-enhancements/scholarships',{method:'POST',body:JSON.stringify(data)}),
+  reviewScholarship: (id:string,status:'APPROVED'|'REJECTED'):Promise<ApiResponse<any>> => apiFetch(`/system-enhancements/scholarships/${encodeURIComponent(id)}/review`,{method:'POST',body:JSON.stringify({status})}),
+  listFeePayers: (studentId:string):Promise<ApiResponse<any[]>> => apiFetch(`/system-enhancements/fee-payers/${encodeURIComponent(studentId)}`),
+  setFeePayer: (data:any):Promise<ApiResponse<any>> => apiFetch('/system-enhancements/fee-payers',{method:'POST',body:JSON.stringify(data)}),
+  listTransportRoutes: ():Promise<ApiResponse<any[]>> => apiFetch('/system-enhancements/transport/routes'),
+  createTransportRoute: (data:any):Promise<ApiResponse<any>> => apiFetch('/system-enhancements/transport/routes',{method:'POST',body:JSON.stringify(data)}),
+  submitMpesaMessage: (data:any):Promise<ApiResponse<any>> => apiFetch('/system-enhancements/mpesa-submissions',{method:'POST',body:JSON.stringify(data)}),
+  listMpesaSubmissions: (status?:string):Promise<ApiResponse<any[]>> => apiFetch(`/system-enhancements/mpesa-submissions${status ? `?status=${encodeURIComponent(status)}` : ''}`),
+  reviewMpesaSubmission: (id:string,status:string,remarks?:string):Promise<ApiResponse<any>> => apiFetch(`/system-enhancements/mpesa-submissions/${encodeURIComponent(id)}/review`,{method:'POST',body:JSON.stringify({status,remarks})}),
+  listComplianceDocuments: (subjectType?:string,subjectId?:string):Promise<ApiResponse<any[]>> => { const q=new URLSearchParams();if(subjectType)q.set('subjectType',subjectType);if(subjectId)q.set('subjectId',subjectId);return apiFetch(`/system-enhancements/compliance-documents${q.toString()?`?${q}`:''}`); },
+  createComplianceDocument: (data:any):Promise<ApiResponse<any>> => apiFetch('/system-enhancements/compliance-documents',{method:'POST',body:JSON.stringify(data)}),
+  submitAdmissionApplication: (data:any):Promise<ApiResponse<any>> => apiFetch('/system-enhancements/admission-applications',{method:'POST',body:JSON.stringify(data)}),
+  listAdmissionApplications: (status?:string):Promise<ApiResponse<any[]>> => apiFetch(`/system-enhancements/admission-applications${status?`?status=${encodeURIComponent(status)}`:''}`),
+  reviewAdmissionApplication: (id:string,status:'APPROVED'|'REJECTED',remarks?:string):Promise<ApiResponse<any>> => apiFetch(`/system-enhancements/admission-applications/${encodeURIComponent(id)}/review`,{method:'POST',body:JSON.stringify({status,remarks})}),
+  listAcademicRestrictions: (studentId?:string):Promise<ApiResponse<any[]>> => apiFetch(`/system-enhancements/restrictions${studentId?`?studentId=${encodeURIComponent(studentId)}`:''}`),
+  createAcademicRestriction: (data:any):Promise<ApiResponse<any>> => apiFetch('/system-enhancements/restrictions',{method:'POST',body:JSON.stringify(data)}),
+  liftAcademicRestriction: (id:string,exception=false):Promise<ApiResponse<any>> => apiFetch(`/system-enhancements/restrictions/${encodeURIComponent(id)}/lift`,{method:'POST',body:JSON.stringify({exception})}),
+
   downloadWeeklyMonitoring: async(id:string,format:'pdf'|'doc',context:any):Promise<void>=>{
     const query=new URLSearchParams({...Object.fromEntries(Object.entries(context).filter(([,value])=>value!==undefined&&value!=='').map(([key,value])=>[key,String(value)])),format,view:'monitoring'});
     const response=await fetch(`${API_BASE_URL}/curriculum/schemes/${encodeURIComponent(id)}/weekly/export?${query}`,{headers:getHeaders()});

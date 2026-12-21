@@ -26,6 +26,7 @@ import { PlanningRepository, PostgresPlanningRepository } from '../../applicatio
 import mongoose from 'mongoose';
 import { startPerformanceIndexMaintenance } from './postgres/PostgresPerformanceIndexes';
 import { resolveDatabaseConfig } from '../config/databaseResolver';
+import { ensureSystemEnhancementSchema } from './postgres/SystemEnhancementSchema';
 
 import {
   InMemoryUserRepository,
@@ -141,6 +142,9 @@ import { PostgresEDiaryRepository } from './postgres/PostgresEDiaryRepository';
 import { IParentConsentRepository } from '../../core/ports/repositories/IParentConsentRepository';
 import { InMemoryParentConsentRepository } from './in-memory/InMemoryParentConsentRepository';
 import { PostgresParentConsentRepository } from './postgres/PostgresParentConsentRepository';
+import { ISystemEnhancementRepository } from '../../core/ports/repositories/ISystemEnhancementRepository';
+import { PostgresSystemEnhancementRepository } from './postgres/PostgresSystemEnhancementRepository';
+import { InMemorySystemEnhancementRepository } from './in-memory/InMemorySystemEnhancementRepository';
 
 export interface RepositoryBundle {
   academicFeaturesRepository?: AcademicRepository;
@@ -183,6 +187,7 @@ export interface RepositoryBundle {
   financialApprovalRepository?: IFinancialApprovalRepository;
   parentConsentRepository?: IParentConsentRepository;
   biometricCredentialRepository?: IBiometricCredentialRepository;
+  systemEnhancementRepository?: ISystemEnhancementRepository;
 }
 
 export class DatabaseFactory {
@@ -240,6 +245,7 @@ export class DatabaseFactory {
       try {
         // Auto-create all tables on start
         await PostgresDatabaseInitializer.initializeSchema(pool);
+        await ensureSystemEnhancementSchema(pool);
         await pool.query(STAFF_MESSAGE_SCHEMA);
         await pool.query(LEARNER_SUPPORT_SCHEMA);
         await pool.query(ASSESSMENT_TOOLS_SCHEMA);
@@ -305,6 +311,7 @@ export class DatabaseFactory {
         ediaryRepository: new PostgresEDiaryRepository(pool),
         parentConsentRepository: new PostgresParentConsentRepository(pool),
         biometricCredentialRepository: new PostgresBiometricCredentialRepository(pool),
+        systemEnhancementRepository: new PostgresSystemEnhancementRepository(pool),
       };
     }
 
@@ -346,6 +353,7 @@ export class DatabaseFactory {
       signatureRepository: new InMemorySignatureRepository(),
       financialApprovalRepository: new InMemoryFinancialApprovalRepository(),
       parentConsentRepository: new InMemoryParentConsentRepository(),
+      systemEnhancementRepository: new InMemorySystemEnhancementRepository(),
     };
   }
 }
