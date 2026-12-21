@@ -103,7 +103,7 @@ export const env = {
 
   // 9. Google Gemini AI & Vision API
   gemini: {
-    apiKey: process.env.GEMINI_API_KEY || '',
+    apiKey: (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim(),
     model: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
   },
 

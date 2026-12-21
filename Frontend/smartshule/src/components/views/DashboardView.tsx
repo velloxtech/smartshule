@@ -65,6 +65,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const [sponsorshipStats, setSponsorshipStats] = useState<SponsorshipStats | null>(null);
   const [classPerformanceSeries, setClassPerformanceSeries] = useState<TermClassPerformanceSeries[]>([]);
   const [availableClasses, setAvailableClasses] = useState<any[]>([]);
+  const [selectedPerformanceClassId, setSelectedPerformanceClassId] = useState('');
+  const [performanceViewMode, setPerformanceViewMode] = useState<'subject' | 'class'>('subject');
+  const [selectedCollectionPeriod, setSelectedCollectionPeriod] = useState<'all' | 'daily' | 'weekly' | 'monthly' | 'termly'>('all');
+  const [selectedCollectionClassId, setSelectedCollectionClassId] = useState('all');
   const [todayRegisterMap, setTodayRegisterMap] = useState<Record<string, 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED' | 'SICK'>>({});
   const [selectedYearId, setSelectedYearId] = useState<string>('');
   const [selectedTermId, setSelectedTermId] = useState<string>('');
@@ -276,6 +280,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   };
   const unverifiedPaymentsCount = summaryData?.finance?.unverifiedPaymentsCount || 0;
   const unverifiedPaymentsAmount = summaryData?.finance?.unverifiedPaymentsAmount || 0;
+  const collectionSummary = summaryData?.finance?.collectionSummary;
+  const classCollections = collectionSummary?.byClass || [];
+  const selectedClassCollections = selectedCollectionClassId === 'all'
+    ? classCollections
+    : classCollections.filter((row) => row.classRoomId === selectedCollectionClassId);
+  const periodLabels: Record<typeof selectedCollectionPeriod, string> = {
+    all: 'All Periods',
+    daily: 'Daily',
+    weekly: 'Weekly',
+    monthly: 'Monthly',
+    termly: 'Termly'
+  };
 
   // Attendance
   const hasRegisterDataToday = useMemo(() => {
@@ -515,6 +531,30 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       .sort((a, b) => a.name.localeCompare(b.name));
     return [...ordered, ...remaining];
   }, [classPerformanceSeries, availableClasses]);
+
+  const classSubjectPerformance = useMemo(() => {
+    const rows = summaryData?.academicOverview?.classSubjectPerformance || [];
+    const classIds = Array.from(new Set(rows.map(row => row.classRoomId)));
+    const selected = selectedPerformanceClassId || classIds[0] || '';
+    return rows.filter(row => row.classRoomId === selected).sort((a, b) => a.learningAreaName.localeCompare(b.learningAreaName));
+  }, [summaryData, selectedPerformanceClassId]);
+
+  const performanceClasses = useMemo(() => {
+    const classes = new Map<string, string>();
+    (summaryData?.academicOverview?.classSubjectPerformance || []).forEach((row) => {
+      classes.set(row.classRoomId, row.className);
+    });
+    return Array.from(classes.entries())
+      .map(([id, name]) => ({ id, name }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [summaryData]);
+
+  useEffect(() => {
+    const firstClassId = performanceClasses[0]?.id;
+    if (firstClassId && !performanceClasses.some((classroom) => classroom.id === selectedPerformanceClassId)) {
+      setSelectedPerformanceClassId(firstClassId);
+    }
+  }, [performanceClasses, selectedPerformanceClassId]);
 
   // SVG Donut Data for Learner Enrollment by Class
   const enrollmentDonutData = useMemo(() => {
@@ -1076,24 +1116,54 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div className="flex items-center gap-2 min-w-0">
               <span className="material-symbols-outlined text-[20px]">bar_chart</span>
               <h2 className="font-bold text-sm tracking-tight truncate">
-                Class Performance
+                Class Subject Performance
               </h2>
             </div>
-            {availablePeriods?.terms && availablePeriods.terms.length > 0 && (
-              <select
-                aria-label="Chart Term Filter"
-                value={selectedTermId}
-                onChange={(e) => handleTermChange(e.target.value)}
-                className="bg-white text-slate-900 text-xs font-bold px-2.5 py-1 rounded-md border border-white/50 focus:outline-none cursor-pointer"
-              >
-                {availablePeriods.terms.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {summaryData?.academicPeriod?.year ? `${summaryData.academicPeriod.year} ` : ''}
-                    {t.name}
-                  </option>
-                ))}
-              </select>
-            )}
+            <div className="flex items-center gap-2">
+              <div className="flex items-center rounded-md bg-white/15 p-0.5" role="group" aria-label="Performance view">
+                <button
+                  type="button"
+                  onClick={() => setPerformanceViewMode('subject')}
+                  className={`px-2 py-1 rounded text-[10px] font-bold ${performanceViewMode === 'subject' ? 'bg-white text-[#7a1228]' : 'text-white hover:bg-white/10'}`}
+                >
+                  By Subject
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPerformanceViewMode('class')}
+                  className={`px-2 py-1 rounded text-[10px] font-bold ${performanceViewMode === 'class' ? 'bg-white text-[#7a1228]' : 'text-white hover:bg-white/10'}`}
+                >
+                  By Class
+                </button>
+              </div>
+              {performanceViewMode === 'subject' && performanceClasses.length > 0 && (
+                <select
+                  aria-label="Choose class for subject performance"
+                  value={selectedPerformanceClassId || performanceClasses[0].id}
+                  onChange={(e) => setSelectedPerformanceClassId(e.target.value)}
+                  className="bg-white text-slate-900 text-xs font-bold px-2.5 py-1 rounded-md border border-white/50 focus:outline-none cursor-pointer max-w-[130px]"
+                >
+                  {performanceClasses.map((classroom) => (
+                    <option key={classroom.id} value={classroom.id}>{classroom.name}</option>
+                  ))}
+                </select>
+              )}
+              {availablePeriods?.terms && availablePeriods.terms.length > 0 && (
+                <select
+                  aria-label="Chart Term Filter"
+                  value={selectedTermId}
+                  onChange={(e) => handleTermChange(e.target.value)}
+                  className="bg-white text-slate-900 text-xs font-bold px-2.5 py-1 rounded-md border border-white/50 focus:outline-none cursor-pointer"
+                >
+                  {availablePeriods.terms.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {summaryData?.academicPeriod?.year ? `${summaryData.academicPeriod.year} ` : ''}
+                      {t.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
           </div>
 
           <div className="p-4 flex-1 flex flex-col justify-between">
@@ -1101,14 +1171,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <div className="py-8 text-center text-xs text-slate-600 bg-slate-50 rounded-xl border border-slate-200 px-3">
                 Academic performance analytics are currently unavailable. Retry the dashboard to load assessment summaries.
               </div>
-            ) : academicChartClasses.length === 0 ? (
+            ) : performanceViewMode === 'subject' && classSubjectPerformance.length === 0 ? (
               <div className="py-8 px-4 text-center bg-slate-50 rounded-xl border border-dashed border-slate-300 flex flex-col items-center justify-center gap-2 flex-1">
                 <span className="material-symbols-outlined text-slate-400 text-[32px]">query_stats</span>
                 <p className="text-xs font-semibold text-slate-700">
-                  No class has numeric assessment marks recorded for {academicPeriodLabel}.
+                  No subject performance has been recorded for this class.
                 </p>
                 <p className="text-[11px] text-slate-500">
-                  Only classes with students and saved numeric assessment marks are shown.
+                  Subject averages will appear after numeric assessment marks are saved.
                 </p>
                 {onOpenUploadMarks && (
                   <button
@@ -1120,94 +1190,67 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   </button>
                 )}
               </div>
+            ) : performanceViewMode === 'subject' ? (
+              <div className="flex flex-col gap-3">
+                <div className="text-[11px] font-semibold text-slate-500">Learning-area averages for the selected class</div>
+                <div className="space-y-3">
+                  {classSubjectPerformance.map((subject) => {
+                    const percentage = Math.max(0, Math.min(100, subject.averagePercentage));
+                    const barColor = percentage >= 70 ? '#16a34a' : percentage >= 50 ? '#f59e0b' : '#dc2626';
+                    return (
+                      <div key={subject.learningAreaId} className="space-y-1.5">
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span className="font-bold text-slate-800 truncate" title={subject.learningAreaName}>{subject.learningAreaName}</span>
+                          <span className="font-data-mono font-bold text-slate-700 shrink-0">{percentage.toFixed(1)}%</span>
+                        </div>
+                        <div className="h-2.5 rounded-full bg-slate-100 overflow-hidden" title={`${subject.learningAreaName}: ${percentage.toFixed(1)}%`}>
+                          <div className="h-full rounded-full transition-all duration-300" style={{ width: `${percentage}%`, backgroundColor: barColor }} />
+                        </div>
+                        <div className="text-[10px] text-slate-500">{subject.scoredAssessments} scored assessment{subject.scoredAssessments === 1 ? '' : 's'}</div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : academicChartClasses.length === 0 ? (
+              <div className="py-8 px-4 text-center bg-slate-50 rounded-xl border border-dashed border-slate-300 flex flex-col items-center justify-center gap-2 flex-1">
+                <span className="material-symbols-outlined text-slate-400 text-[32px]">query_stats</span>
+                <p className="text-xs font-semibold text-slate-700">No class performance marks are available for {academicPeriodLabel}.</p>
+                <p className="text-[11px] text-slate-500">Save numeric assessment marks to populate this chart.</p>
+              </div>
             ) : (
               <div className="flex flex-col gap-3">
-                {/* Term Legend */}
                 <div className="flex flex-wrap items-center justify-center gap-4 text-xs font-semibold text-slate-700">
                   {classPerformanceSeries.map((series) => (
                     <span key={series.termId} className="inline-flex items-center gap-1.5">
-                      <span
-                        className="w-2.5 h-2.5 rounded-xs inline-block"
-                        style={{ backgroundColor: series.color }}
-                      />
+                      <span className="w-2.5 h-2.5 rounded-xs inline-block" style={{ backgroundColor: series.color }} />
                       <span>{series.termName}</span>
                     </span>
                   ))}
                 </div>
-
-                {/* Grouped Bar Chart Plot */}
-                <div className="overflow-x-auto pb-1">
-                  <div className="min-w-[300px] flex gap-2 items-stretch pt-4">
-                    {/* Y-Axis Scale */}
-                    <div className="flex flex-col justify-between h-44 text-[10px] font-semibold text-slate-500 pr-1 text-right select-none shrink-0">
-                      <span>100%</span>
-                      <span>80%</span>
-                      <span>60%</span>
-                      <span>40%</span>
-                      <span>20%</span>
-                      <span>0%</span>
-                    </div>
-
-                    {/* Bars Area */}
-                    <div className="flex-1 flex flex-col">
-                      <div className="relative h-44 border-l border-b border-slate-300 flex items-end justify-around gap-2 px-1">
-                        {/* Horizontal grid lines */}
-                        <div className="absolute inset-0 pointer-events-none flex flex-col justify-between">
-                          {[0, 1, 2, 3, 4, 5].map((lineIdx) => (
-                            <div
-                              key={lineIdx}
-                              className={`w-full border-t ${lineIdx === 5 ? 'border-transparent' : 'border-slate-200/80'}`}
-                            />
-                          ))}
-                        </div>
-
-                        {academicChartClasses.map((classroom) => (
-                          <div
-                            key={classroom.id}
-                            className="relative z-10 flex-1 h-full flex items-end justify-center gap-1 px-0.5"
-                          >
-                            {classPerformanceSeries.map((series) => {
-                              const result = series.byClassId[classroom.id];
-                              if (!result) return null;
-                              const pct = result.averagePercentage;
-                              const clamped = Math.max(0, Math.min(100, pct));
-                              return (
-                                <div
-                                  key={`${classroom.id}-${series.termId}`}
-                                  className="relative h-full min-w-[14px] max-w-[26px] flex-1"
-                                  title={`${classroom.name} (${series.termName}): ${clamped}%`}
-                                >
-                                  <span className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-[10px] font-bold text-slate-800 leading-none mb-1 font-data-mono" style={{bottom: `${clamped}%`}}>
-                                    {clamped}%
-                                  </span>
-                                  <div
-                                    className="absolute bottom-0 w-full rounded-t-xs transition-all duration-300"
-                                    style={{
-                                      height: `${clamped}%`,
-                                      backgroundColor: series.color,
-                                    }}
-                                  />
+                <div className="space-y-3">
+                  {academicChartClasses.map((classroom) => (
+                    <div key={classroom.id} className="space-y-1">
+                      <div className="text-xs font-bold text-slate-800 truncate">{classroom.name}</div>
+                      <div className="flex items-center gap-2">
+                        <div className="flex-1 space-y-1">
+                          {classPerformanceSeries.map((series) => {
+                            const result = series.byClassId[classroom.id];
+                            if (!result) return null;
+                            const percentage = Math.max(0, Math.min(100, result.averagePercentage));
+                            return (
+                              <div key={`${classroom.id}-${series.termId}`} className="flex items-center gap-2" title={`${classroom.name} (${series.termName}): ${percentage.toFixed(1)}%`}>
+                                <div className="h-2.5 rounded-full bg-slate-100 overflow-hidden flex-1">
+                                  <div className="h-full rounded-full transition-all duration-300" style={{ width: `${percentage}%`, backgroundColor: series.color }} />
                                 </div>
-                              );
-                            })}
-                          </div>
-                        ))}
-                      </div>
-
-                      {/* Class Labels */}
-                      <div className="flex items-start justify-around gap-2 px-1 pt-2">
-                        {academicChartClasses.map((classroom) => (
-                          <span
-                            key={classroom.id}
-                            title={classroom.name}
-                            className="flex-1 text-center text-[11px] font-semibold text-slate-800 leading-tight line-clamp-2"
-                          >
-                            {classroom.name}
-                          </span>
-                        ))}
+                                <span className="w-12 text-right text-[10px] font-bold font-data-mono text-slate-700">{percentage.toFixed(1)}%</span>
+                              </div>
+                            );
+                          })}
+                        </div>
                       </div>
                     </div>
-                  </div>
+                  ))}
                 </div>
               </div>
             )}
@@ -1477,6 +1520,82 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   </div>
                 </div>
               </div>
+            </div>
+
+            <div className="border-t border-slate-100 pt-2">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span className="text-[11px] font-bold text-slate-700">Collection periods</span>
+                <select
+                  aria-label="Choose collection period"
+                  value={selectedCollectionPeriod}
+                  onChange={(e) => setSelectedCollectionPeriod(e.target.value as typeof selectedCollectionPeriod)}
+                  className="bg-[#fbe8ec] text-[#7a1228] text-[10px] font-bold px-2 py-1 rounded-md border border-rose-200 focus:outline-none cursor-pointer"
+                >
+                  {Object.entries(periodLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select>
+              </div>
+              {selectedCollectionPeriod === 'all' ? (
+                <div className="grid grid-cols-2 gap-2">
+                  {[
+                    ['Daily', collectionSummary?.daily ?? 0],
+                    ['Weekly', collectionSummary?.weekly ?? 0],
+                    ['Monthly', collectionSummary?.monthly ?? 0],
+                    ['Termly', collectionSummary?.termly ?? currentTotalFee],
+                  ].map(([label, amount]) => (
+                    <div key={String(label)} className="rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-2">
+                      <div className="text-[10px] font-bold uppercase tracking-wide text-slate-500">{label}</div>
+                      <div className="mt-0.5 text-xs font-black font-data-mono text-slate-900 truncate">
+                        KSh {Number(amount).toLocaleString()}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-2">
+                  <div className="text-[10px] font-bold uppercase tracking-wide text-slate-500">{periodLabels[selectedCollectionPeriod]} Collection</div>
+                  <div className="mt-0.5 text-base font-black font-data-mono text-slate-900">KSh {Number(collectionSummary?.[selectedCollectionPeriod] ?? 0).toLocaleString()}</div>
+                </div>
+              )}
+            </div>
+
+            <div className="border-t border-slate-100 pt-2">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span className="text-[11px] font-bold text-slate-700">Collection by class</span>
+                <select
+                  aria-label="Choose collection class"
+                  value={selectedCollectionClassId}
+                  onChange={(e) => setSelectedCollectionClassId(e.target.value)}
+                  className="bg-[#fbe8ec] text-[#7a1228] text-[10px] font-bold px-2 py-1 rounded-md border border-rose-200 focus:outline-none cursor-pointer max-w-[135px]"
+                >
+                  <option value="all">All Classes</option>
+                  {classCollections.map((row) => <option key={row.classRoomId} value={row.classRoomId}>{row.className}</option>)}
+                </select>
+              </div>
+              {selectedClassCollections.length === 0 ? (
+                <div className="rounded-lg bg-slate-50 px-2.5 py-2 text-[10px] text-slate-500 text-center">
+                  No class collection records available.
+                </div>
+              ) : (
+                <div className="max-h-40 overflow-y-auto space-y-1.5 pr-1">
+                  {selectedClassCollections.map((row) => {
+                    const periodCollected = selectedCollectionPeriod === 'all'
+                      ? row.collected
+                      : row[selectedCollectionPeriod];
+                    return (
+                    <div key={row.classRoomId} className="rounded-lg border border-slate-100 bg-white px-2.5 py-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold text-slate-800 truncate" title={row.className}>{row.className}</span>
+                        <span className="text-[10px] font-bold text-[#7a1228] font-data-mono shrink-0">{row.collectionRatePercentage}%</span>
+                      </div>
+                      <div className="mt-1 flex items-center justify-between gap-2 text-[10px] font-data-mono">
+                        <span className="text-emerald-700">KSh {periodCollected.toLocaleString()}</span>
+                        <span className="text-rose-700">Bal. KSh {row.balance.toLocaleString()}</span>
+                      </div>
+                    </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             <button

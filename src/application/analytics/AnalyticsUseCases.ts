@@ -279,6 +279,78 @@ export class AnalyticsUseCases {
     const collectionRatePercentage =
       totalInvoiced > 0 ? Math.min(100, Math.round((totalCollected / totalInvoiced) * 100)) : 0;
 
+    // Collection reporting for the dashboard: verified cash received by time
+    // period and by learner classroom. These figures intentionally exclude
+    // pending/unverified payments.
+    const studentClassMap = new Map(students.map(student => [student.id, student.classroomId]));
+    const invoiceClassMap = new Map(invoices.map(invoice => [invoice.id, invoice]));
+    const today = new Date();
+    const startOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const startOfWeek = new Date(startOfDay);
+    const mondayOffset = (startOfWeek.getDay() + 6) % 7;
+    startOfWeek.setDate(startOfWeek.getDate() - mondayOffset);
+    const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+    const termStart = selectedTerm?.startDate ? new Date(selectedTerm.startDate) : null;
+    const termEnd = selectedTerm?.endDate ? new Date(selectedTerm.endDate) : null;
+    if (termEnd) termEnd.setHours(23, 59, 59, 999);
+    const paymentDate = (payment: any) => new Date(payment.paymentDate || payment.createdAt || 0);
+    const sumPaymentsSince = (start: Date, end?: Date | null) => verifiedPayments.reduce((sum, payment) => {
+      const date = paymentDate(payment);
+      return date >= start && (!end || date <= end) ? sum + (Number(payment.amount) || 0) : sum;
+    }, 0);
+    const termPaymentTotal = termStart
+      ? sumPaymentsSince(termStart, termEnd)
+      : verifiedPayments
+        .filter(payment => {
+          const invoice = payment.invoiceId ? invoiceClassMap.get(payment.invoiceId) : undefined;
+          return !selectedTerm || invoice?.termId === selectedTerm.id;
+        })
+        .reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
+
+    const classCollectionMap = new Map<string, { classRoomId: string; className: string; estimated: number; collected: number; balance: number; daily: number; weekly: number; monthly: number; termly: number }>();
+    allClasses.forEach(classroom => classCollectionMap.set(classroom.id, {
+      classRoomId: classroom.id,
+      className: classroom.name,
+      estimated: 0,
+      collected: 0,
+      balance: 0,
+      daily: 0,
+      weekly: 0,
+      monthly: 0,
+      termly: 0
+    }));
+    invoices.forEach(invoice => {
+      const classRoomId = studentClassMap.get(invoice.studentId);
+      if (!classRoomId) return;
+      const row = classCollectionMap.get(classRoomId);
+      if (!row) return;
+      row.estimated += Number(invoice.amountPayable) || 0;
+      row.balance += Number(invoice.balance) || 0;
+    });
+    verifiedPayments.forEach(payment => {
+      const classRoomId = studentClassMap.get(payment.studentId);
+      if (!classRoomId) return;
+      const row = classCollectionMap.get(classRoomId);
+      if (!row) return;
+      const amount = Number(payment.amount) || 0;
+      const date = paymentDate(payment);
+      row.collected += amount;
+      if (date >= startOfDay) row.daily += amount;
+      if (date >= startOfWeek) row.weekly += amount;
+      if (date >= startOfMonth) row.monthly += amount;
+      const invoice = payment.invoiceId ? invoiceClassMap.get(payment.invoiceId) : undefined;
+      if ((termStart && date >= termStart && (!termEnd || date <= termEnd)) || (!termStart && (!selectedTerm || invoice?.termId === selectedTerm.id))) {
+        row.termly += amount;
+      }
+    });
+    const classCollections = Array.from(classCollectionMap.values())
+      .filter(row => row.estimated > 0 || row.collected > 0 || row.balance > 0)
+      .map(row => ({
+        ...row,
+        collectionRatePercentage: row.estimated > 0 ? Math.min(100, Math.round((row.collected / row.estimated) * 100)) : 0
+      }))
+      .sort((a, b) => a.className.localeCompare(b.className));
+
     // 4. Real Attendance Register Metrics & Daily Executive Figures
     const classNameMap = new Map<string, string>();
     const classGradeMap = new Map<string, string>();
@@ -481,6 +553,15 @@ export class AnalyticsUseCases {
         totalAssessments: number;
         scoredAssessments: number;
       }>,
+      classSubjectPerformance: [] as Array<{
+        classRoomId: string;
+        className: string;
+        learningAreaId: string;
+        learningAreaName: string;
+        averagePercentage: number;
+        totalAssessments: number;
+        scoredAssessments: number;
+      }>,
       termComparison: {
         comparisonAvailable: false,
         currentTermMean: null as number | null,
@@ -579,6 +660,38 @@ export class AnalyticsUseCases {
         scoredAssessments: result.count
       }));
 
+      // Class-by-subject breakdown used by the administrator dashboard.
+      const classSubjectScores = new Map<string, { classRoomId: string; className: string; learningAreaId: string; learningAreaName: string; totalScore: number; count: number }>();
+      summatives.forEach(assessment => {
+        const scorePct = getScorePercentage(assessment);
+        const classroom = studentClasses.get(assessment.studentId);
+        if (scorePct === null || !classroom) return;
+        const learningAreaId = assessment.learningAreaId || 'UNKNOWN';
+        const key = `${classroom.classRoomId}:${learningAreaId}`;
+        const group = classSubjectScores.get(key) || {
+          classRoomId: classroom.classRoomId,
+          className: classroom.className,
+          learningAreaId,
+          learningAreaName: learningAreaReportName(learningAreaId, areaMap.get(learningAreaId)),
+          totalScore: 0,
+          count: 0
+        };
+        group.totalScore += scorePct;
+        group.count += 1;
+        classSubjectScores.set(key, group);
+      });
+      const classSubjectPerformance = Array.from(classSubjectScores.values())
+        .map(result => ({
+          classRoomId: result.classRoomId,
+          className: result.className,
+          learningAreaId: result.learningAreaId,
+          learningAreaName: result.learningAreaName,
+          averagePercentage: Math.round(result.totalScore / result.count * 100) / 100,
+          totalAssessments: result.count,
+          scoredAssessments: result.count
+        }))
+        .sort((a, b) => a.className.localeCompare(b.className) || a.learningAreaName.localeCompare(b.learningAreaName));
+
       // Identify attention areas (where below expectations > 30% or average < 50%)
       const attentionAreas: Array<{
         name: string;
@@ -651,6 +764,7 @@ export class AnalyticsUseCases {
         gradeAverages: [],
         learningAreaPerformance,
         classPerformance,
+        classSubjectPerformance,
         termComparison,
         attentionAreas
       };
@@ -840,7 +954,14 @@ export class AnalyticsUseCases {
           other: otherCollections
         },
         unverifiedPaymentsCount,
-        unverifiedPaymentsAmount
+        unverifiedPaymentsAmount,
+        collectionSummary: {
+          daily: sumPaymentsSince(startOfDay),
+          weekly: sumPaymentsSince(startOfWeek),
+          monthly: sumPaymentsSince(startOfMonth),
+          termly: termPaymentTotal,
+          byClass: classCollections
+        }
       },
       CBCProficiency: CBCProficiencySummary,
       academicOverview,

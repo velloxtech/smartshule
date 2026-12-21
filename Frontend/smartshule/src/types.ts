@@ -1588,6 +1588,24 @@ export interface DashboardSummary {
     };
     unverifiedPaymentsCount?: number;
     unverifiedPaymentsAmount?: number;
+    collectionSummary?: {
+      daily: number;
+      weekly: number;
+      monthly: number;
+      termly: number;
+      byClass: Array<{
+        classRoomId: string;
+        className: string;
+        estimated: number;
+        collected: number;
+        balance: number;
+        daily: number;
+        weekly: number;
+        monthly: number;
+        termly: number;
+        collectionRatePercentage: number;
+      }>;
+    };
     income?: Array<{ category?: string; amount?: number }>;
     expenditure?: Array<{ category?: string; amount?: number }>;
   };
@@ -1619,6 +1637,15 @@ export interface DashboardSummary {
     classPerformance?: Array<{
       classRoomId: string;
       className: string;
+      averagePercentage: number;
+      totalAssessments: number;
+      scoredAssessments: number;
+    }>;
+    classSubjectPerformance?: Array<{
+      classRoomId: string;
+      className: string;
+      learningAreaId: string;
+      learningAreaName: string;
       averagePercentage: number;
       totalAssessments: number;
       scoredAssessments: number;

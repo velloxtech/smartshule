@@ -92,7 +92,7 @@ export const ViewSchemeModal: React.FC<ViewSchemeModalProps> = ({
       <div ref={dialog} role="dialog" aria-modal="true" aria-label="Scheme of work" className="ui-dialog max-w-6xl">
         {/* Top Header */}
         <div className="ui-dialog-header">
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
             <span className="material-symbols-outlined rounded-xl bg-primary/10 p-2 text-primary">calendar_month</span>
             <div>
               <div className="flex items-center gap-2">
@@ -138,7 +138,7 @@ export const ViewSchemeModal: React.FC<ViewSchemeModalProps> = ({
 
           </div>
 
-          <div className={`flex items-center gap-2 ${!editing || inlinePlanner ? 'hidden' : ''}`}>
+          <div className={`flex flex-wrap items-center gap-2 ${!editing || inlinePlanner ? 'hidden' : ''}`}>
             {/* Week Filter */}
             <select
               value={selectedWeekFilter}
@@ -161,7 +161,7 @@ export const ViewSchemeModal: React.FC<ViewSchemeModalProps> = ({
                 placeholder="Search strand or outcome..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-8 pr-3 py-1.5 border border-slate-200 rounded-xl text-xs bg-surface focus:ring-2 focus:ring-primary outline-none w-48"
+                className="w-full rounded-xl border border-slate-200 bg-surface py-1.5 pl-8 pr-3 text-xs outline-none focus:ring-2 focus:ring-primary sm:w-48"
               />
             </div>
           </div>
@@ -294,7 +294,7 @@ export const ViewSchemeModal: React.FC<ViewSchemeModalProps> = ({
 
         {/* Modal Bottom Actions Footer */}
         <div className="ui-dialog-footer justify-between">
-          <div className="text-[11px] text-slate-500">
+          <div className="min-w-0 break-words text-[11px] text-slate-500">
             Scheme of Work · {context?.school?.name || 'School'}
           </div>
 

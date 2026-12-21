@@ -18,7 +18,7 @@ export function SchemeOfWorkDocument({scheme, school, schoolName, className, are
   scheme: SchemeOfWork; school?:DocumentSchool; schoolName?: string; className?: string; areaName?: string; termName?: string; yearName?: string;
 }) {
   const rows = schemeDocumentRows(scheme);
-  return <div className="overflow-x-auto" aria-label="Scheme of Work document">
+  return <div className="min-w-0 overflow-x-auto overscroll-x-contain" aria-label="Scheme of Work document" role="region" tabIndex={0}>
     <article className="min-w-[1250px] border border-black bg-white p-4 font-serif text-black">
       <SchoolDocumentHeader school={school || {name:schoolName}} title="Scheme of Work"/><p className="mb-2 text-xs">Document serial: {scheme.documentSerial || 'Save and reopen to issue a serial'}</p><header className="border border-b-0 border-black px-4 py-3 text-center">
         <h3 className="text-xl font-bold">{className || 'Class not recorded'}</h3>

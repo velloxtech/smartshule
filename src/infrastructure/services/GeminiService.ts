@@ -48,7 +48,8 @@ export class GeminiService {
   private readonly model: string;
 
   constructor(apiKey?: string, model?: string) {
-    this.apiKey = apiKey || env.gemini.apiKey || process.env.GEMINI_API_KEY || '';
+    const configuredKey = (apiKey || env.gemini.apiKey || process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim();
+    this.apiKey = /^(your[_-]?gemini[_-]?api[_-]?key|replace[_-]?me|changeme|your[_-]?api[_-]?key)$/i.test(configuredKey) ? '' : configuredKey;
     // Default to gemini-2.5-flash which is confirmed active and supported on the v1beta endpoint
     this.model = model || env.gemini.model || process.env.GEMINI_MODEL || 'gemini-2.5-flash';
   }
@@ -91,7 +92,7 @@ export class GeminiService {
           },required:['tables','warnings']
         }}
       })});
-      if(!response.ok){const body=await response.json().catch(()=>({}));if(response.status===404&&this.model!=='gemini-2.5-flash')return await new GeminiService(this.apiKey,'gemini-2.5-flash').scanSchemeDocument(input);throw new ValidationError(`Gemini document scanning failed (${response.status}): ${(body as any)?.error?.message||response.statusText}`);}
+      if(!response.ok){const body=await response.json().catch(()=>({}));if(response.status===404&&this.model!=='gemini-2.5-flash')return await new GeminiService(this.apiKey,'gemini-2.5-flash').scanSchemeDocument(input);if([400,401,403].includes(response.status)&&/api key|apikey|invalid|unauthorized|permission/i.test(String((body as any)?.error?.message||'')))throw new ValidationError('Gemini document scanning is not authorized. Set GEMINI_API_KEY to a valid Google AI Studio API key, then restart the backend.');throw new ValidationError(`Gemini document scanning failed (${response.status}): ${(body as any)?.error?.message||response.statusText}`);}
       const body:any=await response.json();const candidate=body?.candidates?.[0];const raw=candidate?.content?.parts?.map((part:any)=>part.text||'').join('');
       if(!raw||candidate?.finishReason==='MAX_TOKENS')throw new ValidationError('Gemini could not return the complete scan. Split the scheme into smaller files and retry.');
       let parsed:any;try{parsed=JSON.parse(raw);}catch{throw new ValidationError('Gemini returned an unreadable scan. Please retry or upload a clearer document.');}
