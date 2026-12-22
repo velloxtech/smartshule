@@ -108,6 +108,9 @@ COPY --from=backend-builder /app/dist ./dist
 # Express automatically serves this from /app/Frontend/smartshule/dist
 COPY --from=backend-builder /app/Frontend/smartshule/dist ./Frontend/smartshule/dist
 
+# Copy SQL migrations required by the production bootstrap into the runtime image
+COPY database/ ./database/
+
 # Copy startup script
 COPY scripts/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh
@@ -115,7 +118,7 @@ RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 # Create persistent storage directories for uploads and WhatsApp session tokens
 # and assign ownership of /app/data to the non-root 'node' user
 RUN mkdir -p /app/data/uploads /app/data/whatsapp_session && \
-    chown -R node:node /app/data
+    chown -R node:node /app/data /app/database
 
 # Expose default application port (Render maps this dynamically via $PORT)
 EXPOSE 3000
