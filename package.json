@@ -22,6 +22,7 @@
     "db:status": "ts-node scripts/db-switch.ts status",
     "db:local": "ts-node scripts/db-switch.ts local",
     "db:online": "ts-node scripts/db-switch.ts online",
+    "curriculum:import": "ts-node scripts/import-cbc-curriculum.ts",
     "cap:sync": "npm --prefix Frontend/smartshule run cap:sync",
     "cap:build": "npm --prefix Frontend/smartshule run cap:build",
     "cap:open": "npm --prefix Frontend/smartshule run cap:open",

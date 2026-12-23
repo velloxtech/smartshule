@@ -3,6 +3,7 @@ import { ArchiveRetentionPolicy } from '../../../core/domain/user/ArchiveRetenti
 import {ensureDocumentRegistrySchema} from './PostgresDocumentRegistrySchema';
 import { Pool } from 'pg';
 import { ensurePlanningSchema } from './PostgresPlanningSchema';
+import { ensureCurriculumCatalogSchema } from './CurriculumCatalogSchema';
 import { PhoneUtils } from '../../utils/PhoneUtils';
 import { IUserRepository } from '../../../core/ports/repositories/IUserRepository';
 import { IStudentRepository, StudentFilterCriteria } from '../../../core/ports/repositories/IStudentRepository';
@@ -1505,6 +1506,7 @@ export class PostgresDatabaseInitializer {
 
     await pool.query(ddl);
     await ensurePlanningSchema(pool);
+    await ensureCurriculumCatalogSchema(pool);
     await pool.query(ACADEMIC_FEATURES_SCHEMA);
     await ensureDocumentRegistrySchema(pool);
 

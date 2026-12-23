@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "1.0",
+  "publisher": "Kenya Institute of Curriculum Development",
+  "status": "PENDING_OFFICIAL_EXTRACTION",
+  "sourceCatalogue": "https://kicd.ac.ke/cbc-materials/curriculum-designs/",
+  "records": [],
+  "pendingVerification": [
+    { "level": "PLAYGROUP", "source": "https://kicd.ac.ke/cbc-materials/pre-primary/", "reason": "Playgroup curriculum content must be confirmed from the applicable official ECDE design." },
+    { "level": "PP1", "source": "https://kicd.ac.ke/wp-content/uploads/2024/10/Pre-Primary-1-Designs-Revised.pdf", "reason": "Official design identified; strands, substrands and outcomes require controlled extraction and review." },
+    { "level": "PP2", "source": "https://kicd.ac.ke/wp-content/uploads/2024/10/Pre-Primary-2-Designs-Revised.pdf", "reason": "Official design identified; strands, substrands and outcomes require controlled extraction and review." },
+    { "level": "GRADE_1", "source": "https://kicd.ac.ke/cbc-materials/lower-primary/", "reason": "Learning-area design documents require controlled extraction and review." },
+    { "level": "GRADE_2", "source": "https://kicd.ac.ke/cbc-materials/lower-primary/", "reason": "Learning-area design documents require controlled extraction and review." },
+    { "level": "GRADE_3", "source": "https://kicd.ac.ke/cbc-materials/lower-primary/", "reason": "Learning-area design documents require controlled extraction and review." },
+    { "level": "GRADE_4", "source": "https://kicd.ac.ke/cbc-materials/curriculum-designs/upper-primary-designs/", "reason": "Learning-area design documents require controlled extraction and review." },
+    { "level": "GRADE_5", "source": "https://kicd.ac.ke/cbc-materials/curriculum-designs/upper-primary-designs/", "reason": "Learning-area design documents require controlled extraction and review." },
+    { "level": "GRADE_6", "source": "https://kicd.ac.ke/cbc-materials/curriculum-designs/upper-primary-designs/", "reason": "Learning-area design documents require controlled extraction and review." },
+    { "level": "GRADE_7", "source": "https://kicd.ac.ke/cbc-materials/curriculum-designs/junior-school-designs/", "reason": "Learning-area design documents require controlled extraction and review." },
+    { "level": "GRADE_8", "source": "https://kicd.ac.ke/cbc-materials/curriculum-designs/junior-school-designs/", "reason": "Learning-area design documents require controlled extraction and review." },
+    { "level": "GRADE_9", "source": "https://kicd.ac.ke/cbc-materials/curriculum-designs/junior-school-designs/", "reason": "Learning-area design documents require controlled extraction and review." }
+  ]
+}
