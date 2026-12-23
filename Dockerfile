@@ -110,6 +110,7 @@ COPY --from=backend-builder /app/Frontend/smartshule/dist ./Frontend/smartshule/
 
 # Copy SQL migrations required by the production bootstrap into the runtime image
 COPY database/ ./database/
+COPY cbc_curriculum.json ./
 
 # Copy startup script
 COPY scripts/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
