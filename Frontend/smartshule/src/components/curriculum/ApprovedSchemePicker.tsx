@@ -64,11 +64,11 @@ export function ApprovedSchemePicker({ onSelect, onOpenSchemes }: Props) {
     setSelectedId(scheme.id); setEntryId(''); setPeriodId(''); setSchedule(undefined); setSubStrand(''); setSessionError(''); setLoadingSessions(true);
     const query = new URLSearchParams({ academicYearId: scheme.academicYearId, termId: scheme.termId }).toString();
     try {
-      // Read the current timetable and approval scope again; never trust stale list dates.
+      // Read the current timetable scope again; never trust stale list dates.
       const result = await apiService.schemePlanning(`${scheme.id}/weekly?${query}`);
-      if (!result.success || !result.data?.scheme || !Array.isArray(result.data.weeks)) throw new Error('Approved teaching sessions could not be loaded.');
+      if (!result.success || !result.data?.scheme || !Array.isArray(result.data.weeks)) throw new Error('Teaching sessions could not be loaded.');
       if (generation.current === request) setSchedule(result.data);
-    } catch (err: any) { if (generation.current === request) setSessionError(err.message || 'Approved teaching sessions could not be loaded.'); }
+  } catch (err: any) { if (generation.current === request) setSessionError(err.message || 'Teaching sessions could not be loaded.'); }
     finally { if (generation.current === request) setLoadingSessions(false); }
   };
 
@@ -110,16 +110,16 @@ export function ApprovedSchemePicker({ onSelect, onOpenSchemes }: Props) {
   };
 
   return <section aria-label="Approved scheme picker" className="space-y-5">
-    <div><h3 className="text-lg font-bold text-on-surface">Choose an approved scheme</h3><p className="mt-1 text-sm text-on-surface-variant">Choose the scheme and session for your lesson plan.</p></div>
-    <CurriculumListFilters rows={schemes.map(filterRow)} value={filters} onChange={next=>{setFilters(next);setSelectedId('');setSchedule(undefined);setEntryId('');setPeriodId('');generation.current++;}} label="Filter approved schemes" />
-    {loading ? <p role="status" className="text-sm">Loading approved schemes…</p> : error ? <div role="alert" className="rounded-xl bg-error-container p-4 text-sm text-on-error-container">{error}<button type="button" className="ui-button mt-3" onClick={() => setReload(value => value + 1)}>Retry approved schemes</button></div> : !schemes.length ? <div className="rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-5 text-sm"><p>No approved scheme sessions are available yet. Submit completed scheme sessions for school leadership approval first.</p>{onOpenSchemes && <button type="button" className="ui-button mt-3" onClick={onOpenSchemes}>Open Schemes of Work</button>}</div> : <>
+    <div><h3 className="text-lg font-bold text-on-surface">Choose a scheme</h3><p className="mt-1 text-sm text-on-surface-variant">Choose a saved scheme and session for your lesson plan.</p></div>
+    <CurriculumListFilters rows={schemes.map(filterRow)} value={filters} onChange={next=>{setFilters(next);setSelectedId('');setSchedule(undefined);setEntryId('');setPeriodId('');generation.current++;}} label="Filter schemes" />
+    {loading ? <p role="status" className="text-sm">Loading schemes…</p> : error ? <div role="alert" className="rounded-xl bg-error-container p-4 text-sm text-on-error-container">{error}<button type="button" className="ui-button mt-3" onClick={() => setReload(value => value + 1)}>Retry schemes</button></div> : !schemes.length ? <div className="rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-5 text-sm"><p>No saved scheme sessions are available yet. Create a Scheme of Work first.</p>{onOpenSchemes && <button type="button" className="ui-button mt-3" onClick={onOpenSchemes}>Open Schemes of Work</button>}</div> : <>
       <label className="block text-xs font-semibold text-on-surface-variant">Find a scheme<input aria-label="Search approved schemes" className="ui-field mt-1" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search scheme, class, learning area or sub-strand" /></label>
       <div className="grid gap-3 sm:grid-cols-2">{visible.map(scheme => <button type="button" key={scheme.id} aria-pressed={selectedId === scheme.id} className="min-h-11 rounded-xl border border-outline-variant bg-white p-4 text-left transition-colors hover:border-primary aria-pressed:border-primary aria-pressed:bg-primary/5" onClick={() => chooseScheme(scheme)}>
         <strong className="block text-sm text-primary">{scheme.title}</strong>
         <p className="mt-1 text-sm text-on-surface">{classes.find(row => row.id === scheme.classRoomId)?.name || 'Assigned class'} · {areas.find(row => row.id === scheme.learningAreaId)?.name || 'Scheme learning area'}</p>
-        <p className="mt-2 text-xs text-on-surface-variant">{periodLabel(scheme)} · {scheme.entries.filter(entry => isApprovedSchemeEntry(scheme, entry)).length} approved scheme entries</p>
+        <p className="mt-2 text-xs text-on-surface-variant">{periodLabel(scheme)} · {scheme.entries.filter(entry => isApprovedSchemeEntry(scheme, entry)).length} available scheme entries</p>
       </button>)}</div>
-      {!visible.length && <p className="text-sm text-on-surface-variant">No approved schemes match your search.</p>}
+      {!visible.length && <p className="text-sm text-on-surface-variant">No schemes match your search.</p>}
       {current && <section aria-label="Approved teaching sessions" className="ui-editor-panel">
         <h4 className="font-bold">{schedule?.learningAreaName || current.title} · Approved teaching sessions</h4><p className="text-xs text-on-surface-variant">Select a lesson, then continue to its plan. You can set the teaching date and time in the editor.</p>
         {loadingSessions ? <p role="status" className="text-sm">Loading current teaching sessions…</p> : sessionError ? <div role="alert" className="text-sm text-on-error-container">{sessionError}<button type="button" className="ui-button mt-2" onClick={() => chooseScheme(current)}>Retry teaching sessions</button></div> : !sessions.length ? <p className="text-sm text-on-surface-variant">No approved scheme lessons are available. Open the scheme to review its approval status.</p> : <>

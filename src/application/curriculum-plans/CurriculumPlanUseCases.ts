@@ -282,7 +282,7 @@ export class CurriculumPlanUseCases {
     validatePciIntegrations(dto.pciIntegrations,dto.specificLearningOutcomes,dto.coreCompetenciesAddressed,dto.valuesAddressed);
     const scheme=(await this.schemeRepository.findAll()).find(s=>s.entries.some(e=>e.id===dto.schemeOfWorkEntryId));
     if(this.planning && !scheme)throw new ValidationError('Create lesson plans from an eligible scheme entry.');
-    if(this.planning && scheme && (scheme.planningState?.approvedEntryIds ? !scheme.planningState.approvedEntryIds.includes(dto.schemeOfWorkEntryId!) : scheme.status!==SchemeStatus.APPROVED))throw new ValidationError('School leadership must approve the scheme of work lesson before lesson plans can be prepared.');
+    if(this.planning && scheme && scheme.planningState?.approvedEntryIds?.length && !scheme.planningState.approvedEntryIds.includes(dto.schemeOfWorkEntryId!))throw new ValidationError('This scheme lesson is not available for lesson planning.');
     const scope={...dto,academicYearId:scheme?.academicYearId,termId:scheme?.termId};
     await this.authorize(scope,actor);
     if(scheme && actor && this.planning){
@@ -299,7 +299,7 @@ export class CurriculumPlanUseCases {
       if(time&&time.slice(0,5)>=time.slice(6))throw new ValidationError('Lesson end time must be after its start time.');
       const slot=scheduled.slots.find(slot=>slot.date===dto.lessonDate&&time===`${slot.startTime}-${slot.endTime}`);
       if(dto.strand.trim()!==entry.strandTitle.trim()||dto.subStrand.trim()!==entry.subStrandTitle.trim())throw new ValidationError('Lesson strand and sub-strand must match the schemed slot.');
-      if(dto.specificLearningOutcomes.some(outcome=>!entry.specificLearningOutcomes.includes(outcome)))throw new ValidationError('Use outcomes from the approved scheme lesson. Submit curriculum changes through the scheme review process.');
+      if(dto.specificLearningOutcomes.some(outcome=>!entry.specificLearningOutcomes.includes(outcome)))throw new ValidationError('Use outcomes from the selected scheme lesson.');
       if(entry.archivedAt)throw new ValidationError('This scheme entry is archived. Select an eligible slot.');
       const anchor=new Date(`${term.startDate}T00:00:00Z`);anchor.setUTCDate(anchor.getUTCDate()-((anchor.getUTCDay()+6)%7));
       // A scheme position is a curriculum intention; changing the teaching date must

@@ -19,9 +19,11 @@ export const canReviewCurriculum = (role?: UserRole | string) =>
   Boolean(role && curriculumReviewRoles.includes(role as UserRole));
 
 export const isApprovedSchemeEntry = (scheme: Pick<SchemeOfWork, 'status' | 'planningState'>, entry: SchemeEntry) =>
-  Boolean(entry.id && !entry.archivedAt && (scheme.planningState?.approvedEntryIds
-    ? scheme.planningState.approvedEntryIds.includes(entry.id)
-    : scheme.status === 'APPROVED'));
+  Boolean(entry.id && !entry.archivedAt && scheme.status !== 'REJECTED' && (
+    scheme.planningState?.approvedEntryIds?.length
+      ? scheme.planningState.approvedEntryIds.includes(entry.id)
+      : true
+  ));
 
 export const isCompleteSchemeEntry = (entry?: SchemeEntry) =>
   Boolean(entry && !entry.archivedAt && entry.strandTitle?.trim() && entry.subStrandTitle?.trim()

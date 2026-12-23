@@ -1,21 +1,1868 @@
 {
   "schemaVersion": "1.0",
   "publisher": "Kenya Institute of Curriculum Development",
-  "status": "PENDING_OFFICIAL_EXTRACTION",
-  "sourceCatalogue": "https://kicd.ac.ke/cbc-materials/curriculum-designs/",
-  "records": [],
-  "pendingVerification": [
-    { "level": "PLAYGROUP", "source": "https://kicd.ac.ke/cbc-materials/pre-primary/", "reason": "Playgroup curriculum content must be confirmed from the applicable official ECDE design." },
-    { "level": "PP1", "source": "https://kicd.ac.ke/wp-content/uploads/2024/10/Pre-Primary-1-Designs-Revised.pdf", "reason": "Official design identified; strands, substrands and outcomes require controlled extraction and review." },
-    { "level": "PP2", "source": "https://kicd.ac.ke/wp-content/uploads/2024/10/Pre-Primary-2-Designs-Revised.pdf", "reason": "Official design identified; strands, substrands and outcomes require controlled extraction and review." },
-    { "level": "GRADE_1", "source": "https://kicd.ac.ke/cbc-materials/lower-primary/", "reason": "Learning-area design documents require controlled extraction and review." },
-    { "level": "GRADE_2", "source": "https://kicd.ac.ke/cbc-materials/lower-primary/", "reason": "Learning-area design documents require controlled extraction and review." },
-    { "level": "GRADE_3", "source": "https://kicd.ac.ke/cbc-materials/lower-primary/", "reason": "Learning-area design documents require controlled extraction and review." },
-    { "level": "GRADE_4", "source": "https://kicd.ac.ke/cbc-materials/curriculum-designs/upper-primary-designs/", "reason": "Learning-area design documents require controlled extraction and review." },
-    { "level": "GRADE_5", "source": "https://kicd.ac.ke/cbc-materials/curriculum-designs/upper-primary-designs/", "reason": "Learning-area design documents require controlled extraction and review." },
-    { "level": "GRADE_6", "source": "https://kicd.ac.ke/cbc-materials/curriculum-designs/upper-primary-designs/", "reason": "Learning-area design documents require controlled extraction and review." },
-    { "level": "GRADE_7", "source": "https://kicd.ac.ke/cbc-materials/curriculum-designs/junior-school-designs/", "reason": "Learning-area design documents require controlled extraction and review." },
-    { "level": "GRADE_8", "source": "https://kicd.ac.ke/cbc-materials/curriculum-designs/junior-school-designs/", "reason": "Learning-area design documents require controlled extraction and review." },
-    { "level": "GRADE_9", "source": "https://kicd.ac.ke/cbc-materials/curriculum-designs/junior-school-designs/", "reason": "Learning-area design documents require controlled extraction and review." }
+  "status": "VERIFIED",
+  "curriculumVersion": {
+    "code": "KICD-CBC-G7-ENG-USER",
+    "title": "Grade 7 English Curriculum (user-supplied condensed table)",
+    "sourceUrl": "https://kicd.ac.ke/cbc-materials/curriculum-designs/junior-school-designs/"
+  },
+  "records": [
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-LS",
+      "strandTitle": "Listening and Speaking",
+      "subStrandCode": "1.1.1",
+      "subStrandTitle": "Personal Responsibility — Conversational skills: polite language",
+      "specificLearningOutcomes": [
+        "Identify and use polite expressions in introductions",
+        "model respect"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "Why is it important for people to introduce themselves?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-RD",
+      "strandTitle": "Reading",
+      "subStrandCode": "1.2.1",
+      "subStrandTitle": "Personal Responsibility — Extensive reading: independent reading",
+      "specificLearningOutcomes": [
+        "Identify texts",
+        "read for information and enjoyment",
+        "value independent reading"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "How can you ensure that you benefit from a reading session?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-GR",
+      "strandTitle": "Grammar in Use",
+      "subStrandCode": "1.3.1",
+      "subStrandTitle": "Personal Responsibility — Word classes: nouns",
+      "specificLearningOutcomes": [
+        "Identify and use types of nouns",
+        "value correct grammar"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "Why is it important to identify items by name?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-RD",
+      "strandTitle": "Reading",
+      "subStrandCode": "1.4.1",
+      "subStrandTitle": "Personal Responsibility — Intensive reading: trickster narratives",
+      "specificLearningOutcomes": [
+        "Identify main events",
+        "analyse characters",
+        "appreciate values"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "Why would we listen to trickster narratives?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-WR",
+      "strandTitle": "Writing",
+      "subStrandCode": "1.5.1",
+      "subStrandTitle": "Personal Responsibility — Handwriting: legibility and neatness",
+      "specificLearningOutcomes": [
+        "Describe features of neat handwriting",
+        "write legibly"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "Why should we write legibly and clearly?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-LS",
+      "strandTitle": "Listening and Speaking",
+      "subStrandCode": "2.1.1",
+      "subStrandTitle": "Science and Health Education — Oral presentations: oral narratives",
+      "specificLearningOutcomes": [
+        "Outline and use performance techniques"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "What makes one a good storyteller?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-RD",
+      "strandTitle": "Reading",
+      "subStrandCode": "2.2.1",
+      "subStrandTitle": "Science and Health Education — Intensive reading: simple poems",
+      "specificLearningOutcomes": [
+        "Distinguish poems from other genres",
+        "recite poems together"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "How are poems different from other forms of literary genres?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-GR",
+      "strandTitle": "Grammar in Use",
+      "subStrandCode": "2.3.1",
+      "subStrandTitle": "Science and Health Education — Word classes: nouns",
+      "specificLearningOutcomes": [
+        "Identify and use count, non-count, singular and plural nouns"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "How can you group things that cannot be counted?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-RD",
+      "strandTitle": "Reading",
+      "subStrandCode": "2.4.1",
+      "subStrandTitle": "Science and Health Education — Intensive reading: class reader",
+      "specificLearningOutcomes": [
+        "Preview a book",
+        "describe author and setting"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "Why should we not judge a book by its cover?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-WR",
+      "strandTitle": "Writing",
+      "subStrandCode": "2.5.1",
+      "subStrandTitle": "Science and Health Education — Mechanics of writing: punctuation marks",
+      "specificLearningOutcomes": [
+        "Recognise and use full stop, exclamation and question marks"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "Why is it important to punctuate a text?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-LS",
+      "strandTitle": "Listening and Speaking",
+      "subStrandCode": "3.1.1",
+      "subStrandTitle": "Hygiene — Listening for the main idea",
+      "specificLearningOutcomes": [
+        "Identify main idea and specific information in descriptive texts"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "What can you do to ensure you capture the main ideas from a speaker?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-RD",
+      "strandTitle": "Reading",
+      "subStrandCode": "3.2.1",
+      "subStrandTitle": "Hygiene — Information and meaning",
+      "specificLearningOutcomes": [
+        "Distinguish reading for information and for meaning",
+        "infer word meaning"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "How would you tell the meaning of a word in a passage?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-GR",
+      "strandTitle": "Grammar in Use",
+      "subStrandCode": "3.3.1",
+      "subStrandTitle": "Hygiene — Verbs and tense",
+      "specificLearningOutcomes": [
+        "Identify regular and irregular verbs",
+        "use past, present and future"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "Why is it important to use correct tenses in communication?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-RD",
+      "strandTitle": "Reading",
+      "subStrandCode": "3.4.1",
+      "subStrandTitle": "Hygiene — Intensive reading: poetry",
+      "specificLearningOutcomes": [
+        "Explain and analyse poem structure",
+        "read short poems"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "1. Why do people write poems? 2. What makes a poem interesting?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-WR",
+      "strandTitle": "Writing",
+      "subStrandCode": "3.5.1",
+      "subStrandTitle": "Hygiene — Narrative paragraphs",
+      "specificLearningOutcomes": [
+        "Identify paragraph parts",
+        "compose a narrative paragraph"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "Why do we write paragraphs?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-LS",
+      "strandTitle": "Listening and Speaking",
+      "subStrandCode": "4.1.1",
+      "subStrandTitle": "Leadership — Listening comprehension: selective listening",
+      "specificLearningOutcomes": [
+        "Distinguish and select specific information",
+        "respond to texts"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "What can you do to ensure you capture relevant information from a speaker?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-RD",
+      "strandTitle": "Reading",
+      "subStrandCode": "4.2.1",
+      "subStrandTitle": "Leadership — Intensive reading: main ideas and details",
+      "specificLearningOutcomes": [
+        "Discuss reading strategies",
+        "select main ideas and details"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "How can you improve your reading?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-GR",
+      "strandTitle": "Grammar in Use",
+      "subStrandCode": "4.3.1",
+      "subStrandTitle": "Leadership — Verbs and tense: simple present and past",
+      "specificLearningOutcomes": [
+        "Identify and write simple present and simple past"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "Why is it necessary to indicate when an activity takes place?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-RD",
+      "strandTitle": "Reading",
+      "subStrandCode": "4.4.1",
+      "subStrandTitle": "Leadership — Intensive reading: class readers (main characters)",
+      "specificLearningOutcomes": [
+        "Identify main characters and their role",
+        "make predictions"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "What would you consider when selecting a storybook to read?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-WR",
+      "strandTitle": "Writing",
+      "subStrandCode": "4.5.1",
+      "subStrandTitle": "Leadership — Paragraphing: examples and incidents",
+      "specificLearningOutcomes": [
+        "Outline examples and incidents",
+        "develop a paragraph"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "How can you organise your ideas logically?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-LS",
+      "strandTitle": "Listening and Speaking",
+      "subStrandCode": "5.1.1",
+      "subStrandTitle": "Family — Pronunciation: sounds and word stress",
+      "specificLearningOutcomes": [
+        "Identify and articulate sounds",
+        "distinguish meaning by stress"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "Why is it important to articulate sounds correctly?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-RD",
+      "strandTitle": "Reading",
+      "subStrandCode": "5.2.1",
+      "subStrandTitle": "Family — Synonyms and antonyms",
+      "specificLearningOutcomes": [
+        "Identify, spell and use synonyms and antonyms"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "Why do we use antonyms and synonyms?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-GR",
+      "strandTitle": "Grammar in Use",
+      "subStrandCode": "5.3.1",
+      "subStrandTitle": "Family — Comparative and superlative adjectives",
+      "specificLearningOutcomes": [
+        "Identify and use comparatives and superlatives"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "Why is it important to make comparisons in life?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-RD",
+      "strandTitle": "Reading",
+      "subStrandCode": "5.4.1",
+      "subStrandTitle": "Family — Intensive reading: oral narratives (legends)",
+      "specificLearningOutcomes": [
+        "Identify heroes",
+        "explain morals",
+        "relate to real life"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "Why is it important to learn about heroes in society?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-WR",
+      "strandTitle": "Writing",
+      "subStrandCode": "5.5.1",
+      "subStrandTitle": "Family — Functional writing: friendly letters",
+      "specificLearningOutcomes": [
+        "Identify parts",
+        "compose a friendly letter"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "Why do we write friendly letters?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-LS",
+      "strandTitle": "Listening and Speaking",
+      "subStrandCode": "6.1.1",
+      "subStrandTitle": "Drug and Substance Abuse — Conversation skills",
+      "specificLearningOutcomes": [
+        "Take turns",
+        "interrupt politely using verbal and non-verbal cues"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "1. How can you ensure that you do not dominate in a conversation? 2. How can drug and substance abuse contribute to road crashes?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-RD",
+      "strandTitle": "Reading",
+      "subStrandCode": "6.2.1",
+      "subStrandTitle": "Drug and Substance Abuse — Reading fluency",
+      "specificLearningOutcomes": [
+        "Identify expressive reading",
+        "read with speed, accuracy and expression"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "Why is it important to read fluently?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-GR",
+      "strandTitle": "Grammar in Use",
+      "subStrandCode": "6.3.1",
+      "subStrandTitle": "Drug and Substance Abuse — Word classes: adverbs",
+      "specificLearningOutcomes": [
+        "Identify and use adverbs of time, place and manner"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "Why is it important to describe where, when and how events happen?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-RD",
+      "strandTitle": "Reading",
+      "subStrandCode": "6.4.1",
+      "subStrandTitle": "Drug and Substance Abuse — Oral literature: songs (lullabies)",
+      "specificLearningOutcomes": [
+        "Identify repetition and messages",
+        "perform lullabies"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "How are songs similar to poems?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-WR",
+      "strandTitle": "Writing",
+      "subStrandCode": "6.5.1",
+      "subStrandTitle": "Drug and Substance Abuse — Commonly misspelt words",
+      "specificLearningOutcomes": [
+        "Recognise and correctly use commonly misspelt words"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "How can we improve our spelling?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-LS",
+      "strandTitle": "Listening and Speaking",
+      "subStrandCode": "7.1.2",
+      "subStrandTitle": "Natural Resources: Forests — Listening comprehension: listening for details",
+      "specificLearningOutcomes": [
+        "Identify signal words",
+        "take detailed notes"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "1. What factors interfere with one’s ability to listen well? 2. How can you tell that people are listening attentively?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-RD",
+      "strandTitle": "Reading",
+      "subStrandCode": "7.2.1",
+      "subStrandTitle": "Natural Resources: Forests — Independent reading: visuals",
+      "specificLearningOutcomes": [
+        "Identify and interpret information in visuals"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "Why are pictures and photographs important in written texts?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-GR",
+      "strandTitle": "Grammar in Use",
+      "subStrandCode": "7.3.1",
+      "subStrandTitle": "Natural Resources: Forests — Personal and possessive pronouns",
+      "specificLearningOutcomes": [
+        "Distinguish and use personal and possessive pronouns"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "Why should we avoid unnecessary repetition?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-RD",
+      "strandTitle": "Reading",
+      "subStrandCode": "7.4.1",
+      "subStrandTitle": "Natural Resources: Forests — Characters in class readers",
+      "specificLearningOutcomes": [
+        "Identify minor characters and their relationships"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "1. How can you tell the difference between a main and a minor character in a story? 2. How would you describe the behaviour of your classmates?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-WR",
+      "strandTitle": "Writing",
+      "subStrandCode": "7.5.1",
+      "subStrandTitle": "Natural Resources: Forests — Composition: the writing process",
+      "specificLearningOutcomes": [
+        "Outline the writing process",
+        "write a narrative composition"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "How does one write a good composition?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-LS",
+      "strandTitle": "Listening and Speaking",
+      "subStrandCode": "8.1.1",
+      "subStrandTitle": "Travel — Listening comprehension: explanatory narratives",
+      "specificLearningOutcomes": [
+        "Identify characters",
+        "sequence events",
+        "explain morals"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "What are the functions of oral narratives?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-RD",
+      "strandTitle": "Reading",
+      "subStrandCode": "8.2.1",
+      "subStrandTitle": "Travel — Intensive reading (poems)",
+      "specificLearningOutcomes": [
+        "Separate main ideas from details",
+        "infer meaning",
+        "summarise"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "1. How can you identify the message in a poem? 2. What can we do to ensure we are safe during travel?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-GR",
+      "strandTitle": "Grammar in Use",
+      "subStrandCode": "8.3.1",
+      "subStrandTitle": "Travel — Simple prepositions",
+      "specificLearningOutcomes": [
+        "Identify and use prepositions"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "1. How do we show the relationship between words? 2. How can you tell that a vehicle is safe to use during travel?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-RD",
+      "strandTitle": "Reading",
+      "subStrandCode": "8.4.1",
+      "subStrandTitle": "Travel — Intensive reading: poetry",
+      "specificLearningOutcomes": [
+        "Identify human characters and describe their traits"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "Why are human characters important in poetry?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-WR",
+      "strandTitle": "Writing",
+      "subStrandCode": "8.5.1",
+      "subStrandTitle": "Travel — Composition writing: self-assessment",
+      "specificLearningOutcomes": [
+        "Identify assessment steps",
+        "write and assess narratives"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "1. Why is it important to assess writing? 2. How can one improve their composition writing skills?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-LS",
+      "strandTitle": "Listening and Speaking",
+      "subStrandCode": "9.1.1",
+      "subStrandTitle": "Heroes and Heroines: Kenya — Pronunciation: consonant and vowel sounds",
+      "specificLearningOutcomes": [
+        "Articulate /t/, /d/, /l/, /r/, /ʊ/, /uː/",
+        "use stress"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "1. Why should you pronounce words correctly? 2. Why do people find it difficult to pronounce some words? 3. In what ways can one improve own pronunciation?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-RD",
+      "strandTitle": "Reading",
+      "subStrandCode": "9.2.1",
+      "subStrandTitle": "Heroes and Heroines: Kenya — Grade-appropriate fiction materials",
+      "specificLearningOutcomes": [
+        "Select and read fiction for information and enjoyment"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "1. Why is it important to read fictional materials? 2. What should you consider when selecting fictional texts for reading?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-GR",
+      "strandTitle": "Grammar in Use",
+      "subStrandCode": "9.3.1",
+      "subStrandTitle": "Heroes and Heroines: Kenya — Conjunctions",
+      "specificLearningOutcomes": [
+        "Identify and use and, but, or"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "How are the words and, but and, or used in conversation?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-RD",
+      "strandTitle": "Reading",
+      "subStrandCode": "9.4.1",
+      "subStrandTitle": "Heroes and Heroines: Kenya — Intensive reading: class reader",
+      "specificLearningOutcomes": [
+        "Explain and note the sequence of events"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "What marks the climax of a story?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-WR",
+      "strandTitle": "Writing",
+      "subStrandCode": "9.5.1",
+      "subStrandTitle": "Heroes and Heroines: Kenya — Creative writing: narrative compositions",
+      "specificLearningOutcomes": [
+        "Identify features",
+        "write narrative compositions"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "Which things make a narrative composition memorable?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-LS",
+      "strandTitle": "Listening and Speaking",
+      "subStrandCode": "10.1.1",
+      "subStrandTitle": "Music — Oral presentations: delivering speeches",
+      "specificLearningOutcomes": [
+        "Identify occasions",
+        "apply presentation features"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "How can one deliver a speech effectively?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-RD",
+      "strandTitle": "Reading",
+      "subStrandCode": "10.2.1",
+      "subStrandTitle": "Music — Study skills: note making",
+      "specificLearningOutcomes": [
+        "Identify main and supporting points",
+        "make notes"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "What is the importance of note-making in reading?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-GR",
+      "strandTitle": "Grammar in Use",
+      "subStrandCode": "10.3.1",
+      "subStrandTitle": "Music — Determiners",
+      "specificLearningOutcomes": [
+        "Identify and use articles and possessives"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "How do we indicate that something belongs to somebody?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-RD",
+      "strandTitle": "Reading",
+      "subStrandCode": "10.4.1",
+      "subStrandTitle": "Music — Characters and their traits (monster narratives)",
+      "specificLearningOutcomes": [
+        "Identify characters and traits",
+        "relate to real life"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "1. What is the relevance of oral narratives in modern society? 2. What should one consider when collecting narratives among people of varied socio-cultural backgrounds?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-WR",
+      "strandTitle": "Writing",
+      "subStrandCode": "10.5.1",
+      "subStrandTitle": "Music — Functional writing: packing and shopping lists",
+      "specificLearningOutcomes": [
+        "Group items",
+        "write packing and shopping lists"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "1. What should one consider when grouping items in a packing list? 2. Why should a shopping list be prepared? 3. What is the importance of a packing list?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-LS",
+      "strandTitle": "Listening and Speaking",
+      "subStrandCode": "11.1.1",
+      "subStrandTitle": "Professions — Interviews",
+      "specificLearningOutcomes": [
+        "Give reasons for interviews",
+        "answer confidently",
+        "seek clarification"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "Why are interviews important?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-RD",
+      "strandTitle": "Reading",
+      "subStrandCode": "11.2.1",
+      "subStrandTitle": "Professions — Extensive reading: non-fiction materials",
+      "specificLearningOutcomes": [
+        "Identify, read and recommend non-fiction"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "Why should we read non-fiction materials?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-GR",
+      "strandTitle": "Grammar in Use",
+      "subStrandCode": "11.3.1",
+      "subStrandTitle": "Professions — Formation of adjectives",
+      "specificLearningOutcomes": [
+        "Recognise formed adjectives and use them in sentences"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "1. How are adjectives formed? 2. Why should we use adjectives correctly?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": null,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-RD",
+      "strandTitle": "Reading",
+      "subStrandCode": "11.4.1",
+      "subStrandTitle": "Professions — Intensive reading: dilemma narratives",
+      "specificLearningOutcomes": [
+        "Describe characters",
+        "recognise closing formula",
+        "relate lessons"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "1. What are the qualities of a good narrator? 2. How can narratives contribute to decision making?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-WR",
+      "strandTitle": "Writing",
+      "subStrandCode": "11.5.1",
+      "subStrandTitle": "Professions — Spelling antonyms, synonyms and numbers",
+      "specificLearningOutcomes": [
+        "Recognise and use antonyms, synonyms and numbers in words"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "1. Why is it important to tell the synonyms and antonyms of words? 2. Why is it important to write numbers in words?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-LS",
+      "strandTitle": "Listening and Speaking",
+      "subStrandCode": "12.1.1",
+      "subStrandTitle": "Traditional Fashion — Listening: views and opinions",
+      "specificLearningOutcomes": [
+        "List and use expressions of opinion"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "Why is it important to express one’s opinion?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-RD",
+      "strandTitle": "Reading",
+      "subStrandCode": "12.2.1",
+      "subStrandTitle": "Traditional Fashion — Intensive reading: comprehension",
+      "specificLearningOutcomes": [
+        "Identify main ideas",
+        "use context clues",
+        "describe"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "How can we tell the meaning of words and phrases in a text?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-GR",
+      "strandTitle": "Grammar in Use",
+      "subStrandCode": "12.3.1",
+      "subStrandTitle": "Traditional Fashion — Phrasal verbs",
+      "specificLearningOutcomes": [
+        "Identify and use phrasal verbs from put, come, give"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "Why should we use phrasal verbs correctly?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-RD",
+      "strandTitle": "Reading",
+      "subStrandCode": "12.4.1",
+      "subStrandTitle": "Traditional Fashion — Class reader: main ideas",
+      "specificLearningOutcomes": [
+        "Identify main ideas",
+        "discuss and relate lessons"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "1. Why do people read storybooks? 2. What is the importance of reading a short story?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-WR",
+      "strandTitle": "Writing",
+      "subStrandCode": "12.5.1",
+      "subStrandTitle": "Traditional Fashion — The writing process: dialogues",
+      "specificLearningOutcomes": [
+        "Outline dialogue format",
+        "apply the writing process"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "What should we consider before writing a dialogue?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-LS",
+      "strandTitle": "Listening and Speaking",
+      "subStrandCode": "13.1.1",
+      "subStrandTitle": "Land Travel — Listening comprehension: extensive listening",
+      "specificLearningOutcomes": [
+        "Identify issues in songs",
+        "use the vocabulary"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "How can we tell the main message in a song?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-RD",
+      "strandTitle": "Reading",
+      "subStrandCode": "13.2.1",
+      "subStrandTitle": "Land Travel — Intensive reading: comprehension strategies",
+      "specificLearningOutcomes": [
+        "Identify and summarise ideas",
+        "infer",
+        "answer questions"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "1. What is the importance of reading a passage? 2. What makes people write passages?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-GR",
+      "strandTitle": "Grammar in Use",
+      "subStrandCode": "13.3.1",
+      "subStrandTitle": "Land Travel — Sentences: simple sentences",
+      "specificLearningOutcomes": [
+        "Identify and construct simple sentences"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "1. What is the role of sentences in a text? 2. What constitutes a simple sentence? 3. How do you determine what to include in a sentence?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-RD",
+      "strandTitle": "Reading",
+      "subStrandCode": "13.4.1",
+      "subStrandTitle": "Land Travel — Oral literature: praise songs",
+      "specificLearningOutcomes": [
+        "Identify purpose and occasions",
+        "perform praise songs"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "1. Why do we sing? 2. What are the qualities of a good singer?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-WR",
+      "strandTitle": "Writing",
+      "subStrandCode": "13.5.1",
+      "subStrandTitle": "Land Travel — Creative writing: narrative composition (idioms)",
+      "specificLearningOutcomes": [
+        "Explain idioms",
+        "use them in narratives"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "1. What makes a story memorable? 2. What is the importance of using idioms in communication? 3. How can we respond effectively to a road crash that occurs in our vicinity?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-LS",
+      "strandTitle": "Listening and Speaking",
+      "subStrandCode": "14.1.1",
+      "subStrandTitle": "Sports: Outdoor Games — Consonant sounds and intonation",
+      "specificLearningOutcomes": [
+        "Pronounce /v/, /f/, /n/, /ŋ/",
+        "use question intonation"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "How can one learn to correctly pronounce words?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-RD",
+      "strandTitle": "Reading",
+      "subStrandCode": "14.2.1",
+      "subStrandTitle": "Sports: Outdoor Games — Study skills: summarising",
+      "specificLearningOutcomes": [
+        "Identify main ideas",
+        "write summaries"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "1. Why is it important to summarise information? 2. What factors should one consider when summarising an event?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-GR",
+      "strandTitle": "Grammar in Use",
+      "subStrandCode": "14.3.1",
+      "subStrandTitle": "Sports: Outdoor Games — Subject-verb agreement",
+      "specificLearningOutcomes": [
+        "Identify subject and verb",
+        "construct agreeing sentences"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "How do we construct sentences?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-RD",
+      "strandTitle": "Reading",
+      "subStrandCode": "14.4.1",
+      "subStrandTitle": "Sports: Outdoor Games — Features of style",
+      "specificLearningOutcomes": [
+        "Identify and use dialogue, similes and metaphors"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "Why do we use stylistic devices in writing?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-WR",
+      "strandTitle": "Writing",
+      "subStrandCode": "14.5.1",
+      "subStrandTitle": "Sports: Outdoor Games — Descriptive writing (200–240 words)",
+      "specificLearningOutcomes": [
+        "Identify features to describe",
+        "write a descriptive composition"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "What do you consider when describing something?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-LS",
+      "strandTitle": "Listening and Speaking",
+      "subStrandCode": "15.1.1",
+      "subStrandTitle": "Tourist Attraction Sites: Kenya — Oral reports",
+      "specificLearningOutcomes": [
+        "Outline and present oral reports"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "How can you make an oral report presentation interesting?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-RD",
+      "strandTitle": "Reading",
+      "subStrandCode": "15.2.1",
+      "subStrandTitle": "Tourist Attraction Sites: Kenya — Reading fluency",
+      "specificLearningOutcomes": [
+        "Recognise and apply fluency strategies"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "How can you improve your reading fluency?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-GR",
+      "strandTitle": "Grammar in Use",
+      "subStrandCode": "15.3.1",
+      "subStrandTitle": "Tourist Attraction Sites: Kenya — Affirmative and negative sentences",
+      "specificLearningOutcomes": [
+        "Differentiate and construct affirmative and negative sentences"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "1. When do we use affirmative statements? 2. When do we use negative statements? 3. Why is it important to use the right sentence when saying something?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-RD",
+      "strandTitle": "Reading",
+      "subStrandCode": "15.4.1",
+      "subStrandTitle": "Tourist Attraction Sites: Kenya — Poetry",
+      "specificLearningOutcomes": [
+        "Identify subject matter",
+        "analyse ideas"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "1. Why would you use a poem instead of a story to pass information? 2. What makes a poem interesting to read? 3. What kind of ideas can one convey using a poem?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    },
+    {
+      "gradeLevel": "GRADE_7",
+      "learningAreaCode": "ENG",
+      "learningAreaName": "English Language",
+      "learningAreaOptional": false,
+      "strandCode": "ENG-WR",
+      "strandTitle": "Writing",
+      "subStrandCode": "15.5.1",
+      "subStrandTitle": "Tourist Attraction Sites: Kenya — Functional writing: notices and posters",
+      "specificLearningOutcomes": [
+        "Outline format",
+        "design notices and posters"
+      ],
+      "suggestedLearningExperiences": [],
+      "keyInquiryQuestions": [
+        "What kind of messages do posters convey?"
+      ],
+      "coreCompetencies": [],
+      "pcis": [],
+      "values": [],
+      "assessmentMethods": [],
+      "learningResources": [],
+      "lessonAllocation": 2,
+      "sourceDocumentId": "kicd-g7-eng-user-supplied"
+    }
   ]
 }

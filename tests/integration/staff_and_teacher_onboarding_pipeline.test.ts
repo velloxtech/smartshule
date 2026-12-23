@@ -943,6 +943,37 @@ describe('Staff and Teacher Onboarding & Editing Pipeline (Generic & Resilient)'
       expect(conflictRes.body.success).toBe(true);
       expect(conflictRes.body.data.user.phone).toBe('+254700000001');
       expect(conflictRes.body.data.user.role).toBe('TEACHER');
+
+      const headTeacherRes = await request(app)
+        .post('/api/v1/teachers')
+        .set('Authorization', `Bearer ${superAdminToken}`)
+        .send({
+          firstName: 'Shared',
+          lastName: 'Head Teacher',
+          phone: '+254707632495',
+          email: 'shared.headteacher@smartshule.ac.ke',
+          role: 'HEAD_TEACHER',
+          schoolId: TEST_SCHOOL_ID
+        });
+
+      const teacherRes = await request(app)
+        .post('/api/v1/teachers')
+        .set('Authorization', `Bearer ${superAdminToken}`)
+        .send({
+          firstName: 'Shared',
+          lastName: 'Class Teacher',
+          phone: '+254707632495',
+          email: 'shared.teacher@smartshule.ac.ke',
+          role: 'TEACHER',
+          schoolId: TEST_SCHOOL_ID
+        });
+
+      expect(headTeacherRes.status).toBe(201);
+      expect(teacherRes.status).toBe(201);
+      expect(headTeacherRes.body.data.user.id).not.toBe(teacherRes.body.data.user.id);
+      expect(headTeacherRes.body.data.user.role).toBe('HEAD_TEACHER');
+      expect(teacherRes.body.data.user.role).toBe('TEACHER');
+      expect(headTeacherRes.body.data.user.phone).toBe(teacherRes.body.data.user.phone);
     });
   });
 });

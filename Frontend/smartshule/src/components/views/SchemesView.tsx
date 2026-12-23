@@ -14,8 +14,7 @@ import { TeachingProgressChecks } from '../curriculum/TeachingProgressChecks';
 import { LessonAfterClassModal } from '../modals/LessonAfterClassModal';
 import { loadDocumentSchool } from '../curriculum/SchoolDocumentHeader';
 import { schemeOfWorkPDF } from '../curriculum/SchemeOfWorkDocument';
-import { SchemeApprovalActions } from '../curriculum/SchemeApprovalActions';
-import { canReviewCurriculum, canPrepareCurriculum } from '../../utils/curriculumPermissions';
+import { canPrepareCurriculum } from '../../utils/curriculumPermissions';
 import { lessonPlansPDF } from '../curriculum/LessonPlanDocument';
 import React, { useState, useEffect, useRef } from 'react';
 import { apiService, captureApiRequestScope } from '../../services/api';
@@ -46,13 +45,13 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
 }) => {
   const { user } = useAuth();
   const isTeacher = user?.role === UserRole.TEACHER;
-  const isApprover = canReviewCurriculum(user?.role);
 
   const activeTab = initialTab;
   const navigatePlanningTab = (tab: string) => {
     if (onNavigateTab) onNavigateTab(tab === 'schemes' ? 'schemes-lesson-plans' : tab);
   };
   const [importOpen,setImportOpen]=useState(false);
+  const [importPreviewId,setImportPreviewId]=useState('');
   const [schemes, setSchemes] = useState<SchemeOfWork[]>([]);
   const deleteInProgress=useRef(false);
   const [deletingId,setDeletingId]=useState('');
@@ -77,6 +76,7 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
   const [metadataError, setMetadataError] = useState('');
   const [metadataAttempt, setMetadataAttempt] = useState(0);
   const [schemeSearch, setSchemeSearch] = useState('');
+  const [importedOnly,setImportedOnly]=useState(false);
   const {filters,setFilters,clearFilters}=useCurriculumListFilters(user);
   const assignments = useCurriculumAssignments(user);
   const schemeAreaName = (scheme: SchemeOfWork) =>
@@ -134,16 +134,15 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
   }, [metadataAttempt]);
 
   const [loading, setLoading] = useState(true);
-  const [reviewOnly, setReviewOnly] = useState(false);
   const [loadError, setLoadError] = useState('');
   const savedSchemes = savedSchemeSessions(schemes);
-  const pendingReviews = savedSchemes.filter((scheme) => scheme.status === 'SUBMITTED');
-  const reviewSchemes = reviewOnly ? pendingReviews : savedSchemes;
+  const reviewSchemes = savedSchemes;
   const filterRow=(item:SchemeOfWork|LessonPlan)=>({classId:item.classRoomId,areaId:item.learningAreaId,className:planClasses.find(cls=>cls.id===item.classRoomId)?.name,areaName:planAreas.find(area=>area.id===item.learningAreaId)?.name});
   const visibleLessonPlans=lessonPlans.filter(plan=>matchesCurriculumFilters(filterRow(plan),filters)&&[plan.strand,plan.subStrand,plan.lessonDate,filterRow(plan).className,filterRow(plan).areaName].join(' ').toLocaleLowerCase().includes(schemeSearch.trim().toLocaleLowerCase()));
   const search = schemeSearch.trim().toLocaleLowerCase();
   const visibleSchemes = reviewSchemes.filter(
     (scheme) =>
+      (!importedOnly || Boolean(scheme.planningState?.sourceImportId)) &&
       matchesCurriculumFilters(filterRow(scheme),filters) &&
       (!search ||
         [
@@ -236,7 +235,7 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
     initTeacher();
   }, [isTeacher]);
 
-  const loadCurriculum = async () => {
+  const loadCurriculum = async (): Promise<SchemeOfWork[]> => {
     setLoading(true);
     setLoadError('');
     try {
@@ -249,13 +248,16 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
       ]);
       if (!sRes?.success) throw new Error('Schemes could not be loaded.');
       if (activeTab === 'lesson-plans' && !lpRes?.success) throw new Error('Lesson plans could not be loaded. Please retry.');
-      setSchemes(sRes?.data || []);
+      const loadedSchemes = sRes?.data || [];
+      setSchemes(loadedSchemes);
       setLessonPlans(lpRes?.data || []);
       setTeachingRecords(workRes?.data || []);
+      return loadedSchemes;
     } catch (err: any) {
       setLoadError(err.message || 'Schemes could not be loaded. Please retry.');
       setSchemes([]);
       setLessonPlans([]);
+      return [];
     } finally {
       setLoading(false);
     }
@@ -264,17 +266,6 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
   useEffect(() => {
     loadCurriculum();
   }, [teacherProfile]);
-
-  const handleSubmitScheme = async (schemeId: string) => {
-    try {
-      const res = await apiService.submitScheme(schemeId);
-      if (res.success) {
-        loadCurriculum();
-      }
-    } catch (err: any) {
-      alert(err.message || 'Error submitting scheme');
-    }
-  };
 
   const deleteDocument=async(kind:'scheme'|'lesson',id:string,title:string)=>{
     if(deleteInProgress.current)return;
@@ -302,10 +293,12 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
           <h1 className="text-2xl font-bold tracking-tight text-on-surface">
             {activeTab === 'lesson-plans' ? 'Lesson Plans' : 'Schemes of Work'}
           </h1>
+          {activeTab === 'schemes' && <p className="mt-1 text-sm text-on-surface-variant">Schemes of Work are saved immediately and do not require approval.</p>}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {activeTab==='schemes'&&canPrepareCurriculum(user?.role)&&<button className="ui-button ui-button-secondary" onClick={()=>setImportOpen(true)}>Import Scheme of Work</button>}
+          {activeTab==='schemes'&&<button className="ui-button ui-button-secondary" onClick={()=>setImportedOnly(value=>!value)}>{importedOnly?'View all schemes':'View imported schemes'}</button>}
           {activeTab === 'schemes' ? (
             <button
               onClick={() => setIsCreateSchemeOpen(true)}
@@ -354,20 +347,7 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
       {/* Schemes View */}
       {activeTab === 'schemes' && (
         <div className="space-y-4">
-          {isApprover && (
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                className="ui-button"
-                aria-pressed={reviewOnly}
-                disabled={loading}
-                onClick={() => setReviewOnly(!reviewOnly)}
-              >
-                {reviewOnly ? 'Show all schemes' : `Awaiting review (${visibleSchemes.filter(scheme=>scheme.status==='SUBMITTED').length})`}
-              </button>
-            </div>
-          )}
-
-          {!loading&&!loadError&&<p role="status" className="text-xs text-on-surface-variant">{visibleSchemes.length} {visibleSchemes.length===1?'scheme':'schemes'}{reviewOnly?' awaiting review':''}</p>}
+          {!loading&&!loadError&&<p role="status" className="text-xs text-on-surface-variant">{visibleSchemes.length} {visibleSchemes.length===1?'scheme':'schemes'}</p>}
 
           {reviewSchemes.length > 0 && !visibleSchemes.length && (
             <div className="rounded-[12px] border border-[#4b5563] bg-[#f9fafb] p-6 text-sm">
@@ -378,12 +358,6 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
             </div>
           )}
 
-          {reviewOnly && !pendingReviews.length && (
-            <p className="rounded-[12px] border border-[#4b5563] bg-[#f9fafb] p-4 text-sm">
-              No scheme sessions are awaiting review.
-            </p>
-          )}
-
           {!loading&&!loadError&&(savedSchemes.length > 0 ? (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
               {visibleSchemes.map(s=>{
@@ -392,12 +366,12 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
                 return <PlanningDocumentCard key={s.id} kind="scheme" title={schemeAreaName(s)} subtitle={s.title} meta={`${schemeClassName(s)} · ${schemePeriod(s)}`} status={s.status}
                   actions={<>
                     <button type="button" className="ui-button ui-button-primary" onClick={()=>setSelectedScheme(s)}>Open scheme</button>
+                    {s.planningState?.sourceImportId&&<button type="button" className="ui-button ui-button-secondary" onClick={()=>{setImportPreviewId(s.planningState!.sourceImportId!);setImportOpen(true);}}>Import preview</button>}
                     {entries.length>0&&<button type="button" className="ui-button ui-button-secondary" onClick={()=>downloadSchemePDF(s)}>PDF</button>}
-                    {canPrepareCurriculum(user?.role)&&['DRAFT','REJECTED'].includes(s.status)&&entries.length>0&&<button type="button" className="ui-button ui-button-secondary" onClick={()=>handleSubmitScheme(s.id)}>Submit for review</button>}
                     {s.status==='DRAFT'&&!entries.length&&s.planningState&&<button type="button" className="ui-button ui-button-secondary" onClick={()=>onNavigateTab?.('scheme-of-work-builder')}>Continue draft</button>}
                     {user?.role!==UserRole.CURRICULUM_TEACHER&&<button type="button" className="ui-button ui-button-danger" disabled={Boolean(deletingId)} onClick={()=>void deleteDocument('scheme',s.id,s.title)}><span className="material-symbols-outlined text-lg" aria-hidden="true">delete</span>{deletingId===s.id?'Deleting…':'Delete scheme'}</button>}
                   </>}
-                  review={isApprover?<SchemeApprovalActions compact scheme={s} onReviewed={loadCurriculum}/>:undefined}>
+                  >
                   <div className="flex flex-wrap gap-2 text-xs font-medium text-on-surface-variant"><span className="rounded-lg border border-[#4b5563] bg-[#f9fafb] px-3 py-2">{entries.length} lessons</span><span className="rounded-lg border border-[#4b5563] bg-[#f9fafb] px-3 py-2">{new Set(entries.map(entry=>entry.weekNumber)).size} weeks planned</span></div>
                   {preview&&<details className="text-sm"><summary className="cursor-pointer font-semibold text-primary">Lesson outline</summary><div className="mt-2 rounded-[12px] border border-[#4b5563] bg-[#f9fafb] p-3 space-y-2"><p>Week {preview.weekNumber} · {preview.subStrandTitle}</p><p className="text-on-surface-variant">{preview.specificLearningOutcomes?.[0]||'Outcomes available in the scheme'}</p></div></details>}
                   {!entries.length&&<p className="text-sm text-on-surface-variant">Add lesson allocations to continue this draft.</p>}
@@ -518,13 +492,13 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
           planningContext={(() => {const scheme=schemes.find(item=>item.entries?.some(entry=>entry.id===afterClassPlan.schemeOfWorkEntryId));return scheme?{academicYearId:scheme.academicYearId,termId:scheme.termId}:undefined;})()}
           record={workForPlan(afterClassPlan)}
           onClose={() => setAfterClassPlan(null)}
-          onSaved={loadCurriculum}
+          onSaved={async () => { await loadCurriculum(); }}
         />
         </React.Fragment>
       )}
 
       {/* Modals */}
-      {importOpen&&<SchemeImportWizard classes={planClasses} areas={planAreas} years={planYears} onClose={()=>setImportOpen(false)} onImported={()=>{setReviewOnly(false);setSchemeSearch('');clearFilters();void loadCurriculum();}}/>}
+      {importOpen&&<SchemeImportWizard classes={planClasses} areas={planAreas} years={planYears} initialImportId={importPreviewId||undefined} onClose={()=>{setImportOpen(false);setImportPreviewId('');}} onImported={async ids=>{setSchemeSearch('');clearFilters();const loadedSchemes=await loadCurriculum();const imported=loadedSchemes.find(scheme=>ids.includes(scheme.id));if(imported)setSelectedScheme(imported);}}/>}
       <CreateSchemeModal
         isOpen={isCreateSchemeOpen}
         onOpenSyllabus={onNavigateTab ? () => { setIsCreateSchemeOpen(false); onNavigateTab('syllabus-coverage-plan'); } : undefined}
@@ -546,7 +520,6 @@ export const SchemesView: React.FC<SchemesViewProps> = ({
         context={planContext}
         onClose={() => setSelectedScheme(null)}
         onDownloadPDF={downloadSchemePDF}
-        onSubmitForReview={handleSubmitScheme}
         onRefresh={async () => {
           await loadCurriculum();
           if (selectedScheme) {

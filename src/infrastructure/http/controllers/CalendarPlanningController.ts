@@ -105,7 +105,7 @@ export class CalendarPlanningController {
   const source:any=typeof (rawSource as any).toJSON==='function'?(rawSource as any).toJSON():rawSource;
   await this.c.assignmentAccess.assertSubjectTeaching(a,source);
   const entry=source.entries.find((e:any)=>e.id===(body.schemeEntryId||plan?.schemeOfWorkEntryId));
-  if(!entry||entry.archivedAt||(source.planningState?.approvedEntryIds?!source.planningState.approvedEntryIds.includes(entry.id):source.status!=='APPROVED'))throw new ValidationError('Leadership must approve this scheme lesson before teaching is recorded.');
+  if(!entry||entry.archivedAt||(source.planningState?.approvedEntryIds?.length&&!source.planningState.approvedEntryIds.includes(entry.id)))throw new ValidationError('This scheme lesson is not available for teaching.');
   if(plan&&plan.schemeOfWorkEntryId!==entry.id)throw new ValidationError('Lesson plan and scheme entry must match.');
   const learnerCohort=lessonAssessmentCohort(a.schoolId,plan||source,source);
   const scheduled=await this.c.calendarPlanning.lessonSuggestions(a,source);

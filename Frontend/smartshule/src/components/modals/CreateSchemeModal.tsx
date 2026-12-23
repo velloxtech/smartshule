@@ -63,9 +63,6 @@ export function CreateSchemeModal({isOpen,onClose,onSchemeCreated,onOpenSyllabus
   const allowedOutcomes=[...new Set<string>((part?.allocation.specificLearningOutcomes?.length?part.allocation.specificLearningOutcomes:part?.items.flatMap((item:any)=>item.sub.specificLearningOutcomes)||[]).map((text:string)=>text.trim()).filter(Boolean))];
   const weeks:any[]=weekly?.weeks||[];
   const readOnly=Boolean(scheme&&!['DRAFT','REJECTED'].includes(scheme.status)&&!(scheme.status==='APPROVED'&&scheme.planningState?.approvedEntryIds));
-  const readyEntries=(scheme?.entries||[]).filter((entry:any)=>!entry.archivedAt&&!approved.has(entry.id)&&isCompleteSchemeEntry(entry));
-  const selectedForReview=readyEntries;
-  const canSubmit=Boolean(scheme?.planningState?.allocations?.some((row:any)=>row.lessons>0)&&!readOnly&&selectedForReview.length);
   const selectPart=(id:string)=>{setPartId(id);setNotice('');};
   const partLessons=subStrandSchemeLessons(scheme?.entries||[],partId);
   const editablePartLessons=editableSubStrandLessons(weeks,partId,approved);
@@ -162,23 +159,10 @@ export function CreateSchemeModal({isOpen,onClose,onSchemeCreated,onOpenSyllabus
     return()=>window.clearTimeout(timer);
   },[isOpen,dirty,saving,loading,error,content,outcomes,sourceId,partId]);
 
-  const submitSelected=async()=>{
-    if(saveInProgress.current||dirty||loading||!scheme||scheme.id!==sourceId||!canSubmit)return;
-    saveInProgress.current=true;setSaving(true);setError('');setNotice('');
-    try{
-      const response=await apiService.schemePlanning(`${sourceId}/weekly/submit`,{method:'POST',body:JSON.stringify({revision:scheme.planningState.revision,entryIds:selectedForReview.map((entry:any)=>entry.id)})});
-      const updated=response.data.scheme;
-      setWeekly(old=>({...old,scheme:updated}));setSources(old=>old.map(row=>row.id===sourceId?updated:row));
-      setNotice(`Submitted ${selectedForReview.length} ready lessons for school leadership review. The remaining saved lessons are retained as drafts.`);
-      try{await onSchemeCreated(updated);}catch{setNotice('Your ready lessons were submitted. Refresh the schemes list after closing this modal.');}
-    }catch(reason:any){setError(reason.message||'The ready lessons could not be submitted.');}
-    finally{saveInProgress.current=false;setSaving(false);}
-  };
-
   if(!isOpen)return null;
   return <div className="ui-dialog-backdrop z-[80]" onMouseDown={event=>{if(event.target===event.currentTarget)close();}}>
     <section ref={dialog} role="dialog" aria-modal="true" aria-labelledby="create-scheme-title" className="ui-dialog planning-editor max-w-5xl">
-      <header className="ui-dialog-header"><div><h2 id="create-scheme-title" className="text-xl font-bold">New Scheme of Work</h2><p className="mt-1 text-sm text-on-surface-variant">Lessons are allocated automatically from your saved syllabus.</p></div><button type="button" className="ui-button" disabled={saving} onClick={close} aria-label="Close scheme creator">✕</button></header>
+      <header className="ui-dialog-header"><div><h2 id="create-scheme-title" className="text-xl font-bold">New Scheme of Work</h2><p className="mt-1 text-sm text-on-surface-variant">Lessons are allocated automatically from your saved syllabus. Schemes are available immediately and do not require approval.</p></div><button type="button" className="ui-button" disabled={saving} onClick={close} aria-label="Close scheme creator">✕</button></header>
       {scheme&&<PlanningEditorNavigation items={[{id:'scheme-outcomes',label:'Learning focus'},{id:'scheme-content',label:'Activities'},{id:'scheme-map',label:'Review allocations'}]}/>}
       <div className="ui-dialog-body">
         {error&&<div role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}<button className="ui-button ml-2" disabled={saving} onClick={()=>{if(!dirty||window.confirm('Discard unsaved changes and reload the saved plan?'))setAttempt(value=>value+1);}}>Reload saved plans</button></div>}
@@ -196,7 +180,7 @@ export function CreateSchemeModal({isOpen,onClose,onSchemeCreated,onOpenSyllabus
           <section id="scheme-content" tabIndex={-1} className="ui-editor-panel scroll-mt-4"><h3 className="font-bold">Learning activities & assessment</h3><p className="text-sm text-on-surface-variant">Changes save automatically to this sub-strand’s editable lessons.</p><div className="grid gap-3 sm:grid-cols-2">{Object.entries(fields).map(([key,label])=><label key={key} className="text-sm font-semibold">{label}<textarea className="ui-field mt-1 min-h-24 w-full font-normal" disabled={saving||readOnly||!editablePartLessons.length} value={content[key as keyof Content]} onChange={event=>{setDirty(true);setError('');setContent(old=>({...old,[key]:event.target.value}));}}/></label>)}</div></section>
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm"><p role="status" aria-live="polite">{saving?'Saving draft…':dirty?'Unsaved changes':`Automatically allocated · ${editablePartLessons.length} editable lessons`}</p>{error&&dirty&&<button type="button" className="ui-button" disabled={saving} onClick={()=>{setError('');void saveAutomatic();}}>Retry saving</button>}{parts.findIndex((item:any)=>item.allocation.subStrandId===partId)<parts.length-1&&<button type="button" className="ui-button" disabled={saving||dirty} onClick={()=>selectPart(parts[parts.findIndex((item:any)=>item.allocation.subStrandId===partId)+1].allocation.subStrandId)}>Next sub-strand →</button>}</div>
           <section id="scheme-map" tabIndex={-1} aria-label="Sub-strand lesson allocations" className="space-y-2"><h3 className="font-bold">Sub-strand lesson allocations</h3>
-            <p className="text-sm text-on-surface-variant">The system uses each syllabus lesson count in order. Ready lessons are included automatically when you submit for review.</p>
+            <p className="text-sm text-on-surface-variant">The system uses each syllabus lesson count in order. Saved lessons appear in Schemes of Work immediately; no approval step is required.</p>
             <ol className="divide-y divide-outline-variant/20 rounded-xl border border-outline-variant/30 bg-white px-3">{parts.map((item:any)=>{
               const lessons=subStrandSchemeLessons(scheme.entries,item.allocation.subStrandId);
               const ready=lessons.filter((entry:any)=>isCompleteSchemeEntry(entry)&&!approved.has(entry.id)).length;
@@ -206,7 +190,7 @@ export function CreateSchemeModal({isOpen,onClose,onSchemeCreated,onOpenSyllabus
           </section>
         </>}
       </div>
-      <footer className="ui-dialog-footer"><p role="status" className="text-sm">{selectedForReview.length} lessons ready for review</p><div className="flex flex-wrap gap-2"><button type="button" className="ui-button" disabled={saving} onClick={close}>Done</button><button type="button" className="ui-button ui-button-primary" disabled={loading||saving||dirty||scheme?.id!==sourceId||!canSubmit} onClick={submitSelected}>{saving?'Please wait…':`Submit ready lessons for review (${selectedForReview.length})`}</button></div></footer>
+      <footer className="ui-dialog-footer"><p role="status" className="text-sm">{scheme?.entries?.filter((entry:any)=>!entry.archivedAt).length||0} lessons saved</p><button type="button" className="ui-button" disabled={saving} onClick={close}>Done</button></footer>
     </section>
   </div>;
 }

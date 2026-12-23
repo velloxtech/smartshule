@@ -28,7 +28,7 @@ export async function resolveLessonRosterContext(actor:AcademicActor,plan:Return
   await access.assertSubjectTeaching(actor,scope);
   const [classroom,stream]=await Promise.all([academic.findClassById(plan.classRoomId),plan.streamId?academic.findStreamById(plan.streamId):Promise.resolve(null)]);
   const entry=source?.entries.find(item=>item.id===plan.schemeOfWorkEntryId);
-  const approved=Boolean(entry&&!entry.archivedAt&&(source!.planningState?.approvedEntryIds?source!.planningState.approvedEntryIds.includes(entry.id):source!.status==='APPROVED'));
+  const approved=Boolean(entry&&!entry.archivedAt&&(!source!.planningState?.approvedEntryIds?.length||source!.planningState.approvedEntryIds.includes(entry.id)));
   return {
     cohort:{schoolId:actor.schoolId,classRoomId:plan.classRoomId,streamId:plan.streamId,academicYearId},
     termId,className:classroom?.name,streamName:stream?.name,schemeLinked:Boolean(source),

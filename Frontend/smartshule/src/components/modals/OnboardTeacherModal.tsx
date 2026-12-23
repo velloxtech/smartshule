@@ -27,6 +27,17 @@ export const STAFF_ROLES = [
   { value: 'ADMIN', label: 'System Administrator' },
 ];
 
+const BACKEND_STAFF_ROLES = new Set([
+  'TEACHER',
+  'HEAD_TEACHER',
+  'DEPUTY_HEAD_TEACHER',
+  'ADMISSIONS',
+  'BURSAR',
+  'ACCOUNTANT',
+  'SCHOOL_ADMIN',
+  'ADMIN',
+]);
+
 export const isTeachingRole = (r: string) =>
   ['TEACHER', 'HEAD_TEACHER', 'DEPUTY_HEAD_TEACHER'].includes(r);
 
@@ -50,6 +61,7 @@ export const OnboardTeacherModal: React.FC<OnboardTeacherModalProps> = ({
   const isComponentActive = isPage ? true : isOpen;
   const { user } = useAuth();
   const formTopRef = useRef<HTMLFormElement>(null);
+  const onboardingDataLoadedRef = useRef(false);
 
   const [schoolId, setSchoolId] = useState<string>(user?.schoolId || '');
   const [role, setRole] = useState<string>('TEACHER');
@@ -87,7 +99,13 @@ export const OnboardTeacherModal: React.FC<OnboardTeacherModalProps> = ({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (isComponentActive) {
+    if (!isComponentActive) {
+      onboardingDataLoadedRef.current = false;
+      return;
+    }
+    if (onboardingDataLoadedRef.current) return;
+    onboardingDataLoadedRef.current = true;
+
       setError(null);
       setIsLoading(false);
 
@@ -101,17 +119,19 @@ export const OnboardTeacherModal: React.FC<OnboardTeacherModalProps> = ({
         setEmployeeNumber('01');
       }
 
-      apiService
-        .getTeachers()
-        .then((res) => {
-          if (res?.data && Array.isArray(res.data) && res.data.length > 0) {
-            const nextEmp = generateNextSequentialNumber(
-              res.data.map((t: any) => t.employeeNumber)
-            );
-            setEmployeeNumber(nextEmp);
-          }
-        })
-        .catch(() => {});
+      if (!existingTeachers || existingTeachers.length === 0) {
+        apiService
+          .getTeachers()
+          .then((res) => {
+            if (res?.data && Array.isArray(res.data) && res.data.length > 0) {
+              const nextEmp = generateNextSequentialNumber(
+                res.data.map((t: any) => t.employeeNumber)
+              );
+              setEmployeeNumber(nextEmp);
+            }
+          })
+          .catch(() => {});
+      }
 
       if (!schoolId || schoolId === 'school-001') {
         apiService
@@ -141,8 +161,7 @@ export const OnboardTeacherModal: React.FC<OnboardTeacherModalProps> = ({
           }
         })
         .catch(() => {});
-    }
-  }, [isComponentActive, schoolId, existingTeachers]);
+  }, [isComponentActive]);
 
   // Load streams when class is selected
   useEffect(() => {
@@ -200,6 +219,12 @@ export const OnboardTeacherModal: React.FC<OnboardTeacherModalProps> = ({
   const validateAll = (): boolean => {
     setError(null);
 
+    const normalizedRole = String(role || '').trim().toUpperCase();
+    if (!BACKEND_STAFF_ROLES.has(normalizedRole)) {
+      setError('Please select a valid staff role.');
+      return false;
+    }
+
     // Section 1: Personal Biodata
     if (!firstName.trim() || !lastName.trim()) {
       setError('First and last name are required under official government records.');
@@ -251,7 +276,8 @@ export const OnboardTeacherModal: React.FC<OnboardTeacherModalProps> = ({
     setIsLoading(true);
     setError(null);
 
-    const isTeacher = isTeachingRole(role);
+    const normalizedRole = String(role || '').trim().toUpperCase();
+    const isTeacher = isTeachingRole(normalizedRole);
     const specArray = isTeacher
       ? Array.from(
           new Set([
@@ -286,7 +312,7 @@ export const OnboardTeacherModal: React.FC<OnboardTeacherModalProps> = ({
         lastName: lastName.trim(),
         phone: cleanPhone,
         schoolId: user?.schoolId || schoolId || undefined,
-        role,
+        role: normalizedRole,
         employeeNumber: employeeNumber.trim() || undefined,
         qualification: qualification.trim() || undefined,
         department: department.trim() || undefined,
@@ -295,9 +321,9 @@ export const OnboardTeacherModal: React.FC<OnboardTeacherModalProps> = ({
       if (isTeacher) {
         payload.tscNumber = formattedTsc;
         payload.specialization =
-          specArray.length > 0 ? specArray : role === 'TEACHER' ? ['CBC Core'] : [];
+          specArray.length > 0 ? specArray : normalizedRole === 'TEACHER' ? ['CBC Core'] : [];
         payload.assignedClassStreamIds =
-          role === 'TEACHER' && selectedStreamId ? [selectedStreamId] : [];
+          normalizedRole === 'TEACHER' && selectedStreamId ? [selectedStreamId] : [];
       } else {
         payload.specialization = [];
         payload.assignedClassStreamIds = [];
@@ -306,19 +332,10 @@ export const OnboardTeacherModal: React.FC<OnboardTeacherModalProps> = ({
       const res = await apiService.registerTeacher(payload);
 
       if (res.success && res.data) {
-        // Link teacher to stream if selected
-        if (selectedStreamId && res.data.id && role === 'TEACHER') {
-          try {
-            await apiService.assignStreamToTeacher(res.data.id, selectedStreamId);
-          } catch {
-            // non-fatal stream link
-          }
-        }
-
         // Attach enriched constitutional metadata
         const enriched = {
           ...res.data,
-          role,
+          role: normalizedRole,
           nationalId: nationalId.trim(),
           county: selectedCounty,
           subCounty: selectedSubCounty,
@@ -449,7 +466,8 @@ export const OnboardTeacherModal: React.FC<OnboardTeacherModalProps> = ({
             </div>
             <select
               value={role}
-              onChange={(e) => setRole(e.target.value)}
+              onChange={(e) => setRole(String(e.currentTarget.value || '').trim().toUpperCase())}
+              required
               className="w-full bg-surface border border-rose-300 rounded-xl p-2.5 text-xs text-on-surface font-semibold focus:outline-primary"
             >
               {STAFF_ROLES.map((r) => (
