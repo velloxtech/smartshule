@@ -125,13 +125,9 @@ export class AuthUseCases {
       }
     }
 
+    // Phone numbers may be shared by multiple accounts. Email remains the
+    // unique account identifier when supplied.
     const cleanPhone = dto.phone?.trim();
-    if (cleanPhone) {
-      const existingPhone = await this.userRepository.findByPhone(cleanPhone);
-      if (existingPhone) {
-        throw new ConflictError(`User with phone number '${cleanPhone}' already exists.`);
-      }
-    }
 
     const passwordHash = await this.passwordHasher.hash(dto.password);
     const userId = IdGenerator.generate();
@@ -835,13 +831,9 @@ export class AuthUseCases {
       }
     }
 
+    // Phone numbers may be shared by multiple accounts. Email remains the
+    // unique account identifier when supplied.
     const cleanPhone = dto.phone?.trim();
-    if (cleanPhone) {
-      const existingPhone = await this.userRepository.findByPhone(cleanPhone);
-      if (existingPhone) {
-        throw new ConflictError(`User with phone number '${cleanPhone}' already exists.`);
-      }
-    }
 
     let initialPassword = dto.password?.trim();
     if (!initialPassword) {

@@ -141,41 +141,19 @@ export class TeacherUseCases {
     const cleanPhone = dto.phone?.trim();
 
     let existingUserByEmail: User | null = null;
-    let existingUserByPhone: User | null = null;
-
     if (cleanEmail) {
       existingUserByEmail = await this.userRepository.findByEmail(cleanEmail);
     }
 
-    if (cleanPhone) {
-      existingUserByPhone = await this.userRepository.findByPhone(cleanPhone);
-      if (!existingUserByPhone) {
-        const allUsers = await this.userRepository.findAll();
-        existingUserByPhone = allUsers.find(u => PhoneUtils.areMatches(u.phone, cleanPhone)) || null;
-      }
-      if (!existingUserByPhone && this.guardianRepository) {
-        const guardian = await this.guardianRepository.findByPhone(cleanPhone);
-        if (guardian?.userId) {
-          existingUserByPhone = await this.userRepository.findById(guardian.userId);
-        }
-      }
-    }
-
-    // If both email and phone matched different users, that is a true conflict
-    if (existingUserByEmail && existingUserByPhone && existingUserByEmail.id !== existingUserByPhone.id) {
-      throw new ConflictError(`A user with email '${dto.email}' and another user with phone number '${cleanPhone}' already exist.`);
-    }
-
-    const existingUser = existingUserByEmail || existingUserByPhone;
+    // A phone number may be shared by multiple staff members or family members.
+    // Email remains the account identity when supplied; do not merge or reject
+    // a new account solely because its phone matches an existing user.
+    const existingUser = existingUserByEmail;
     const isParentAccount = existingUser && (existingUser.role === UserRole.GUARDIAN || existingUser.role === UserRole.PARENT);
 
     // If existing user is NOT a parent, then it's a conflict
     if (existingUserByEmail && !isParentAccount) {
       throw new ConflictError(`User with email '${dto.email}' already exists.`);
-    }
-
-    if (existingUserByPhone && !isParentAccount) {
-      throw new ConflictError(`User with phone number '${cleanPhone}' already exists.`);
     }
 
     if (isParentAccount && existingUser) {

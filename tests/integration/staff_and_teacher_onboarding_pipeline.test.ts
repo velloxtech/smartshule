@@ -925,7 +925,7 @@ describe('Staff and Teacher Onboarding & Editing Pipeline (Generic & Resilient)'
       expect(stubUser).toBeNull();
     });
 
-    it('Step 4: Rejects onboarding if phone belongs to an existing staff member who is NOT a parent', async () => {
+    it('Step 4: Allows onboarding another account when the phone belongs to existing staff', async () => {
       // +254700000001 belongs to Arthur Pendelton (SCHOOL_ADMIN)
       const conflictRes = await request(app)
         .post('/api/v1/teachers')
@@ -939,8 +939,10 @@ describe('Staff and Teacher Onboarding & Editing Pipeline (Generic & Resilient)'
           schoolId: TEST_SCHOOL_ID
         });
 
-      expect(conflictRes.status).toBe(409);
-      expect(conflictRes.body.message).toContain("User with phone number '+254700000001' already exists.");
+      expect(conflictRes.status).toBe(201);
+      expect(conflictRes.body.success).toBe(true);
+      expect(conflictRes.body.data.user.phone).toBe('+254700000001');
+      expect(conflictRes.body.data.user.role).toBe('TEACHER');
     });
   });
 });
