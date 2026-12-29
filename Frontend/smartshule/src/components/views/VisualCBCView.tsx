@@ -102,8 +102,10 @@ export const VisualCBCView: React.FC = () => {
 
   // Filters for Main Views
   const [helpStudentFilter, setHelpStudentFilter] = useState<string>('ALL');
+  const [helpClassFilter, setHelpClassFilter] = useState<string>('ALL');
   const [helpStatusFilter, setHelpStatusFilter] = useState<string>('ALL');
   const [galleryStudentFilter, setGalleryStudentFilter] = useState<string>('ALL');
+  const [galleryClassFilter, setGalleryClassFilter] = useState<string>('ALL');
   const [galleryCompetencyFilter, setGalleryCompetencyFilter] = useState<string>('ALL');
   const [galleryRatingFilter, setGalleryRatingFilter] = useState<string>('ALL');
 
@@ -111,6 +113,7 @@ export const VisualCBCView: React.FC = () => {
   const [viewingImage, setViewingImage] = useState<{ url: string; title: string } | null>(null);
 
   const availableLearningAreas = learningAreas && learningAreas.length > 0 ? learningAreas : DEFAULT_CBC_LEARNING_AREAS;
+  const classOptions: string[] = Array.from(new Set<string>(students.map(student => String(student.grade || '')).filter((grade): grade is string => Boolean(grade)))).sort((a, b) => a.localeCompare(b));
 
   const loadData = async () => {
     setLoading(true);
@@ -339,12 +342,14 @@ export const VisualCBCView: React.FC = () => {
   // Filtered Lists for Display
   const filteredHelpRequests = helpRequests.filter((req) => {
     if (helpStudentFilter !== 'ALL' && req.studentId !== helpStudentFilter) return false;
+    if (helpClassFilter !== 'ALL' && students.find(student => student.id === req.studentId)?.grade !== helpClassFilter) return false;
     if (helpStatusFilter !== 'ALL' && req.status !== helpStatusFilter) return false;
     return true;
   });
 
   const filteredProgressPhotos = progressPhotos.filter((photo) => {
     if (galleryStudentFilter !== 'ALL' && photo.studentId !== galleryStudentFilter) return false;
+    if (galleryClassFilter !== 'ALL' && students.find(student => student.id === photo.studentId)?.grade !== galleryClassFilter) return false;
     const comp = photo.competencyDomain || (photo as any).competencyTag;
     if (galleryCompetencyFilter !== 'ALL' && comp !== galleryCompetencyFilter) return false;
     if (galleryRatingFilter !== 'ALL' && photo.rating !== galleryRatingFilter) return false;
@@ -439,6 +444,13 @@ export const VisualCBCView: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-2">
+              <label className="text-[11px] font-semibold text-on-surface-variant">Class:</label>
+              <select value={helpClassFilter} onChange={(e) => { setHelpClassFilter(e.target.value); setHelpStudentFilter('ALL'); }} className="px-2.5 py-1.5 bg-surface-container-low border border-outline-variant/40 rounded-lg text-xs font-semibold text-on-surface focus:outline-primary cursor-pointer">
+                <option value="ALL">All Classes ({classOptions.length})</option>
+                {classOptions.map(className => <option key={className} value={className}>{className}</option>)}
+              </select>
+            </div>
+            <div className="flex items-center gap-2">
               <label className="text-[11px] font-semibold text-on-surface-variant">Learner:</label>
               <select
                 value={helpStudentFilter}
@@ -446,7 +458,7 @@ export const VisualCBCView: React.FC = () => {
                 className="px-2.5 py-1.5 bg-surface-container-low border border-outline-variant/40 rounded-lg text-xs font-semibold text-on-surface focus:outline-primary cursor-pointer"
               >
                 <option value="ALL">All Learners ({students.length})</option>
-                {students.map((s) => (
+                {students.filter(s => helpClassFilter === 'ALL' || s.grade === helpClassFilter).map((s) => (
                   <option key={s.id} value={s.id}>{s.name} ({s.admNo})</option>
                 ))}
               </select>
@@ -465,9 +477,9 @@ export const VisualCBCView: React.FC = () => {
               </select>
             </div>
 
-            {(helpStudentFilter !== 'ALL' || helpStatusFilter !== 'ALL') && (
+            {(helpClassFilter !== 'ALL' || helpStudentFilter !== 'ALL' || helpStatusFilter !== 'ALL') && (
               <button
-                onClick={() => { setHelpStudentFilter('ALL'); setHelpStatusFilter('ALL'); }}
+                onClick={() => { setHelpClassFilter('ALL'); setHelpStudentFilter('ALL'); setHelpStatusFilter('ALL'); }}
                 className="text-[11px] text-primary font-bold hover:underline cursor-pointer ml-auto"
               >
                 Reset Filters
@@ -615,6 +627,13 @@ export const VisualCBCView: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-2">
+              <label className="text-[11px] font-semibold text-on-surface-variant">Class:</label>
+              <select value={galleryClassFilter} onChange={(e) => { setGalleryClassFilter(e.target.value); setGalleryStudentFilter('ALL'); }} className="px-2.5 py-1.5 bg-surface-container-low border border-outline-variant/40 rounded-lg text-xs font-semibold text-on-surface focus:outline-primary cursor-pointer">
+                <option value="ALL">All Classes ({classOptions.length})</option>
+                {classOptions.map(className => <option key={className} value={className}>{className}</option>)}
+              </select>
+            </div>
+            <div className="flex items-center gap-2">
               <label className="text-[11px] font-semibold text-on-surface-variant">Learner:</label>
               <select
                 value={galleryStudentFilter}
@@ -622,7 +641,7 @@ export const VisualCBCView: React.FC = () => {
                 className="px-2.5 py-1.5 bg-surface-container-low border border-outline-variant/40 rounded-lg text-xs font-semibold text-on-surface focus:outline-primary cursor-pointer"
               >
                 <option value="ALL">All Learners ({students.length})</option>
-                {students.map((s) => (
+                {students.filter(s => galleryClassFilter === 'ALL' || s.grade === galleryClassFilter).map((s) => (
                   <option key={s.id} value={s.id}>{s.name} ({s.admNo})</option>
                 ))}
               </select>
@@ -661,9 +680,9 @@ export const VisualCBCView: React.FC = () => {
               </select>
             </div>
 
-            {(galleryStudentFilter !== 'ALL' || galleryCompetencyFilter !== 'ALL' || galleryRatingFilter !== 'ALL') && (
+            {(galleryClassFilter !== 'ALL' || galleryStudentFilter !== 'ALL' || galleryCompetencyFilter !== 'ALL' || galleryRatingFilter !== 'ALL') && (
               <button
-                onClick={() => { setGalleryStudentFilter('ALL'); setGalleryCompetencyFilter('ALL'); setGalleryRatingFilter('ALL'); }}
+                onClick={() => { setGalleryClassFilter('ALL'); setGalleryStudentFilter('ALL'); setGalleryCompetencyFilter('ALL'); setGalleryRatingFilter('ALL'); }}
                 className="text-[11px] text-primary font-bold hover:underline cursor-pointer ml-auto"
               >
                 Reset Filters
