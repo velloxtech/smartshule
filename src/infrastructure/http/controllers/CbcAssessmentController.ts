@@ -39,7 +39,7 @@ export const CreateSubStrandSchema = z.object({
   strandId: z.string().min(1),
   code: z.string().min(1),
   title: z.string().min(1),
-  specificLearningOutcomes: z.array(z.string()).min(1),
+  specificLearningOutcomes: z.array(z.string()).optional(),
   suggestedExperiences: z.array(z.string()).optional()
 });
 

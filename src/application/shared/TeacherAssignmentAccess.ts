@@ -8,9 +8,9 @@ export const sameTerm = (a: string, b: string) => a.replace(/-t([1-3])$/, '-$1')
 export const matchesTeachingCohort = (a: {classRoomId?: string; streamId?: string}, classId: string, streamId?: string) =>
   (a.classRoomId === classId || (!a.classRoomId && Boolean(a.streamId) && a.streamId === streamId))
   && (!a.streamId || Boolean(streamId && a.streamId === streamId));
-/** Grades 1–3 class teachers teach every learning area in their own assigned cohort. */
+/** Pre-primary and Grades 1–3 class teachers teach every learning area in their own assigned cohort. */
 export const teachesAllLowerPrimaryAreas = (gradeLevel: string, duties: {classRoomId?: string; streamId?: string}[], classId: string, streamId?: string) =>
-  ['GRADE_1', 'GRADE_2', 'GRADE_3'].includes(gradeLevel) && duties.some(duty => matchesTeachingCohort(duty, classId, streamId));
+  ['PLAYGROUP', 'PP1', 'PP2', 'GRADE_1', 'GRADE_2', 'GRADE_3'].includes(gradeLevel) && duties.some(duty => matchesTeachingCohort(duty, classId, streamId));
 const supervisors = ['SUPER_ADMIN','ADMIN','SCHOOL_ADMIN','HEAD_TEACHER','DEPUTY_HEAD_TEACHER','CURRICULUM_TEACHER'];
 export class TeacherAssignmentAccess {
   constructor(private academic: IAcademicRepository, private teachers: ITeacherRepository) {}
@@ -87,7 +87,7 @@ export class TeacherAssignmentAccess {
     if (!area || (actor.schoolId && area.schoolId !== actor.schoolId)) throw new ForbiddenError('Learning area access denied.');
     if (supervisors.includes(actor.role)) return;
     if (!actor.schoolId || (gradeLevel && gradeLevel !== area.gradeLevel) || !(await this.editableLearningAreaIds(actor)).includes(learningAreaId)) {
-      throw new ForbiddenError('Only an assigned subject teacher or the lower-primary class teacher can edit this subject’s strands and sub-strands.');
+      throw new ForbiddenError('Only an assigned subject teacher or the class teacher for Playgroup through Grade 3 can edit this subject’s strands and sub-strands.');
     }
   }
   async assertSubjectTeaching(actor: AcademicActor, scope: TeachingScope) {
@@ -101,7 +101,7 @@ export class TeacherAssignmentAccess {
       && a.learningAreaId === scope.learningAreaId
       && (a.classRoomId === classId || (!a.classRoomId && a.streamId === scope.streamId))
       && (!a.streamId || a.streamId === scope.streamId));
-    if (!permitted) throw new ForbiddenError('Only the assigned subject teacher or the lower-primary class teacher can plan this learning area. Other class-teacher coverage access is view only.');
+    if (!permitted) throw new ForbiddenError('Only the assigned subject teacher or the class teacher for Playgroup through Grade 3 can plan this learning area. Other class-teacher coverage access is view only.');
   }
   async assert(actor: AcademicActor, scope: TeachingScope, privateWork = false) {
     if (!actor?.schoolId || (scope.schoolId && scope.schoolId !== actor.schoolId)) throw new ForbiddenError('School access denied.');

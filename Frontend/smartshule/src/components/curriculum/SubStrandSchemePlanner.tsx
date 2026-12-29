@@ -153,7 +153,7 @@ export function SubStrandSchemePlanner({ scope, area, className, streamName, ter
         {scheme.reviewRemarks && <p className="rounded-xl bg-surface-container-low p-3 text-sm">Reviewer comments: {scheme.reviewRemarks}</p>}
         <section className="ui-editor-panel" aria-label="Sub-strand pacing">
           <label className="block text-sm font-semibold">Sub-strand<select aria-label="Scheme sub-strand" className="ui-field mt-1" value={currentGroup?.id || ''} disabled={busy} onChange={event => chooseSubStrand(event.target.value)}>{groups.map(group => <option key={group.id} value={group.id}>{group.title}</option>)}</select></label>
-          <p className="text-sm text-on-surface-variant">Add sessions when learners need more time. Existing teaching history is retained.</p>
+          <p className="text-sm text-on-surface-variant">Add sessions when learners need more time. Give each session its own specific learning outcomes in the lesson editor; outcomes can differ from one lesson to the next. Existing teaching history is retained.</p>
           <p className="text-sm"><strong>{currentGroup?.title}</strong> · {lessons.length} teaching sessions · {currentGroup?.estimate || 0} initially estimated · {lessons.filter((lesson: any) => lesson.statuses?.taught).length} taught</p>
           {editable && <button className="ui-button" disabled={busy || dirty} onClick={() => { setContinuing(!continuing); setNextSlot(continuationSlots[0]?.id || ''); setPacingReason(''); }}>Continue this sub-strand</button>}
           {continuing && <div className="space-y-3 border-t border-outline-variant/30 pt-3">

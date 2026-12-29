@@ -87,7 +87,7 @@ export interface CreateSubStrandDTO {
   strandId: string;
   code: string;
   title: string;
-  specificLearningOutcomes: string[];
+  specificLearningOutcomes?: string[];
   suggestedExperiences?: string[];
 }
 
@@ -272,7 +272,7 @@ export class CBCAssessmentUseCases {
       return dup.toJSON();
     }
 
-    const subStrand = SubStrand.create(dto, IdGenerator.generate());
+    const subStrand = SubStrand.create({...dto, specificLearningOutcomes: dto.specificLearningOutcomes || []}, IdGenerator.generate());
     await this.CBCRepository.saveSubStrand(subStrand);
     return subStrand.toJSON();
   }

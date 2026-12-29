@@ -9,8 +9,8 @@ interface AuthContextType {
   token: string | null;
   isLoading: boolean;
   isAuthenticated: boolean;
-  activeViewMode: 'STAFF' | 'PARENT' | 'CURRICULUM_TEACHER';
-  setActiveViewMode: (mode: 'STAFF' | 'PARENT' | 'CURRICULUM_TEACHER') => void;
+  activeViewMode: 'STAFF' | 'TEACHER' | 'PARENT' | 'CURRICULUM_TEACHER';
+  setActiveViewMode: (mode: 'STAFF' | 'TEACHER' | 'PARENT' | 'CURRICULUM_TEACHER') => void;
   isStaffWithChildren: boolean;
   enrolledChildrenCount: number;
   login: (email: string, password: string) => Promise<boolean>;
@@ -28,7 +28,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [token, setToken] = useState<string | null>(()=>safeStorage.getItem('smartshule_token'));
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeViewMode, setActiveViewModeState] = useState<'STAFF' | 'PARENT' | 'CURRICULUM_TEACHER'>('STAFF');
+  const [activeViewMode, setActiveViewModeState] = useState<'STAFF' | 'TEACHER' | 'PARENT' | 'CURRICULUM_TEACHER'>('STAFF');
 
   const isStaffRole = user?.role && ![UserRole.PARENT, UserRole.GUARDIAN, UserRole.STUDENT].includes(user.role);
   // Only staff/teachers who the system has explicitly recognised as having an admitted/enrolled child in the school
@@ -38,6 +38,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
   const isStaffWithChildren = Boolean(isStaffRole && hasEnrolledChildren);
   const hasCurriculumRole = user?.additionalRoles?.includes(UserRole.CURRICULUM_TEACHER) || user?.role === UserRole.CURRICULUM_TEACHER;
+  const hasTeacherWorkspace = user?.role === UserRole.HEAD_TEACHER;
 
   const enrolledChildrenCount = user?.enrolledChildIds?.length || (hasEnrolledChildren ? 1 : 0);
 
@@ -56,8 +57,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [hasCurriculumRole, activeViewMode]);
 
-  const setActiveViewMode = (mode: 'STAFF' | 'PARENT' | 'CURRICULUM_TEACHER') => {
+  useEffect(() => {
+    if (!hasTeacherWorkspace && activeViewMode === 'TEACHER') {
+      setActiveViewModeState('STAFF');
+      setApiPortalView('STAFF');
+    }
+  }, [hasTeacherWorkspace, activeViewMode]);
+
+  const setActiveViewMode = (mode: 'STAFF' | 'TEACHER' | 'PARENT' | 'CURRICULUM_TEACHER') => {
     const next = mode === 'PARENT' ? (isStaffWithChildren ? 'PARENT' : 'STAFF')
+      : mode === 'TEACHER' ? (hasTeacherWorkspace ? 'TEACHER' : 'STAFF')
       : mode === 'CURRICULUM_TEACHER' ? (hasCurriculumRole ? 'CURRICULUM_TEACHER' : 'STAFF') : 'STAFF';
     setApiPortalView(next);
     setActiveViewModeState(next);

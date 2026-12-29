@@ -269,7 +269,7 @@ export function captureApiRequestScope(): () => boolean {
   return () => generation === requestGeneration;
 }
 
-export function setApiPortalView(mode: 'STAFF' | 'PARENT' | 'CURRICULUM_TEACHER') {
+export function setApiPortalView(mode: 'STAFF' | 'TEACHER' | 'PARENT' | 'CURRICULUM_TEACHER') {
   const previous = safeStorage.getItem('smartshule_active_view_mode') || 'STAFF';
   safeStorage.setItem('smartshule_active_view_mode', mode);
   if (previous !== mode) resetApiRequestScope();
@@ -1491,7 +1491,7 @@ const coreApiService = {
     strandId: string;
     code: string;
     title: string;
-    specificLearningOutcomes: string[];
+    specificLearningOutcomes?: string[];
     suggestedExperiences?: string[];
   }): Promise<ApiResponse<BackendSubStrand>> => {
     return apiFetch<ApiResponse<BackendSubStrand>>('/CBC/sub-strands', {

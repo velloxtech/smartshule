@@ -32,6 +32,11 @@ async function authenticatedActor(req: AuthenticatedRequest, tokenService: IAuth
   if (requestedView === 'PARENT' && payload.role !== UserRole.STUDENT) {
     return {...payload,role:UserRole.PARENT,additionalRoles:[]};
   }
+  // Headteachers retain their official account as the default view. When they
+  // switch to their classroom workspace, apply the same API permissions as a teacher.
+  if (requestedView === 'TEACHER' && payload.role === UserRole.HEAD_TEACHER) {
+    return {...payload,role:UserRole.TEACHER,additionalRoles:[]};
+  }
   if (requestedView === 'CURRICULUM_TEACHER' && additionalRoles.includes(UserRole.CURRICULUM_TEACHER)) {
     return {...payload,role:UserRole.CURRICULUM_TEACHER,additionalRoles};
   }

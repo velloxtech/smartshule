@@ -307,12 +307,6 @@ export const StrandsView: React.FC = () => {
     setIsSubmitting(true);
 
     const outcomesArray = editOutcomesText.split('\n').map(o => o.trim()).filter(o => o.length > 0);
-    if (outcomesArray.length === 0) {
-      alert('Please enter at least one learning outcome.');
-      setIsSubmitting(false);
-      return;
-    }
-
     try {
       const res = await apiService.updateSubStrand(editingSubStrand.id, {
         code: editSubCode,
@@ -320,7 +314,7 @@ export const StrandsView: React.FC = () => {
         specificLearningOutcomes: outcomesArray,
       });
       if (res.success) {
-        setSaveMessage('Sub-strand and outcomes saved.');
+        setSaveMessage('Sub-strand saved. Scheme lesson outcomes can be added separately.');
         setIsEditSubStrandOpen(false);
         setEditingSubStrand(null);
         loadStrands(selectedAreaId, selectedGrade);
@@ -338,12 +332,6 @@ export const StrandsView: React.FC = () => {
     setIsSubmitting(true);
 
     const outcomesArray = outcomesText.split('\n').map(o => o.trim()).filter(o => o.length > 0);
-    if (outcomesArray.length === 0) {
-      alert('Please enter at least one learning outcome.');
-      setIsSubmitting(false);
-      return;
-    }
-
     try {
       const res = await apiService.createSubStrand({
         strandId: selectedStrandId,
@@ -352,7 +340,7 @@ export const StrandsView: React.FC = () => {
         specificLearningOutcomes: outcomesArray,
       });
       if (res.success) {
-        setSaveMessage('Sub-strand and outcomes saved.');
+        setSaveMessage('Sub-strand saved. Scheme lesson outcomes can be added separately.');
         setIsAddSubStrandOpen(false);
         loadStrands(selectedAreaId, selectedGrade);
       }
@@ -585,7 +573,7 @@ export const StrandsView: React.FC = () => {
           <div role="dialog" aria-modal="true" aria-label="Add sub-strand and outcomes" className="ui-dialog max-w-2xl">
             <div className="ui-dialog-header">
               <div>
-                <h3 className="text-lg font-bold">Add Sub-strand &amp; Outcomes</h3>
+                <h3 className="text-lg font-bold">Add Sub-strand</h3>
                 <p className="text-[10px] text-on-surface-variant">Strand: {currentStrand?.title}</p>
               </div>
               <button aria-label="Close" title="Close" onClick={() => setIsAddSubStrandOpen(false)} className="ui-button"><span className="material-symbols-outlined text-[20px]">close</span></button>
@@ -602,8 +590,8 @@ export const StrandsView: React.FC = () => {
                 </div>
               </div>
               <div>
-                <label className="mb-1 block text-sm font-semibold text-on-surface">Specific Learning Outcomes (One per line)</label>
-                <textarea rows={4} required value={outcomesText} onChange={(e) => setOutcomesText(e.target.value)} placeholder="e.g. Count whole numbers up to 100&#10;Identify place value of digits" className="ui-field" />
+                <label className="mb-1 block text-sm font-semibold text-on-surface">General learning outcomes (optional)</label>
+                <textarea rows={4} value={outcomesText} onChange={(e) => setOutcomesText(e.target.value)} placeholder="Optional curriculum-level outcomes, one per line. Add lesson-specific outcomes in the scheme of work." className="ui-field" />
               </div>
               <div className="pt-2 flex items-center justify-end gap-2 border-t border-outline-variant/20">
                 <button type="button" onClick={() => setIsAddSubStrandOpen(false)} className="px-4 py-2 font-medium hover:bg-surface-container rounded-lg cursor-pointer">Cancel</button>
@@ -620,7 +608,7 @@ export const StrandsView: React.FC = () => {
           <div role="dialog" aria-modal="true" aria-label="Edit sub-strand and outcomes" className="ui-dialog max-w-2xl">
             <div className="ui-dialog-header">
               <div>
-                <h3 className="text-lg font-bold">Edit Sub-strand &amp; Outcomes</h3>
+                <h3 className="text-lg font-bold">Edit Sub-strand</h3>
                 <p className="text-[10px] text-on-surface-variant">Strand: {currentStrand?.title}</p>
               </div>
               <button aria-label="Close" title="Close" onClick={() => setIsEditSubStrandOpen(false)} className="ui-button"><span className="material-symbols-outlined text-[20px]">close</span></button>
@@ -637,8 +625,8 @@ export const StrandsView: React.FC = () => {
                 </div>
               </div>
               <div>
-                <label className="mb-1 block text-sm font-semibold text-on-surface">Specific Learning Outcomes (One per line)</label>
-                <textarea rows={4} required value={editOutcomesText} onChange={(e) => setEditOutcomesText(e.target.value)} className="ui-field" />
+                <label className="mb-1 block text-sm font-semibold text-on-surface">General learning outcomes (optional)</label>
+                <textarea rows={4} value={editOutcomesText} onChange={(e) => setEditOutcomesText(e.target.value)} placeholder="Optional curriculum-level outcomes. Lesson-specific outcomes are entered in each scheme lesson." className="ui-field" />
               </div>
               <div className="pt-2 flex items-center justify-end gap-2 border-t border-outline-variant/20">
                 <button type="button" onClick={() => setIsEditSubStrandOpen(false)} className="px-4 py-2 font-medium hover:bg-surface-container rounded-lg cursor-pointer">Cancel</button>
