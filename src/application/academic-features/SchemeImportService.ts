@@ -11,6 +11,7 @@ import { IAcademicRepository } from '../../core/ports/repositories/IAcademicRepo
 import { ISchemeOfWorkRepository } from '../../core/ports/repositories/ISchemeOfWorkRepository';
 import { SchemeOfWork,SchemeOfWorkEntry,SchemeStatus,TermAllocation } from '../../core/domain/curriculum-plan/SchemeOfWork';
 import { ConflictError,ForbiddenError,NotFoundError,ValidationError } from '../../core/domain/shared/Errors';
+import { extractSchemePdf } from './SchemePdfExtraction';
 import type { ExtractedSchemeDocument } from './SchemeDocumentParser';
 import { GeminiService } from '../../infrastructure/services/GeminiService';
 
@@ -88,18 +89,16 @@ export class SchemeImportService {
   if(!bytes.length||bytes.length>15*1024*1024)throw new ValidationError('The source document must be between 1 byte and 15 MB.');
   const extension=path.extname(name).toLowerCase();
   if(!['.pdf','.docx','.xlsx','.csv'].includes(extension))throw new ValidationError('Use a PDF, DOCX, XLSX or CSV source document.');
-  if(!this.gemini.isConfigured())throw new ValidationError('Gemini scheme scanning is not configured. Set GEMINI_API_KEY in the server environment before importing.');
-  if(extension==='.pdf'&&bytes.length>14*1024*1024)throw new ValidationError('PDFs sent to Gemini must be 14 MB or smaller. Split this PDF and retry.');
+  if(extension==='.pdf'&&bytes.length>15*1024*1024)throw new ValidationError('PDFs must be 15 MB or smaller. Split this PDF and retry.');
   if(extension==='.pdf'&&bytes.subarray(0,5).toString()!=='%PDF-')throw new ValidationError('The file contents do not match the PDF extension.');
   if(['.docx','.xlsx'].includes(extension)&&!bytes.subarray(0,4).equals(Buffer.from([80,75,3,4])))throw new ValidationError('The file contents do not match the Office document extension.');
   if(extension==='.csv'&&(bytes.includes(0)||bytes.toString('utf8').includes('\ufffd')))throw new ValidationError('CSV must be valid UTF-8 text.');
   const sha256=createHash('sha256').update(bytes).digest('hex');
   const id=createHash('sha256').update(JSON.stringify([actor.schoolId,actor.userId,sha256,scope.academicYearId,scope.classRoomId,scope.streamId||'',scope.learningAreaId])).digest('hex');
   const existing=await this.access.repository.get(actor.schoolId!,'import:'+id);if(existing)return {...existing,validation:await this.validate(actor,scope,existing.data.rows,existing.data.committedSourceRows||[])};
-  const mimeType=extension==='.pdf'?'application/pdf':extension==='.docx'?'application/vnd.openxmlformats-officedocument.wordprocessingml.document':extension==='.xlsx'?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'text/csv';
   const source=extension==='.pdf'
-   ?await this.gemini.scanSchemeDocument({name,mimeType,bytes})
-   :await this.gemini.scanSchemeDocument({name,mimeType,extractedText:(await extractSchemeOffThread(name,bytes)).text});
+   ?await extractSchemePdf(bytes)
+   :await extractSchemeOffThread(name,bytes);
   let rows:ImportLesson[]=[];try{const pacing=assignProvisionalWeeklyPacing(mapSchemeTables(source,mapping));rows=pacing.rows;if(pacing.assigned)source.warnings.push(`${pacing.assigned} lesson(s) without complete week/lesson positions were provisionally paced at five lessons per week. Adjust the draft if your school uses four lessons per week.`);}catch(error){if(!(error instanceof ValidationError))throw error;source.warnings.push(error.message);}
   const detected={academicYears:[...new Set(source.text.match(/\b20\d{2}\b/g)||[])],grades:[...new Set([...source.text.matchAll(/\b(?:grade\s*[1-9]|pp\s*[12])\b/gi)].map(match=>match[0]))],learningAreas:(await this.academic.findAllLearningAreas({schoolId:actor.schoolId})).filter(area=>source.text.toLowerCase().includes(area.name.toLowerCase())).map(area=>({id:area.id,name:area.name})),termNumbers:[...new Set(rows.map(row=>row.termNumber).filter(Boolean))]};
   const document={id:'import:'+id,schoolId:actor.schoolId!,kind:'IMPORT' as const,revision:1,data:{ownerId:actor.userId,fileName:path.basename(name).replace(/[\r\n\x00-\x1f]/g,'').slice(0,160),fileSha256:sha256,scope,source,detected,rows,mapping,status:'PREVIEW',createdAt:new Date().toISOString(),schemeIds:[]}};

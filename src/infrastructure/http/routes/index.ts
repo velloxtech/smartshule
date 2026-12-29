@@ -271,6 +271,7 @@ import { StudentSponsorshipController } from '../controllers/StudentSponsorshipC
 import { SignatureController } from '../controllers/SignatureController';
 import { ParentConsentController } from '../controllers/ParentConsentController';
 import { SystemEnhancementController, ScholarshipSchema, PayerSchema, RouteSchema, MpesaSchema, ReviewSchema, AdmissionApplicationSchema, RestrictionSchema, ComplianceDocumentSchema } from '../controllers/SystemEnhancementController';
+import { EmployeeRegistryController, EmployeeDraftSchema, ComplianceDraftSchema } from '../controllers/EmployeeRegistryController';
 
 export function createApiRouter(container: AppContainer): Router {
   const router = Router();
@@ -368,6 +369,22 @@ export function createApiRouter(container: AppContainer): Router {
   const signatureController = new SignatureController(container.signatureUseCases);
   const parentConsentController = new ParentConsentController(container.parentConsentUseCases);
   const enhancementController = new SystemEnhancementController(container.systemEnhancementUseCases);
+  if (container.employeeRegistryService) {
+    const employeeController = new EmployeeRegistryController(container.employeeRegistryService);
+    const employeeRouter = Router();
+    employeeRouter.use((_req,res,next)=>{res.setHeader('Cache-Control','private, no-store');next();});
+    employeeRouter.use(authMiddleware, requireRoles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.HEAD_TEACHER));
+    employeeRouter.get('/', employeeController.list);
+    const hrSensitiveRoles = requireRoles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.HR_ADMIN);
+    employeeRouter.get('/candidates', hrSensitiveRoles, employeeController.candidates);
+    employeeRouter.get('/compliance', hrSensitiveRoles, employeeController.compliance);
+    employeeRouter.post('/compliance', hrSensitiveRoles, validateBody(ComplianceDraftSchema), employeeController.createCompliance);
+    employeeRouter.put('/compliance/:id', hrSensitiveRoles, validateBody(ComplianceDraftSchema), employeeController.updateCompliance);
+    employeeRouter.get('/:id', hrSensitiveRoles, employeeController.get);
+    employeeRouter.post('/', hrSensitiveRoles, validateBody(EmployeeDraftSchema), employeeController.create);
+    employeeRouter.put('/:id', hrSensitiveRoles, validateBody(EmployeeDraftSchema), employeeController.update);
+    router.use('/hr/employees', employeeRouter);
+  }
 
   // Additive IABMS enhancement APIs. All school-scoped writes are backend validated.
   const enhancementRouter = Router();

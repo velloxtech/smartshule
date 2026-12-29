@@ -728,8 +728,7 @@ export function WebSyllabusCoveragePlanView({
                 onNavigateTab={onNavigateTab}
               />
             ) : (
-              <Planner
-                key={`${contextKey}:${curriculumRevision}`}
+              <React.Fragment key={`${contextKey}:${curriculumRevision}`}><Planner
                 onNavigateTab={onNavigateTab}
                 presentation="web"
                 onDirtyChange={setPlanDirty}
@@ -749,7 +748,7 @@ export function WebSyllabusCoveragePlanView({
                 }
                 termName={terms.find((t) => t.id === term)?.name || ''}
                 onRefresh={load}
-              />
+              /></React.Fragment>
             )}
           </>
         )}

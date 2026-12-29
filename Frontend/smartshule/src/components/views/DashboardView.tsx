@@ -519,7 +519,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const academicChartClasses = useMemo(() => {
     const classesById = new Map<string, string>();
     classPerformanceSeries.forEach(series => {
-      Object.entries(series.byClassId).forEach(([classRoomId, result]) => classesById.set(classRoomId, result.className));
+      Object.entries(series.byClassId).forEach(([classRoomId, result]) => classesById.set(classRoomId, (result as { className: string }).className));
     });
     const ordered = availableClasses
       .filter(classroom => classesById.has(classroom.id))

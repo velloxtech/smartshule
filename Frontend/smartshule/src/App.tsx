@@ -78,6 +78,7 @@ const StandaloneArchivedRecordsPage = lazy(() => import('./components/views/Stan
 const LibraryView = lazy(() => import('./components/views/LibraryView').then(m => ({ default: m.LibraryView })));
 const AnnouncementsView = lazy(() => import('./components/views/AnnouncementsView').then(m => ({ default: m.AnnouncementsView })));
 const StaffLeaveView = lazy(() => import('./components/views/StaffLeaveView').then(m=>({default:m.StaffLeaveView})));
+const EmployeeRegistryView = lazy(() => import('./components/views/EmployeeRegistryView').then(m=>({default:m.EmployeeRegistryView})));
 const PayrollManagementView = lazy(() => import('./components/views/PayrollManagementView').then(m => ({ default: m.PayrollManagementView })));
 const ClinicManagementView = lazy(() => import('./components/views/ClinicManagementView').then(m => ({ default: m.ClinicManagementView })));
 const InventoryManagementView = lazy(() => import('./components/views/InventoryManagementView').then(m => ({ default: m.InventoryManagementView })));
@@ -838,7 +839,7 @@ export default function App() {
       type: 'report',
       icon: 'person_add',
       title: `Staff Onboarded: ${newT.name}`,
-      description: `Role: ${newT.role} · Emp #: ${newT.employeeNumber} · TSC: ${newT.tscNumber} · Class: ${newT.assignedClass}`,
+      description: `Role: ${newT.role} · Emp #: ${newT.employeeNumber} · TSC: ${newT.tscNumber} · Class: ${newT.assignedClass}${newTeacherData.employeeProfileError ? ` · HR profile needs follow-up: ${newTeacherData.employeeProfileError}` : ''}`,
       timestamp: 'Just now',
       badgeColor: 'bg-success text-white',
     };
@@ -1509,6 +1510,7 @@ export default function App() {
           {(currentTab === 'financial-reports' || currentTab === 'capitation-income') && <FinancialReportsView />}
           {currentTab === 'payroll' && <PayrollManagementView onOpenLeave={()=>setCurrentTab('staff-leave')} />}
           {currentTab === 'staff-leave' && <StaffLeaveView />}
+          {currentTab === 'employee-registry' && <EmployeeRegistryView />}
 
           {currentTab === 'ediary' && <EDiaryView />}
 

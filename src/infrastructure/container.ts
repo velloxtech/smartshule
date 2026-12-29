@@ -97,6 +97,7 @@ import { InMemorySystemEnhancementRepository } from './database/in-memory/InMemo
 import { SystemEnhancementUseCases } from '../application/system-enhancements/SystemEnhancementUseCases';
 import { InMemoryParentConsentRepository } from './database/in-memory/InMemoryParentConsentRepository';
 import { ParentConsentUseCases } from '../application/consent/ParentConsentUseCases';
+import { EmployeeRegistryService } from '../application/hr/EmployeeRegistryService';
 
 import {
   InMemoryUserRepository,
@@ -195,6 +196,7 @@ export class AppContainer {
   public assessmentToolUseCases!: AssessmentToolUseCases;
   public learnerSupportRepository: ILearnerSupportRepository;
   public learnerSupportUseCases!: LearnerSupportUseCases;
+  public employeeRegistryService?: EmployeeRegistryService;
 
   // Services
   public readonly tokenService = new JwtAuthTokenService();
@@ -310,6 +312,7 @@ export class AppContainer {
     this.systemEnhancementRepository = customRepositories?.systemEnhancementRepository || new InMemorySystemEnhancementRepository();
 
     this.databaseOperations = customRepositories?.databaseOperations;
+    if (this.databaseOperations) this.employeeRegistryService = new EmployeeRegistryService(this.databaseOperations.switchable.current);
     this.initUseCases();
   }
 

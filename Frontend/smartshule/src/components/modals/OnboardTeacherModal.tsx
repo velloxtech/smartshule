@@ -71,6 +71,22 @@ export const OnboardTeacherModal: React.FC<OnboardTeacherModalProps> = ({
   const [nationalId, setNationalId] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('+2547');
+  const [preferredName, setPreferredName] = useState('');
+  const [dateOfBirth, setDateOfBirth] = useState('');
+  const [gender, setGender] = useState('');
+  const [nationality, setNationality] = useState('Kenyan');
+  const [alternatePhone, setAlternatePhone] = useState('');
+  const [residentialAddress, setResidentialAddress] = useState('');
+  const [postalAddress, setPostalAddress] = useState('');
+  const [emergencyName, setEmergencyName] = useState('');
+  const [emergencyRelationship, setEmergencyRelationship] = useState('');
+  const [emergencyPhone, setEmergencyPhone] = useState('');
+  const [educationInstitution, setEducationInstitution] = useState('');
+  const [educationCourse, setEducationCourse] = useState('');
+  const [graduationYear, setGraduationYear] = useState('');
+  const [employmentType, setEmploymentType] = useState('FULL_TIME');
+  const [employmentStartDate, setEmploymentStartDate] = useState('');
+  const [contractEndDate, setContractEndDate] = useState('');
   const [selectedCounty, setSelectedCounty] = useState('Kisumu');
   const [selectedSubCounty, setSelectedSubCounty] = useState('Kisumu West');
 
@@ -332,10 +348,58 @@ export const OnboardTeacherModal: React.FC<OnboardTeacherModalProps> = ({
       const res = await apiService.registerTeacher(payload);
 
       if (res.success && res.data) {
+        const registeredUserId = res.data.user?.id || res.data.userId;
+        const registeredTeacherId = isTeacher ? res.data.id : undefined;
+        let employeeProfileSaved = false;
+        let employeeProfileError = '';
+        if (registeredUserId) {
+          try {
+            const employeeResult = await apiService.createEmployeeDraft({
+              userId: registeredUserId,
+              teacherId: registeredTeacherId,
+              employeeCategory: isTeacher ? 'TEACHING' : (normalizedRole === 'SCHOOL_ADMIN' || normalizedRole === 'ADMIN' ? 'ADMINISTRATIVE' : 'NON_TEACHING'),
+              employmentType: payload.employmentType || 'FULL_TIME',
+              employmentStatus: 'ACTIVE',
+              jobTitle: STAFF_ROLES.find(item => item.value === normalizedRole)?.label || normalizedRole,
+              department: department.trim() || undefined,
+              profileData: {
+                nationalId: nationalId.trim(),
+                personalPhone: cleanPhone,
+                preferredName: preferredName.trim() || undefined,
+                dateOfBirth: dateOfBirth || undefined,
+                gender: gender || undefined,
+                nationality: nationality.trim() || undefined,
+                alternatePhone: alternatePhone.trim() || undefined,
+                residentialAddress: residentialAddress.trim() || undefined,
+                postalAddress: postalAddress.trim() || undefined,
+                emergencyContacts: emergencyName.trim() ? [{ name: emergencyName.trim(), relationship: emergencyRelationship.trim(), phone: emergencyPhone.trim() }] : [],
+                education: educationInstitution.trim() || educationCourse.trim() || graduationYear ? [{ institution: educationInstitution.trim(), course: educationCourse.trim(), graduationYear: graduationYear || undefined, qualification: qualification.trim() }] : [],
+                ...(isTeacher ? { tscNumber: formattedTsc, highestQualification: qualification.trim(), professionalRegistrationStatus: formattedTsc ? 'REQUIRES_VERIFICATION' : 'NOT_PROVIDED', professionalQualifications: qualification.trim(), specialisations: specArray } : {}),
+                county: selectedCounty,
+                subCounty: selectedSubCounty,
+                cbcCertified: CBCCertified,
+                dciClearanceReference: dciClearanceNumber.trim() || undefined,
+                chapterSixPledged: chapterSixPledge,
+                childProtectionPledged: childProtectionPledge,
+              },
+              startDate: employmentStartDate || undefined,
+              contractEndDate: contractEndDate || undefined,
+              completionStatus: 'IN_PROGRESS',
+            });
+            employeeProfileSaved = employeeResult.success;
+            if (!employeeResult.success) employeeProfileError = employeeResult.message || 'Employee profile could not be saved.';
+          } catch (profileError: any) {
+            employeeProfileError = profileError.message || 'Employee profile could not be saved.';
+          }
+        } else {
+          employeeProfileError = 'The account was created, but SmartShule did not return its user reference for the HR profile.';
+        }
         // Attach enriched constitutional metadata
         const enriched = {
           ...res.data,
           role: normalizedRole,
+          employeeProfileSaved,
+          employeeProfileError: employeeProfileError || undefined,
           nationalId: nationalId.trim(),
           county: selectedCounty,
           subCounty: selectedSubCounty,
@@ -403,6 +467,28 @@ export const OnboardTeacherModal: React.FC<OnboardTeacherModalProps> = ({
               </p>
             </div>
           </div>
+
+          <fieldset className="space-y-3 rounded-xl border border-outline-variant/40 bg-surface-container-low p-4">
+            <legend className="px-2 text-xs font-bold uppercase tracking-wider text-primary">HR profile details · save progressively</legend>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <label className="text-xs font-semibold text-on-surface-variant">Preferred name<input value={preferredName} onChange={e=>setPreferredName(e.target.value)} className="mt-1 w-full rounded-lg border border-outline-variant/40 bg-surface p-2.5 text-sm" /></label>
+              <label className="text-xs font-semibold text-on-surface-variant">Date of birth<input type="date" value={dateOfBirth} onChange={e=>setDateOfBirth(e.target.value)} className="mt-1 w-full rounded-lg border border-outline-variant/40 bg-surface p-2.5 text-sm" /></label>
+              <label className="text-xs font-semibold text-on-surface-variant">Gender<select value={gender} onChange={e=>setGender(e.target.value)} className="mt-1 w-full rounded-lg border border-outline-variant/40 bg-surface p-2.5 text-sm"><option value="">Choose / leave blank</option><option value="FEMALE">Female</option><option value="MALE">Male</option><option value="OTHER">Other</option><option value="PREFER_NOT_TO_SAY">Prefer not to say</option></select></label>
+              <label className="text-xs font-semibold text-on-surface-variant">Nationality<input value={nationality} onChange={e=>setNationality(e.target.value)} className="mt-1 w-full rounded-lg border border-outline-variant/40 bg-surface p-2.5 text-sm" /></label>
+              <label className="text-xs font-semibold text-on-surface-variant">Alternative telephone<input value={alternatePhone} onChange={e=>setAlternatePhone(e.target.value)} className="mt-1 w-full rounded-lg border border-outline-variant/40 bg-surface p-2.5 text-sm" /></label>
+              <label className="text-xs font-semibold text-on-surface-variant">Residential address<input value={residentialAddress} onChange={e=>setResidentialAddress(e.target.value)} className="mt-1 w-full rounded-lg border border-outline-variant/40 bg-surface p-2.5 text-sm" /></label>
+              <label className="text-xs font-semibold text-on-surface-variant">Postal address<input value={postalAddress} onChange={e=>setPostalAddress(e.target.value)} className="mt-1 w-full rounded-lg border border-outline-variant/40 bg-surface p-2.5 text-sm" /></label>
+              <label className="text-xs font-semibold text-on-surface-variant">Emergency contact name<input value={emergencyName} onChange={e=>setEmergencyName(e.target.value)} className="mt-1 w-full rounded-lg border border-outline-variant/40 bg-surface p-2.5 text-sm" /></label>
+              <label className="text-xs font-semibold text-on-surface-variant">Emergency contact relationship<input value={emergencyRelationship} onChange={e=>setEmergencyRelationship(e.target.value)} className="mt-1 w-full rounded-lg border border-outline-variant/40 bg-surface p-2.5 text-sm" /></label>
+              <label className="text-xs font-semibold text-on-surface-variant">Emergency contact telephone<input value={emergencyPhone} onChange={e=>setEmergencyPhone(e.target.value)} className="mt-1 w-full rounded-lg border border-outline-variant/40 bg-surface p-2.5 text-sm" /></label>
+              <label className="text-xs font-semibold text-on-surface-variant">Employment type<select value={employmentType} onChange={e=>setEmploymentType(e.target.value)} className="mt-1 w-full rounded-lg border border-outline-variant/40 bg-surface p-2.5 text-sm">{['FULL_TIME','PART_TIME','CONTRACT','TEMPORARY','INTERN','TRAINEE'].map(value=><option key={value}>{value}</option>)}</select></label>
+              <label className="text-xs font-semibold text-on-surface-variant">Employment start date<input type="date" value={employmentStartDate} onChange={e=>setEmploymentStartDate(e.target.value)} className="mt-1 w-full rounded-lg border border-outline-variant/40 bg-surface p-2.5 text-sm" /></label>
+              <label className="text-xs font-semibold text-on-surface-variant">Contract end date<input type="date" value={contractEndDate} onChange={e=>setContractEndDate(e.target.value)} className="mt-1 w-full rounded-lg border border-outline-variant/40 bg-surface p-2.5 text-sm" /></label>
+              <label className="text-xs font-semibold text-on-surface-variant">Education institution<input value={educationInstitution} onChange={e=>setEducationInstitution(e.target.value)} className="mt-1 w-full rounded-lg border border-outline-variant/40 bg-surface p-2.5 text-sm" /></label>
+              <label className="text-xs font-semibold text-on-surface-variant">Course<input value={educationCourse} onChange={e=>setEducationCourse(e.target.value)} className="mt-1 w-full rounded-lg border border-outline-variant/40 bg-surface p-2.5 text-sm" /></label>
+              <label className="text-xs font-semibold text-on-surface-variant">Graduation year<input type="number" min="1950" max="2100" value={graduationYear} onChange={e=>setGraduationYear(e.target.value)} className="mt-1 w-full rounded-lg border border-outline-variant/40 bg-surface p-2.5 text-sm" /></label>
+            </div>
+          </fieldset>
 
           {onClose && (
             <button

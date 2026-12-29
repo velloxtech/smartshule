@@ -274,6 +274,7 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
         ],
       },
       {id:'staff-leave',label:'Staff Leave',icon:'event_available',allowedRoles:[UserRole.SUPER_ADMIN,UserRole.ADMIN,UserRole.SCHOOL_ADMIN,UserRole.HEAD_TEACHER,UserRole.DEPUTY_HEAD_TEACHER,UserRole.ADMISSIONS,UserRole.BURSAR,UserRole.ACCOUNTANT,UserRole.TEACHER,UserRole.CURRICULUM_TEACHER]},
+      {id:'employee-registry',label:'Employee Registry',icon:'badge',allowedRoles:[UserRole.SUPER_ADMIN,UserRole.ADMIN,UserRole.SCHOOL_ADMIN,UserRole.HR_ADMIN]},
     ],
   },
 

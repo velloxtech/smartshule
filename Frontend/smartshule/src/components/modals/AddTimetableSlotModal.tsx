@@ -4,6 +4,7 @@ import {matchGradeLevels} from '../../utils/formatters';
 import {timetablePeriodOptions,timetableSlotDefaults,validateSlotTiming,teacherSlotConflict} from '../../utils/timetableSlotEditor';
 import { apiService } from '../../services/api';
 import { sortAndGroupClasses, sortClassesInCBCSequence } from '../../utils/classCategorization';
+import { classGradeBand, teacherGradeBand } from '../../utils/teacherGradeBand';
 
 interface AddTimetableSlotModalProps {
   isOpen: boolean;
@@ -59,6 +60,10 @@ export const AddTimetableSlotModal: React.FC<AddTimetableSlotModalProps> = ({
 
   const [learningAreas, setLearningAreas] = useState<any[]>(propLearningAreas);
   const [teachers, setTeachers] = useState<any[]>(propTeachers);
+  const selectedClassBand = classGradeBand(classesList.find((item) => item.id === selectedClassRoomId));
+  const availableTeachers = selectedClassBand
+    ? teachers.filter((teacher) => teacherGradeBand(teacher, classesList, streamsList) === selectedClassBand)
+    : teachers;
 
   const [dayOfWeek, setDayOfWeek] = useState<string>(
     initialSlot?.dayOfWeek || availableDays[0]?.key || defaults.dayOfWeek
@@ -234,6 +239,7 @@ export const AddTimetableSlotModal: React.FC<AddTimetableSlotModalProps> = ({
     if(timingError){setError(timingError);return;}
     if(!selectedClassRoomId){setError('Choose a class.');return;}
     if(!isBreak&&(!teacherId||!availableAreas.some(area=>area.id===learningAreaId))){setError('Choose a learning area for this class and its teacher.');return;}
+    if(!isBreak&&selectedClassBand&&!availableTeachers.some(teacher=>teacher.id===teacherId)){setError('Choose a teacher assigned to the same grade band as this class.');return;}
     if(isBreak&&!breakLabel.trim()){setError('Enter a name for the break.');return;}
     if(!isBreak&&isCustomRoom&&!customRoomValue.trim()){setError('Enter the room name.');return;}
     if(isCheckingClash){setError('Wait for the teacher availability check to finish.');return;}
@@ -333,7 +339,7 @@ export const AddTimetableSlotModal: React.FC<AddTimetableSlotModalProps> = ({
                 value={selectedClassRoomId}
                 onChange={(e) => {
                   setSelectedClassRoomId(e.target.value);
-                  setSelectedStreamId('');setLearningAreaId('');setRoomName('');setCustomRoomValue('');setIsCustomRoom(false);
+                  setSelectedStreamId('');setLearningAreaId('');setTeacherId('');setRoomName('');setCustomRoomValue('');setIsCustomRoom(false);
                 }}
                 className="ui-field"
               >
@@ -502,11 +508,11 @@ export const AddTimetableSlotModal: React.FC<AddTimetableSlotModalProps> = ({
                   }`}
                 >
                   <option value="">Choose teacher</option>
-                  {teacherId && !teachers.some(t => t.id === teacherId) && <option value={teacherId}>{initialSlot?.teacherName || 'Assigned teacher'}</option>}
-                  {teachers.length === 0 ? (
-                    <option value="">No teachers found</option>
+                  {teacherId && !availableTeachers.some(t => t.id === teacherId) && <option value={teacherId}>{initialSlot?.teacherName || 'Assigned teacher'}</option>}
+                  {availableTeachers.length === 0 ? (
+                    <option value="">No teachers assigned to this grade band</option>
                   ) : (
-                    teachers.map((t) => (
+                    availableTeachers.map((t) => (
                       <option key={t.id} value={t.id}>
                         {t.name || t.user?.fullName || `Teacher ${t.tscNumber || ''}`}
                       </option>

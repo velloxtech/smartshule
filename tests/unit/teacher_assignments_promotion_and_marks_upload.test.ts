@@ -625,10 +625,16 @@ describe('Teacher Assignments, Class Promotion Continuity, and Marks Upload Pipe
       await expect(container.assignmentAccess.assertSubjectEditor(actor, 'lower-math')).rejects.toThrow(ForbiddenError);
     });
 
-    it.each([CBCGradeLevel.GRADE_4, CBCGradeLevel.PP1])('does not infer all-subject planning from a class duty in %s', async grade => {
-      const {actor, scope} = await lowerPrimaryFixture(grade);
+    it('does not infer all-subject planning from a Grade 4 class duty', async () => {
+      const {actor, scope} = await lowerPrimaryFixture(CBCGradeLevel.GRADE_4);
       await expect(container.assignmentAccess.assertSubjectTeaching(actor, scope)).rejects.toThrow(ForbiddenError);
       await expect(container.assignmentAccess.assertSubjectEditor(actor, 'lower-math')).rejects.toThrow(ForbiddenError);
+    });
+
+    it('allows a PP1 class teacher to plan every learning area in their assigned cohort', async () => {
+      const {actor, scope} = await lowerPrimaryFixture(CBCGradeLevel.PP1);
+      await expect(container.assignmentAccess.assertSubjectTeaching(actor, scope)).resolves.toBeUndefined();
+      await expect(container.assignmentAccess.assertSubjectEditor(actor, 'lower-math')).resolves.toBeUndefined();
     });
 
     it('lets subject teachers save drafts before scheduling while class teachers see coverage summaries without editing', async () => {

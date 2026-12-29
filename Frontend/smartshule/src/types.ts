@@ -51,6 +51,7 @@ export type TabType =
   | 'staff-messages'
   | 'payroll'
   | 'staff-leave'
+  | 'employee-registry'
   | 'clinic'
   | 'inventory'
   | 'discipline'
@@ -237,6 +238,7 @@ export enum UserRole {
   SUPER_ADMIN = 'SUPER_ADMIN',
   ADMIN = 'ADMIN',
   SCHOOL_ADMIN = 'SCHOOL_ADMIN',
+  HR_ADMIN = 'HR_ADMIN',
   HEAD_TEACHER = 'HEAD_TEACHER',
   DEPUTY_HEAD_TEACHER = 'DEPUTY_HEAD_TEACHER',
   ADMISSIONS = 'ADMISSIONS',

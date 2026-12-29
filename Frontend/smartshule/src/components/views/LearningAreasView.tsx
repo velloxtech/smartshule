@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { apiService, SubjectTeacherAssignmentItem } from '../../services/api';
 import { BackendLearningArea, ClassRoom, StreamItem, Teacher, AcademicYear, GlobalSubject } from '../../types';
 import { useAuth } from '../../context/AuthContext';
+import { gradeBand, teacherGradeBand } from '../../utils/teacherGradeBand';
 
 export const LearningAreasView: React.FC<{onNavigateTab?:(tab:string)=>void}> = ({onNavigateTab}) => {
   const { user } = useAuth();
@@ -60,6 +61,14 @@ export const LearningAreasView: React.FC<{onNavigateTab?:(tab:string)=>void}> = 
 
   // Feedback State
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const leadGradeBand = gradeBand(leadGradeLevel);
+  const eligibleLeadTeachers = leadGradeBand
+    ? teachers.filter(teacher => teacherGradeBand(teacher, classes, Object.values(streamsMap).flat()) === leadGradeBand)
+    : teachers;
+  const subjectGradeBand = gradeBand(subjectGradeLevel);
+  const eligibleSubjectTeachers = subjectGradeBand
+    ? teachers.filter(teacher => teacherGradeBand(teacher, classes, Object.values(streamsMap).flat()) === subjectGradeBand)
+    : teachers;
 
   const loadAllData = async () => {
     setLoading(true);
@@ -490,7 +499,7 @@ export const LearningAreasView: React.FC<{onNavigateTab?:(tab:string)=>void}> = 
                 <label className="mb-1 block text-sm font-semibold text-on-surface">Target Grade Level *</label>
                 <select
                   value={subjectGradeLevel}
-                  onChange={(e) => setSubjectGradeLevel(e.target.value)}
+                  onChange={(e) => { setSubjectGradeLevel(e.target.value); setAssignedTeacherId(''); }}
                   className="ui-field"
                 >
                   <option value="PLAYGROUP">Playgroup</option>
@@ -520,7 +529,7 @@ export const LearningAreasView: React.FC<{onNavigateTab?:(tab:string)=>void}> = 
                 <label className="mb-1 block text-sm font-semibold text-on-surface">Assign Lead Educator (Optional)</label>
                 <select value={assignedTeacherId} onChange={(e) => setAssignedTeacherId(e.target.value)} className="ui-field">
                   <option value="">-- Select Teacher --</option>
-                  {teachers.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                  {eligibleSubjectTeachers.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
                 </select>
               </div>
               <div className="flex items-center gap-2 pt-1">
@@ -571,6 +580,7 @@ export const LearningAreasView: React.FC<{onNavigateTab?:(tab:string)=>void}> = 
                   <select id="subject-assignment-grade" required value={leadGradeLevel} onChange={e => {
                     const grade = e.target.value;
                     setLeadGradeLevel(grade);
+                    setLeadTeacherId('');
                     setLeadClassId('');
                     setLeadStreamId('');
                     const firstArea = learningAreas.find(a => a.gradeLevel === grade);
@@ -619,7 +629,7 @@ export const LearningAreasView: React.FC<{onNavigateTab?:(tab:string)=>void}> = 
                   className="ui-field"
                 >
                   <option value="">-- Choose Educator --</option>
-                  {teachers.map((t) => (
+                  {eligibleLeadTeachers.map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.name} ({t.employeeNumber || t.tscNumber || 'Educator'})
                     </option>
