@@ -5,6 +5,7 @@ import { Pool } from 'pg';
 import { ensurePlanningSchema } from './PostgresPlanningSchema';
 import { ensureCurriculumCatalogSchema } from './CurriculumCatalogSchema';
 import { ensureEmployeeRegistrySchema } from './EmployeeRegistrySchema';
+import { ensureVisualPortfolioDeletionSchema } from './VisualPortfolioDeletionSchema';
 import { PhoneUtils } from '../../utils/PhoneUtils';
 import { IUserRepository } from '../../../core/ports/repositories/IUserRepository';
 import { IStudentRepository, StudentFilterCriteria } from '../../../core/ports/repositories/IStudentRepository';
@@ -1516,6 +1517,7 @@ export class PostgresDatabaseInitializer {
     await pool.query(ACADEMIC_FEATURES_SCHEMA);
     await ensureDocumentRegistrySchema(pool);
     await ensureEmployeeRegistrySchema(pool);
+    await ensureVisualPortfolioDeletionSchema(pool);
 
     // Schema migrations for lesson_plans status & reviews, nullability, and foreign key constraint fixes
     await pool.query(`

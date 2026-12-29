@@ -36,6 +36,8 @@ import { ITimetableRepository, IAttendanceRepository } from '../core/ports/repos
 import { IFeeRepository } from '../core/ports/repositories/IFeeRepository';
 import { IDeletedStudentRepository } from '../core/ports/repositories/IDeletedStudentRepository';
 import { IMediaRepository } from '../core/ports/repositories/IMediaRepository';
+import { IProgressPhotoDeletionRequestRepository } from '../core/ports/repositories/IProgressPhotoDeletionRequestRepository';
+import { InMemoryProgressPhotoDeletionRequestRepository } from './database/in-memory/InMemoryProgressPhotoDeletionRequestRepository';
 import { IEDiaryRepository } from '../core/ports/repositories/IEDiaryRepository';
 import { IRecordOfWorkRepository } from '../core/ports/repositories/IRecordOfWorkRepository';
 import { IComplaintRepository } from '../core/ports/repositories/IComplaintRepository';
@@ -168,6 +170,7 @@ export class AppContainer {
   public attendanceRepository: IAttendanceRepository;
   public feeRepository: IFeeRepository;
   public mediaRepository: IMediaRepository;
+  public progressPhotoDeletionRequestRepository: IProgressPhotoDeletionRequestRepository;
   public ediaryRepository: IEDiaryRepository;
   public recordOfWorkRepository: IRecordOfWorkRepository; // <-- Added Property
   public complaintRepository: IComplaintRepository;
@@ -269,6 +272,7 @@ export class AppContainer {
     this.attendanceRepository = customRepositories?.attendanceRepository || new InMemoryAttendanceRepository();
     this.feeRepository = customRepositories?.feeRepository || new InMemoryFeeRepository();
     this.mediaRepository = customRepositories?.mediaRepository || new InMemoryMediaRepository();
+    this.progressPhotoDeletionRequestRepository = customRepositories?.progressPhotoDeletionRequestRepository || new InMemoryProgressPhotoDeletionRequestRepository();
     this.ediaryRepository = customRepositories?.ediaryRepository || new InMemoryEDiaryRepository();
     
     // Prefer DatabaseFactory wiring; fall back to in-memory for non-postgres bundles
@@ -510,7 +514,8 @@ export class AppContainer {
       this.guardianRepository,
       this.teacherRepository,
       this.imageProcessingService,
-      this.userRepository
+      this.userRepository,
+      this.progressPhotoDeletionRequestRepository
     );
     this.ediaryUseCases = new EDiaryUseCases(
       this.ediaryRepository,

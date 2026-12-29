@@ -3013,6 +3013,13 @@ const coreApiService = {
 
   deleteProgressPhoto: async (id: string): Promise<ApiResponse<{ id: string }>> => apiFetch<ApiResponse<{ id: string }>>(`/media/progress-photos/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
+  requestProgressPhotoDeletion: async (id: string, reason: string): Promise<ApiResponse<import('../types').ProgressPhotoDeletionRequest>> => apiFetch<ApiResponse<import('../types').ProgressPhotoDeletionRequest>>(`/media/progress-photos/${encodeURIComponent(id)}/deletion-requests`, {method:'POST',body:JSON.stringify({reason})}),
+  getProgressPhotoDeletionRequests: async (params?: {photoId?:string;studentId?:string;status?:'PENDING'|'APPROVED'|'REJECTED'}): Promise<ApiResponse<import('../types').ProgressPhotoDeletionRequest[]>> => {
+    const query=new URLSearchParams();if(params?.photoId)query.set('photoId',params.photoId);if(params?.studentId)query.set('studentId',params.studentId);if(params?.status)query.set('status',params.status);
+    return apiFetch<ApiResponse<import('../types').ProgressPhotoDeletionRequest[]>>(`/media/progress-photo-deletion-requests${query.size?`?${query.toString()}`:''}`);
+  },
+  reviewProgressPhotoDeletionRequest: async (id:string,action:'APPROVE'|'REJECT',reviewComment?:string):Promise<ApiResponse<import('../types').ProgressPhotoDeletionRequest>>=>apiFetch<ApiResponse<import('../types').ProgressPhotoDeletionRequest>>(`/media/progress-photo-deletion-requests/${encodeURIComponent(id)}/review`,{method:'POST',body:JSON.stringify({action,reviewComment})}),
+
   // 12. WhatsApp Real Account & Parent Desk Endpoints
   getWhatsAppStatus: async (): Promise<ApiResponse<WhatsAppConnectionState>> => {
     return apiFetch<ApiResponse<WhatsAppConnectionState>>('/whatsapp/status');

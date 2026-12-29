@@ -151,7 +151,9 @@ import {
   MediaController,
   CreateHelpRequestSchema,
   RespondHelpRequestSchema,
-  UploadProgressPhotoSchema
+  UploadProgressPhotoSchema,
+  ProgressPhotoDeletionRequestSchema,
+  ReviewProgressPhotoDeletionRequestSchema
 } from '../controllers/MediaController';
 
 import {
@@ -1016,7 +1018,10 @@ export function createApiRouter(container: AppContainer): Router {
   mediaRouter.post('/help-requests/:id/respond', authMiddleware, requireRoles(UserRole.TEACHER, UserRole.HEAD_TEACHER, UserRole.DEPUTY_HEAD_TEACHER, UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN), validateBody(RespondHelpRequestSchema), mediaController.respondToHelpRequest);
   mediaRouter.post('/progress-photos', authMiddleware, requireRoles(UserRole.TEACHER, UserRole.HEAD_TEACHER, UserRole.DEPUTY_HEAD_TEACHER, UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN), validateBody(UploadProgressPhotoSchema), mediaController.uploadProgressPhoto);
   mediaRouter.get('/progress-photos', authMiddleware, mediaController.listProgressPhotos);
-  mediaRouter.delete('/progress-photos/:id', authMiddleware, requireRoles(UserRole.TEACHER, UserRole.HEAD_TEACHER, UserRole.DEPUTY_HEAD_TEACHER, UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN), mediaController.deleteProgressPhoto);
+  mediaRouter.delete('/progress-photos/:id', authMiddleware, requireRoles(UserRole.HEAD_TEACHER, UserRole.DEPUTY_HEAD_TEACHER, UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN), mediaController.deleteProgressPhoto);
+  mediaRouter.post('/progress-photos/:id/deletion-requests', authMiddleware, requireRoles(UserRole.TEACHER, UserRole.HEAD_TEACHER, UserRole.DEPUTY_HEAD_TEACHER), validateBody(ProgressPhotoDeletionRequestSchema), mediaController.requestProgressPhotoDeletion);
+  mediaRouter.get('/progress-photo-deletion-requests', authMiddleware, mediaController.listProgressPhotoDeletionRequests);
+  mediaRouter.post('/progress-photo-deletion-requests/:id/review', authMiddleware, requireRoles(UserRole.HEAD_TEACHER, UserRole.DEPUTY_HEAD_TEACHER, UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN), validateBody(ReviewProgressPhotoDeletionRequestSchema), mediaController.reviewProgressPhotoDeletionRequest);
   mediaRouter.post('/upload', authMiddleware, mediaController.uploadGeneralPhoto);
   router.use('/media', mediaRouter);
 

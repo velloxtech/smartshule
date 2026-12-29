@@ -39,6 +39,9 @@ export const UploadProgressPhotoSchema = z.object({
   tags: z.union([z.array(z.string()), z.string()]).optional()
 }).passthrough();
 
+export const ProgressPhotoDeletionRequestSchema = z.object({reason:z.string().trim().min(5).max(1000)});
+export const ReviewProgressPhotoDeletionRequestSchema = z.object({action:z.enum(['APPROVE','REJECT']),reviewComment:z.string().trim().max(1000).optional()});
+
 export class MediaController {
   constructor(private readonly visualMediaUseCases: VisualMediaUseCases) {}
 
@@ -157,6 +160,21 @@ export class MediaController {
     } catch (err) {
       next(err);
     }
+  };
+
+  public requestProgressPhotoDeletion = async (req:AuthenticatedRequest,res:Response,next:NextFunction)=>{
+    try {const result=await this.visualMediaUseCases.requestProgressPhotoDeletion(String(req.params.id),req.body.reason,req.user!);return res.status(201).json({success:true,message:'Deletion request sent for school leader review.',data:result});}
+    catch(err){next(err);}
+  };
+
+  public listProgressPhotoDeletionRequests = async (req:AuthenticatedRequest,res:Response,next:NextFunction)=>{
+    try {const status=['PENDING','APPROVED','REJECTED'].includes(String(req.query.status))?req.query.status as 'PENDING'|'APPROVED'|'REJECTED':undefined;const data=await this.visualMediaUseCases.listProgressPhotoDeletionRequests(req.user!,{photoId:typeof req.query.photoId==='string'?req.query.photoId:undefined,studentId:typeof req.query.studentId==='string'?req.query.studentId:undefined,status});return res.json({success:true,data});}
+    catch(err){next(err);}
+  };
+
+  public reviewProgressPhotoDeletionRequest = async (req:AuthenticatedRequest,res:Response,next:NextFunction)=>{
+    try {const data=await this.visualMediaUseCases.reviewProgressPhotoDeletionRequest(String(req.params.id),req.body.action,req.body.reviewComment,req.user!);return res.json({success:true,message:`Deletion request ${req.body.action.toLowerCase()}ed.`,data});}
+    catch(err){next(err);}
   };
 
   public uploadGeneralPhoto = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {

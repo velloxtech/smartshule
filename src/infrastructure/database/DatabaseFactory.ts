@@ -136,8 +136,11 @@ import { IFinancialApprovalRepository } from '../../core/ports/repositories/IFin
 import { PostgresFinancialApprovalRepository } from './postgres/PostgresRepositories';
 import { InMemoryFinancialApprovalRepository } from './in-memory/InMemoryRepositories';
 import { ITeacherCorrectionRequestRepository } from '../../core/ports/repositories/ITeacherCorrectionRequestRepository';
+import { IProgressPhotoDeletionRequestRepository } from '../../core/ports/repositories/IProgressPhotoDeletionRequestRepository';
 import { InMemoryTeacherCorrectionRequestRepository } from './in-memory/InMemoryTeacherCorrectionRequestRepository';
+import { InMemoryProgressPhotoDeletionRequestRepository } from './in-memory/InMemoryProgressPhotoDeletionRequestRepository';
 import { PostgresTeacherCorrectionRequestRepository } from './postgres/PostgresTeacherCorrectionRequestRepository';
+import { PostgresProgressPhotoDeletionRequestRepository } from './postgres/PostgresProgressPhotoDeletionRequestRepository';
 import { PostgresEDiaryRepository } from './postgres/PostgresEDiaryRepository';
 import { IParentConsentRepository } from '../../core/ports/repositories/IParentConsentRepository';
 import { InMemoryParentConsentRepository } from './in-memory/InMemoryParentConsentRepository';
@@ -169,6 +172,7 @@ export interface RepositoryBundle {
   attendanceRepository: IAttendanceRepository;
   feeRepository: IFeeRepository;
   mediaRepository?: IMediaRepository;
+  progressPhotoDeletionRequestRepository?: IProgressPhotoDeletionRequestRepository;
   ediaryRepository?: IEDiaryRepository;
   recordOfWorkRepository?: IRecordOfWorkRepository;
   complaintRepository?: IComplaintRepository;
@@ -282,6 +286,7 @@ export class DatabaseFactory {
         studentRepository: new PostgresStudentRepository(pool),
         deletedStudentRepository: new PostgresDeletedStudentRepository(pool),
         teacherRepository: new PostgresTeacherRepository(pool),
+        progressPhotoDeletionRequestRepository: new PostgresProgressPhotoDeletionRequestRepository(pool),
         guardianRepository: new PostgresGuardianRepository(pool),
         academicRepository: new PostgresAcademicRepository(pool),
         CBCAssessmentRepository: new PostgresCBCAssessmentRepository(pool),
@@ -336,6 +341,7 @@ export class DatabaseFactory {
       attendanceRepository: new InMemoryAttendanceRepository(),
       feeRepository: new InMemoryFeeRepository(),
       mediaRepository: new InMemoryMediaRepository(),
+      progressPhotoDeletionRequestRepository: new InMemoryProgressPhotoDeletionRequestRepository(),
       ediaryRepository: new InMemoryEDiaryRepository(),
       recordOfWorkRepository: new InMemoryRecordOfWorkRepository(),
       complaintRepository: new InMemoryComplaintRepository(),

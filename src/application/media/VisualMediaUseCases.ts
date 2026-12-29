@@ -9,6 +9,7 @@ import { StudentProgressPhoto } from '../../core/domain/media/StudentProgressPho
 import { UserRole } from '../../core/domain/user/User';
 import { IdGenerator, NotFoundError, ForbiddenError, ValidationError } from '../../core/domain/shared/Errors';
 import { GuardianIdentityResolver } from '../shared/GuardianIdentityResolver';
+import { IProgressPhotoDeletionRequestRepository, ProgressPhotoDeletionRequest } from '../../core/ports/repositories/IProgressPhotoDeletionRequestRepository';
 
 export interface CreateHelpRequestDTO {
   schoolId: string;
@@ -57,7 +58,8 @@ export class VisualMediaUseCases {
     private readonly guardianRepository: IGuardianRepository,
     private readonly teacherRepository: ITeacherRepository,
     private readonly imageProcessingService: ImageProcessingService,
-    private readonly userRepository?: IUserRepository
+    private readonly userRepository: IUserRepository | undefined,
+    private readonly deletionRequests: IProgressPhotoDeletionRequestRepository
   ) {}
 
   private async getGuardianForUser(userId: string) {
@@ -330,17 +332,55 @@ export class VisualMediaUseCases {
     return result;
   }
 
-  public async deleteProgressPhoto(id: string, requestingUser: UserContext) {
+  public async requestProgressPhotoDeletion(id: string, reason: string, requestingUser: UserContext) {
     const photo = await this.mediaRepository.findProgressPhotoById(id);
     if (!photo) throw new NotFoundError('Progress photo not found.');
     if (requestingUser.schoolId && photo.schoolId !== requestingUser.schoolId) {
-      throw new ForbiddenError('You can only delete progress photos from your school.');
+      throw new ForbiddenError('You can only request changes to photos from your school.');
     }
-    const elevated = [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.HEAD_TEACHER, UserRole.DEPUTY_HEAD_TEACHER].includes(requestingUser.role);
-    if (!elevated && photo.teacherId !== requestingUser.userId) {
-      throw new ForbiddenError('You can only delete progress photos you uploaded.');
+    if (photo.teacherId !== requestingUser.userId || ![UserRole.TEACHER,UserRole.HEAD_TEACHER,UserRole.DEPUTY_HEAD_TEACHER].includes(requestingUser.role)) throw new ForbiddenError('Only the teacher who uploaded this photo can request its deletion.');
+    const cleanReason=String(reason||'').trim();
+    if(cleanReason.length<5) throw new ValidationError('Please explain why this photo should be deleted (at least 5 characters).');
+    if(cleanReason.length>1000) throw new ValidationError('The deletion reason cannot exceed 1000 characters.');
+    const existing=await this.deletionRequests.findPendingByPhoto(photo.schoolId,photo.id);
+    if(existing) throw new ValidationError('A deletion request for this portfolio entry is already awaiting review.');
+    const request:ProgressPhotoDeletionRequest={id:IdGenerator.generate(),schoolId:photo.schoolId,photoId:photo.id,studentId:photo.studentId,photoTitle:photo.title,requesterUserId:requestingUser.userId,reason:cleanReason,status:'PENDING',requestedAt:new Date()};
+    return this.deletionRequests.create(request);
+  }
+
+  public async listProgressPhotoDeletionRequests(requestingUser: UserContext, filters: {photoId?:string;studentId?:string;status?:'PENDING'|'APPROVED'|'REJECTED'} = {}) {
+    if(!requestingUser.schoolId) throw new ForbiddenError('A school context is required.');
+    const approver=[UserRole.SUPER_ADMIN,UserRole.ADMIN,UserRole.SCHOOL_ADMIN,UserRole.HEAD_TEACHER,UserRole.DEPUTY_HEAD_TEACHER].includes(requestingUser.role);
+    if(!approver&&![UserRole.TEACHER].includes(requestingUser.role)) throw new ForbiddenError('You do not have access to portfolio deletion requests.');
+    const requests=await this.deletionRequests.findMany({schoolId:requestingUser.schoolId,requesterUserId:approver?undefined:requestingUser.userId,...filters});
+    return Promise.all(requests.map(async request=>{
+      const student=await this.studentRepository.findById(request.studentId);
+      const requester=this.userRepository?await this.userRepository.findById(request.requesterUserId):null;
+      return {...request,studentName:student?.fullName||'Learner',requesterName:requester?.fullName||'Teacher'};
+    }));
+  }
+
+  public async reviewProgressPhotoDeletionRequest(id: string, action:'APPROVE'|'REJECT', reviewComment:string|undefined, requestingUser: UserContext) {
+    const approver=[UserRole.SUPER_ADMIN,UserRole.ADMIN,UserRole.SCHOOL_ADMIN,UserRole.HEAD_TEACHER,UserRole.DEPUTY_HEAD_TEACHER].includes(requestingUser.role);
+    if(!approver) throw new ForbiddenError('Only an administrator or school leader can review portfolio deletion requests.');
+    const request=await this.deletionRequests.findById(id);
+    if(!request||request.schoolId!==requestingUser.schoolId) throw new NotFoundError('Portfolio deletion request not found.');
+    if(request.status!=='PENDING') throw new ValidationError(`This deletion request is already ${request.status.toLowerCase()}.`);
+    if(action==='REJECT'&&!String(reviewComment||'').trim()) throw new ValidationError('Add a reason when rejecting a deletion request.');
+    if(action==='APPROVE') {
+      const photo=await this.mediaRepository.findProgressPhotoById(request.photoId);
+      if(!photo) throw new NotFoundError('The portfolio entry no longer exists.');
+      await this.mediaRepository.deleteProgressPhoto(photo.id);
     }
-    await this.mediaRepository.deleteProgressPhoto(id);
-    return { id };
+    request.status=action==='APPROVE'?'APPROVED':'REJECTED';request.reviewComment=String(reviewComment||'').trim()||undefined;request.reviewedByUserId=requestingUser.userId;request.reviewedAt=new Date();
+    return this.deletionRequests.update(request);
+  }
+
+  public async deleteProgressPhoto(id: string, requestingUser: UserContext) {
+    const admin=[UserRole.SUPER_ADMIN,UserRole.ADMIN,UserRole.SCHOOL_ADMIN,UserRole.HEAD_TEACHER,UserRole.DEPUTY_HEAD_TEACHER].includes(requestingUser.role);
+    if(!admin) throw new ForbiddenError('Teachers must request deletion and wait for school leader approval.');
+    const photo=await this.mediaRepository.findProgressPhotoById(id);
+    if(!photo||(requestingUser.schoolId&&photo.schoolId!==requestingUser.schoolId)) throw new NotFoundError('Progress photo not found.');
+    await this.mediaRepository.deleteProgressPhoto(id);return {id};
   }
 }

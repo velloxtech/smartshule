@@ -61,10 +61,13 @@ export const VisualCBCView: React.FC = () => {
   const effectiveRole = activeViewMode === 'CURRICULUM_TEACHER' && user?.additionalRoles?.includes(UserRole.CURRICULUM_TEACHER) ? UserRole.CURRICULUM_TEACHER : activeViewMode === 'TEACHER' && user?.role === UserRole.HEAD_TEACHER ? UserRole.TEACHER : (isStaffWithChildren && activeViewMode === 'PARENT') ? UserRole.PARENT : user?.role;
   const isGuardian = effectiveRole === UserRole.GUARDIAN || effectiveRole === UserRole.PARENT;
   const isTeacher = effectiveRole === UserRole.TEACHER || effectiveRole === UserRole.HEAD_TEACHER || effectiveRole === UserRole.SUPER_ADMIN || effectiveRole === UserRole.ADMIN || effectiveRole === UserRole.SCHOOL_ADMIN;
+  const canReviewPortfolioDeletion = [UserRole.HEAD_TEACHER,UserRole.DEPUTY_HEAD_TEACHER,UserRole.SUPER_ADMIN,UserRole.ADMIN,UserRole.SCHOOL_ADMIN].includes(effectiveRole as UserRole);
 
   const [activeTab, setActiveTab] = useState<'help_desk' | 'progress_gallery'>('help_desk');
   const [helpRequests, setHelpRequests] = useState<ParentHelpRequest[]>([]);
   const [progressPhotos, setProgressPhotos] = useState<StudentProgressPhoto[]>([]);
+  const [deletionRequests,setDeletionRequests]=useState<any[]>([]);
+  const [reviewingDeletion,setReviewingDeletion]=useState('');
   const [students, setStudents] = useState<Student[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -158,9 +161,10 @@ export const VisualCBCView: React.FC = () => {
         setProgressStudentId((prev) => (prev && studentList.some((s) => s.id === prev) ? prev : studentList[0].id));
       }
 
-      const [hrRes, ppRes] = await Promise.all([
+      const [hrRes, ppRes, deletionRes] = await Promise.all([
         apiService.getHelpRequests().catch(() => null),
         apiService.getProgressPhotos().catch(() => null),
+        canReviewPortfolioDeletion ? apiService.getProgressPhotoDeletionRequests({status:'PENDING'}).catch(() => null) : Promise.resolve(null),
       ]);
 
       if (hrRes?.data && Array.isArray(hrRes.data)) {
@@ -169,6 +173,7 @@ export const VisualCBCView: React.FC = () => {
       if (ppRes?.data && Array.isArray(ppRes.data)) {
         setProgressPhotos(ppRes.data);
       }
+      if (deletionRes?.data && Array.isArray(deletionRes.data)) setDeletionRequests(deletionRes.data);
     } catch (err) {
       console.error('Failed to load visual media data:', err);
     } finally {
@@ -178,7 +183,7 @@ export const VisualCBCView: React.FC = () => {
 
   useEffect(() => {
     loadData();
-  }, [user]);
+  }, [user,canReviewPortfolioDeletion]);
 
   // Handle Image File Selection (Convert to Base64)
   const handleFileSelect = (
@@ -337,6 +342,20 @@ export const VisualCBCView: React.FC = () => {
     } finally {
       setIsSubmittingProgress(false);
     }
+  };
+
+  const reviewPortfolioDeletion=async(request:any,action:'APPROVE'|'REJECT')=>{
+    if(action==='APPROVE'&&!window.confirm(`Approve deletion of “${request.photoTitle}” from ${request.studentName||'the learner'}’s portfolio?`))return;
+    const reviewComment=action==='REJECT'?window.prompt('Why is this deletion request being rejected?')||'':'';
+    if(action==='REJECT'&&!reviewComment.trim())return;
+    setReviewingDeletion(request.id);
+    try{
+      const result=await apiService.reviewProgressPhotoDeletionRequest(request.id,action,reviewComment);
+      if(!result.success)throw new Error(result.message||'Could not review this request.');
+      setDeletionRequests(current=>current.filter(item=>item.id!==request.id));
+      if(action==='APPROVE')setProgressPhotos(current=>current.filter(photo=>photo.id!==request.photoId));
+    }catch(error:any){alert(error.message||'Could not review this request.');}
+    finally{setReviewingDeletion('');}
   };
 
   // Filtered Lists for Display
@@ -619,6 +638,7 @@ export const VisualCBCView: React.FC = () => {
       {/* TAB 2: PROGRESS GALLERY */}
       {activeTab === 'progress_gallery' && (
         <div className="space-y-4">
+          {canReviewPortfolioDeletion&&<section className="rounded-2xl border border-amber-300 bg-amber-50 p-4 space-y-3"><div><h3 className="font-bold text-amber-950">Portfolio deletion requests ({deletionRequests.length})</h3><p className="mt-1 text-xs text-amber-900">Review the teacher’s reason. The portfolio entry remains visible until approved.</p></div>{deletionRequests.length===0?<p className="text-sm text-amber-900">No requests are waiting for review.</p>:<div className="grid gap-3 md:grid-cols-2">{deletionRequests.map(request=><article key={request.id} className="rounded-xl border border-amber-200 bg-white p-4 space-y-2"><h4 className="font-semibold">{request.photoTitle}</h4><p className="text-xs text-slate-600">{request.studentName||'Learner'} · requested by {request.requesterName||'Teacher'} · {new Date(request.requestedAt).toLocaleDateString()}</p><p className="text-sm"><strong>Reason:</strong> {request.reason}</p><div className="flex flex-wrap justify-end gap-2"><button type="button" disabled={reviewingDeletion===request.id} className="ui-button ui-button-secondary text-error" onClick={()=>void reviewPortfolioDeletion(request,'REJECT')}>Reject</button><button type="button" disabled={reviewingDeletion===request.id} className="ui-button ui-button-primary" onClick={()=>void reviewPortfolioDeletion(request,'APPROVE')}>{reviewingDeletion===request.id?'Reviewing…':'Approve deletion'}</button></div></article>)}</div>}</section>}
           {/* Dropdown Filters Bar */}
           <div className="flex flex-wrap items-center gap-3 p-3 bg-surface-container-lowest border border-outline-variant/30 rounded-xl">
             <div className="flex items-center gap-1.5 text-xs font-bold text-on-surface-variant">

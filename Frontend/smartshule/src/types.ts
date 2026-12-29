@@ -2094,6 +2094,7 @@ export interface StudentProgressPhoto {
   schoolId: string;
   studentId: string;
   teacherUserId: string;
+  teacherId?: string;
   learningAreaId?: string;
   competencyDomain?: string;
   title: string;
@@ -2110,6 +2111,23 @@ export interface StudentProgressPhoto {
   rating?: CBCRubric;
   recordedDate: string;
   createdAt: string;
+}
+
+export interface ProgressPhotoDeletionRequest {
+  id: string;
+  schoolId: string;
+  photoId: string;
+  studentId: string;
+  photoTitle: string;
+  requesterUserId: string;
+  requesterName?: string;
+  studentName?: string;
+  reason: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  reviewComment?: string;
+  reviewedByUserId?: string;
+  requestedAt: string;
+  reviewedAt?: string;
 }
 
 export interface EDiaryEntry {
