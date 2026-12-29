@@ -69,6 +69,12 @@ export const OnboardTeacherModal: React.FC<OnboardTeacherModalProps> = ({
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [nationalId, setNationalId] = useState('');
+  const [kraPin, setKraPin] = useState('');
+  const [nssfNumber, setNssfNumber] = useState('');
+  const [shaNumber, setShaNumber] = useState('');
+  const [nhifNumber, setNhifNumber] = useState('');
+  const [otherStatutoryType, setOtherStatutoryType] = useState('');
+  const [otherStatutoryNumber, setOtherStatutoryNumber] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('+2547');
   const [preferredName, setPreferredName] = useState('');
@@ -364,6 +370,12 @@ export const OnboardTeacherModal: React.FC<OnboardTeacherModalProps> = ({
               department: department.trim() || undefined,
               profileData: {
                 nationalId: nationalId.trim(),
+                kraPin: kraPin.trim() || undefined,
+                nssfNumber: nssfNumber.trim() || undefined,
+                shaNumber: shaNumber.trim() || undefined,
+                nhifNumber: nhifNumber.trim() || undefined,
+                otherStatutoryType: otherStatutoryType.trim() || undefined,
+                otherStatutoryNumber: otherStatutoryNumber.trim() || undefined,
                 personalPhone: cleanPhone,
                 preferredName: preferredName.trim() || undefined,
                 dateOfBirth: dateOfBirth || undefined,
@@ -652,6 +664,21 @@ export const OnboardTeacherModal: React.FC<OnboardTeacherModalProps> = ({
                 placeholder="e.g. david.kiprono@example.com"
                 className="w-full bg-surface border border-outline-variant/30 rounded-xl p-2.5 text-sm text-on-surface focus:outline-primary focus:bg-surface"
               />
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-outline-variant/30 bg-surface p-4 space-y-3">
+            <div>
+              <h5 className="text-xs font-bold uppercase tracking-wider text-primary">Statutory registration details</h5>
+              <p className="mt-1 text-[11px] text-on-surface-variant">Enter identifiers the employee has. These fields are optional and can be completed later.</p>
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <label className="block text-xs font-semibold text-on-surface-variant">KRA PIN<input type="text" autoComplete="off" value={kraPin} onChange={e=>setKraPin(e.target.value)} placeholder="e.g. A000000000X" className="mt-1 w-full rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-2.5 font-mono text-sm text-on-surface focus:outline-primary"/></label>
+              <label className="block text-xs font-semibold text-on-surface-variant">NSSF membership number<input type="text" autoComplete="off" value={nssfNumber} onChange={e=>setNssfNumber(e.target.value)} className="mt-1 w-full rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-2.5 font-mono text-sm text-on-surface focus:outline-primary"/></label>
+              <label className="block text-xs font-semibold text-on-surface-variant">SHA member number<input type="text" autoComplete="off" value={shaNumber} onChange={e=>setShaNumber(e.target.value)} className="mt-1 w-full rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-2.5 font-mono text-sm text-on-surface focus:outline-primary"/></label>
+              <label className="block text-xs font-semibold text-on-surface-variant">Former NHIF number (if available)<input type="text" autoComplete="off" value={nhifNumber} onChange={e=>setNhifNumber(e.target.value)} className="mt-1 w-full rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-2.5 font-mono text-sm text-on-surface focus:outline-primary"/></label>
+              <label className="block text-xs font-semibold text-on-surface-variant">Other identifier type<input type="text" value={otherStatutoryType} onChange={e=>setOtherStatutoryType(e.target.value)} placeholder="e.g. professional body" className="mt-1 w-full rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-2.5 text-sm text-on-surface focus:outline-primary"/></label>
+              <label className="block text-xs font-semibold text-on-surface-variant">Other identifier number<input type="text" autoComplete="off" value={otherStatutoryNumber} onChange={e=>setOtherStatutoryNumber(e.target.value)} className="mt-1 w-full rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-2.5 font-mono text-sm text-on-surface focus:outline-primary"/></label>
             </div>
           </div>
 
