@@ -132,6 +132,37 @@ export default function App() {
   const [databaseRecoveryPage, setDatabaseRecoveryPage] = useState(() => window.location.hash === '#/database-recovery');
   useEffect(() => { const changed = () => setDatabaseRecoveryPage(window.location.hash === '#/database-recovery'); window.addEventListener('hashchange', changed); return () => window.removeEventListener('hashchange', changed); }, []);
   const [currentTab, setCurrentTab] = useState<TabType>('dashboard');
+  const skipPortalHistoryPushRef = useRef(false);
+  useEffect(() => {
+    if (appView !== 'portal') return;
+    if (skipPortalHistoryPushRef.current) {
+      skipPortalHistoryPushRef.current = false;
+      return;
+    }
+    window.history.pushState({ smartshulePortal: true, tab: currentTab }, '', window.location.pathname + window.location.search + window.location.hash);
+  }, [appView, currentTab]);
+
+  useEffect(() => {
+    const handleBrowserBack = (event: PopStateEvent) => {
+      if (event.state?.smartshulePortal && event.state.tab) {
+        if (appView === 'portal' && currentTab === event.state.tab) return;
+        skipPortalHistoryPushRef.current = true;
+        setCurrentTab(event.state.tab as TabType);
+        if (appView !== 'portal') setAppView('portal');
+        return;
+      }
+      if (appView === 'portal') {
+        // Keep the authenticated app in place when there is no earlier in-app page.
+        const homeTab = effectiveRole === UserRole.CURRICULUM_TEACHER ? 'schemes-lesson-plans' : 'dashboard';
+        setCurrentTab(homeTab);
+        window.history.pushState({ smartshulePortal: true, tab: homeTab }, '', window.location.pathname + window.location.search + window.location.hash);
+      } else if (appView === 'login' || appView === 'archive') {
+        setAppView('landing');
+      }
+    };
+    window.addEventListener('popstate', handleBrowserBack);
+    return () => window.removeEventListener('popstate', handleBrowserBack);
+  }, [appView, currentTab, effectiveRole]);
   const [learnerProfilesNavTab, setLearnerProfilesNavTab] = useState<TabType>('learner-profiles');
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [isSidebarCompact, setIsSidebarCompact] = useState<boolean>(() => {
@@ -265,9 +296,10 @@ export default function App() {
             return;
           }
 
-          // 3. Return to Dashboard if inside portal on a sub-tab
-          if (appView === 'portal' && currentTab !== 'dashboard') {
-            setCurrentTab(effectiveRole===UserRole.CURRICULUM_TEACHER?'schemes-lesson-plans':'dashboard');
+          // 3. Follow the in-app page history. The browser history handler keeps
+          // the app on its dashboard if there is no previous portal page.
+          if (appView === 'portal') {
+            window.history.back();
             return;
           }
 
@@ -277,8 +309,8 @@ export default function App() {
             return;
           }
 
-          // 5. Exit application if on root screen
-          CapApp.exitApp();
+          // Never close the shell from the root screen. Landing/login back
+          // navigation is handled above, and portal back stays inside the app.
         });
       } catch {}
     };
