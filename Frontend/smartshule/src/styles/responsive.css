@@ -33,6 +33,7 @@
 @media screen and (min-width: 48rem) {
   .ui-attendance-row { grid-template-columns: minmax(12rem, 1fr) minmax(0, 2fr); align-items: start; }
   .ui-attendance-options { grid-template-columns: repeat(5,minmax(0,1fr)); }
+  .school-portal .portal-nav-toggle { min-inline-size: 30px; min-block-size: 30px; height: 30px; padding: 4px; }
 }
 @media screen and (max-width: 79.999rem) {
   #main-sidebar { max-inline-size: calc(100vw - 2rem); max-block-size: 100dvh; padding-block-start: env(safe-area-inset-top); padding-block-end: env(safe-area-inset-bottom); }

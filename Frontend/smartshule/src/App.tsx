@@ -1143,7 +1143,8 @@ export default function App() {
       }`}>
         {/* Top Operational Header: Pure Maroon (#800000) */}
         <Header
-          onToggleMobile={() => setMobileSidebarOpen(true)}
+          onToggleMobile={() => setMobileSidebarOpen((open) => !open)}
+          mobileNavigationOpen={mobileSidebarOpen}
           currentTerm={currentTerm}
           onChangeTerm={setCurrentTerm}
           students={loadedDataScope===dataScopeKey?students:[]}

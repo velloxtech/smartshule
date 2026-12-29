@@ -285,7 +285,7 @@
   .school-portal .school-masthead { display: flex; }
   .school-portal .portal-header { top: 0; z-index: 50; }
   .school-portal #main-sidebar { top: 0; }
-  .school-portal .portal-header-profile { position: fixed; top: 14px; right: 8px; z-index: 60; }
+  .school-portal .portal-header-profile { position: relative; inset: auto; z-index: auto; flex: 0 0 auto; }
   .school-portal .portal-header-profile .portal-profile-toggle { min-width: 0; height: 30px; padding: 1px 6px; background: transparent; border-color: transparent; }
   .school-portal .portal-header-profile .portal-profile-toggle > div:first-child { width: 28px; height: 28px; background: var(--portal-brand); color: white; border-color: var(--portal-brand); }
   .school-portal .portal-header-profile .portal-profile-toggle > div:nth-child(2) { display: none; }

@@ -9,6 +9,7 @@ import { getRoleDisplayName, getRoleBadgeStyle, isTabPermitted } from '../utils/
 
 interface HeaderProps {
   onToggleMobile: () => void;
+  mobileNavigationOpen?: boolean;
   currentTerm: string;
   onChangeTerm: (term: string) => void;
   students: Student[];
@@ -26,6 +27,7 @@ interface HeaderProps {
 
 export const Header: React.FC<HeaderProps> = ({
   onToggleMobile,
+  mobileNavigationOpen = false,
   currentTerm,
   onChangeTerm,
   students,
@@ -168,7 +170,9 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             onClick={onToggleMobile}
             className="portal-nav-toggle xl:hidden p-2 rounded-xl text-white hover:bg-primary-container transition-colors cursor-pointer"
-            aria-label="Open sidebar"
+            aria-label={mobileNavigationOpen ? 'Close sidebar' : 'Open sidebar'}
+            aria-expanded={mobileNavigationOpen}
+            aria-controls="main-sidebar"
           >
             <span className="material-symbols-outlined text-[22px]">menu</span>
           </button>
