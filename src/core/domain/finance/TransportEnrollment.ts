@@ -1,5 +1,6 @@
 import { Entity } from '../shared/Entity';
 import { PaymentMethod } from './Fee';
+import type { TransportDirection } from './SystemEnhancementFinancialRules';
 
 export enum TransportEnrollmentStatus {
   ACTIVE = 'ACTIVE',
@@ -41,6 +42,8 @@ export interface TransportEnrollmentProps {
   academicYearId?: string;
   termId?: string;
   planName: string; // e.g. "Standard Hot Transport", "Special Diet", "Vegetarian"
+  transportDirection?: TransportDirection;
+  fullAmount?: number;
   paymentFrequency?: TransportPaymentFrequency;
   dailyRate?: number;
   amount: number;
@@ -126,6 +129,10 @@ export class TransportEnrollment extends Entity<TransportEnrollmentProps> {
   public get amount(): number {
     return this._props.amount;
   }
+
+  public get fullAmount(): number { return this._props.fullAmount ?? this._props.amount; }
+
+  public get transportDirection(): TransportDirection { return this._props.transportDirection || 'TWO_WAY'; }
 
   public get amountPaid(): number {
     return this._props.amountPaid;
@@ -217,6 +224,8 @@ export class TransportEnrollment extends Entity<TransportEnrollmentProps> {
 
   public updateDetails(updates: {
     planName?: string;
+    transportDirection?: TransportDirection;
+    fullAmount?: number;
     paymentFrequency?: TransportPaymentFrequency;
     dailyRate?: number;
     amount?: number;
@@ -227,6 +236,8 @@ export class TransportEnrollment extends Entity<TransportEnrollmentProps> {
     if (updates.planName !== undefined) {
       this._props.planName = updates.planName;
     }
+    if (updates.transportDirection !== undefined) this._props.transportDirection = updates.transportDirection;
+    if (updates.fullAmount !== undefined) this._props.fullAmount = updates.fullAmount;
     if (updates.paymentFrequency !== undefined) {
       this._props.paymentFrequency = updates.paymentFrequency;
     }
@@ -244,6 +255,7 @@ export class TransportEnrollment extends Entity<TransportEnrollmentProps> {
     }
     if (updates.amount !== undefined) {
       this._props.amount = updates.amount;
+      if (updates.fullAmount === undefined && this.transportDirection === 'TWO_WAY') this._props.fullAmount = updates.amount;
       this._props.balance = Math.max(0, this._props.amount - this._props.amountPaid);
       if (this._props.balance === 0 && this._props.amount > 0) {
         this._props.paymentStatus = TransportPaymentStatus.PAID;
@@ -264,6 +276,8 @@ export class TransportEnrollment extends Entity<TransportEnrollmentProps> {
       academicYearId: this.academicYearId,
       termId: this.termId,
       planName: this.planName,
+      transportDirection: this.transportDirection,
+      fullAmount: this.fullAmount,
       paymentFrequency: this.paymentFrequency,
       dailyRate: this.dailyRate,
       amount: this.amount,

@@ -16,6 +16,8 @@ export interface TransportEnrollment {
   admissionNumber: string;
   gradeLevel: string;
   planName: string;
+  transportDirection?: 'ONE_WAY' | 'TWO_WAY';
+  fullAmount?: number;
   pickupPoint?: string;
   amount: number;
   amountPaid: number;
@@ -29,6 +31,8 @@ export interface TransportEnrollment {
 export interface TransportEnrollmentInput {
   studentId: string;
   amount: number;
+  fullAmount?: number;
+  transportDirection?: 'ONE_WAY' | 'TWO_WAY';
   planName: string;
   pickupPoint: string;
   notes?: string;

@@ -13,6 +13,8 @@ export const EnrollStudentSchema = z.object({
   termId: z.string().optional(),
   planName: z.string().optional(),
   amount: z.number().min(0, 'Amount must be non-negative'),
+  fullAmount: z.number().min(0).optional(),
+  transportDirection: z.enum(['ONE_WAY', 'TWO_WAY']).optional(),
   pickupPoint: z.string().optional(),
   notes: z.string().optional()
 });
@@ -24,6 +26,8 @@ export const BulkEnrollSchema = z.object({
   termId: z.string().optional(),
   planName: z.string().optional(),
   amount: z.number().min(0, 'Amount must be non-negative'),
+  fullAmount: z.number().min(0).optional(),
+  transportDirection: z.enum(['ONE_WAY', 'TWO_WAY']).optional(),
   pickupPoint: z.string().optional(),
   notes: z.string().optional()
 });
@@ -31,6 +35,8 @@ export const BulkEnrollSchema = z.object({
 export const UpdateTransportEnrollmentSchema = z.object({
   planName: z.string().optional(),
   amount: z.number().min(0).optional(),
+  fullAmount: z.number().min(0).optional(),
+  transportDirection: z.enum(['ONE_WAY', 'TWO_WAY']).optional(),
   pickupPoint: z.string().optional(),
   status: z.enum(['ACTIVE', 'SUSPENDED', 'CANCELLED']).optional(),
   notes: z.string().optional()

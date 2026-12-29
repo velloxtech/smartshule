@@ -24,6 +24,8 @@ function mapRowToTransportEnrollment(row: any, payments: TransportPayment[] = []
       academicYearId: row.academic_year_id || undefined,
       termId: row.term_id || undefined,
       planName: row.plan_name,
+      transportDirection: row.transport_direction || 'TWO_WAY',
+      fullAmount: parseFloat(row.full_amount ?? row.amount ?? 0),
       paymentFrequency: row.payment_frequency || 'TERMLY',
       dailyRate: parseFloat(row.daily_rate || 0),
       amount: parseFloat(row.amount || 0),
@@ -97,12 +99,12 @@ export class PostgresTransportFeeRepository implements ITransportFeeRepository {
     const query = `
       INSERT INTO transport_enrollments (
         id, school_id, student_id, academic_year_id, term_id, plan_name,
-        payment_frequency, daily_rate, amount, amount_paid, balance, payment_status,
+        payment_frequency, daily_rate, amount, full_amount, transport_direction, amount_paid, balance, payment_status,
         pickup_point, status, notes, enrolled_by_user_id, enrolled_at, created_at, updated_at
       ) VALUES (
         $1, $2, $3, $4, $5, $6,
-        $7, $8, $9, $10, $11, $12,
-        $13, $14, $15, $16, $17, $18, $19
+        $7, $8, $9, $10, $11, $12, $13, $14,
+        $15, $16, $17, $18, $19, $20, $21
       ) RETURNING *;
     `;
 
@@ -116,6 +118,8 @@ export class PostgresTransportFeeRepository implements ITransportFeeRepository {
       enrollment.paymentFrequency || 'TERMLY',
       enrollment.dailyRate || 0,
       enrollment.amount,
+      enrollment.fullAmount,
+      enrollment.transportDirection,
       enrollment.amountPaid,
       enrollment.balance,
       enrollment.paymentStatus,
@@ -223,14 +227,16 @@ export class PostgresTransportFeeRepository implements ITransportFeeRepository {
         payment_frequency = $2,
         daily_rate = $3,
         amount = $4,
-        amount_paid = $5,
-        balance = $6,
-        payment_status = $7,
-        pickup_point = $8,
-        status = $9,
-        notes = $10,
-        updated_at = $11
-      WHERE id = $12
+        full_amount = $5,
+        transport_direction = $6,
+        amount_paid = $7,
+        balance = $8,
+        payment_status = $9,
+        pickup_point = $10,
+        status = $11,
+        notes = $12,
+        updated_at = $13
+      WHERE id = $14
       RETURNING *;
     `;
 
@@ -239,6 +245,8 @@ export class PostgresTransportFeeRepository implements ITransportFeeRepository {
       enrollment.paymentFrequency || 'TERMLY',
       enrollment.dailyRate || 0,
       enrollment.amount,
+      enrollment.fullAmount,
+      enrollment.transportDirection,
       enrollment.amountPaid,
       enrollment.balance,
       enrollment.paymentStatus,

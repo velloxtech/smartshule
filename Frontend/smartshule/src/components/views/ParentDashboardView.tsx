@@ -1769,7 +1769,7 @@ export const ParentDashboardView: React.FC<ParentDashboardViewProps> = ({
           {transportEnrollments.filter(t => t.studentId === currentChild?.id).map(t => (
             <section key={t.id} className="rounded-xl border bg-surface p-5 space-y-3">
               <h3 className="font-bold text-lg">School Transport</h3>
-              <p>Route: {t.planName}{t.pickupPoint ? ` · Pickup: ${t.pickupPoint}` : ''}</p>
+              <p>Route: {t.planName}{t.pickupPoint ? ` · Pickup: ${t.pickupPoint}` : ''} · {t.transportDirection === 'ONE_WAY' ? 'One-way transport' : 'Two-way transport'}</p>
               <div className="flex flex-wrap gap-6">
                 <span>Transport charge: KES {Number(t.amount).toLocaleString()}</span>
                 <span>Paid: KES {Number(t.amountPaid).toLocaleString()}</span>

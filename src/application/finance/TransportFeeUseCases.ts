@@ -23,6 +23,7 @@ import { PaymentMethod } from '../../core/domain/finance/Fee';
 import { IdGenerator, NotFoundError, ForbiddenError, ValidationError, ConflictError } from '../../core/domain/shared/Errors';
 import { GuardianIdentityResolver } from '../shared/GuardianIdentityResolver';
 import { createHash } from 'crypto';
+import { calculateTransportCharge, TransportDirection } from '../../core/domain/finance/SystemEnhancementFinancialRules';
 
 export interface UserContext {
   userId: string;
@@ -39,6 +40,8 @@ export interface EnrollStudentDTO {
   paymentFrequency?: 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'TERMLY';
   dailyRate?: number;
   amount: number;
+  fullAmount?: number;
+  transportDirection?: TransportDirection;
   pickupPoint?: string;
   notes?: string;
 }
@@ -52,6 +55,8 @@ export interface BulkEnrollStudentsDTO {
   paymentFrequency?: 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'TERMLY';
   dailyRate?: number;
   amount: number;
+  fullAmount?: number;
+  transportDirection?: TransportDirection;
   pickupPoint?: string;
   notes?: string;
 }
@@ -61,6 +66,8 @@ export interface UpdateTransportEnrollmentDTO {
   paymentFrequency?: 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'TERMLY';
   dailyRate?: number;
   amount?: number;
+  fullAmount?: number;
+  transportDirection?: TransportDirection;
   pickupPoint?: string;
   status?: TransportEnrollmentStatus;
   notes?: string;
@@ -239,7 +246,9 @@ export class TransportFeeUseCases {
         planName: dto.planName?.trim() || 'Standard Transport',
         paymentFrequency: dto.paymentFrequency || 'TERMLY',
         dailyRate: Number(dto.dailyRate || 0),
-        amount: Number(dto.amount),
+        amount: calculateTransportCharge(Number(dto.fullAmount ?? dto.amount), dto.transportDirection || 'TWO_WAY'),
+        fullAmount: Number(dto.fullAmount ?? dto.amount),
+        transportDirection: dto.transportDirection || 'TWO_WAY',
         pickupPoint: dto.pickupPoint?.trim(),
         status: TransportEnrollmentStatus.ACTIVE,
         notes: dto.notes?.trim(),
@@ -274,7 +283,9 @@ export class TransportFeeUseCases {
       throw new ValidationError('At least one student ID must be provided for bulk transport enrollment.');
     }
 
-    const amount = Number(dto.amount) || 0;
+    const fullAmount = Number(dto.fullAmount ?? dto.amount) || 0;
+    const direction = dto.transportDirection || 'TWO_WAY';
+    const amount = calculateTransportCharge(fullAmount, direction);
     const enrolledResults: any[] = [];
     const skippedAlreadyEnrolled: string[] = [];
 
@@ -304,6 +315,8 @@ export class TransportFeeUseCases {
           paymentFrequency: dto.paymentFrequency || 'TERMLY',
           dailyRate: Number(dto.dailyRate || 0),
           amount,
+          fullAmount,
+          transportDirection: direction,
           pickupPoint: dto.pickupPoint?.trim(),
           status: TransportEnrollmentStatus.ACTIVE,
           notes: dto.notes?.trim(),
@@ -351,7 +364,9 @@ export class TransportFeeUseCases {
       planName: dto.planName,
       paymentFrequency: dto.paymentFrequency,
       dailyRate: dto.dailyRate !== undefined ? Number(dto.dailyRate) : undefined,
-      amount: dto.amount !== undefined ? Number(dto.amount) : undefined,
+      amount: dto.fullAmount !== undefined ? calculateTransportCharge(Number(dto.fullAmount), dto.transportDirection || enrollment.transportDirection) : dto.amount !== undefined ? Number(dto.amount) : undefined,
+      fullAmount: dto.fullAmount !== undefined ? Number(dto.fullAmount) : undefined,
+      transportDirection: dto.transportDirection,
       pickupPoint: dto.pickupPoint,
       status: dto.status,
       notes: dto.notes
