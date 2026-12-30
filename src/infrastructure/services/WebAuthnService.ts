@@ -99,7 +99,8 @@ export class WebAuthnService {
   }): Promise<VerifiedRegistrationResponse> {
     const { rpId, origin } = this.getRpConfig(params.requestOrigin);
 
-    // Allow request origin or configured origins
+    // Trust configured origins and local development only. Do not add an
+    // arbitrary request Origin to the verifier's allowlist.
     const allowedOrigins = [
       origin,
       'http://localhost:5173',
@@ -107,10 +108,6 @@ export class WebAuthnService {
       'http://127.0.0.1:5173',
       'http://127.0.0.1:3000'
     ];
-    if (params.requestOrigin && !allowedOrigins.includes(params.requestOrigin)) {
-      allowedOrigins.push(params.requestOrigin.replace(/\/$/, ''));
-    }
-
     return verifyRegistrationResponse({
       response: params.response,
       expectedChallenge: params.expectedChallenge,
@@ -154,10 +151,6 @@ export class WebAuthnService {
       'http://127.0.0.1:5173',
       'http://127.0.0.1:3000'
     ];
-    if (params.requestOrigin && !allowedOrigins.includes(params.requestOrigin)) {
-      allowedOrigins.push(params.requestOrigin.replace(/\/$/, ''));
-    }
-
     const publicKeyBuffer = Buffer.from(params.credential.publicKey, 'base64url');
 
     return verifyAuthenticationResponse({

@@ -33,6 +33,9 @@ export function AssessmentEntryModal({isOpen, onClose, onMarksUploaded, initialS
   const [classId, setClassId] = useState(initialStudent?.classroomId || (initialStudent as any)?.classRoomId || '');
   const [streamId, setStreamId] = useState(initialStudent?.streamId || ''), [areaId, setAreaId] = useState('');
   const [strandId, setStrandId] = useState(''), [subId, setSubId] = useState(''), [outcome, setOutcome] = useState('');
+  const [customStrand, setCustomStrand] = useState(false), [customSubStrand, setCustomSubStrand] = useState(false);
+  const [customStrandTitle, setCustomStrandTitle] = useState(''), [customSubStrandTitle, setCustomSubStrandTitle] = useState('');
+  const [loadingSubs, setLoadingSubs] = useState(false);
   const [date, setDate] = useState(() => { const now = new Date(); return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`; }), [method, setMethod] = useState<typeof methods[number]>('OBSERVATION');
   const [maxScore, setMaxScore] = useState('100'), [selectedLearner, setSelectedLearner] = useState(initialStudent?.id || '');
   const [entries, setEntries] = useState<Record<string, Entry>>({}), [importRows, setImportRows] = useState<AssessmentImportRow[]>([]);
@@ -94,31 +97,53 @@ export function AssessmentEntryModal({isOpen, onClose, onMarksUploaded, initialS
     return () => { live = false; };
   }, [classId, streamId, yearId, termId]);
   useEffect(() => {
-    setStrands([]); setStrandId(''); setSubs([]); setSubId(''); setOutcome('');
+    setStrands([]); setStrandId(''); setSubs([]); setSubId(''); setOutcome(''); setCustomStrand(false); setCustomSubStrand(false); setCustomStrandTitle(''); setCustomSubStrandTitle('');
     if (type !== 'FORMATIVE' || !areaId) return;
     let live = true; const current = captureApiRequestScope();
     const grade = classes.find(row => row.id === classId)?.gradeLevel;
-    apiService.getStrandsByLearningArea(areaId, grade).then(response => { if (live && current()) setStrands(list(response, 'Strands')); }).catch(e => { if (live && current()) setError(e.message); });
+    apiService.getStrandsByLearningArea(areaId, grade).then(response => { if (live && current()) { const rows = list(response, 'Strands'); setStrands(rows); if (!rows.length) setCustomStrand(true); } }).catch(e => { if (live && current()) { setCustomStrand(true); setError(e.message); } });
     return () => { live = false; };
   }, [areaId, type, classId, classes]);
   useEffect(() => {
-    setSubs([]); setSubId(''); setOutcome(''); if (!strandId) return;
+    setSubs([]); setSubId(''); setOutcome(''); setLoadingSubs(Boolean(strandId)); if (!strandId) return;
     let live = true; const current = captureApiRequestScope();
-    apiService.getSubStrandsByStrand(strandId).then(response => { if (live && current()) setSubs(list(response, 'Sub-strands')); }).catch(e => { if (live && current()) setError(e.message); });
+    apiService.getSubStrandsByStrand(strandId).then(response => { if (live && current()) { const rows = list(response, 'Sub-strands'); setSubs(rows); setCustomSubStrand(rows.length === 0); } }).catch(e => { if (live && current()) { setCustomSubStrand(true); setError(e.message); } }).finally(() => { if (live && current()) setLoadingSubs(false); });
     return () => { live = false; };
   }, [strandId]);
 
   const formative = type === 'FORMATIVE';
-  const scopeReady = Boolean(yearId && termId && classId && areaId && date && Number(maxScore) > 0 && (!formative || (subId && outcome.trim())));
+  const strandReady = customStrand ? Boolean(customStrandTitle.trim()) : Boolean(strandId);
+  const subStrandReady = customSubStrand || customStrand || subs.length === 0 ? Boolean(customSubStrandTitle.trim()) : Boolean(subId);
+  const scopeReady = Boolean(yearId && termId && classId && areaId && date && Number(maxScore) > 0 && (!formative || (strandReady && subStrandReady && !loadingSubs && outcome.trim())));
   const selected = learners.filter(learner => !selectedLearner || learner.id === selectedLearner);
   const rows: AssessmentImportRow[] = mode === 'import' ? importRows : selected.flatMap(learner => {
     const entry = entries[learner.id];
     return entry && (entry.score !== '' || entry.performanceLevel) ? [{admissionNumber: learner.admissionNumber || learner.admNo, learnerName: learner.fullName || learner.name, ...entry}] : [];
   });
-  const payload = () => ({academicYearId: yearId, termId, classRoomId: classId, streamId: streamId || undefined, learningAreaId: areaId, maxScore: Number(maxScore), assessmentType: type, assessmentDate: date, ...(formative ? {subStrandId: subId, specificOutcomeTested: outcome.trim(), assessmentMethod: method} : {}), rows});
+  const payload = (formativeSubId = subId) => ({academicYearId: yearId, termId, classRoomId: classId, streamId: streamId || undefined, learningAreaId: areaId, maxScore: Number(maxScore), assessmentType: type, assessmentDate: date, ...(formative ? {subStrandId: formativeSubId, specificOutcomeTested: outcome.trim(), assessmentMethod: method} : {}), rows});
+  const createCustomCurriculumContext = async () => {
+    if (!formative) return '';
+    const grade = classes.find(row => row.id === classId)?.gradeLevel || '';
+    let targetStrandId = strandId;
+    if (customStrand || !targetStrandId) {
+      const title = customStrandTitle.trim();
+      const response = await apiService.createStrand({learningAreaId: areaId, gradeLevel: grade, code: title.toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'CUSTOM', title});
+      if (!response.success || !response.data?.id) throw new Error(response.message || 'Could not save the typed strand.');
+      targetStrandId = response.data.id;
+    }
+    let targetSubId = subId;
+    if (customSubStrand || customStrand || !targetSubId) {
+      const title = customSubStrandTitle.trim();
+      const response = await apiService.createSubStrand({strandId: targetStrandId, code: title.toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'CUSTOM', title, specificLearningOutcomes: outcome.trim() ? [outcome.trim()] : []});
+      if (!response.success || !response.data?.id) throw new Error(response.message || 'Could not save the typed sub-strand.');
+      targetSubId = response.data.id;
+      setSubId(targetSubId); setCustomSubStrand(false);
+    }
+    return targetSubId;
+  };
   async function validate() {
     setError(''); setMessage(''); setBusy(true); const version = revision.current, current = captureApiRequestScope();
-    try { const response = await apiService.validateMarksUpload(payload()); if (version !== revision.current || !current()) return; if (!response.success || !response.data) throw new Error(response.message || 'Validation failed.'); setPreview(response.data); setReviewed(false); }
+    try { const formativeSubId = await createCustomCurriculumContext(); const response = await apiService.validateMarksUpload(payload(formativeSubId)); if (version !== revision.current || !current()) return; if (!response.success || !response.data) throw new Error(response.message || 'Validation failed.'); setPreview(response.data); setReviewed(false); }
     catch (e: any) { if (current()) setError(e.message); } finally { setBusy(false); }
   }
   async function save() {
@@ -155,7 +180,15 @@ export function AssessmentEntryModal({isOpen, onClose, onMarksUploaded, initialS
       <fieldset disabled={busy} className="space-y-3">
         <details className="rounded-lg border border-outline-variant p-3"><summary className="cursor-pointer text-sm font-semibold">Academic period: {years.find(row=>row.id===yearId)?.name || 'Choose year'} · {terms.find(row=>row.id===termId)?.name || 'Choose term'}</summary><div className="mt-3 grid gap-3 sm:grid-cols-3">{selectField('Assessment',type,[{id:'FORMATIVE',name:'Formative'},{id:'SUMMATIVE',name:'Summative'}],id=>{if(id)setType(id as AssessmentType);},'Choose type')}{selectField('Academic year',yearId,years,id=>{setYearId(id);setClassId('');setStreamId('');},'Choose year')}{selectField('Term',termId,terms,id=>{setTermId(id);setClassId('');setStreamId('');},'Choose term',!yearId)}</div></details>
         <div className="grid gap-3 sm:grid-cols-3">{selectField('Class',classId,classes,id=>{setClassId(id);setStreamId('');setSelectedLearner('');},'Choose class',!termId)}{selectField('Stream',streamId,streams,id=>{setStreamId(id);setSelectedLearner('');},'Whole class',!classId)}{selectField('Learning area',areaId,areas,setAreaId,'Choose learning area',!classId)}</div>
-        {formative && <><div className="grid gap-3 sm:grid-cols-2">{selectField('Strand',strandId,strands,setStrandId,'Choose strand',!areaId)}{selectField('Sub-strand',subId,subs,id=>{setSubId(id);setOutcome('');},'Choose sub-strand',!strandId)}</div><label className="block text-xs font-semibold">Learning outcome<input className="ui-field mt-1 w-full" list="assessment-outcomes" value={outcome} onChange={e=>{invalidate();setOutcome(e.target.value);}} placeholder="Choose or enter the outcome assessed"/><datalist id="assessment-outcomes">{(subs.find(row=>row.id===subId)?.specificLearningOutcomes || []).map((text: string)=><option key={text} value={text}/>)}</datalist></label></>}
+        {formative && <><div className="grid gap-3 sm:grid-cols-2">
+          <label className="block text-xs font-semibold">Strand
+            {strands.length > 0 && !customStrand ? <select className="ui-field mt-1 w-full" value={strandId} disabled={!areaId} onChange={e=>change(()=>{if(e.target.value==='__custom__'){setCustomStrand(true);setCustomSubStrand(true);setCustomStrandTitle('');setCustomSubStrandTitle('');setStrandId('');setSubId('');}else{setStrandId(e.target.value);setSubId('');setCustomSubStrand(false);}})}><option value="">Choose strand</option>{strands.map(row=><option key={row.id} value={row.id}>{row.title}</option>)}<option value="__custom__">+ Type a strand</option></select> : <><input className="ui-field mt-1 w-full" value={customStrandTitle} disabled={!areaId} onChange={e=>{invalidate();setCustomStrandTitle(e.target.value);}} placeholder={areaId ? 'Type a strand' : 'Choose a learning area first'}/>{strands.length > 0 && <button type="button" className="mt-1 text-xs font-semibold text-primary" onClick={()=>{setCustomStrand(false);setCustomStrandTitle('');}}>Choose from strand list</button>}</>}
+          </label>
+          <label className="block text-xs font-semibold">Sub-strand
+            {loadingSubs ? <span className="mt-1 block rounded-lg border border-outline-variant p-2.5 text-xs text-on-surface-variant">Loading sub-strands…</span> : subs.length > 0 && !customSubStrand && !customStrand ? <select className="ui-field mt-1 w-full" value={subId} disabled={!strandId} onChange={e=>change(()=>{if(e.target.value==='__custom__'){setCustomSubStrand(true);setCustomSubStrandTitle('');setSubId('');}else{setSubId(e.target.value);setOutcome('');}})}><option value="">Choose sub-strand</option>{subs.map(row=><option key={row.id} value={row.id}>{row.title}</option>)}<option value="__custom__">+ Type a sub-strand</option></select> : <input className="ui-field mt-1 w-full" value={customSubStrandTitle} disabled={!areaId || (!strandId && !customStrandTitle.trim())} onChange={e=>{invalidate();setCustomSubStrandTitle(e.target.value);}} placeholder="Type a sub-strand"/>}
+            {subs.length > 0 && customSubStrand && !customStrand && <button type="button" className="mt-1 text-xs font-semibold text-primary" onClick={()=>{setCustomSubStrand(false);setCustomSubStrandTitle('');}}>Choose from sub-strand list</button>}
+          </label>
+        </div><label className="block text-xs font-semibold">Learning outcome<input className="ui-field mt-1 w-full" list="assessment-outcomes" value={outcome} onChange={e=>{invalidate();setOutcome(e.target.value);}} placeholder="Choose or enter the outcome assessed"/><datalist id="assessment-outcomes">{(subs.find(row=>row.id===subId)?.specificLearningOutcomes || []).map((text: string)=><option key={text} value={text}/>)}</datalist></label></>}
         <div className="grid gap-3 sm:grid-cols-2"><label className="text-xs font-semibold">Assessment date<input className="ui-field mt-1 w-full" type="date" value={date} onChange={e=>change(()=>setDate(e.target.value))}/></label><label className="text-xs font-semibold">Maximum score<input className="ui-field mt-1 w-full" type="number" min="0.01" step="any" value={maxScore} onChange={e=>{invalidate();setMaxScore(e.target.value);}}/></label></div>
         {formative && <details className="rounded-lg border border-outline-variant p-3"><summary className="cursor-pointer text-sm font-semibold">Assessment method</summary><select aria-label="Assessment method" className="ui-field mt-2 w-full" value={method} onChange={e=>{invalidate();setMethod(e.target.value as typeof method);}}>{methods.map(value=><option key={value} value={value}>{value.replaceAll('_',' ')}</option>)}</select></details>}
         <div role="group" aria-label="Assessment entry method" className="flex gap-2"><button type="button" className={`ui-button ${mode==='entry'?'ui-button-primary':'ui-button-secondary'}`} aria-pressed={mode==='entry'} onClick={()=>{invalidate();setMode('entry');}}>Enter results</button><button type="button" className={`ui-button ${mode==='import'?'ui-button-primary':'ui-button-secondary'}`} aria-pressed={mode==='import'} onClick={()=>{invalidate();setMode('import');}}>Import CSV</button></div>

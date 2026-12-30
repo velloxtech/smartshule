@@ -337,9 +337,12 @@ export class AppContainer {
       this.teacherRepository
     );
     const webAuthnService = new WebAuthnService({
-      rpId: process.env.WEBAUTHN_RP_ID || 'localhost',
+      // Leave rpId unset unless explicitly configured. WebAuthnService derives it
+      // from WEBAUTHN_ORIGIN / FRONTEND_URL, so production passkeys use the live
+      // portal host instead of being scoped to the developer's localhost.
+      rpId: process.env.WEBAUTHN_RP_ID,
       rpName: process.env.WEBAUTHN_RP_NAME || 'Grace Seeds School',
-      expectedOrigin: process.env.WEBAUTHN_ORIGIN || process.env.FRONTEND_URL || 'http://localhost:5173'
+      expectedOrigin: process.env.WEBAUTHN_ORIGIN || process.env.FRONTEND_URL
     });
     this.webAuthnUseCases = new WebAuthnUseCases(
       this.biometricCredentialRepository,

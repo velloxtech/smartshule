@@ -36,6 +36,38 @@ services:
         value: https://smartshule-vg15.onrender.com
       - key: FRONTEND_URL
         value: https://smartshule-vg15.onrender.com
+      # WebAuthn passkeys are scoped to the deployed HTTPS host, not localhost.
+      - key: WEBAUTHN_RP_ID
+        value: smartshule-vg15.onrender.com
+      - key: WEBAUTHN_RP_NAME
+        value: SmartShule
+      - key: WEBAUTHN_ORIGIN
+        value: https://smartshule-vg15.onrender.com
+      # WebAuthn passkeys are scoped to this HTTPS host, not localhost.
+      - key: WEBAUTHN_RP_ID
+        value: smartshule-vg15.onrender.com
+      - key: WEBAUTHN_RP_NAME
+        value: SmartShule
+      - key: WEBAUTHN_ORIGIN
+        value: https://smartshule-vg15.onrender.com
+      # SMTP mail delivery. Set these values in the Render Environment dashboard;
+      # credentials stay out of source control and the Blueprint file.
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: SMTP_SECURE
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: EMAIL_REPLY_TO
+        sync: false
+      - key: EMAIL_TEST_MODE
+        sync: false
       # WhatsApp Cloud API credentials. Add the Meta values in Render's Environment page.
       - key: WHATSAPP_ACCESS_TOKEN
         sync: false

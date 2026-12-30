@@ -368,6 +368,12 @@ export const BiometricDevicesModal: React.FC<BiometricDevicesModalProps> = ({
             </div>
             <ul className="list-disc pl-4 space-y-1 text-[11px] text-amber-900 leading-relaxed">
               <li>
+                <span className="font-semibold">Server registration:</span> SmartShule saves each passkey’s public credential to your school account on the server. Your device keeps the private key and biometric data; those are never sent to SmartShule.
+              </li>
+              <li>
+                <span className="font-semibold">Portal domain:</span> A passkey registered on localhost is separate from one registered on the live school portal. Sign in there with your password and register a new passkey for the live portal.
+              </li>
+              <li>
                 <span className="font-semibold">Platform Ecosystem Sync:</span> If you register a passkey via Apple (iCloud Keychain) or Google (Google Password Manager), it may automatically sync to your other devices in that same ecosystem.
               </li>
               <li>
