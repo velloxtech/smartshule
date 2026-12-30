@@ -1,6 +1,6 @@
 import {ResponsiveTable} from '../common/ResponsiveData';
 import React, { useState, useEffect } from 'react';
-import { Student, CBCRubric, UserRole } from '../../types';
+import { Student, CBCRubric, UserRole, ClassRoom, StreamItem } from '../../types';
 import { EditStudentModal } from '../modals/EditStudentModal';
 import { LearnerProfileModal } from '../modals/LearnerProfileModal';
 import { PromoteStudentModal } from '../modals/PromoteStudentModal';
@@ -42,6 +42,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
 }) => {
   const { user } = useAuth();
   const isTeacher = user?.role === UserRole.TEACHER;
+  const canBulkAssignStreams = [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN].includes(user?.role as UserRole);
   const isBillingAuthorized = [
     UserRole.SUPER_ADMIN,
     UserRole.ADMIN,
@@ -63,6 +64,13 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
   const [profileStudent, setProfileStudent] = useState<Student | null>(null);
   const [promotingStudent, setPromotingStudent] = useState<Student | null>(null);
   const [isBulkPromoteOpen, setIsBulkPromoteOpen] = useState(false);
+  const [isBulkStreamOpen, setIsBulkStreamOpen] = useState(false);
+  const [streamClasses, setStreamClasses] = useState<ClassRoom[]>([]);
+  const [streamOptions, setStreamOptions] = useState<StreamItem[]>([]);
+  const [targetClassId, setTargetClassId] = useState('');
+  const [targetStreamId, setTargetStreamId] = useState('');
+  const [isAssigningStream, setIsAssigningStream] = useState(false);
+  const [streamAssignmentMessage, setStreamAssignmentMessage] = useState('');
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
   const [isSyncingFees, setIsSyncingFees] = useState(false);
   const [syncFeedback, setSyncFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
@@ -206,6 +214,45 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
     ? Array.from(new Set([...previous, ...directory.learners.map(student => student.id)]))
     : previous.filter(id => !directory.learners.some(student => student.id === id)));
   const pageSelected = directory.learners.length > 0 && directory.learners.every(student => selectedStudentIds.includes(student.id));
+  useEffect(() => {
+    if (!isBulkStreamOpen) return;
+    let live = true;
+    apiService.getClasses(user?.schoolId).then(result => {
+      if (!live) return;
+      const classes = result.data || [];
+      setStreamClasses(classes);
+      const selected = students.filter(student => selectedStudentIds.includes(student.id));
+      const sameClass = selected.length > 0 && selected.every(student => student.classroomId === selected[0].classroomId);
+      setTargetClassId(sameClass ? selected[0].classroomId || '' : '');
+    }).catch(() => { if (live) setStreamAssignmentMessage('Could not load classes. Please close and try again.'); });
+    return () => { live = false; };
+  }, [isBulkStreamOpen, user?.schoolId]);
+  useEffect(() => {
+    if (!targetClassId) { setStreamOptions([]); setTargetStreamId(''); return; }
+    let live = true;
+    apiService.getStreamsByClass(targetClassId).then(result => {
+      if (live) { setStreamOptions(result.data || []); setTargetStreamId(''); }
+    }).catch(() => { if (live) setStreamOptions([]); });
+    return () => { live = false; };
+  }, [targetClassId]);
+  const assignSelectedToStream = async () => {
+    const selected = students.filter(student => selectedStudentIds.includes(student.id));
+    if (!selected.length || !targetClassId || !targetStreamId) return;
+    setIsAssigningStream(true); setStreamAssignmentMessage('');
+    let updated = 0;
+    try {
+      for (const student of selected) {
+        const response = await apiService.updateStudent(student.id, { classroomId: targetClassId, streamId: targetStreamId, gradeLevel: streamClasses.find(cls => cls.id === targetClassId)?.gradeLevel });
+        if (!response.success) throw new Error(response.message || `Could not update ${student.name}.`);
+        updated++;
+      }
+      setSelectedStudentIds([]); setIsBulkStreamOpen(false);
+      await onRefreshStudents?.();
+    } catch (error: any) {
+      setStreamAssignmentMessage(`${updated} of ${selected.length} learners assigned. ${error.message || 'Some learners could not be updated.'} You can retry the remaining selections.`);
+      if (updated) await onRefreshStudents?.();
+    } finally { setIsAssigningStream(false); }
+  };
 
   const getRatingBadge = (rating: CBCRubric) => {
     switch (rating) {
@@ -301,6 +348,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
           <details className="relative"><summary className="list-none inline-flex items-center gap-1 rounded-lg border border-outline-variant/30 px-3 py-2 text-xs font-semibold text-primary cursor-pointer [&::-webkit-details-marker]:hidden">Manage directory<span className="material-symbols-outlined text-[16px]">expand_more</span></summary>
             <div className="absolute right-0 z-30 mt-2 w-64 rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-2 shadow-xl" onClick={event => { const details = event.currentTarget.closest('details'); if ((event.target as HTMLElement).closest('button')) details?.removeAttribute('open'); }}>
               <button type="button" className={actionClass} onClick={() => setIsBulkPromoteOpen(true)}>Promote {selectedStudentIds.length ? `selected (${selectedStudentIds.length})` : 'filtered learners'}</button>
+              {canBulkAssignStreams && <button type="button" disabled={!selectedStudentIds.length} className={`${actionClass} disabled:opacity-50`} onClick={() => { setStreamAssignmentMessage(''); setIsBulkStreamOpen(true); }}>Assign selected to a stream</button>}
               {isBillingAuthorized && <>
                 <button type="button" className={actionClass} onClick={() => { setBillingTargetStudent(null); setIsGenerateInvoiceModalOpen(true); }}>Generate term invoices</button>
                 <button type="button" className={actionClass} disabled={isSyncingFees} onClick={handleSyncFeeBalances}>{isSyncingFees ? 'Syncing balances…' : 'Sync fee balances'}</button>
@@ -408,7 +456,7 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
 
         {!isTeacher && selectedStudentIds.length > 0 && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm text-primary">
           <p><strong>{selectedStudentIds.length}</strong> learner{selectedStudentIds.length === 1 ? '' : 's'} selected across the directory</p>
-          <div className="flex gap-4"><button type="button" onClick={() => setIsBulkPromoteOpen(true)} className="font-bold hover:underline cursor-pointer">Promote selected</button><button type="button" onClick={() => setSelectedStudentIds([])} className="hover:underline cursor-pointer">Clear selection</button></div>
+          <div className="flex flex-wrap gap-4">{canBulkAssignStreams && <button type="button" onClick={() => { setStreamAssignmentMessage(''); setIsBulkStreamOpen(true); }} className="font-bold hover:underline cursor-pointer">Assign to stream</button>}<button type="button" onClick={() => setIsBulkPromoteOpen(true)} className="font-bold hover:underline cursor-pointer">Promote selected</button><button type="button" onClick={() => setSelectedStudentIds([])} className="hover:underline cursor-pointer">Clear selection</button></div>
         </div>}
 
         {!students.length && (loading || loadError) ? <div role="status" className="rounded-2xl border border-outline-variant bg-white px-6 py-12 text-center"><span className="material-symbols-outlined text-4xl text-success" aria-hidden="true">{loading ? 'progress_activity' : 'cloud_off'}</span><h3 className="mt-3 text-lg font-bold">{loading ? 'Loading your learner register…' : 'Learner records are unavailable'}</h3><p className="mt-2 text-sm text-on-surface-variant">{loading ? 'Retrieving the learners you have permission to view.' : 'Use Retry learners above to reconnect. Existing school records have not been removed.'}</p></div> : !filtered.length ? <div className="rounded-2xl border border-dashed border-outline-variant/50 bg-surface-container-lowest px-6 py-16 text-center">
@@ -504,6 +552,17 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
           await onRefreshStudents?.();
         }}
       />
+
+      {isBulkStreamOpen && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="bulk-stream-title">
+        <div className="w-full max-w-lg rounded-2xl bg-surface-container-lowest p-5 shadow-2xl sm:p-6">
+          <div className="flex items-start justify-between gap-3"><div><h2 id="bulk-stream-title" className="text-lg font-bold text-on-surface">Assign learners to a stream</h2><p className="mt-1 text-sm text-on-surface-variant">Move {selectedStudentIds.length} selected learner{selectedStudentIds.length === 1 ? '' : 's'} together.</p></div><button type="button" onClick={() => setIsBulkStreamOpen(false)} className="rounded-lg p-2 hover:bg-surface-container-low" aria-label="Close">✕</button></div>
+          <label className="mt-5 block text-sm font-semibold text-on-surface">Class<select value={targetClassId} onChange={event => setTargetClassId(event.target.value)} className="mt-1.5 w-full rounded-xl border border-outline-variant/40 bg-surface px-3 py-2.5"><option value="">Choose a class</option>{streamClasses.map(cls => <option key={cls.id} value={cls.id}>{cls.name} · {cls.gradeLevel}</option>)}</select></label>
+          <label className="mt-3 block text-sm font-semibold text-on-surface">Destination stream<select value={targetStreamId} onChange={event => setTargetStreamId(event.target.value)} disabled={!targetClassId} className="mt-1.5 w-full rounded-xl border border-outline-variant/40 bg-surface px-3 py-2.5 disabled:opacity-50"><option value="">Choose a stream</option>{streamOptions.map(stream => <option key={stream.id} value={stream.id}>{stream.name}</option>)}</select></label>
+          {streamAssignmentMessage && <p role="alert" className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{streamAssignmentMessage}</p>}
+          <p className="mt-3 text-xs text-on-surface-variant">Selected learners will be moved to the chosen class and stream.</p>
+          <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setIsBulkStreamOpen(false)} className="rounded-lg px-4 py-2 text-sm font-semibold hover:bg-surface-container-low">Cancel</button><button type="button" disabled={!targetClassId || !targetStreamId || isAssigningStream} onClick={assignSelectedToStream} className="ui-button ui-button-primary disabled:opacity-50">{isAssigningStream ? 'Assigning…' : `Assign ${selectedStudentIds.length} learners`}</button></div>
+        </div>
+      </div>}
 
       {/* Bulk Promote Learners Modal */}
       <PromoteStudentModal

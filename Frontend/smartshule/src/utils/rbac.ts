@@ -43,6 +43,8 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
       UserRole.ADMISSIONS,
       UserRole.BURSAR,
       UserRole.ACCOUNTANT,
+      UserRole.LIBRARIAN,
+      UserRole.INFIRMARY_NURSE,
       UserRole.TEACHER,
       UserRole.PARENT,
       UserRole.GUARDIAN,
@@ -62,6 +64,8 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
           UserRole.ADMISSIONS,
           UserRole.BURSAR,
           UserRole.ACCOUNTANT,
+          UserRole.LIBRARIAN,
+          UserRole.INFIRMARY_NURSE,
           UserRole.TEACHER,
           UserRole.PARENT,
           UserRole.GUARDIAN,
@@ -483,7 +487,7 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
     title: 'Library & Resources',
     icon: 'local_library',
     isStandalone: true,
-    allowedRoles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.HEAD_TEACHER, UserRole.DEPUTY_HEAD_TEACHER, UserRole.STUDENT],
+    allowedRoles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.HEAD_TEACHER, UserRole.DEPUTY_HEAD_TEACHER, UserRole.STUDENT, UserRole.LIBRARIAN],
     items: [
       {
         id: 'library',
@@ -496,6 +500,7 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
           UserRole.HEAD_TEACHER,
           UserRole.DEPUTY_HEAD_TEACHER,
           UserRole.STUDENT,
+          UserRole.LIBRARIAN,
         ],
       },
     ],
@@ -787,6 +792,7 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
       UserRole.SCHOOL_ADMIN,
       UserRole.HEAD_TEACHER,
       UserRole.DEPUTY_HEAD_TEACHER,
+      UserRole.INFIRMARY_NURSE,
       UserRole.TEACHER,
     ],
     items: [
@@ -813,6 +819,7 @@ export const ALL_NAV_MODULES: NavModuleDef[] = [
           UserRole.SCHOOL_ADMIN,
           UserRole.HEAD_TEACHER,
           UserRole.DEPUTY_HEAD_TEACHER,
+          UserRole.INFIRMARY_NURSE,
         ],
       },
       {

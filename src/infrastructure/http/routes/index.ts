@@ -1385,7 +1385,8 @@ export function createApiRouter(container: AppContainer): Router {
     UserRole.SCHOOL_ADMIN,
     UserRole.HEAD_TEACHER,
     UserRole.DEPUTY_HEAD_TEACHER,
-    UserRole.TEACHER
+    UserRole.TEACHER,
+    UserRole.LIBRARIAN
   );
 
   // Books Catalog
@@ -1508,13 +1509,14 @@ export function createApiRouter(container: AppContainer): Router {
   // 17e. SCHOOL CLINIC & INFIRMARY ROUTES
   // ==========================================
   const clinicRouter = Router();
-  clinicRouter.get('/stats', authMiddleware, clinicController.getStats);
-  clinicRouter.get('/profile/:studentId', authMiddleware, clinicController.getProfile);
-  clinicRouter.put('/profile/:studentId', authMiddleware, validateBody(UpdateMedicalProfileSchema), clinicController.updateProfile);
-  clinicRouter.get('/visits', authMiddleware, clinicController.listVisits);
-  clinicRouter.post('/visits', authMiddleware, validateBody(LogClinicVisitSchema), clinicController.logVisit);
-  clinicRouter.get('/visits/:id', authMiddleware, clinicController.getVisit);
-  clinicRouter.patch('/visits/:id/status', authMiddleware, validateBody(UpdateVisitStatusSchema), clinicController.updateStatus);
+  const clinicAccessRoles = requireRoles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.HEAD_TEACHER, UserRole.DEPUTY_HEAD_TEACHER, UserRole.INFIRMARY_NURSE);
+  clinicRouter.get('/stats', authMiddleware, clinicAccessRoles, clinicController.getStats);
+  clinicRouter.get('/profile/:studentId', authMiddleware, clinicAccessRoles, clinicController.getProfile);
+  clinicRouter.put('/profile/:studentId', authMiddleware, clinicAccessRoles, validateBody(UpdateMedicalProfileSchema), clinicController.updateProfile);
+  clinicRouter.get('/visits', authMiddleware, clinicAccessRoles, clinicController.listVisits);
+  clinicRouter.post('/visits', authMiddleware, clinicAccessRoles, validateBody(LogClinicVisitSchema), clinicController.logVisit);
+  clinicRouter.get('/visits/:id', authMiddleware, clinicAccessRoles, clinicController.getVisit);
+  clinicRouter.patch('/visits/:id/status', authMiddleware, clinicAccessRoles, validateBody(UpdateVisitStatusSchema), clinicController.updateStatus);
 
   router.use('/clinic', clinicRouter);
 

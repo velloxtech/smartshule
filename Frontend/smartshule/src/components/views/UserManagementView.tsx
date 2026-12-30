@@ -519,6 +519,8 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({ onNaviga
               <option value={UserRole.TEACHER}>Teacher</option>
               <option value={UserRole.BURSAR}>Bursar</option>
               <option value={UserRole.ACCOUNTANT}>Accountant</option>
+              <option value={UserRole.LIBRARIAN}>Librarian</option>
+              <option value={UserRole.INFIRMARY_NURSE}>Infirmary Nurse</option>
               <option value={UserRole.ADMISSIONS}>Admissions</option>
               <option value={UserRole.PARENT}>Parent / Guardian</option>
             </select>
@@ -829,6 +831,8 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({ onNaviga
                     <option value={UserRole.CURRICULUM_TEACHER}>Curriculum Teacher</option>
                     <option value={UserRole.BURSAR}>Bursar</option>
                     <option value={UserRole.ACCOUNTANT}>Accountant</option>
+                    <option value={UserRole.LIBRARIAN}>Librarian</option>
+                    <option value={UserRole.INFIRMARY_NURSE}>Infirmary Nurse</option>
                     <option value={UserRole.ADMISSIONS}>Admissions</option>
                     <option value={UserRole.PARENT}>Parent / Guardian</option>
                     <option value={UserRole.SUPER_ADMIN}>Super Admin</option>
@@ -1007,6 +1011,8 @@ export const UserManagementView: React.FC<UserManagementViewProps> = ({ onNaviga
                     <option value={UserRole.CURRICULUM_TEACHER}>Curriculum Teacher</option>
                       <option value={UserRole.BURSAR}>Bursar</option>
                       <option value={UserRole.ACCOUNTANT}>Accountant</option>
+                      <option value={UserRole.LIBRARIAN}>Librarian</option>
+                      <option value={UserRole.INFIRMARY_NURSE}>Infirmary Nurse</option>
                       <option value={UserRole.ADMISSIONS}>Admissions</option>
                       <option value={UserRole.PARENT}>Parent / Guardian</option>
                       {currentUser?.role === UserRole.SUPER_ADMIN && (

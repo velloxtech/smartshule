@@ -35,6 +35,8 @@ const BursarDashboardView = lazy(() => import('./components/views/BursarDashboar
 const TeachingWorkspaceView = lazy(() => import('./components/views/WebSyllabusCoveragePlanView').then(m=>({default:(props:any)=><m.WebSyllabusCoveragePlanView {...props} mode="workspace"/>})));
 const TeacherDashboardView = lazy(() => import('./components/views/TeacherDashboardView').then(m => ({ default: m.TeacherDashboardView })));
 const ParentDashboardView = lazy(() => import('./components/views/ParentDashboardView').then(m => ({ default: m.ParentDashboardView })));
+const InfirmaryDashboardView = lazy(() => import('./components/views/InfirmaryDashboardView').then(m => ({ default: m.InfirmaryDashboardView })));
+const LibrarianDashboardView = lazy(() => import('./components/views/LibrarianDashboardView').then(m => ({ default: m.LibrarianDashboardView })));
 const AdmissionsEnquiriesView = lazy(() => import('./components/views/AdmissionsEnquiriesView').then(m => ({ default: m.AdmissionsEnquiriesView })));
 const AdmissionsEnrolmentHubView = lazy(() => import('./components/views/AdmissionsEnrolmentHubView').then(m => ({ default: m.AdmissionsEnrolmentHubView })));
 const StudentsView = lazy(() => import('./components/views/StudentsView').then(m => ({ default: m.StudentsView })));
@@ -1249,6 +1251,10 @@ export default function App() {
                       refreshTrigger={marksRefreshTrigger}
                     />
                   );
+                case UserRole.INFIRMARY_NURSE:
+                  return <InfirmaryDashboardView onNavigateTab={(tab) => setCurrentTab(tab)} />;
+                case UserRole.LIBRARIAN:
+                  return <LibrarianDashboardView onNavigateTab={(tab) => setCurrentTab(tab)} />;
                 case UserRole.PARENT:
                 case UserRole.GUARDIAN:
                   return (
