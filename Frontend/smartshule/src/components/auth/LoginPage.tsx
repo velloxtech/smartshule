@@ -780,6 +780,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               Need an account or help signing in?{' '}
               <a href="tel:+254745436312" className="font-semibold text-primary hover:underline">Contact the school</a>
             </p>
+            <p className="mt-3 text-center text-xs text-slate-600">Contact the SmartShule development team: <a href="tel:+254797428075" className="font-semibold text-primary hover:underline">0797428075</a> <span aria-hidden="true">·</span> <a href="tel:+254796560745" className="font-semibold text-primary hover:underline">0796560745</a></p>
           </div>
         </div>
       </main>

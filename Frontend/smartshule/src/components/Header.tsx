@@ -557,6 +557,10 @@ export const Header: React.FC<HeaderProps> = ({
                 <div className="mt-3 pt-2 border-t border-outline-variant/30 text-[10px] text-on-surface-variant">
                   {user?.schoolName || 'Grace Seeds School'} · CBE Portal v2.0
                 </div>
+                <div className="mt-3 border-t border-outline-variant/30 pt-3">
+                  <p className="text-xs font-bold text-on-surface">SmartShule development team</p>
+                  <div className="mt-1 flex flex-col gap-1 text-xs"><a className="font-semibold text-primary hover:underline" href="tel:+254797428075">0797428075</a><a className="font-semibold text-primary hover:underline" href="tel:+254796560745">0796560745</a></div>
+                </div>
               </div>
             )}
           </div>
