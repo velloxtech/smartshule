@@ -5,7 +5,6 @@ import { SchemeApprovalActions } from '../curriculum/SchemeApprovalActions';
 import { canReviewCurriculum, canPrepareCurriculum } from '../../utils/curriculumPermissions';
 import React, { useState, useEffect } from 'react';
 import {apiService} from '../../services/api';
-import {SchemeOfWorkDocument} from '../curriculum/SchemeOfWorkDocument';
 import { SchemeOfWork, SchemeEntry } from '../../types';
 import { SubStrandSchemePlanner } from '../curriculum/SubStrandSchemePlanner';
 import { useAuth } from '../../context/AuthContext';
@@ -86,6 +85,22 @@ export const ViewSchemeModal: React.FC<ViewSchemeModalProps> = ({
     }
     return true;
   });
+
+  const strandGroups = Array.from(
+    filteredEntries.filter((entry) => !entry.archivedAt).reduce((groups, entry) => {
+      const strand = entry.strandTitle || 'Unspecified strand';
+      const subStrand = entry.subStrandTitle || 'Unspecified sub-strand';
+      const strandGroup = groups.get(strand) || new Map<string, SchemeEntry[]>();
+      const lessons = strandGroup.get(subStrand) || [];
+      lessons.push(entry);
+      strandGroup.set(subStrand, lessons);
+      groups.set(strand, strandGroup);
+      return groups;
+    }, new Map<string, Map<string, SchemeEntry[]>>())
+  );
+  const allActiveEntries = entries.filter((entry) => !entry.archivedAt);
+  const allStrandCount = new Set(allActiveEntries.map((entry) => entry.strandTitle || 'Unspecified strand')).size;
+  const allSubStrandCount = new Set(allActiveEntries.map((entry) => `${entry.strandTitle || 'Unspecified strand'}\u0000${entry.subStrandTitle || 'Unspecified sub-strand'}`)).size;
 
   return (
     <div className="ui-dialog-backdrop z-50">
@@ -181,7 +196,30 @@ export const ViewSchemeModal: React.FC<ViewSchemeModalProps> = ({
         {authorizedReviewer && <div className="shrink-0 max-h-[42vh] overflow-y-auto border-b border-outline-variant/30 p-4"><SchemeApprovalActions scheme={scheme} onReviewed={async () => { await onRefresh(); setReviewVersion(value => value + 1); }} /></div>}
         {/* Modal Body: Full Interactive Scheme Matrix */}
         <div className="ui-dialog-body text-sm">
-          {!editing ? <SchemeOfWorkDocument scheme={scheme} school={context?.school} schoolName={context?.school?.name} className={context?.classes?.find(c=>c.id===scheme.classRoomId)?.name} areaName={context?.areas?.find(a=>a.id===scheme.learningAreaId)?.name} termName={period.term || (termNumber ? `Term ${termNumber}` : undefined)} yearName={period.year || scheme.academicYearId?.match(/\d{4}/)?.[0]} /> : inlinePlanner ? <div key={`${scheme.id}:${reviewVersion}`}><SubStrandSchemePlanner showReviewActions={false} embedded onDirtyChange={setWeeklyDirty} scope={{ academicYearId: scheme.academicYearId, termId: scheme.termId, classRoomId: scheme.classRoomId, streamId: scheme.streamId, learningAreaId: scheme.learningAreaId }} area={{ name: scheme.title, schemeId: scheme.id, scheme }} className="Selected class" streamName={scheme.streamId || 'Whole class'} termName={termLabel} yearName={yearLabel} onRefresh={onRefresh} onNavigateTab={onNavigateTab} /></div> : filteredEntries.length === 0 && allocationDraft ? (
+          {!editing ? <div className="mx-auto w-full max-w-4xl space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-on-surface">{context?.classes?.find(c=>c.id===scheme.classRoomId)?.name || 'Class'} · {context?.areas?.find(a=>a.id===scheme.learningAreaId)?.name || scheme.title}</p>
+                <p className="mt-1 text-sm text-on-surface-variant">{period.term || (termNumber ? `Term ${termNumber}` : scheme.termId)} · {period.year || yearLabel}</p>
+              </div>
+              <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${scheme.status === 'APPROVED' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-outline-variant bg-surface-container-low text-on-surface-variant'}`}>
+                {scheme.status === 'APPROVED' ? 'Locked' : scheme.status}
+              </span>
+            </div>
+            <div className="rounded-xl bg-surface-container-low p-4">
+              <p className="font-semibold text-on-surface">Scheme saved</p>
+              <p className="mt-1 text-sm text-on-surface-variant">{allStrandCount}/{allStrandCount} strands · {allSubStrandCount}/{allSubStrandCount} sub-strands · {allActiveEntries.length}/{allActiveEntries.length} lessons</p>
+            </div>
+            {strandGroups.length ? <div className="space-y-5">{strandGroups.map(([strand, subStrands]) => <section key={strand}>
+              <h3 className="mb-2 text-sm font-semibold text-on-surface-variant">Strand: {strand}</h3>
+              <div className="space-y-2">{Array.from(subStrands, ([subStrand, lessons]) => <button key={subStrand} type="button" onClick={() => setFocusedEntry(lessons[0])} className="block w-full rounded-xl border border-outline-variant bg-surface-container-lowest p-4 text-left transition-colors hover:bg-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                <span className="block font-semibold text-on-surface">{subStrand}</span>
+                <span className="mt-1 block text-sm text-on-surface-variant">{lessons.length} {lessons.length === 1 ? 'Lesson' : 'Lessons'}</span>
+              </button>)}</div>
+            </section>)}</div> : allocationDraft ? (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-950"><p className="font-semibold">Term draft saved · {allocatedLessons} lessons allocated</p><p className="mt-1">Lesson entries will appear here after the term scheme is generated.</p></div>
+            ) : <div className="rounded-xl border border-outline-variant p-5 text-sm text-on-surface-variant">No scheme lessons match your current search or week filter.</div>}
+          </div> : inlinePlanner ? <div key={`${scheme.id}:${reviewVersion}`}><SubStrandSchemePlanner showReviewActions={false} embedded onDirtyChange={setWeeklyDirty} scope={{ academicYearId: scheme.academicYearId, termId: scheme.termId, classRoomId: scheme.classRoomId, streamId: scheme.streamId, learningAreaId: scheme.learningAreaId }} area={{ name: scheme.title, schemeId: scheme.id, scheme }} className="Selected class" streamName={scheme.streamId || 'Whole class'} termName={termLabel} yearName={yearLabel} onRefresh={onRefresh} onNavigateTab={onNavigateTab} /></div> : filteredEntries.length === 0 && allocationDraft ? (
             <div className="mx-auto max-w-2xl rounded-2xl border border-amber-200 bg-amber-50 p-8 text-center text-amber-950">
               <span className="material-symbols-outlined text-4xl mb-2">edit_calendar</span>
               <h3 className="font-bold">Term draft saved · {allocatedLessons} lessons allocated</h3>
